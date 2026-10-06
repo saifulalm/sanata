@@ -66,7 +66,7 @@ const quickActions = [
   { id: "3", label: "Balas Pesan", iconName: "MessageSquare", href: "/admin/inquiries?status=NEW", color: "text-amber-300 bg-amber-300/10 border-amber-300/20" },
   { id: "4", label: "Tambah Layanan", iconName: "ShoppingBag", href: "/admin/products", color: "text-purple-300 bg-purple-300/10 border-purple-300/20" },
   { id: "5", label: "Kirim Broadcast", iconName: "Send", href: "/admin/broadcasts", color: "text-teal-300 bg-teal-300/10 border-teal-300/20" },
-  { id: "6", label: "Pengaturan", iconName: "Settings", href: "/admin/security", color: "text-slate-300 bg-slate-300/10 border-slate-300/20" },
+  { id: "6", label: "Pengaturan", iconName: "Settings", href: "/admin/security", color: "text-charcoal-300 bg-charcoal-300/10 border-charcoal-300/20" },
 ];
 
 export default async function AdminDashboardPage() {
@@ -192,13 +192,13 @@ export default async function AdminDashboardPage() {
                 trailing={
                   <div className="flex items-center gap-2">
                     <Badge tone="warning">Baru</Badge>
-                    <span className="text-xs text-slate-500">{formatDate(inq.createdAt)}</span>
+                    <span className="text-xs text-charcoal-500">{formatDate(inq.createdAt)}</span>
                   </div>
                 }
               />
             ))
           ) : (
-            <p className="py-8 text-center text-sm text-slate-500">Tidak ada pesan yang menunggu tindakan.</p>
+            <p className="py-8 text-center text-sm text-charcoal-500">Tidak ada pesan yang menunggu tindakan.</p>
           )}
         </Panel>
 
@@ -216,12 +216,12 @@ export default async function AdminDashboardPage() {
               <RabPipelineChart data={data.rabByStatus} />
             </div>
           ) : (
-            <p className="py-4 text-center text-sm text-slate-500">Belum ada RAB dibuat.</p>
+            <p className="py-4 text-center text-sm text-charcoal-500">Belum ada RAB dibuat.</p>
           )}
 
           {data.recentRabs.length > 0 && (
             <div className="mt-4 border-t border-white/[0.07] pt-4">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Terbaru</p>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal-500">Terbaru</p>
               <div className="space-y-1">
                 {data.recentRabs.slice(0, 3).map((rab) => (
                   <ListRow
@@ -276,7 +276,7 @@ export default async function AdminDashboardPage() {
                     <Badge tone={c.status === "PUBLISHED" ? "success" : "neutral"}>
                       {c.status === "PUBLISHED" ? "Publis" : "Draf"}
                     </Badge>
-                    <ChevronRight size={14} className="text-slate-600" />
+                    <ChevronRight size={14} className="text-charcoal-600" />
                   </div>
                 }
               />

@@ -200,12 +200,12 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold text-white">Import RAB dari Excel</h2>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-charcoal-400 mt-1">
             Upload file Excel dengan format yang benar untuk import RAB beserta jadwalnya
           </p>
         </div>
         {onCancel && (
-          <button onClick={onCancel} className="p-2 text-slate-400 hover:text-white">
+          <button onClick={onCancel} className="p-2 text-charcoal-400 hover:text-white">
             <X size={20} />
           </button>
         )}
@@ -223,12 +223,12 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
       {step === "upload" && (
         <div className="space-y-4">
           {/* Template Download */}
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+          <div className="flex items-center justify-between p-4 rounded-xl bg-charcoal-800/50 border border-charcoal-700">
             <div className="flex items-center gap-3">
               <FileSpreadsheet className="text-desert-400" size={24} />
               <div>
                 <p className="text-sm font-medium text-white">Download Template Excel</p>
-                <p className="text-xs text-slate-400">Gunakan template ini untuk format yang benar</p>
+                <p className="text-xs text-charcoal-400">Gunakan template ini untuk format yang benar</p>
               </div>
             </div>
             <button
@@ -244,7 +244,7 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
           <label
             className={`flex flex-col items-center justify-center gap-4 p-12 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${
               isLoading
-                ? "border-slate-600 bg-slate-800/30"
+                ? "border-charcoal-600 bg-charcoal-800/30"
                 : "border-desert-400/30 bg-desert-400/5 hover:bg-desert-400/10 hover:border-desert-400/50"
             }`}
           >
@@ -259,14 +259,14 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
             {isLoading ? (
               <>
                 <div className="animate-spin rounded-full h-12 w-12 border-2 border-desert-400 border-t-transparent" />
-                <p className="text-sm text-slate-400">Memproses file...</p>
+                <p className="text-sm text-charcoal-400">Memproses file...</p>
               </>
             ) : (
               <>
                 <Upload className="text-desert-400" size={32} />
                 <div className="text-center">
                   <p className="text-sm font-medium text-white">Klik atau drag file Excel ke sini</p>
-                  <p className="text-xs text-slate-400 mt-1">.xlsx atau .xls, maks 10MB</p>
+                  <p className="text-xs text-charcoal-400 mt-1">.xlsx atau .xls, maks 10MB</p>
                 </div>
               </>
             )}
@@ -329,11 +329,11 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
           )}
 
           {/* Data Preview Table */}
-          <div className="rounded-xl border border-slate-700 overflow-hidden">
+          <div className="rounded-xl border border-charcoal-700 overflow-hidden">
             <div className="max-h-64 overflow-auto">
               <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-slate-800">
-                  <tr className="text-left text-xs text-slate-400 uppercase">
+                <thead className="sticky top-0 bg-charcoal-800">
+                  <tr className="text-left text-xs text-charcoal-400 uppercase">
                     <th className="px-3 py-2">Section</th>
                     <th className="px-3 py-2">Deskripsi</th>
                     <th className="px-3 py-2 text-right">Volume</th>
@@ -344,16 +344,16 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                     <th className="px-3 py-2 text-center">Durasi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-charcoal-800">
                   {preview.data?.sections.map((sec) =>
                     sec.items.map((item, i) => (
-                      <tr key={`${sec.order}-${i}`} className="hover:bg-slate-800/50">
-                        <td className="px-3 py-2 text-slate-400 text-xs">{sec.name}</td>
+                      <tr key={`${sec.order}-${i}`} className="hover:bg-charcoal-800/50">
+                        <td className="px-3 py-2 text-charcoal-400 text-xs">{sec.name}</td>
                         <td className="px-3 py-2 text-white">{item.description}</td>
-                        <td className="px-3 py-2 text-right text-slate-300 tabular-nums">
+                        <td className="px-3 py-2 text-right text-charcoal-300 tabular-nums">
                           {item.volume} {item.unit}
                         </td>
-                        <td className="px-3 py-2 text-right text-slate-300 tabular-nums">
+                        <td className="px-3 py-2 text-right text-charcoal-300 tabular-nums">
                           {formatRupiah(item.unitPrice)}
                         </td>
                         <td className="px-3 py-2 text-right text-desert-400 tabular-nums font-medium">
@@ -362,10 +362,10 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                         <td className="px-3 py-2 text-right text-yellow-400 tabular-nums">
                           {item.bobot.toFixed(2)}%
                         </td>
-                        <td className="px-3 py-2 text-center text-slate-400 tabular-nums">
+                        <td className="px-3 py-2 text-center text-charcoal-400 tabular-nums">
                           H+{item.startOffsetDays}
                         </td>
-                        <td className="px-3 py-2 text-center text-slate-400 tabular-nums">
+                        <td className="px-3 py-2 text-center text-charcoal-400 tabular-nums">
                           {item.durationDays} hari
                         </td>
                       </tr>
@@ -377,14 +377,14 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
           </div>
 
           {/* Form Fields */}
-          <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+          <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-charcoal-800/50 border border-charcoal-700">
             <FormField label="Nomor RAB *">
               <input
                 type="text"
                 value={formData.number || ""}
                 onChange={(e) => setFormData({ ...formData, number: e.target.value })}
                 placeholder="RAB-2026-XXX"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-desert-400 focus:outline-none"
+                className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400 focus:outline-none"
               />
             </FormField>
             <FormField label="Nama Proyek *">
@@ -393,7 +393,7 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                 value={formData.title || ""}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Nama proyek"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-desert-400 focus:outline-none"
+                className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400 focus:outline-none"
               />
             </FormField>
             <FormField label="Nama Klien">
@@ -402,7 +402,7 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                 value={formData.clientName || ""}
                 onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
                 placeholder="Nama klien/pemilik proyek"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-desert-400 focus:outline-none"
+                className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400 focus:outline-none"
               />
             </FormField>
             <FormField label="Lokasi">
@@ -411,7 +411,7 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                 value={formData.location || ""}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 placeholder="Alamat lokasi proyek"
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-desert-400 focus:outline-none"
+                className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400 focus:outline-none"
               />
             </FormField>
             <FormField label="Tanggal Mulai *">
@@ -419,7 +419,7 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                 type="date"
                 value={formData.scheduleStart || ""}
                 onChange={(e) => setFormData({ ...formData, scheduleStart: e.target.value })}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white focus:border-desert-400 focus:outline-none"
+                className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white focus:border-desert-400 focus:outline-none"
               />
             </FormField>
           </div>
@@ -428,18 +428,18 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
           <div className="flex justify-end gap-3">
             <button
               onClick={() => { setStep("upload"); setPreview(null); }}
-              className="px-4 py-2 rounded-lg border border-slate-600 text-slate-400 hover:bg-slate-800 transition"
+              className="px-4 py-2 rounded-lg border border-charcoal-600 text-charcoal-400 hover:bg-charcoal-800 transition"
             >
               Batal
             </button>
             <button
               onClick={confirmImport}
               disabled={isLoading || !formData.title || !formData.scheduleStart || (preview && !preview.valid)}
-              className="flex items-center gap-2 px-6 py-2 rounded-lg bg-desert-400 text-slate-900 font-medium hover:bg-desert-400 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className="flex items-center gap-2 px-6 py-2 rounded-lg bg-desert-400 text-charcoal-900 font-medium hover:bg-desert-400 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               {isLoading ? (
                 <>
-                  <div className="animate-spin h-4 w-4 border-2 border-slate-900 border-t-transparent rounded-full" />
+                  <div className="animate-spin h-4 w-4 border-2 border-charcoal-900 border-t-transparent rounded-full" />
                   Menyimpan...
                 </>
               ) : (
@@ -461,13 +461,13 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
           </div>
           <div className="text-center">
             <h3 className="text-lg font-semibold text-white">Import Berhasil!</h3>
-            <p className="text-sm text-slate-400 mt-1">
+            <p className="text-sm text-charcoal-400 mt-1">
               RAB berhasil diimport ke sistem
             </p>
           </div>
           <button
             onClick={() => window.location.href = "/admin/rab"}
-            className="flex items-center gap-2 px-6 py-2 rounded-lg bg-desert-400 text-slate-900 font-medium hover:bg-desert-400 transition"
+            className="flex items-center gap-2 px-6 py-2 rounded-lg bg-desert-400 text-charcoal-900 font-medium hover:bg-desert-400 transition"
           >
             Lihat Daftar RAB
             <ArrowRight size={16} />
@@ -480,9 +480,9 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
 
 function StatBox({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="p-4 rounded-xl bg-slate-800/50 border border-slate-700 text-center">
+    <div className="p-4 rounded-xl bg-charcoal-800/50 border border-charcoal-700 text-center">
       <p className="text-2xl font-bold text-white tabular-nums">{value}</p>
-      <p className="text-xs text-slate-400 mt-1">{label}</p>
+      <p className="text-xs text-charcoal-400 mt-1">{label}</p>
     </div>
   );
 }
@@ -490,7 +490,7 @@ function StatBox({ label, value }: { label: string; value: string | number }) {
 function FormField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-slate-400 mb-1.5">{label}</label>
+      <label className="block text-xs font-medium text-charcoal-400 mb-1.5">{label}</label>
       {children}
     </div>
   );

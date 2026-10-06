@@ -91,13 +91,13 @@ export default function NewExecutionPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/executions"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-white">Log Pekerjaan Baru</h1>
-          <p className="text-sm text-slate-400">Catat pelaksanaan pekerjaan hari ini</p>
+          <p className="text-sm text-charcoal-400">Catat pelaksanaan pekerjaan hari ini</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ export default function NewExecutionPage() {
             <h3 className="mb-4 text-lg font-semibold text-white">Informasi Dasar</h3>
             <div className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                   Assignment *
                 </label>
                 <select
@@ -133,7 +133,7 @@ export default function NewExecutionPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                   Worker *
                 </label>
                 <select
@@ -159,7 +159,7 @@ export default function NewExecutionPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Tanggal *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Tanggal *</label>
                   <input
                     type="date"
                     value={form.logDate}
@@ -168,7 +168,7 @@ export default function NewExecutionPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Progress (%)</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Progress (%)</label>
                   <input
                     type="number"
                     min="0"
@@ -186,13 +186,13 @@ export default function NewExecutionPage() {
             <h3 className="mb-4 text-lg font-semibold text-white">Detail Pekerjaan</h3>
             <div className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Deskripsi</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Deskripsi</label>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
                   rows={4}
                   placeholder="Jelaskan pekerjaan yang dilakukan hari ini..."
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none"
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none"
                 />
               </div>
             </div>
@@ -223,7 +223,7 @@ export default function NewExecutionPage() {
           <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-6">
             <Link
               href="/admin/workforce/executions"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
             >
               Batal
             </Link>
@@ -237,11 +237,11 @@ export default function NewExecutionPage() {
         {/* Sidebar */}
         <div className="space-y-6">
           <Card>
-            <h3 className="mb-4 text-sm font-medium text-slate-400">Preview Progress</h3>
+            <h3 className="mb-4 text-sm font-medium text-charcoal-400">Preview Progress</h3>
             <div className="flex items-center gap-3">
               <div className="flex-1">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm text-slate-500">Kemajuan</span>
+                  <span className="text-sm text-charcoal-500">Kemajuan</span>
                   <span className="text-lg font-bold text-desert-400">{form.progressPct}%</span>
                 </div>
                 <div className="h-3 w-full overflow-hidden rounded-full bg-white/10">
@@ -255,8 +255,8 @@ export default function NewExecutionPage() {
           </Card>
 
           <Card>
-            <h3 className="mb-4 text-sm font-medium text-slate-400">Tips</h3>
-            <ul className="space-y-2 text-xs text-slate-500">
+            <h3 className="mb-4 text-sm font-medium text-charcoal-400">Tips</h3>
+            <ul className="space-y-2 text-xs text-charcoal-500">
               <li>• Pilih assignment yang sedang dikerjakan</li>
               <li>• Pilih worker yang mengerjakan</li>
               <li>• Catat progress harian dalam %</li>

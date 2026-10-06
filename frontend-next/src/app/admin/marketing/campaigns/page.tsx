@@ -66,7 +66,7 @@ function getChannelIcon(type: CampaignType | string) {
     case "MULTI":
       return <Zap size={14} className="text-yellow-400" />;
     default:
-      return <Megaphone size={14} className="text-slate-400" />;
+      return <Megaphone size={14} className="text-charcoal-400" />;
   }
 }
 
@@ -306,7 +306,7 @@ export default function CampaignsListPage() {
       <Panel padded={false}>
         <div className="flex flex-wrap items-center gap-3 p-4">
           <div className="relative flex-1 min-w-[200px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
             <input
               type="text"
               placeholder="Cari kampanye..."
@@ -368,7 +368,7 @@ export default function CampaignsListPage() {
       {isLoading && (
         <div className="flex items-center justify-center py-20">
           <Loader2 size={32} className="animate-spin text-desert-400" />
-          <span className="ml-3 text-slate-400">Memuat kampanye...</span>
+          <span className="ml-3 text-charcoal-400">Memuat kampanye...</span>
         </div>
       )}
 
@@ -377,7 +377,7 @@ export default function CampaignsListPage() {
         <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 py-16">
           <AlertCircle size={48} className="text-red-400" />
           <h3 className="mt-4 text-lg font-semibold text-white">Gagal memuat kampanye</h3>
-          <p className="mt-2 text-sm text-slate-400">{error}</p>
+          <p className="mt-2 text-sm text-charcoal-400">{error}</p>
           <button onClick={loadCampaigns} className={`${btn("primary")} mt-4`}>
             <RefreshCw size={15} />
             Coba Lagi
@@ -430,7 +430,7 @@ export default function CampaignsListPage() {
                           >
                             {campaign.name}
                           </Link>
-                          <p className="mt-0.5 text-xs text-slate-500">
+                          <p className="mt-0.5 text-xs text-charcoal-500">
                             {campaign.scheduledAt
                               ? new Date(campaign.scheduledAt).toLocaleDateString("id-ID", {
                                   day: "numeric",
@@ -455,7 +455,7 @@ export default function CampaignsListPage() {
                           </div>
                         </Td>
                         <Td>{getStatusBadge(campaign.status)}</Td>
-                        <Td className="text-right text-slate-400">
+                        <Td className="text-right text-charcoal-400">
                           {campaign.audience?.name || "-"}
                         </Td>
                         <Td className="text-right">
@@ -470,7 +470,7 @@ export default function CampaignsListPage() {
                           {campaign.statistics?.converted && campaign.statistics.converted > 0 ? (
                             <span className="text-emerald-400">{campaign.statistics.converted}</span>
                           ) : (
-                            <span className="text-slate-500">-</span>
+                            <span className="text-charcoal-500">-</span>
                           )}
                         </Td>
                         <Td>
@@ -483,7 +483,7 @@ export default function CampaignsListPage() {
                                 {(campaign.status === "DRAFT" || campaign.status === "SCHEDULED") && (
                                   <button
                                     onClick={() => handleSend(campaign.id)}
-                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-500/10 hover:text-emerald-400"
+                                    className="rounded-lg p-1.5 text-charcoal-400 hover:bg-emerald-500/10 hover:text-emerald-400"
                                     title="Kirim Sekarang"
                                   >
                                     <Send size={16} />
@@ -492,7 +492,7 @@ export default function CampaignsListPage() {
                                 {campaign.status === "SENDING" && (
                                   <button
                                     onClick={() => handlePause(campaign.id)}
-                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-amber-500/10 hover:text-amber-400"
+                                    className="rounded-lg p-1.5 text-charcoal-400 hover:bg-amber-500/10 hover:text-amber-400"
                                     title="Jeda"
                                   >
                                     <Pause size={16} />
@@ -501,7 +501,7 @@ export default function CampaignsListPage() {
                                 {campaign.status === "PAUSED" && (
                                   <button
                                     onClick={() => handleResume(campaign.id)}
-                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-500/10 hover:text-emerald-400"
+                                    className="rounded-lg p-1.5 text-charcoal-400 hover:bg-emerald-500/10 hover:text-emerald-400"
                                     title="Lanjutkan"
                                   >
                                     <Play size={16} />
@@ -510,7 +510,7 @@ export default function CampaignsListPage() {
                                 {(campaign.status === "DRAFT" || campaign.status === "SCHEDULED" || campaign.status === "PAUSED") && (
                                   <button
                                     onClick={() => handleCancel(campaign.id)}
-                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                                    className="rounded-lg p-1.5 text-charcoal-400 hover:bg-red-500/10 hover:text-red-400"
                                     title="Batalkan"
                                   >
                                     <X size={16} />
@@ -518,21 +518,21 @@ export default function CampaignsListPage() {
                                 )}
                                 <Link
                                   href={`/admin/marketing/campaigns/${campaign.id}`}
-                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-desert-400"
+                                  className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-desert-400"
                                   title="Lihat"
                                 >
                                   <Eye size={16} />
                                 </Link>
                                 <Link
                                   href={`/admin/marketing/campaigns/${campaign.id}?edit=true`}
-                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+                                  className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white"
                                   title="Edit"
                                 >
                                   <Edit3 size={16} />
                                 </Link>
                                 <button
                                   onClick={() => handleDelete(campaign.id)}
-                                  className="rounded-lg p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-400"
+                                  className="rounded-lg p-1.5 text-charcoal-400 hover:bg-red-500/10 hover:text-red-400"
                                   title="Hapus"
                                 >
                                   <Trash2 size={16} />
@@ -549,7 +549,7 @@ export default function CampaignsListPage() {
 
               {/* Pagination */}
               <div className="flex items-center justify-between border-t border-white/[0.07] p-4">
-                <span className="text-sm text-slate-400">
+                <span className="text-sm text-charcoal-400">
                   Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
                   {Math.min(currentPage * itemsPerPage, totalCount)} dari {totalCount} kampanye
                 </span>
@@ -568,20 +568,20 @@ export default function CampaignsListPage() {
                       className={`h-8 w-8 rounded-lg text-sm ${
                         currentPage === page
                           ? "bg-desert-400/20 text-desert-400"
-                          : "text-slate-400 hover:bg-white/5 hover:text-white"
+                          : "text-charcoal-400 hover:bg-white/5 hover:text-white"
                       }`}
                     >
                       {page}
                     </button>
                   ))}
-                  {totalPages > 5 && <span className="text-slate-500">...</span>}
+                  {totalPages > 5 && <span className="text-charcoal-500">...</span>}
                   {totalPages > 5 && (
                     <button
                       onClick={() => setCurrentPage(totalPages)}
                       className={`h-8 w-8 rounded-lg text-sm ${
                         currentPage === totalPages
                           ? "bg-desert-400/20 text-desert-400"
-                          : "text-slate-400 hover:bg-white/5 hover:text-white"
+                          : "text-charcoal-400 hover:bg-white/5 hover:text-white"
                       }`}
                     >
                       {totalPages}

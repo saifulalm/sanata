@@ -33,7 +33,7 @@ export default async function SiteContentPage() {
       <div className="space-y-6">
         {[...byPage.entries()].map(([page, items]) => (
           <section key={page}>
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal-500">
               {page}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -43,18 +43,18 @@ export default async function SiteContentPage() {
                   href={`/admin/site-content/${item.key}`}
                   className="group flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-all hover:border-desert-400/30 hover:bg-white/[0.05]"
                 >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-400">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-charcoal-400">
                     <LayoutList size={16} />
                   </span>
                   <span className="flex-1">
-                    <span className="block text-sm font-medium text-slate-200">{item.label}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">
+                    <span className="block text-sm font-medium text-charcoal-200">{item.label}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-charcoal-500">
                       {item.description}
                     </span>
                   </span>
                   <ChevronRight
                     size={16}
-                    className="mt-1 shrink-0 text-slate-600 transition-colors group-hover:text-desert-400"
+                    className="mt-1 shrink-0 text-charcoal-600 transition-colors group-hover:text-desert-400"
                   />
                 </Link>
               ))}

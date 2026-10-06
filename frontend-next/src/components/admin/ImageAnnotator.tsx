@@ -939,18 +939,18 @@ export function ImageAnnotator({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
-      <div className="relative flex max-h-[95vh] max-w-[95vw] flex-col rounded-2xl bg-slate-900 shadow-2xl overflow-hidden">
+      <div className="relative flex max-h-[95vh] max-w-[95vw] flex-col rounded-2xl bg-charcoal-900 shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-700 px-4 py-3 bg-slate-800">
+        <div className="flex items-center justify-between border-b border-charcoal-700 px-4 py-3 bg-charcoal-800">
           <div className="flex items-center gap-3">
-            <h3 className="text-sm font-semibold text-slate-100">Annotasi Gambar</h3>
-            <span className="text-xs text-slate-500">{currentAnnotations.length} objek</span>
+            <h3 className="text-sm font-semibold text-charcoal-100">Annotasi Gambar</h3>
+            <span className="text-xs text-charcoal-500">{currentAnnotations.length} objek</span>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowToolOptions(!showToolOptions)} className="p-2 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-slate-200">
+            <button onClick={() => setShowToolOptions(!showToolOptions)} className="p-2 rounded-lg text-charcoal-400 hover:bg-charcoal-700 hover:text-charcoal-200">
               <ChevronDown size={18} className={`transition-transform ${showToolOptions ? "rotate-180" : ""}`} />
             </button>
-            <button onClick={onCancel} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-700 hover:text-slate-200">
+            <button onClick={onCancel} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-charcoal-700 hover:text-charcoal-200">
               <X size={18} />
             </button>
           </div>
@@ -958,10 +958,10 @@ export function ImageAnnotator({
 
         {/* Enhanced Toolbar */}
         {showToolOptions && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-700 px-4 py-2 bg-slate-800/50">
+          <div className="flex flex-wrap items-center gap-2 border-b border-charcoal-700 px-4 py-2 bg-charcoal-800/50">
             {/* Drawing Tools */}
             {/* Line & Shape Tools */}
-            <div className="flex items-center gap-1 p-1 bg-slate-700/50 rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-charcoal-700/50 rounded-lg">
               <ToolButton icon={<MousePointer2 size={16} />} label="Pilih" active={tool === "select"} onClick={() => setTool("select")} />
               <ToolButton icon={<MoveRight size={16} />} label="Garis" active={tool === "line"} onClick={() => setTool("line")} />
               <ToolButton icon={<MinusIcon size={16} />} label="Garis Putus" active={tool === "dashed-line"} onClick={() => setTool("dashed-line")} />
@@ -970,10 +970,10 @@ export function ImageAnnotator({
               <ToolButton icon={<PanelTop size={16} />} label="Garis Lengkung" active={tool === "curved"} onClick={() => setTool("curved")} />
             </div>
 
-            <div className="h-6 w-px bg-slate-600" />
+            <div className="h-6 w-px bg-charcoal-600" />
 
             {/* Shape Tools */}
-            <div className="flex items-center gap-1 p-1 bg-slate-700/50 rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-charcoal-700/50 rounded-lg">
               <ToolButton icon={<Square size={16} />} label="Kotak" active={tool === "rect"} onClick={() => setTool("rect")} />
               <ToolButton icon={<Square size={16} />} label="Kotak Bulat" active={tool === "rect-rounded"} onClick={() => setTool("rect-rounded")} />
               <ToolButton icon={<Circle size={16} />} label="Lingkaran" active={tool === "circle"} onClick={() => setTool("circle")} />
@@ -982,19 +982,19 @@ export function ImageAnnotator({
               <ToolButton icon={<Star size={16} />} label="Bintang" active={tool === "star"} onClick={() => setTool("star")} />
             </div>
 
-            <div className="h-6 w-px bg-slate-600" />
+            <div className="h-6 w-px bg-charcoal-600" />
 
             {/* Text & Callout Tools */}
-            <div className="flex items-center gap-1 p-1 bg-slate-700/50 rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-charcoal-700/50 rounded-lg">
               <ToolButton icon={<Type size={16} />} label="Teks" active={tool === "text"} onClick={() => setTool("text")} />
               <ToolButton icon={<Quote size={16} />} label="Kotak Teks" active={tool === "callout-box"} onClick={() => setTool("callout-box")} />
               <ToolButton icon={<MessageSquare size={16} />} label="Callout" active={tool === "callout"} onClick={() => setTool("callout")} />
             </div>
 
-            <div className="h-6 w-px bg-slate-600" />
+            <div className="h-6 w-px bg-charcoal-600" />
 
             {/* Drawing Modes */}
-            <div className="flex items-center gap-1 p-1 bg-slate-700/50 rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-charcoal-700/50 rounded-lg">
               <ToolButton icon={<PencilLine size={16} />} label="Freehand" active={tool === "freehand"} onClick={() => setTool("freehand")} />
               <ToolButton icon={<Highlighter size={16} />} label="Highlighter" active={tool === "highlighter"} onClick={() => setTool("highlighter")} />
               <ToolButton icon={<Ruler size={16} />} label="Penggaris" active={tool === "ruler"} onClick={() => setTool("ruler")} />
@@ -1002,19 +1002,19 @@ export function ImageAnnotator({
               <ToolButton icon={<Scissors size={16} />} label="Blur" active={tool === "blur"} onClick={() => setTool("blur")} />
             </div>
 
-            <div className="h-6 w-px bg-slate-600" />
+            <div className="h-6 w-px bg-charcoal-600" />
 
             {/* Color Picker */}
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setShowColorPicker(!showColorPicker)}
-                className="flex items-center gap-2 rounded-lg border border-slate-600 px-2 py-1.5 text-xs text-slate-300 hover:border-slate-500"
+                className="flex items-center gap-2 rounded-lg border border-charcoal-600 px-2 py-1.5 text-xs text-charcoal-300 hover:border-charcoal-500"
               >
                 <span className="h-4 w-4 rounded" style={{ backgroundColor: color }} />
                 <Palette size={14} />
               </button>
               {showColorPicker && (
-                <div className="absolute mt-24 z-10 p-3 bg-slate-800 border border-slate-600 rounded-xl shadow-xl">
+                <div className="absolute mt-24 z-10 p-3 bg-charcoal-800 border border-charcoal-600 rounded-xl shadow-xl">
                   <div className="grid grid-cols-5 gap-1.5 mb-3">
                     {PRESET_COLORS.map((c) => (
                       <button
@@ -1034,7 +1034,7 @@ export function ImageAnnotator({
               <select
                 value={strokeWidth}
                 onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                className="rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-xs text-slate-200"
+                className="rounded-lg border border-charcoal-600 bg-charcoal-700 px-2 py-1.5 text-xs text-charcoal-200"
               >
                 {STROKE_WIDTHS.map((w) => (
                   <option key={w} value={w}>{w}px</option>
@@ -1044,11 +1044,11 @@ export function ImageAnnotator({
 
             {/* Opacity */}
             <div className="flex items-center gap-1">
-              <Droplet size={14} className="text-slate-400" />
+              <Droplet size={14} className="text-charcoal-400" />
               <select
                 value={opacity}
                 onChange={(e) => setOpacity(Number(e.target.value))}
-                className="rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-xs text-slate-200"
+                className="rounded-lg border border-charcoal-600 bg-charcoal-700 px-2 py-1.5 text-xs text-charcoal-200"
               >
                 {OPACITIES.map((o) => (
                   <option key={o} value={o}>{o}%</option>
@@ -1059,24 +1059,24 @@ export function ImageAnnotator({
             {/* Text Options */}
             {needsTextOptions && (
               <>
-                <div className="h-6 w-px bg-slate-600" />
-                <div className="flex items-center gap-1 bg-slate-700/50 p-1 rounded-lg">
+                <div className="h-6 w-px bg-charcoal-600" />
+                <div className="flex items-center gap-1 bg-charcoal-700/50 p-1 rounded-lg">
                   <select
                     value={fontSize}
                     onChange={(e) => setFontSize(Number(e.target.value))}
-                    className="rounded border border-slate-600 bg-slate-700 px-2 py-1 text-xs text-slate-200"
+                    className="rounded border border-charcoal-600 bg-charcoal-700 px-2 py-1 text-xs text-charcoal-200"
                   >
                     {FONT_SIZES.map((s) => (
                       <option key={s} value={s}>{s}px</option>
                     ))}
                   </select>
-                  <button onClick={() => setIsBold(!isBold)} className={`p-1.5 rounded ${isBold ? "bg-desert-400/30 text-desert-400" : "text-slate-400 hover:bg-slate-600"}`}>
+                  <button onClick={() => setIsBold(!isBold)} className={`p-1.5 rounded ${isBold ? "bg-desert-400/30 text-desert-400" : "text-charcoal-400 hover:bg-charcoal-600"}`}>
                     <Bold size={14} />
                   </button>
-                  <button onClick={() => setIsItalic(!isItalic)} className={`p-1.5 rounded ${isItalic ? "bg-desert-400/30 text-desert-400" : "text-slate-400 hover:bg-slate-600"}`}>
+                  <button onClick={() => setIsItalic(!isItalic)} className={`p-1.5 rounded ${isItalic ? "bg-desert-400/30 text-desert-400" : "text-charcoal-400 hover:bg-charcoal-600"}`}>
                     <Italic size={14} />
                   </button>
-                  <button onClick={() => setTextAlign("left")} className={`p-1.5 rounded ${textAlign === "left" ? "bg-desert-400/30 text-desert-400" : "text-slate-400 hover:bg-slate-600"}`}>
+                  <button onClick={() => setTextAlign("left")} className={`p-1.5 rounded ${textAlign === "left" ? "bg-desert-400/30 text-desert-400" : "text-charcoal-400 hover:bg-charcoal-600"}`}>
                     <AlignLeft size={14} />
                   </button>
                 </div>
@@ -1087,7 +1087,7 @@ export function ImageAnnotator({
             {needsShapeOptions && (
               <button
                 onClick={() => setIsFilled(!isFilled)}
-                className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs ${isFilled ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "border border-slate-600 text-slate-400 hover:border-slate-500"}`}
+                className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs ${isFilled ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "border border-charcoal-600 text-charcoal-400 hover:border-charcoal-500"}`}
               >
                 <Layers size={14} />
                 Isi
@@ -1097,7 +1097,7 @@ export function ImageAnnotator({
             {/* Dashed Toggle */}
             <button
               onClick={() => setIsDashed(!isDashed)}
-              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs ${isDashed ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "border border-slate-600 text-slate-400 hover:border-slate-500"}`}
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs ${isDashed ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "border border-charcoal-600 text-charcoal-400 hover:border-charcoal-500"}`}
             >
               <MinusIcon size={14} />
               Putus
@@ -1108,7 +1108,7 @@ export function ImageAnnotator({
             {/* Keyboard Shortcuts Help */}
             <button
               onClick={() => setShowShortcuts(!showShortcuts)}
-              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs ${showShortcuts ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "border border-slate-600 text-slate-400 hover:border-slate-500"}`}
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs ${showShortcuts ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "border border-charcoal-600 text-charcoal-400 hover:border-charcoal-500"}`}
               title="Keyboard Shortcuts"
             >
               <span className="font-mono text-[10px]">?</span>
@@ -1116,32 +1116,32 @@ export function ImageAnnotator({
 
             {/* Actions */}
             <div className="flex items-center gap-1">
-              <button onClick={undo} disabled={historyIndex <= 0} title="Undo (Ctrl+Z)" className="p-2 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-slate-200 disabled:opacity-30">
+              <button onClick={undo} disabled={historyIndex <= 0} title="Undo (Ctrl+Z)" className="p-2 rounded-lg text-charcoal-400 hover:bg-charcoal-700 hover:text-charcoal-200 disabled:opacity-30">
                 <Undo2 size={16} />
               </button>
-              <button onClick={redo} disabled={historyIndex >= history.length - 1} title="Redo (Ctrl+Y)" className="p-2 rounded-lg text-slate-400 hover:bg-slate-700 hover:text-slate-200 disabled:opacity-30">
+              <button onClick={redo} disabled={historyIndex >= history.length - 1} title="Redo (Ctrl+Y)" className="p-2 rounded-lg text-charcoal-400 hover:bg-charcoal-700 hover:text-charcoal-200 disabled:opacity-30">
                 <Redo2 size={16} />
               </button>
-              <button onClick={deleteLast} title="Hapus (Del)" className="p-2 rounded-lg text-slate-400 hover:bg-red-500/20 hover:text-red-400">
+              <button onClick={deleteLast} title="Hapus (Del)" className="p-2 rounded-lg text-charcoal-400 hover:bg-red-500/20 hover:text-red-400">
                 <Trash2 size={16} />
               </button>
-              <button onClick={deleteAllAnnotations} title="Hapus Semua" className="p-2 rounded-lg text-slate-400 hover:bg-red-500/20 hover:text-red-400">
+              <button onClick={deleteAllAnnotations} title="Hapus Semua" className="p-2 rounded-lg text-charcoal-400 hover:bg-red-500/20 hover:text-red-400">
                 <Trash size={16} />
               </button>
             </div>
 
-            <div className="h-6 w-px bg-slate-600" />
+            <div className="h-6 w-px bg-charcoal-600" />
 
             {/* Zoom Controls */}
-            <div className="flex items-center gap-1 bg-slate-700/50 rounded-lg p-1">
-              <button onClick={() => setZoom(Math.max(0.25, zoom - 0.25))} className="p-1.5 rounded text-slate-400 hover:text-slate-200">
+            <div className="flex items-center gap-1 bg-charcoal-700/50 rounded-lg p-1">
+              <button onClick={() => setZoom(Math.max(0.25, zoom - 0.25))} className="p-1.5 rounded text-charcoal-400 hover:text-charcoal-200">
                 <ZoomOut size={14} />
               </button>
-              <span className="min-w-[45px] text-center text-xs text-slate-400">{Math.round(zoom * 100)}%</span>
-              <button onClick={() => setZoom(Math.min(4, zoom + 0.25))} className="p-1.5 rounded text-slate-400 hover:text-slate-200">
+              <span className="min-w-[45px] text-center text-xs text-charcoal-400">{Math.round(zoom * 100)}%</span>
+              <button onClick={() => setZoom(Math.min(4, zoom + 0.25))} className="p-1.5 rounded text-charcoal-400 hover:text-charcoal-200">
                 <ZoomIn size={14} />
               </button>
-              <button onClick={() => setZoom(1)} title="Fit" className="p-1.5 rounded text-slate-400 hover:text-slate-200">
+              <button onClick={() => setZoom(1)} title="Fit" className="p-1.5 rounded text-charcoal-400 hover:text-charcoal-200">
                 <Maximize2 size={14} />
               </button>
             </div>
@@ -1151,7 +1151,7 @@ export function ImageAnnotator({
         {/* Canvas Area */}
         <div
           ref={containerRef}
-          className="relative overflow-auto bg-slate-950 p-4"
+          className="relative overflow-auto bg-charcoal-950 p-4"
           style={{ maxHeight: "70vh" }}
         >
           <div
@@ -1182,14 +1182,14 @@ export function ImageAnnotator({
 
         {/* Text Input Modal */}
         {textPosition && (
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 rounded-xl border border-slate-600 bg-slate-800 p-3 shadow-xl">
+          <div className="absolute left-1/2 top-1/2 -trancharcoal-x-1/2 -trancharcoal-y-1/2 z-10 rounded-xl border border-charcoal-600 bg-charcoal-800 p-3 shadow-xl">
             <input
               type="text"
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder="Masukkan teks..."
               autoFocus
-              className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-desert-400 focus:outline-none"
+              className="rounded-lg border border-charcoal-600 bg-charcoal-900 px-3 py-2 text-sm text-white placeholder-charcoal-500 focus:border-desert-400 focus:outline-none"
               onKeyDown={(e) => {
                 if (e.key === "Enter") handleAddText();
                 if (e.key === "Escape") setTextPosition(null);
@@ -1198,13 +1198,13 @@ export function ImageAnnotator({
             <div className="mt-2 flex justify-end gap-2">
               <button
                 onClick={() => setTextPosition(null)}
-                className="rounded-lg px-3 py-1.5 text-xs text-slate-400 hover:bg-slate-700"
+                className="rounded-lg px-3 py-1.5 text-xs text-charcoal-400 hover:bg-charcoal-700"
               >
                 Batal
               </button>
               <button
                 onClick={handleAddText}
-                className="rounded-lg bg-desert-400 px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-desert-400"
+                className="rounded-lg bg-desert-400 px-3 py-1.5 text-xs font-medium text-charcoal-900 hover:bg-desert-400"
               >
                 Tambah
               </button>
@@ -1214,79 +1214,79 @@ export function ImageAnnotator({
 
         {/* Keyboard Shortcuts Modal */}
         {showShortcuts && (
-          <div className="absolute right-4 top-16 z-20 w-64 rounded-xl border border-slate-600 bg-slate-800 p-4 shadow-xl">
+          <div className="absolute right-4 top-16 z-20 w-64 rounded-xl border border-charcoal-600 bg-charcoal-800 p-4 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-slate-200">Keyboard Shortcuts</h4>
-              <button onClick={() => setShowShortcuts(false)} className="text-slate-400 hover:text-slate-200">
+              <h4 className="text-sm font-semibold text-charcoal-200">Keyboard Shortcuts</h4>
+              <button onClick={() => setShowShortcuts(false)} className="text-charcoal-400 hover:text-charcoal-200">
                 <X size={14} />
               </button>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-400">Garis</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">L</kbd>
+                <span className="text-charcoal-400">Garis</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">L</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Panah</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">A</kbd>
+                <span className="text-charcoal-400">Panah</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">A</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Kotak</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">R</kbd>
+                <span className="text-charcoal-400">Kotak</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">R</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Lingkaran</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">C</kbd>
+                <span className="text-charcoal-400">Lingkaran</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">C</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Teks</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">T</kbd>
+                <span className="text-charcoal-400">Teks</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">T</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Freehand</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">E</kbd>
+                <span className="text-charcoal-400">Freehand</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">E</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Select</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">S</kbd>
+                <span className="text-charcoal-400">Select</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">S</kbd>
               </div>
-              <hr className="border-slate-700" />
+              <hr className="border-charcoal-700" />
               <div className="flex justify-between">
-                <span className="text-slate-400">Undo</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">Ctrl+Z</kbd>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Redo</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">Ctrl+Y</kbd>
+                <span className="text-charcoal-400">Undo</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">Ctrl+Z</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Simpan</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">Ctrl+S</kbd>
+                <span className="text-charcoal-400">Redo</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">Ctrl+Y</kbd>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Hapus</span>
-                <kbd className="rounded bg-slate-700 px-1.5 py-0.5 font-mono text-slate-300">Del</kbd>
+                <span className="text-charcoal-400">Simpan</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">Ctrl+S</kbd>
               </div>
-              <hr className="border-slate-700" />
+              <div className="flex justify-between">
+                <span className="text-charcoal-400">Hapus</span>
+                <kbd className="rounded bg-charcoal-700 px-1.5 py-0.5 font-mono text-charcoal-300">Del</kbd>
+              </div>
+              <hr className="border-charcoal-700" />
               <div className="flex justify-between">
                 <span className="text-desert-400">+ Shift</span>
-                <span className="text-slate-500">Kunci 45°</span>
+                <span className="text-charcoal-500">Kunci 45°</span>
               </div>
             </div>
           </div>
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-slate-700 px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-charcoal-700 px-4 py-3">
           <button
             onClick={onCancel}
-            className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="rounded-xl border border-charcoal-600 px-4 py-2 text-sm text-charcoal-400 hover:bg-charcoal-800 hover:text-charcoal-200"
           >
             Batal
           </button>
           <button
             onClick={handleSave}
-            className="flex items-center gap-2 rounded-xl bg-desert-400 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-desert-400"
+            className="flex items-center gap-2 rounded-xl bg-desert-400 px-4 py-2 text-sm font-medium text-charcoal-900 hover:bg-desert-400"
           >
             <Download size={16} />
             Simpan
@@ -1324,7 +1324,7 @@ function MouseCoordinates({ canvasRef, zoom }: { canvasRef: RefObject<HTMLCanvas
 
   if (!coords) return null;
   return (
-    <div className="absolute bottom-2 right-2 bg-slate-900/90 px-2 py-1 rounded text-xs text-slate-400 font-mono border border-slate-700">
+    <div className="absolute bottom-2 right-2 bg-charcoal-900/90 px-2 py-1 rounded text-xs text-charcoal-400 font-mono border border-charcoal-700">
       X: {coords.x} Y: {coords.y}
     </div>
   );
@@ -1449,7 +1449,7 @@ function ShapeGuides({ canvasRef, tool, color, zoom }: { canvasRef: RefObject<HT
       {/* Distance from start point */}
       {startPos && dimensions && !isLineTool && (
         <div
-          className="absolute bg-slate-900/90 px-1.5 py-0.5 rounded text-[10px] text-desert-400 border border-desert-400/50 pointer-events-none whitespace-nowrap"
+          className="absolute bg-charcoal-900/90 px-1.5 py-0.5 rounded text-[10px] text-desert-400 border border-desert-400/50 pointer-events-none whitespace-nowrap"
           style={{
             left: Math.min(startPos.x / zoom, mousePos.x) + 8,
             top: Math.min(startPos.y / zoom, mousePos.y) - 20,
@@ -1462,7 +1462,7 @@ function ShapeGuides({ canvasRef, tool, color, zoom }: { canvasRef: RefObject<HT
       {/* Length display for line tool */}
       {isLineTool && currentLine && (
         <div
-          className="absolute bg-slate-900/90 px-1.5 py-0.5 rounded text-[10px] text-desert-400 border border-desert-400/50 pointer-events-none whitespace-nowrap"
+          className="absolute bg-charcoal-900/90 px-1.5 py-0.5 rounded text-[10px] text-desert-400 border border-desert-400/50 pointer-events-none whitespace-nowrap"
           style={{
             left: (currentLine.x1 + currentLine.x2) / 2 + 8,
             top: (currentLine.y1 + currentLine.y2) / 2 - 10,
@@ -1497,10 +1497,10 @@ function DrawingIndicator({ isDrawing, tool }: { isDrawing: boolean; tool: Annot
   return (
     <div
       className={`absolute top-2 left-2 flex items-center gap-2 px-2 py-1 rounded-lg text-xs font-medium transition-all duration-200 ${
-        isDrawing ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "bg-slate-800/80 text-slate-500 border border-slate-700"
+        isDrawing ? "bg-desert-400/20 text-desert-400 border border-desert-400/30" : "bg-charcoal-800/80 text-charcoal-500 border border-charcoal-700"
       }`}
     >
-      <span className={`w-2 h-2 rounded-full ${isDrawing ? "bg-desert-400 animate-pulse" : "bg-slate-500"}`} />
+      <span className={`w-2 h-2 rounded-full ${isDrawing ? "bg-desert-400 animate-pulse" : "bg-charcoal-500"}`} />
       {isDrawing ? (
         isLineTool ? "Mengambar garis..." : `Mengambar ${tool}...`
       ) : (
@@ -1512,7 +1512,7 @@ function DrawingIndicator({ isDrawing, tool }: { isDrawing: boolean; tool: Annot
 
 export function AnnotationBadge({ count }: { count: number }) {
   return count > 0 ? (
-    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-desert-400 text-[10px] font-bold text-slate-900">
+    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-desert-400 text-[10px] font-bold text-charcoal-900">
       {count > 9 ? "9+" : count}
     </span>
   ) : null;
@@ -1527,7 +1527,7 @@ function ToolButton({ icon, label, active, onClick }: { icon: React.ReactNode; l
       className={`p-1.5 rounded transition-colors ${
         active
           ? "bg-desert-400/30 text-desert-400"
-          : "text-slate-400 hover:bg-slate-600 hover:text-slate-200"
+          : "text-charcoal-400 hover:bg-charcoal-600 hover:text-charcoal-200"
       }`}
     >
       {icon}

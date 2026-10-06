@@ -118,11 +118,11 @@ function AhspModal({
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">{ahsp ? "Edit AHSP" : "AHSP Baru"}</h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-charcoal-400">
               Analisa Harga Satuan Pekerjaan — susun koefisien upah, bahan, dan alat per satuan.
             </p>
           </div>
-          <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+          <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
             <X size={16} />
           </button>
         </div>
@@ -132,11 +132,11 @@ function AhspModal({
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Kode</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Kode</label>
               <input name="code" defaultValue={ahsp?.code} required placeholder="A.4.1.1" className={inputClass} />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Uraian Pekerjaan</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Uraian Pekerjaan</label>
               <input
                 name="name"
                 defaultValue={ahsp?.name}
@@ -146,14 +146,14 @@ function AhspModal({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Satuan</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Satuan</label>
               <input name="unit" defaultValue={ahsp?.unit} required placeholder="m2" className={inputClass} />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Kelompok Pekerjaan</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Kelompok Pekerjaan</label>
               <input
                 name="category"
                 defaultValue={ahsp?.category ?? ""}
@@ -162,7 +162,7 @@ function AhspModal({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Overhead &amp; Profit (%)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Overhead &amp; Profit (%)</label>
               <input
                 name="overheadPct"
                 type="number"
@@ -192,17 +192,17 @@ function AhspModal({
             </div>
 
             {priceItems.length === 0 ? (
-              <p className="p-6 text-center text-sm text-slate-500">
+              <p className="p-6 text-center text-sm text-charcoal-500">
                 Belum ada Harga Satuan Dasar. Tambahkan dulu di menu Harga Satuan.
               </p>
             ) : components.length === 0 ? (
-              <p className="p-6 text-center text-sm text-slate-500">
+              <p className="p-6 text-center text-sm text-charcoal-500">
                 Belum ada komponen. Tambahkan upah, bahan, atau alat yang dipakai.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="border-b border-white/5 bg-white/[0.02] text-left text-xs uppercase tracking-wide text-slate-500">
+                  <thead className="border-b border-white/5 bg-white/[0.02] text-left text-xs uppercase tracking-wide text-charcoal-500">
                     <tr>
                       <th className="px-3 py-2">Uraian</th>
                       <th className="w-28 px-3 py-2">Koefisien</th>
@@ -231,11 +231,11 @@ function AhspModal({
                             step="0.0001"
                             value={line.coefficient}
                             onChange={(e) => updateComponent(line.key, { coefficient: e.target.value })}
-                            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-2 py-1.5 text-right text-sm tabular-nums text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-2 py-1.5 text-right text-sm tabular-nums text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                           />
                         </td>
-                        <td className="px-3 py-2 text-slate-500">{line.price?.unit ?? "-"}</td>
-                        <td className="px-3 py-2 text-right tabular-nums text-slate-500">
+                        <td className="px-3 py-2 text-charcoal-500">{line.price?.unit ?? "-"}</td>
+                        <td className="px-3 py-2 text-right tabular-nums text-charcoal-500">
                           {line.price ? formatRupiah(line.price.unitPrice) : "-"}
                         </td>
                         <td className="px-3 py-2 text-right font-medium tabular-nums text-desert-400">
@@ -245,7 +245,7 @@ function AhspModal({
                           <button
                             type="button"
                             onClick={() => removeComponent(line.key)}
-                            className="rounded-lg p-1 text-slate-500 hover:bg-red-500/10 hover:text-red-400"
+                            className="rounded-lg p-1 text-charcoal-500 hover:bg-red-500/10 hover:text-red-400"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -258,11 +258,11 @@ function AhspModal({
             )}
 
             <div className="space-y-1 border-t border-white/5 bg-white/[0.02] px-4 py-3 text-sm">
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-charcoal-400">
                 <span>Biaya langsung</span>
                 <span className="tabular-nums text-white">Rp {formatRupiah(preview.directCost, true)}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-charcoal-400">
                 <span>Overhead &amp; profit ({overheadPct || 0}%)</span>
                 <span className="tabular-nums text-white">Rp {formatRupiah(preview.overheadAmount, true)}</span>
               </div>
@@ -274,11 +274,11 @@ function AhspModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Catatan (opsional)</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Catatan (opsional)</label>
             <textarea name="notes" defaultValue={ahsp?.notes ?? ""} rows={2} className={inputClass} />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-400">
+          <label className="flex items-center gap-2 text-sm text-charcoal-400">
             <input type="checkbox" name="isActive" defaultChecked={ahsp?.isActive ?? true} className="h-4 w-4 rounded border-white/20 bg-white/[0.04] checked:bg-desert-400" />
             Aktif
           </label>
@@ -289,7 +289,7 @@ function AhspModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-slate-200"
+              className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-charcoal-200"
             >
               Batal
             </button>
@@ -320,35 +320,35 @@ function AhspRow({
     <>
       <tr className={`border-b border-white/[0.07] transition-colors hover:bg-white/[0.02] ${ahsp.isActive ? "" : "opacity-50"}`}>
         <Td>
-          <code className="text-xs font-mono text-slate-500">{ahsp.code}</code>
+          <code className="text-xs font-mono text-charcoal-500">{ahsp.code}</code>
         </Td>
         <Td>
-          <button onClick={() => setExpanded((v) => !v)} className="text-left text-sm font-medium text-slate-200 hover:text-desert-400">
+          <button onClick={() => setExpanded((v) => !v)} className="text-left text-sm font-medium text-charcoal-200 hover:text-desert-400">
             {ahsp.name}
           </button>
-          {ahsp.category && <p className="mt-0.5 text-xs text-slate-600">{ahsp.category}</p>}
+          {ahsp.category && <p className="mt-0.5 text-xs text-charcoal-600">{ahsp.category}</p>}
         </Td>
         <Td>
-          <span className="text-sm text-slate-400">{ahsp.unit}</span>
+          <span className="text-sm text-charcoal-400">{ahsp.unit}</span>
         </Td>
         <Td className="text-center">
-          <span className="text-sm text-slate-500">{ahsp.components.length}</span>
+          <span className="text-sm text-charcoal-500">{ahsp.components.length}</span>
         </Td>
         <Td className="text-right">
-          <span className="text-sm font-semibold text-slate-100 tabular-nums">
+          <span className="text-sm font-semibold text-charcoal-100 tabular-nums">
             Rp {formatRupiah(ahsp.computed.unitPrice)}
           </span>
         </Td>
         <Td className="text-right">
           <div className="flex items-center justify-end gap-1">
-            <button onClick={onEdit} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+            <button onClick={onEdit} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
               <Pencil size={13} />
             </button>
             {isAdmin && (
               <button
                 onClick={onDelete}
                 disabled={disabled}
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
               >
                 <Trash2 size={13} />
               </button>
@@ -360,7 +360,7 @@ function AhspRow({
         <tr className="border-b border-white/[0.07] bg-white/[0.02]">
           <Td colSpan={6} className="px-4 py-4">
             <table className="w-full text-xs">
-              <thead className="text-left uppercase tracking-wide text-slate-500">
+              <thead className="text-left uppercase tracking-wide text-charcoal-500">
                 <tr>
                   <th className="pb-2">Komponen</th>
                   <th className="pb-2">Jenis</th>
@@ -375,31 +375,31 @@ function AhspRow({
                   return (
                     <tr key={line.id} className="border-t border-white/[0.05]">
                       <Td className="py-2">
-                        <span className="font-mono text-slate-600">{line.code}</span> <span className="text-slate-300">{line.name}</span>
+                        <span className="font-mono text-charcoal-600">{line.code}</span> <span className="text-charcoal-300">{line.name}</span>
                       </Td>
                       <Td className="py-2">
                         <Badge tone={tm.tone}>{tm.label}</Badge>
                       </Td>
-                      <Td className="py-2 text-right tabular-nums text-slate-400">
+                      <Td className="py-2 text-right tabular-nums text-charcoal-400">
                         {formatNumber(line.coefficient)} {line.unit}
                       </Td>
-                      <Td className="py-2 text-right tabular-nums text-slate-500">{formatRupiah(line.unitPrice)}</Td>
-                      <Td className="py-2 text-right tabular-nums font-medium text-slate-200">
+                      <Td className="py-2 text-right tabular-nums text-charcoal-500">{formatRupiah(line.unitPrice)}</Td>
+                      <Td className="py-2 text-right tabular-nums font-medium text-charcoal-200">
                         {formatRupiah(line.subtotal)}
                       </Td>
                     </tr>
                   );
                 })}
                 <tr className="border-t border-white/[0.05]">
-                  <Td colSpan={4} className="py-2 text-right text-slate-500">Biaya langsung</Td>
-                  <Td className="py-2 text-right tabular-nums text-slate-400">{formatRupiah(ahsp.computed.directCost)}</Td>
+                  <Td colSpan={4} className="py-2 text-right text-charcoal-500">Biaya langsung</Td>
+                  <Td className="py-2 text-right tabular-nums text-charcoal-400">{formatRupiah(ahsp.computed.directCost)}</Td>
                 </tr>
                 <tr>
-                  <Td colSpan={4} className="py-2 text-right text-slate-500">Overhead &amp; profit ({ahsp.overheadPct}%)</Td>
-                  <Td className="py-2 text-right tabular-nums text-slate-400">{formatRupiah(ahsp.computed.overheadAmount)}</Td>
+                  <Td colSpan={4} className="py-2 text-right text-charcoal-500">Overhead &amp; profit ({ahsp.overheadPct}%)</Td>
+                  <Td className="py-2 text-right tabular-nums text-charcoal-400">{formatRupiah(ahsp.computed.overheadAmount)}</Td>
                 </tr>
                 <tr className="border-t border-white/[0.1]">
-                  <Td colSpan={4} className="py-2 text-right font-semibold text-slate-100">Harga Satuan</Td>
+                  <Td colSpan={4} className="py-2 text-right font-semibold text-charcoal-100">Harga Satuan</Td>
                   <Td className="py-2 text-right font-semibold tabular-nums text-desert-400">
                     {formatRupiah(ahsp.computed.unitPrice)}
                   </Td>
@@ -483,12 +483,12 @@ export function AhspTable({
 
       <Toolbar>
         <form action={(fd) => setParam("search", String(fd.get("search") ?? ""))} className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             name="search"
             defaultValue={search}
             placeholder="Cari kode atau uraian pekerjaan..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </form>
       </Toolbar>
@@ -538,19 +538,19 @@ export function AhspTable({
 
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
           <div className="flex gap-2">
             <button
               disabled={meta.page <= 1}
               onClick={() => setParam("page", String(meta.page - 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Sebelumnya
             </button>
             <button
               disabled={meta.page >= meta.totalPages}
               onClick={() => setParam("page", String(meta.page + 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Berikutnya
             </button>

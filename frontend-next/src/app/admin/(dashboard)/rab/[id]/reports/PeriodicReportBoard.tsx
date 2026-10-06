@@ -104,7 +104,7 @@ export function PeriodicReportBoard({
                     <Tr>
                       <Td>
                         <p className="font-medium text-white">{period.label}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-charcoal-500">
                           {formatDate(period.startDate)} – {formatDate(period.endDate)}
                         </p>
                       </Td>
@@ -118,9 +118,9 @@ export function PeriodicReportBoard({
                       </Td>
                       <Td className="text-right tabular-nums">
                         {period.averageWorkforce}
-                        <span className="block text-[11px] text-slate-500">puncak {period.peakWorkforce}</span>
+                        <span className="block text-[11px] text-charcoal-500">puncak {period.peakWorkforce}</span>
                       </Td>
-                      <Td className="text-right tabular-nums text-slate-300">{period.plannedPct}%</Td>
+                      <Td className="text-right tabular-nums text-charcoal-300">{period.plannedPct}%</Td>
                       <Td className="text-right tabular-nums text-white">{period.cumulativePct}%</Td>
                       <Td className="text-right tabular-nums">
                         <Badge tone={deviation < -1 ? "danger" : deviation > 0 ? "success" : "neutral"}>
@@ -183,14 +183,14 @@ function PeriodDetail({ period }: { period: PeriodSummary }) {
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Pekerjaan</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">Pekerjaan</p>
         {period.activities.length === 0 ? (
-          <p className="text-sm text-slate-500">Belum ada laporan harian pada periode ini.</p>
+          <p className="text-sm text-charcoal-500">Belum ada laporan harian pada periode ini.</p>
         ) : (
-          <ul className="space-y-2 text-sm text-slate-300">
+          <ul className="space-y-2 text-sm text-charcoal-300">
             {period.activities.map((item) => (
               <li key={item.date}>
-                <span className="text-xs text-slate-500">{formatDate(item.date)}</span>
+                <span className="text-xs text-charcoal-500">{formatDate(item.date)}</span>
                 <p className="whitespace-pre-line">{item.text}</p>
               </li>
             ))}
@@ -200,14 +200,14 @@ function PeriodDetail({ period }: { period: PeriodSummary }) {
 
       <div className="space-y-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Kendala</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">Kendala</p>
           {period.obstacles.length === 0 ? (
-            <p className="text-sm text-slate-500">Tidak ada kendala tercatat.</p>
+            <p className="text-sm text-charcoal-500">Tidak ada kendala tercatat.</p>
           ) : (
             <ul className="space-y-2 text-sm text-amber-100/90">
               {period.obstacles.map((item) => (
                 <li key={item.date}>
-                  <span className="text-xs text-slate-500">{formatDate(item.date)}</span>
+                  <span className="text-xs text-charcoal-500">{formatDate(item.date)}</span>
                   <p className="whitespace-pre-line">{item.text}</p>
                 </li>
               ))}
@@ -217,13 +217,13 @@ function PeriodDetail({ period }: { period: PeriodSummary }) {
 
         {period.criticalLogbook.length > 0 && (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
               Kejadian berat di logbook
             </p>
             <ul className="space-y-1 text-sm text-red-200">
               {period.criticalLogbook.map((item, index) => (
                 <li key={`${item.date}-${index}`}>
-                  <span className="text-xs text-slate-500">{formatDate(item.date)}</span> — {item.title}
+                  <span className="text-xs text-charcoal-500">{formatDate(item.date)}</span> — {item.title}
                 </li>
               ))}
             </ul>
@@ -247,10 +247,10 @@ function Stat({
 }) {
   return (
     <div>
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
         {icon} {label}
       </p>
-      <p className={`mt-0.5 text-sm ${tone === "warning" ? "text-amber-200" : "text-slate-200"}`}>{value}</p>
+      <p className={`mt-0.5 text-sm ${tone === "warning" ? "text-amber-200" : "text-charcoal-200"}`}>{value}</p>
     </div>
   );
 }

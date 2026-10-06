@@ -96,21 +96,16 @@ function getProgressBg(percent: number): string {
 
 function ClientLogo({ className = "w-10 h-10" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="dashGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#2563eb" />
-          <stop offset="50%" stopColor="#1d4ed8" />
-          <stop offset="100%" stopColor="#0891b2" />
-        </linearGradient>
-      </defs>
-      <g>
-        <path d="M10 8 L22 8 L22 22 L32 22 L32 34 L10 34 Z" fill="url(#dashGrad)" opacity="0.15" />
-        <path d="M8 8 L20 8 L20 20 L30 20 L30 34 L8 34 Z" fill="none" stroke="url(#dashGrad)" strokeWidth="2.5" strokeLinejoin="round" />
-        <line x1="8" y1="14" x2="20" y2="14" stroke="url(#dashGrad)" strokeWidth="1.5" opacity="0.8" />
-        <line x1="20" y1="26" x2="30" y2="26" stroke="url(#dashGrad)" strokeWidth="1.5" opacity="0.8" />
-      </g>
-      <circle cx="24" cy="11" r="2.5" fill="#f59e0b" />
+    <svg viewBox="0 0 40 40" className={className} xmlns="http://www.w3.org/2000/svg" aria-label="SANATA logo">
+      <circle cx="16" cy="20" r="8" fill="#C9AD82" opacity="0.3" />
+      <circle cx="16" cy="20" r="8" fill="none" stroke="#C9AD82" strokeWidth="2" />
+      <circle cx="26" cy="16" r="6" fill="#C9AD82" opacity="0.3" />
+      <circle cx="26" cy="16" r="6" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
+      <circle cx="22" cy="26" r="5" fill="#C9AD82" opacity="0.3" />
+      <circle cx="22" cy="26" r="5" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
+      <line x1="16" y1="20" x2="26" y2="16" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+      <line x1="16" y1="20" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+      <line x1="26" y1="16" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
     </svg>
   );
 }
@@ -134,9 +129,9 @@ function ActivityItem({ icon: Icon, title, description, time, color }: ActivityI
         <Icon className="w-5 h-5" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-slate-900 dark:text-white">{title}</p>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{description}</p>
-        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{time}</p>
+        <p className="text-sm font-medium text-charcoal-100">{title}</p>
+        <p className="text-sm text-charcoal-400 mt-0.5">{description}</p>
+        <p className="text-xs text-charcoal-500 mt-1">{time}</p>
       </div>
     </div>
   );
@@ -160,42 +155,42 @@ function ProjectCard({ access, index }: ProjectCardProps) {
   return (
     <Link
       href={`/client/project/${project.id}`}
-      className="group block rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 p-5 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/10 hover:border-blue-200/50 dark:hover:border-blue-700/50 hover:-translate-y-1"
+      className="group block rounded-2xl bg-charcoal-800/90 backdrop-blur-sm border border-desert-400/15 p-5 transition-all duration-300 hover:shadow-xl hover:shadow-charcoal-900/50 hover:border-desert-400/30 hover:-translate-y-1"
       style={{ animationDelay: `${index * 100}ms` }}
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-500/10 px-2.5 py-1 rounded-lg">
+            <span className="text-xs font-bold text-desert-400 bg-desert-400/10 px-2.5 py-1 rounded-lg">
               {project.number}
             </span>
             <span className={clsx("text-xs font-medium px-2.5 py-1 rounded-lg", badge.bg, badge.text)}>
               {badge.label}
             </span>
           </div>
-          <h3 className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
+          <h3 className="font-semibold text-charcoal-100 group-hover:text-desert-400 transition-colors truncate">
             {project.title}
           </h3>
           {project.location && (
-            <div className="flex items-center gap-1.5 mt-2 text-sm text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 mt-2 text-sm text-charcoal-400">
               <MapPin className="w-3.5 h-3.5" />
               <span className="truncate">{project.location}</span>
             </div>
           )}
         </div>
-        <div className="p-2 rounded-xl bg-slate-100/80 dark:bg-slate-700/50 group-hover:bg-blue-50 dark:group-hover:bg-blue-500/10 transition-colors">
-          <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors" />
+        <div className="p-2 rounded-xl bg-charcoal-700/50 group-hover:bg-desert-400/10 transition-colors">
+          <ChevronRight className="w-5 h-5 text-charcoal-500 group-hover:text-desert-400 transition-colors" />
         </div>
       </div>
 
       {/* Progress */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-sm mb-2">
-          <span className="text-slate-500 dark:text-slate-400">Progress</span>
-          <span className="font-bold text-slate-900 dark:text-white">{project.progress}%</span>
+          <span className="text-charcoal-400">Progress</span>
+          <span className="font-bold text-charcoal-100">{project.progress}%</span>
         </div>
-        <div className="h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+        <div className="h-2.5 bg-charcoal-700 rounded-full overflow-hidden">
           <div
             className={clsx("h-full rounded-full transition-all duration-500", progressColor)}
             style={{ width: `${project.progress}%` }}
@@ -209,18 +204,18 @@ function ProjectCard({ access, index }: ProjectCardProps) {
           {daysLeft !== null && (
             <div className={clsx(
               "flex items-center gap-1.5",
-              daysLeft <= 7 ? "text-amber-600" : "text-slate-500 dark:text-slate-400"
+              daysLeft <= 7 ? "text-amber-400" : "text-charcoal-400"
             )}>
               <Clock className="w-3.5 h-3.5" />
               <span>{daysLeft === 0 ? "Hari ini" : `${daysLeft} hari`}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-1.5 text-charcoal-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{project.completedItems}/{project.totalItems}</span>
           </div>
         </div>
-        <span className="font-semibold text-slate-900 dark:text-white">
+        <span className="font-semibold text-desert-300">
           {formatCurrency(project.total, true)}
         </span>
       </div>
@@ -245,34 +240,34 @@ function RecentDocumentsPreview({ documents }: { documents: RecentDocument[] }) 
 
   const getDocColor = (type: string) => {
     switch (type) {
-      case "drawing": return "bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400";
-      case "report": return "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400";
-      case "contract": return "bg-purple-100 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400";
-      case "photo": return "bg-pink-100 text-pink-600 dark:bg-pink-500/20 dark:text-pink-400";
-      default: return "bg-slate-100 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400";
+      case "drawing": return "bg-desert-400/20 text-desert-400";
+      case "report": return "bg-amber-400/20 text-amber-400";
+      case "contract": return "bg-purple-400/20 text-purple-400";
+      case "photo": return "bg-pink-400/20 text-pink-400";
+      default: return "bg-charcoal-600/50 text-charcoal-400";
     }
   };
 
   return (
-    <div className="rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 p-6 transition-all hover:shadow-lg">
+    <div className="rounded-2xl bg-charcoal-800/90 backdrop-blur-sm border border-desert-400/15 p-6 transition-all hover:shadow-lg">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg">
-            <FolderOpen className="w-6 h-6 text-white" />
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-desert-400 to-desert-500 flex items-center justify-center shadow-lg">
+            <FolderOpen className="w-6 h-6 text-charcoal-900" />
           </div>
           <div>
-            <h3 className="font-bold text-lg text-slate-900 dark:text-white">Dokumen Terbaru</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Dokumen dari semua proyek</p>
+            <h3 className="font-bold text-lg text-charcoal-100">Dokumen Terbaru</h3>
+            <p className="text-sm text-charcoal-400">Dokumen dari semua proyek</p>
           </div>
         </div>
-        <Link href="/client/documents" className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+        <Link href="/client/documents" className="text-sm font-medium text-desert-400 hover:underline flex items-center gap-1">
           Lihat Semua <ChevronRight className="w-4 h-4" />
         </Link>
       </div>
 
       {documents.length === 0 ? (
-        <div className="text-center py-12 text-slate-500">
-          <FolderOpen className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+        <div className="text-center py-12 text-charcoal-500">
+          <FolderOpen className="w-12 h-12 mx-auto mb-3 text-charcoal-600" />
           <p>Belum ada dokumen</p>
         </div>
       ) : (
@@ -282,7 +277,7 @@ function RecentDocumentsPreview({ documents }: { documents: RecentDocument[] }) 
             return (
               <div
                 key={doc.id}
-                className="flex items-center gap-4 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors group"
+                className="flex items-center gap-4 p-3 rounded-xl hover:bg-charcoal-700/50 transition-colors group"
               >
                 <Link
                   href={`/client/project/${doc.projectId}`}
@@ -292,15 +287,15 @@ function RecentDocumentsPreview({ documents }: { documents: RecentDocument[] }) 
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-slate-900 dark:text-white truncate">{doc.name}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{doc.projectName} • {formatDate(doc.uploadDate, "short")}</p>
+                    <p className="font-medium text-charcoal-100 truncate">{doc.name}</p>
+                    <p className="text-xs text-charcoal-500">{doc.projectName} • {formatDate(doc.uploadDate, "short")}</p>
                   </div>
                 </Link>
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <a href={doc.url} download className="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors">
+                  <a href={doc.url} download className="p-2 rounded-lg text-charcoal-500 hover:text-emerald-400 hover:bg-emerald-400/10 transition-colors">
                     <Download className="w-4 h-4" />
                   </a>
-                  <a href={doc.url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors">
+                  <a href={doc.url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg text-charcoal-500 hover:text-desert-400 hover:bg-desert-400/10 transition-colors">
                     <Eye className="w-4 h-4" />
                   </a>
                 </div>
@@ -332,12 +327,13 @@ export default function ClientDashboard() {
       const [userData, projectData, docsData, statsData] = await Promise.all([
         getMe().catch(() => null),
         getProjects().catch(() => []),
-        getRecentDocuments(5).catch(() => []),
+        getRecentDocuments(5).catch(() => ({ documents: [], isEmpty: true, message: "Tidak dapat memuat dokumen" })),
         getDashboardStats().catch(() => null),
       ]);
       setUser(userData);
       setProjects(projectData);
-      setRecentDocs(docsData);
+      // Extract documents array from RecentDocumentsResult
+      setRecentDocs(docsData.documents);
       setDashboardStats(statsData);
     } catch {
       setError("Gagal memuat data");
@@ -397,21 +393,21 @@ export default function ClientDashboard() {
       <div className="space-y-8">
         {/* Header Skeleton */}
         <div className="animate-pulse">
-          <div className="h-10 w-64 bg-slate-200 dark:bg-slate-700 rounded-xl mb-3" />
-          <div className="h-5 w-96 bg-slate-100 dark:bg-slate-800 rounded-lg" />
+          <div className="h-10 w-64 bg-charcoal-700 rounded-xl mb-3" />
+          <div className="h-5 w-96 bg-charcoal-800 rounded-lg" />
         </div>
 
         {/* Stats Skeleton */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="h-36 bg-white/50 dark:bg-slate-800/50 rounded-2xl animate-pulse" />
+            <div key={i} className="h-36 bg-charcoal-800/50 rounded-2xl animate-pulse" />
           ))}
         </div>
 
         {/* Projects Skeleton */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {[1, 2].map(i => (
-            <div key={i} className="h-48 bg-white/50 dark:bg-slate-800/50 rounded-2xl animate-pulse" />
+            <div key={i} className="h-48 bg-charcoal-800/50 rounded-2xl animate-pulse" />
           ))}
         </div>
       </div>
@@ -421,14 +417,14 @@ export default function ClientDashboard() {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <div className="w-20 h-20 rounded-2xl bg-red-100 dark:bg-red-500/10 flex items-center justify-center mb-6">
-          <AlertCircle className="w-10 h-10 text-red-500" />
+        <div className="w-20 h-20 rounded-2xl bg-red-500/10 flex items-center justify-center mb-6">
+          <AlertCircle className="w-10 h-10 text-red-400" />
         </div>
-        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">Terjadi Kesalahan</h3>
-        <p className="text-slate-500 dark:text-slate-400 mb-6">{error}</p>
+        <h3 className="text-xl font-semibold text-charcoal-100 mb-2">Terjadi Kesalahan</h3>
+        <p className="text-charcoal-400 mb-6">{error}</p>
         <button
           onClick={loadData}
-          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:shadow-lg hover:shadow-blue-500/25 transition-all"
+          className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-desert-400 to-desert-500 text-charcoal-900 font-medium rounded-xl hover:shadow-lg hover:shadow-desert-400/25 transition-all"
         >
           <RefreshCw className="w-4 h-4" />
           Coba Lagi
@@ -456,28 +452,28 @@ export default function ClientDashboard() {
   return (
     <div className="space-y-8">
       {/* Welcome Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 p-8 text-white">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-charcoal-800 via-charcoal-900 to-charcoal-950 p-8 text-white border border-desert-400/20">
         {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-400 rounded-full translate-y-1/2 -translate-x-1/2 blur-2xl" />
+        <div className="absolute inset-0 opacity-5">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-desert-400 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-desert-500 rounded-full translate-y-1/2 -translate-x-1/2 blur-2xl" />
         </div>
 
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Building2 className="w-5 h-5 text-blue-200" />
-              <span className="text-blue-200 text-sm font-medium">Dashboard</span>
+              <Building2 className="w-5 h-5 text-desert-400" />
+              <span className="text-desert-400 text-sm font-medium">Dashboard</span>
             </div>
-            <h1 className="text-3xl font-bold mb-2">{getGreeting()}, {user?.name?.split(" ")[0] || "Klien"}! 👋</h1>
-            <p className="text-blue-100 max-w-lg">
+            <h1 className="text-3xl font-bold mb-2 text-charcoal-50">{getGreeting()}, {user?.name?.split(" ")[0] || "Klien"}! 👋</h1>
+            <p className="text-charcoal-300 max-w-lg">
               Pantau progress proyek konstruksi Anda secara real-time. Lihat detail, unduh dokumen, dan berkomunikasi dengan tim proyek.
             </p>
           </div>
           <div className="flex items-center gap-3">
             <Link
               href="/client/projects"
-              className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-colors font-medium"
+              className="flex items-center gap-2 px-5 py-3 bg-desert-400/10 hover:bg-desert-400/20 backdrop-blur-sm rounded-xl transition-colors font-medium text-desert-300 border border-desert-400/20"
             >
               <Briefcase className="w-5 h-5" />
               Lihat Semua Proyek
@@ -495,8 +491,8 @@ export default function ClientDashboard() {
           icon={Building2}
           trend="up"
           trendValue={`+${mockTrends.projects.percentage}%`}
-          iconBg="bg-blue-100"
-          iconColor="text-blue-600"
+          iconBg="bg-desert-400/20"
+          iconColor="text-desert-400"
         />
         <ClientStatsCard
           label="Sedang Berjalan"
@@ -505,8 +501,8 @@ export default function ClientDashboard() {
           icon={Activity}
           trend="up"
           trendValue={`+${mockTrends.active.percentage}%`}
-          iconBg="bg-amber-100"
-          iconColor="text-amber-600"
+          iconBg="bg-amber-400/20"
+          iconColor="text-amber-400"
         />
         <ClientStatsCard
           label="Telah Selesai"
@@ -515,8 +511,8 @@ export default function ClientDashboard() {
           icon={CheckCircle2}
           trend="up"
           trendValue={`+${mockTrends.completed.percentage}%`}
-          iconBg="bg-emerald-100"
-          iconColor="text-emerald-600"
+          iconBg="bg-emerald-400/20"
+          iconColor="text-emerald-400"
         />
         <ClientStatsCard
           label="Rata-rata Progress"
@@ -524,22 +520,22 @@ export default function ClientDashboard() {
           description="progress keseluruhan"
           icon={TrendingUp}
           showTrend={false}
-          iconBg="bg-purple-100"
-          iconColor="text-purple-600"
+          iconBg="bg-purple-400/20"
+          iconColor="text-purple-400"
         />
       </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Completion Chart */}
-        <div className="rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 p-6 transition-all hover:shadow-lg">
+        <div className="rounded-2xl bg-charcoal-800/90 backdrop-blur-sm border border-desert-400/15 p-6 transition-all hover:shadow-lg">
           <div className="flex items-center gap-4 mb-6">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-green-500 flex items-center justify-center shadow-lg">
-              <PieChart className="w-6 h-6 text-white" />
+              <PieChart className="w-6 h-6 text-charcoal-900" />
             </div>
             <div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Tingkat Penyelesaian</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Ringkasan semua proyek</p>
+              <h3 className="font-bold text-lg text-charcoal-100">Tingkat Penyelesaian</h3>
+              <p className="text-sm text-charcoal-400">Ringkasan semua proyek</p>
             </div>
           </div>
           <CompletionChart
@@ -550,14 +546,14 @@ export default function ClientDashboard() {
         </div>
 
         {/* Progress Chart */}
-        <div className="rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 p-6 transition-all hover:shadow-lg">
+        <div className="rounded-2xl bg-charcoal-800/90 backdrop-blur-sm border border-desert-400/15 p-6 transition-all hover:shadow-lg">
           <div className="flex items-center gap-4 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg">
-              <TrendingUp className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-desert-400 to-desert-500 flex items-center justify-center shadow-lg">
+              <TrendingUp className="w-6 h-6 text-charcoal-900" />
             </div>
             <div>
-              <h3 className="font-bold text-lg text-slate-900 dark:text-white">Progress Bulanan</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Rencana vs Aktual</p>
+              <h3 className="font-bold text-lg text-charcoal-100">Progress Bulanan</h3>
+              <p className="text-sm text-charcoal-400">Rencana vs Aktual</p>
             </div>
           </div>
           <ProgressChart data={monthlyProgress} />
@@ -569,10 +565,10 @@ export default function ClientDashboard() {
         {/* Projects List */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Proyek Terbaru</h2>
+            <h2 className="text-xl font-bold text-charcoal-100">Proyek Terbaru</h2>
             <Link
               href="/client/projects"
-              className="flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              className="flex items-center gap-1.5 text-sm font-medium text-desert-400 hover:underline"
             >
               Lihat Semua
               <ChevronRight className="w-4 h-4" />
@@ -580,12 +576,12 @@ export default function ClientDashboard() {
           </div>
 
           {projects.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50">
-              <div className="w-20 h-20 rounded-2xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center mb-4">
-                <Building2 className="w-10 h-10 text-slate-400" />
+            <div className="flex flex-col items-center justify-center py-16 rounded-2xl bg-charcoal-800/50 border border-desert-400/15">
+              <div className="w-20 h-20 rounded-2xl bg-charcoal-700 flex items-center justify-center mb-4">
+                <Building2 className="w-10 h-10 text-charcoal-500" />
               </div>
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">Belum Ada Proyek</h3>
-              <p className="text-slate-500 dark:text-slate-400 text-center max-w-md">
+              <h3 className="text-lg font-semibold text-charcoal-200 mb-2">Belum Ada Proyek</h3>
+              <p className="text-charcoal-400 text-center max-w-md">
                 Proyek Anda akan muncul di sini setelah admin memberikan akses.
               </p>
             </div>
@@ -601,8 +597,8 @@ export default function ClientDashboard() {
         {/* Right Sidebar */}
         <div className="space-y-6">
           {/* Activity Feed */}
-          <div className="rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 p-5">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Aktivitas Terbaru</h2>
+          <div className="rounded-2xl bg-charcoal-800/90 backdrop-blur-sm border border-desert-400/15 p-5">
+            <h2 className="text-lg font-bold text-charcoal-100 mb-4">Aktivitas Terbaru</h2>
             <div className="space-y-6">
               {activities.map((activity, index) => (
                 <ActivityItem key={index} {...activity} />
@@ -611,29 +607,29 @@ export default function ClientDashboard() {
           </div>
 
           {/* Quick Actions */}
-          <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white">
+          <div className="rounded-2xl bg-gradient-to-br from-charcoal-800 to-charcoal-900 p-5 text-white border border-desert-400/20">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-                <Zap className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-desert-400/20 flex items-center justify-center">
+                <Zap className="w-5 h-5 text-desert-400" />
               </div>
               <div>
-                <h3 className="font-semibold">Aksi Cepat</h3>
-                <p className="text-sm text-blue-100">Akses fitur penting</p>
+                <h3 className="font-semibold text-charcoal-100">Aksi Cepat</h3>
+                <p className="text-sm text-charcoal-400">Akses fitur penting</p>
               </div>
             </div>
             <div className="space-y-2">
               <Link
                 href="/client/notifications"
-                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-medium"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-desert-400/10 hover:bg-desert-400/20 transition-colors text-sm font-medium text-charcoal-200"
               >
-                <Target className="w-4 h-4" />
+                <Target className="w-4 h-4 text-desert-400" />
                 Lihat Notifikasi
               </Link>
               <Link
                 href="/client/settings"
-                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-sm font-medium"
+                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-desert-400/10 hover:bg-desert-400/20 transition-colors text-sm font-medium text-charcoal-200"
               >
-                <Users className="w-4 h-4" />
+                <Users className="w-4 h-4 text-desert-400" />
                 Pengaturan Akun
               </Link>
             </div>

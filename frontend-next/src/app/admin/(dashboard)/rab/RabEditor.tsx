@@ -25,7 +25,7 @@ import { inputClass } from "@/components/admin/ui";
 const initialState: RabActionState = { status: "idle" };
 
 const cellInputClass =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-2 py-1.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-2 py-1.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none";
 
 interface DraftItem {
   key: string;
@@ -192,7 +192,7 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
   };
 
   const navBtn =
-    "flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 transition";
+    "flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-charcoal-300 hover:bg-white/10 transition";
 
   return (
     <form action={formAction} className="space-y-6">
@@ -200,11 +200,11 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href="/admin/rab" className="mb-1 flex items-center gap-1.5 text-xs text-slate-400 hover:text-desert-400">
+          <Link href="/admin/rab" className="mb-1 flex items-center gap-1.5 text-xs text-charcoal-400 hover:text-desert-400">
             <ArrowLeft size={14} /> Kembali ke daftar RAB
           </Link>
           <h1 className="text-2xl font-semibold text-white">{rab ? rab.number : "RAB Baru"}</h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-charcoal-400">
             {rab ? "Ubah rincian pekerjaan dan nilai anggaran" : "Nomor RAB dibuat otomatis saat disimpan"}
           </p>
         </div>
@@ -250,23 +250,23 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
       {/* --- Identitas RAB --- */}
       <div className={`grid gap-4 ${cardClass} sm:grid-cols-2 lg:grid-cols-4`}>
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Nama Pekerjaan</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Nama Pekerjaan</label>
           <input name="title" defaultValue={rab?.title} required placeholder="Pembangunan Gudang Logistik" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Pemilik / Klien</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Pemilik / Klien</label>
           <input name="clientName" defaultValue={rab?.clientName ?? ""} className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Lokasi</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Lokasi</label>
           <input name="location" defaultValue={rab?.location ?? ""} className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Tanggal Proyek</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Tanggal Proyek</label>
           <input name="projectDate" type="date" defaultValue={projectDateValue} className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Status</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Status</label>
           <select name="status" defaultValue={rab?.status ?? "DRAFT"} className={inputClass}>
             {(Object.keys(RAB_STATUS_LABEL) as RabStatus[]).map((s) => (
               <option key={s} value={s}>{RAB_STATUS_LABEL[s]}</option>
@@ -274,15 +274,15 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
           </select>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">PPN (%)</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">PPN (%)</label>
           <input name="taxPct" type="number" min="0" max="100" step="0.01" value={taxPct} onChange={(e) => setTaxPct(e.target.value)} className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Diskon (%)</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Diskon (%)</label>
           <input name="discountPct" type="number" min="0" max="100" step="0.01" value={discountPct} onChange={(e) => setDiscountPct(e.target.value)} className={inputClass} />
         </div>
         <div className="sm:col-span-2 lg:col-span-4">
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Catatan</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Catatan</label>
           <textarea name="notes" defaultValue={rab?.notes ?? ""} rows={2} className={inputClass} />
         </div>
       </div>
@@ -292,12 +292,12 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
         {sections.map((section, sectionIndex) => (
           <div key={section.key} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl">
             <div className="flex items-center gap-3 border-b border-white/5 bg-white/[0.02] px-4 py-3">
-              <GripVertical size={16} className="text-slate-600" />
-              <span className="font-mono text-sm font-semibold text-slate-500">{toRoman(sectionIndex + 1)}</span>
+              <GripVertical size={16} className="text-charcoal-600" />
+              <span className="font-mono text-sm font-semibold text-charcoal-500">{toRoman(sectionIndex + 1)}</span>
               <input
                 value={section.name}
                 onChange={(e) => renameSection(section.key, e.target.value)}
-                className="flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-white placeholder:text-slate-600 hover:border-white/10 focus:border-desert-400/40 focus:bg-white/[0.04] focus:outline-none"
+                className="flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-white placeholder:text-charcoal-600 hover:border-white/10 focus:border-desert-400/40 focus:bg-white/[0.04] focus:outline-none"
               />
               <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-desert-400">
                 Rp {formatRupiah(totals.sectionTotals[sectionIndex] ?? 0)}
@@ -305,7 +305,7 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
               <button
                 type="button"
                 onClick={() => removeSection(section.key)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-red-500/10 hover:text-red-400"
+                className="rounded-lg p-1.5 text-charcoal-500 hover:bg-red-500/10 hover:text-red-400"
               >
                 <Trash2 size={15} />
               </button>
@@ -313,7 +313,7 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
 
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <thead className="text-left text-xs uppercase tracking-wide text-charcoal-500">
                   <tr>
                     <th className="w-10 px-3 py-2">No</th>
                     <th className="px-3 py-2">Uraian Pekerjaan</th>
@@ -327,7 +327,7 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
                 <tbody>
                   {section.items.map((item, itemIndex) => (
                     <tr key={item.key} className="border-t border-white/5 align-top">
-                      <td className="px-3 py-2 text-slate-500">{itemIndex + 1}</td>
+                      <td className="px-3 py-2 text-charcoal-500">{itemIndex + 1}</td>
                       <td className="px-3 py-2">
                         <input
                           value={item.description}
@@ -377,7 +377,7 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
                         <button
                           type="button"
                           onClick={() => removeItem(section.key, item.key)}
-                          className="rounded-lg p-1 text-slate-500 hover:bg-red-500/10 hover:text-red-400"
+                          className="rounded-lg p-1 text-charcoal-500 hover:bg-red-500/10 hover:text-red-400"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -403,7 +403,7 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
         <button
           type="button"
           onClick={addSection}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 py-3 text-sm font-medium text-slate-500 hover:border-desert-400/30 hover:text-desert-400"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/10 py-3 text-sm font-medium text-charcoal-500 hover:border-desert-400/30 hover:text-desert-400"
         >
           <Plus size={16} /> Tambah Bagian Pekerjaan
         </button>
@@ -411,23 +411,23 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
 
       {/* --- Rekapitulasi --- */}
       <div className="ml-auto max-w-sm space-y-2 rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-5 text-sm">
-        <div className="flex justify-between text-slate-400">
+        <div className="flex justify-between text-charcoal-400">
           <span>Subtotal</span>
           <span className="tabular-nums text-white">Rp {formatRupiah(totals.subtotal, true)}</span>
         </div>
         {Number(discountPct) > 0 && (
           <>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-charcoal-400">
               <span>Diskon ({discountPct}%)</span>
               <span className="tabular-nums text-white">− Rp {formatRupiah(totals.discountAmount, true)}</span>
             </div>
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-charcoal-400">
               <span>Dasar pengenaan pajak</span>
               <span className="tabular-nums text-white">Rp {formatRupiah(totals.taxableBase, true)}</span>
             </div>
           </>
         )}
-        <div className="flex justify-between text-slate-400">
+        <div className="flex justify-between text-charcoal-400">
           <span>PPN ({taxPct}%)</span>
           <span className="tabular-nums text-white">Rp {formatRupiah(totals.taxAmount, true)}</span>
         </div>

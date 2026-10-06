@@ -56,7 +56,7 @@ function MediaCard({
             className="object-cover"
           />
         ) : (
-          <FileText size={28} className="text-slate-500" />
+          <FileText size={28} className="text-charcoal-500" />
         )}
 
         <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1.5 bg-gradient-to-t from-[#020617]/90 to-transparent p-2 opacity-0 transition group-hover:opacity-100">
@@ -64,7 +64,7 @@ function MediaCard({
             type="button"
             onClick={copyUrl}
             title="Salin URL"
-            className="rounded-lg border border-white/12 bg-[#0a1626]/90 p-1.5 text-slate-200 hover:text-white"
+            className="rounded-lg border border-white/12 bg-[#0a1626]/90 p-1.5 text-charcoal-200 hover:text-white"
           >
             {copied ? <Check size={14} className="text-emerald-300" /> : <Copy size={14} />}
           </button>
@@ -80,10 +80,10 @@ function MediaCard({
       </div>
 
       <div className="space-y-1.5 p-3">
-        <p className="truncate text-xs font-medium text-slate-100" title={item.filename}>
+        <p className="truncate text-xs font-medium text-charcoal-100" title={item.filename}>
           {item.filename}
         </p>
-        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-charcoal-500">
           <span>{formatBytes(item.size)}</span>
           <span>{formatDate(item.createdAt)}</span>
         </div>
@@ -144,7 +144,7 @@ export function MediaLibrary({
         title="Pustaka Media"
         description="Semua berkas yang pernah diunggah — cari, salin URL-nya, atau bersihkan yang tidak terpakai"
         actions={
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-charcoal-400">
             <Badge tone="neutral">{meta.totalFiles} berkas</Badge>
             <Badge tone="neutral">{formatBytes(meta.totalSize)}</Badge>
           </div>
@@ -158,7 +158,7 @@ export function MediaLibrary({
             name="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
             required
-            className="max-w-full flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-desert-400/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-[0.14em] file:text-desert-200"
+            className="max-w-full flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-charcoal-300 file:mr-3 file:rounded-lg file:border-0 file:bg-desert-400/15 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-[0.14em] file:text-desert-200"
           />
           <button type="submit" className={btn("primary")}>
             <Upload size={15} />
@@ -180,7 +180,7 @@ export function MediaLibrary({
 
       <form method="get" className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
+          <Search className="absolute left-3.5 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" size={16} />
           <input
             name="search"
             defaultValue={search}
@@ -219,7 +219,7 @@ export function MediaLibrary({
       )}
 
       {meta.totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 text-sm text-slate-400">
+        <div className="flex items-center justify-between gap-3 text-sm text-charcoal-400">
           <span>
             Halaman {meta.page} dari {meta.totalPages}
           </span>

@@ -14,7 +14,7 @@ import { Badge, EmptyState, PageHeader, Panel, Toolbar, TableWrap, Th, Td, input
 const initialState: ContentActionState = { status: "idle" };
 
 const seoInputClass =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10";
 
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -62,30 +62,30 @@ function ContentModal({
         <h2 className="text-lg font-semibold text-white">{content ? "Edit Konten" : "Konten Baru"}</h2>
         <form action={formAction} className="mt-5 space-y-4">
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Judul</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Judul</label>
             <input
               name="title"
               defaultValue={content?.title}
               required
               autoFocus
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Ringkasan</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Ringkasan</label>
             <input
               name="excerpt"
               defaultValue={content?.excerpt ?? ""}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Isi Konten</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Isi Konten</label>
             <RichTextEditor name="body" defaultValue={content?.body ?? ""} />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Tipe</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Tipe</label>
               <select
                 name="type"
                 defaultValue={content?.type ?? "POST"}
@@ -96,7 +96,7 @@ function ContentModal({
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Status</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Status</label>
               <select
                 name="status"
                 defaultValue={content?.status ?? "DRAFT"}
@@ -108,7 +108,7 @@ function ContentModal({
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Kategori</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Kategori</label>
               <select
                 name="categoryId"
                 defaultValue={content?.category?.id ?? ""}
@@ -125,22 +125,22 @@ function ContentModal({
           </div>
           {/* --- SEO --- */}
           <details className="rounded-xl border border-white/10" open={Boolean(content?.focusKeyword)}>
-            <summary className="cursor-pointer select-none rounded-xl px-4 py-3 text-sm font-medium text-slate-200">
+            <summary className="cursor-pointer select-none rounded-xl px-4 py-3 text-sm font-medium text-charcoal-200">
               Pengaturan SEO
-              <span className="ml-2 text-xs font-normal text-slate-500">
+              <span className="ml-2 text-xs font-normal text-charcoal-500">
                 judul &amp; deskripsi pencarian, kata kunci, indeks
               </span>
             </summary>
             <div className="space-y-4 border-t border-white/[0.07] p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                    Judul SEO <span className="normal-case tracking-normal text-slate-600">(kosong = pakai judul)</span>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                    Judul SEO <span className="normal-case tracking-normal text-charcoal-600">(kosong = pakai judul)</span>
                   </label>
                   <input name="metaTitle" defaultValue={content?.metaTitle ?? ""} maxLength={200} className={seoInputClass} />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Kata Kunci Utama</label>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Kata Kunci Utama</label>
                   <input
                     name="focusKeyword"
                     defaultValue={content?.focusKeyword ?? ""}
@@ -151,26 +151,26 @@ function ContentModal({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                  Meta Deskripsi <span className="normal-case tracking-normal text-slate-600">(ideal 70–160 karakter)</span>
+                <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                  Meta Deskripsi <span className="normal-case tracking-normal text-charcoal-600">(ideal 70–160 karakter)</span>
                 </label>
                 <textarea name="metaDescription" defaultValue={content?.metaDescription ?? ""} rows={2} maxLength={500} className={seoInputClass} />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Gambar Sosial</label>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Gambar Sosial</label>
                   <input name="ogImage" defaultValue={content?.ogImage ?? ""} placeholder="/uploads/..." className={seoInputClass} />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                    URL Kanonik <span className="normal-case tracking-normal text-slate-600">(sindikasi)</span>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                    URL Kanonik <span className="normal-case tracking-normal text-charcoal-600">(sindikasi)</span>
                   </label>
                   <input name="canonicalUrl" defaultValue={content?.canonicalUrl ?? ""} placeholder="https://..." className={seoInputClass} />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-sm text-slate-300">
+              <label className="flex items-center gap-2 text-sm text-charcoal-300">
                 <input type="checkbox" name="noIndex" defaultChecked={content?.noIndex ?? false} className="h-4 w-4 rounded border-white/20 bg-transparent" />
                 Sembunyikan dari mesin pencari (noindex)
               </label>
@@ -179,7 +179,7 @@ function ContentModal({
 
           {state.status === "error" && <p className="text-sm text-red-400">{state.message}</p>}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-slate-200">
+            <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-charcoal-200">
               Batal
             </button>
             <SubmitButton label="Simpan" />
@@ -269,15 +269,15 @@ export function ContentsTable({
       <Toolbar>
         <form method="get" className="flex flex-col gap-2 sm:flex-row sm:flex-1">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
+            <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" size={14} />
             <input
               name="search"
               defaultValue={search}
               placeholder="Cari judul..."
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
             />
           </div>
-          <select name="status" defaultValue={status} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-slate-300 focus:border-desert-400/40 focus:outline-none">
+          <select name="status" defaultValue={status} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-charcoal-300 focus:border-desert-400/40 focus:outline-none">
             <option value="">Semua Status</option>
             <option value="DRAFT">Draft</option>
             <option value="PUBLISHED">Published</option>
@@ -320,21 +320,21 @@ export function ContentsTable({
                 return (
                   <tr key={c.id} className="transition-colors hover:bg-white/[0.02]">
                     <Td>
-                      <p className="text-sm font-medium text-slate-200">{c.title}</p>
+                      <p className="text-sm font-medium text-charcoal-200">{c.title}</p>
                     </Td>
                     <Td>
-                      <span className="text-sm text-slate-400">{c.category?.name ?? "—"}</span>
+                      <span className="text-sm text-charcoal-400">{c.category?.name ?? "—"}</span>
                     </Td>
                     <Td>
                       <Badge tone={sm.tone}>{sm.label}</Badge>
                     </Td>
                     <Td>
-                      <span className="text-sm text-slate-500">{c.views}</span>
+                      <span className="text-sm text-charcoal-500">{c.views}</span>
                     </Td>
                     <Td className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         {canManage && (
-                          <button onClick={() => openEdit(c)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+                          <button onClick={() => openEdit(c)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
                             <Pencil size={13} />
                           </button>
                         )}
@@ -348,7 +348,7 @@ export function ContentsTable({
                               })
                             }
                             disabled={isPending}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -366,14 +366,14 @@ export function ContentsTable({
 
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
           <div className="flex gap-2">
             <button disabled={meta.page <= 1} onClick={() => goToPage(meta.page - 1)}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40">
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40">
               Sebelumnya
             </button>
             <button disabled={meta.page >= meta.totalPages} onClick={() => goToPage(meta.page + 1)}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40">
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40">
               Berikutnya
             </button>
           </div>

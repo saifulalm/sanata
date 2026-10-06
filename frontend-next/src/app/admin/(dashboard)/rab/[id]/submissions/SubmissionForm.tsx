@@ -185,7 +185,7 @@ export function SubmissionForm({
         {needsItems(type) && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">Rincian</span>
+              <span className="text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">Rincian</span>
               <button type="button" onClick={() => setRows((c) => [...c, EMPTY_ROW])} className={btn("ghost", "sm")}>
                 <Plus size={13} /> Tambah baris
               </button>
@@ -239,7 +239,7 @@ export function SubmissionForm({
               ))}
             </div>
 
-            <p className="text-right text-sm text-slate-300">
+            <p className="text-right text-sm text-charcoal-300">
               Perkiraan biaya: <strong className="text-white">Rp {formatRupiah(estimated)}</strong>
             </p>
           </div>
@@ -254,7 +254,7 @@ export function SubmissionForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">{label}</span>
       {children}
     </label>
   );

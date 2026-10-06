@@ -190,17 +190,17 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
         <div
           ref={ref}
           className={clsx(
-            "flex items-start gap-3 p-4 bg-white dark:bg-slate-800 rounded-lg",
+            "flex items-start gap-3 p-4 bg-charcoal-800 rounded-lg",
             className
           )}
           role="status"
           aria-label="Loading notification"
-        >
-          <div className="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse shrink-0" />
+          >
+          <div className="w-10 h-10 bg-charcoal-700 rounded-full animate-pulse shrink-0" />
           <div className="flex-1 space-y-2">
-            <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-            <div className="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-            <div className="h-3 w-1/4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+            <div className="h-4 w-3/4 bg-charcoal-700 rounded animate-pulse" />
+            <div className="h-3 w-full bg-charcoal-700 rounded animate-pulse" />
+            <div className="h-3 w-1/4 bg-charcoal-700 rounded animate-pulse" />
           </div>
         </div>
       );
@@ -210,8 +210,8 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
       <div
         className={clsx(
           "flex items-start gap-3 p-3 rounded-lg transition-colors",
-          !isRead && "bg-blue-50/50 dark:bg-blue-500/5",
-          onClick && "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          !isRead && "bg-charcoal-700/50",
+          onClick && "cursor-pointer hover:bg-charcoal-700"
         )}
       >
         {/* Icon */}
@@ -227,7 +227,7 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
           {!isRead && (
             <span
               className={clsx(
-                "absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-800",
+                "absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-charcoal-800",
                 colors.dotColor
               )}
               aria-label="Unread"
@@ -243,16 +243,16 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
                 className={clsx(
                   "text-sm leading-tight",
                   isRead
-                    ? "text-slate-600 dark:text-slate-400"
-                    : "font-semibold text-slate-900 dark:text-white"
+                    ? "text-slate-400"
+                    : "font-semibold text-white"
                 )}
               >
                 {title}
               </h4>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+              <p className="text-sm text-slate-400 mt-0.5 line-clamp-2">
                 {message}
               </p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{time}</p>
+              <p className="text-xs text-slate-500 mt-1">{time}</p>
             </div>
 
             {/* Actions */}
@@ -265,7 +265,7 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
                   }}
                   className={clsx(
                     "p-1.5 rounded-lg transition-colors",
-                    "text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10"
+                    "text-slate-400 hover:text-desert-400 hover:bg-desert-400/10"
                   )}
                   aria-label="Mark as read"
                   title="Tandai sudah dibaca"
@@ -282,7 +282,7 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
                   }}
                   className={clsx(
                     "p-1.5 rounded-lg transition-colors",
-                    "text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10"
+                    "text-slate-400 hover:text-red-400 hover:bg-red-400/10"
                   )}
                   aria-label="Dismiss notification"
                   title="Hapus"
@@ -308,7 +308,7 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
           <a
             href={href}
             className={clsx(
-              "block focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 rounded-lg"
+              "block focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900 rounded-lg"
             )}
           >
             <span className="sr-only">View: {title}</span>
@@ -323,7 +323,7 @@ export const NotificationItem = forwardRef<HTMLDivElement, NotificationItemProps
         <div ref={ref} className={className}>
           <button
             onClick={onClick}
-            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 rounded-lg"
+            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900 rounded-lg"
           >
             <span className="sr-only">View: {title}</span>
             {content}
@@ -369,12 +369,12 @@ export const NotificationGroup = forwardRef<HTMLDivElement, NotificationGroupPro
     return (
       <div ref={ref} className={clsx("space-y-1", className)}>
         {title && (
-          <h3 className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <h3 className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
             {title}
           </h3>
         )}
         {children ?? (
-          <p className="px-3 py-4 text-sm text-slate-500 dark:text-slate-400 text-center">
+          <p className="px-3 py-4 text-sm text-slate-400 text-center">
             {emptyMessage}
           </p>
         )}

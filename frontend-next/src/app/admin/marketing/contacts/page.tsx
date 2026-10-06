@@ -136,19 +136,19 @@ export default function ContactsPage() {
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <p className="text-sm text-slate-400">Total Kontak</p>
+          <p className="text-sm text-charcoal-400">Total Kontak</p>
           <p className="mt-1 text-2xl font-semibold text-white">5,430</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <p className="text-sm text-slate-400">Aktif</p>
+          <p className="text-sm text-charcoal-400">Aktif</p>
           <p className="mt-1 text-2xl font-semibold text-emerald-400">4,125</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <p className="text-sm text-slate-400">WhatsApp</p>
+          <p className="text-sm text-charcoal-400">WhatsApp</p>
           <p className="mt-1 text-2xl font-semibold text-green-400">3,200</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <p className="text-sm text-slate-400">Email</p>
+          <p className="text-sm text-charcoal-400">Email</p>
           <p className="mt-1 text-2xl font-semibold text-blue-400">1,850</p>
         </div>
       </div>
@@ -180,7 +180,7 @@ export default function ContactsPage() {
       <Panel padded={false}>
         <div className="flex flex-wrap items-center gap-3 p-4">
           <div className="relative flex-1 min-w-[200px]">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
             <input
               type="text"
               placeholder="Cari nama, email, atau telepon..."
@@ -249,16 +249,16 @@ export default function ContactsPage() {
                       <Td>
                         <div>
                           <p className="font-medium text-white">{contact.name}</p>
-                          <p className="text-xs text-slate-500">{contact.email}</p>
+                          <p className="text-xs text-charcoal-500">{contact.email}</p>
                         </div>
                       </Td>
-                      <Td className="text-slate-400">{contact.phone}</Td>
+                      <Td className="text-charcoal-400">{contact.phone}</Td>
                       <Td>
                         <div className="flex flex-wrap gap-1">
                           {contact.tags.map((tag) => (
                             <span
                               key={tag}
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${tagColors[tag] || "border-white/10 bg-white/5 text-slate-400"}`}
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase ${tagColors[tag] || "border-white/10 bg-white/5 text-charcoal-400"}`}
                             >
                               {tag}
                             </span>
@@ -270,19 +270,19 @@ export default function ContactsPage() {
                           {contact.status === "active" ? "Aktif" : "Tidak Aktif"}
                         </Badge>
                       </Td>
-                      <Td className="text-slate-400">{contact.lastContact || "-"}</Td>
+                      <Td className="text-charcoal-400">{contact.lastContact || "-"}</Td>
                       <Td>
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => openContactDetail(contact)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-desert-400"
+                            className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-desert-400"
                           >
                             <Eye size={16} />
                           </button>
-                          <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                          <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                             <Edit3 size={16} />
                           </button>
-                          <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-red-400">
+                          <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-red-400">
                             <Trash2 size={16} />
                           </button>
                         </div>
@@ -295,7 +295,7 @@ export default function ContactsPage() {
 
             {/* Pagination */}
             <div className="flex items-center justify-between border-t border-white/[0.07] p-4">
-              <span className="text-sm text-slate-400">
+              <span className="text-sm text-charcoal-400">
                 Menampilkan {(currentPage - 1) * itemsPerPage + 1} -{" "}
                 {Math.min(currentPage * itemsPerPage, filteredContacts.length)} dari{" "}
                 {filteredContacts.length} kontak
@@ -315,7 +315,7 @@ export default function ContactsPage() {
                     className={`h-8 w-8 rounded-lg text-sm ${
                       currentPage === page
                         ? "bg-desert-400/20 text-desert-400"
-                        : "text-slate-400 hover:bg-white/5 hover:text-white"
+                        : "text-charcoal-400 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     {page}
@@ -360,7 +360,7 @@ export default function ContactsPage() {
               <h2 className="font-display text-lg font-semibold text-white">Impor Kontak dari CSV</h2>
               <button
                 onClick={() => setShowImportModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+                className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white"
               >
                 <X size={18} />
               </button>
@@ -368,9 +368,9 @@ export default function ContactsPage() {
             <div className="space-y-4">
               <div className="flex items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/[0.02] p-8">
                 <div className="text-center">
-                  <Upload size={32} className="mx-auto mb-3 text-slate-400" />
-                  <p className="text-sm text-slate-300">Seret file CSV ke sini</p>
-                  <p className="mt-1 text-xs text-slate-500">atau klik untuk memilih file</p>
+                  <Upload size={32} className="mx-auto mb-3 text-charcoal-400" />
+                  <p className="text-sm text-charcoal-300">Seret file CSV ke sini</p>
+                  <p className="mt-1 text-xs text-charcoal-500">atau klik untuk memilih file</p>
                   <button className="mt-4 rounded-lg bg-desert-400/10 px-4 py-2 text-sm text-desert-400">
                     Pilih File
                   </button>
@@ -378,7 +378,7 @@ export default function ContactsPage() {
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <p className="text-sm font-medium text-white">Format CSV yang didukung:</p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-charcoal-400">
                   name, email, phone, tags (pisahkan dengan koma)
                 </p>
               </div>
@@ -401,7 +401,7 @@ export default function ContactsPage() {
               <h2 className="font-display text-lg font-semibold text-white">Detail Kontak</h2>
               <button
                 onClick={() => setShowDetailModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+                className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white"
               >
                 <X size={18} />
               </button>
@@ -413,26 +413,26 @@ export default function ContactsPage() {
                 </div>
                 <div>
                   <h3 className="text-xl font-semibold text-white">{selectedContact.name}</h3>
-                  <p className="text-sm text-slate-400">{selectedContact.email}</p>
+                  <p className="text-sm text-charcoal-400">{selectedContact.email}</p>
                 </div>
               </div>
               <div className="grid gap-3">
                 <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                  <Phone size={16} className="text-slate-400" />
+                  <Phone size={16} className="text-charcoal-400" />
                   <span className="text-white">{selectedContact.phone}</span>
                 </div>
                 <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                  <Calendar size={16} className="text-slate-400" />
+                  <Calendar size={16} className="text-charcoal-400" />
                   <span className="text-white">Bergabung {selectedContact.createdAt}</span>
                 </div>
               </div>
               <div>
-                <p className="mb-2 text-sm font-medium text-slate-400">Tags</p>
+                <p className="mb-2 text-sm font-medium text-charcoal-400">Tags</p>
                 <div className="flex flex-wrap gap-2">
                   {selectedContact.tags.map((tag) => (
                     <span
                       key={tag}
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${tagColors[tag] || "border-white/10 bg-white/5 text-slate-400"}`}
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase ${tagColors[tag] || "border-white/10 bg-white/5 text-charcoal-400"}`}
                     >
                       {tag}
                     </span>
@@ -462,7 +462,7 @@ export default function ContactsPage() {
               <h2 className="font-display text-lg font-semibold text-white">Berikan Tag</h2>
               <button
                 onClick={() => setShowTagModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+                className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white"
               >
                 <X size={18} />
               </button>

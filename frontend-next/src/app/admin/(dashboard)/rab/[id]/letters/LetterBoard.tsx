@@ -148,21 +148,21 @@ export function LetterBoard({ data, signatories, canIssue }: { data: LetterBoard
             <tbody>
               {visible.map((letter) => (
                 <Tr key={letter.id} className={letter.isOverdue ? "bg-amber-500/[0.06]" : undefined}>
-                  <Td className="font-mono text-xs text-slate-300">
+                  <Td className="font-mono text-xs text-charcoal-300">
                     {letter.status === "DRAFT" ? (
-                      <span className="text-slate-500">belum bernomor</span>
+                      <span className="text-charcoal-500">belum bernomor</span>
                     ) : (
                       letter.number
                     )}
                   </Td>
                   <Td>
-                    <span title={LETTER_TYPE_FULL[letter.type]} className="text-xs text-slate-300">
+                    <span title={LETTER_TYPE_FULL[letter.type]} className="text-xs text-charcoal-300">
                       {LETTER_TYPE_LABEL[letter.type]}
                     </span>
                   </Td>
                   <Td>
                     <p className="font-medium text-white">{letter.subject}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-charcoal-500">
                       {letter.recipientName}
                       {letter.billing && ` · dari ${letter.billing.number}`}
                       {letter.parentLetter && ` · lanjutan ${letter.parentLetter.number}`}
@@ -171,7 +171,7 @@ export function LetterBoard({ data, signatories, canIssue }: { data: LetterBoard
                   <Td className="whitespace-nowrap text-xs">
                     {formatDate(letter.letterDate)}
                     {letter.dueDate && (
-                      <span className={letter.isOverdue ? "block text-amber-300" : "block text-slate-500"}>
+                      <span className={letter.isOverdue ? "block text-amber-300" : "block text-charcoal-500"}>
                         jatuh tempo {formatDate(letter.dueDate)}
                       </span>
                     )}

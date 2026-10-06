@@ -141,21 +141,21 @@ export function LogbookBoard({ data }: { data: LogbookBoardData }) {
               }
             >
               <div className="space-y-3">
-                <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{entry.description}</p>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-charcoal-200">{entry.description}</p>
 
                 {entry.involvedParty && (
-                  <p className="text-xs text-slate-400">
-                    Pihak terlibat: <span className="text-slate-200">{entry.involvedParty}</span>
+                  <p className="text-xs text-charcoal-400">
+                    Pihak terlibat: <span className="text-charcoal-200">{entry.involvedParty}</span>
                   </p>
                 )}
                 {entry.actionTaken && (
-                  <p className="text-xs text-slate-400">
-                    Tindakan: <span className="text-slate-200">{entry.actionTaken}</span>
+                  <p className="text-xs text-charcoal-400">
+                    Tindakan: <span className="text-charcoal-200">{entry.actionTaken}</span>
                   </p>
                 )}
                 {entry.followUp && (
-                  <p className="text-xs text-slate-400">
-                    Tindak lanjut: <span className="text-slate-200">{entry.followUp}</span>
+                  <p className="text-xs text-charcoal-400">
+                    Tindak lanjut: <span className="text-charcoal-200">{entry.followUp}</span>
                   </p>
                 )}
 
@@ -167,7 +167,7 @@ export function LogbookBoard({ data }: { data: LogbookBoardData }) {
                         href={file.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300 hover:text-white"
+                        className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-charcoal-300 hover:text-white"
                       >
                         {file.name}
                       </a>
@@ -352,7 +352,7 @@ function LogbookForm({
           </Field>
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-slate-300">
+        <label className="flex items-center gap-2 text-sm text-charcoal-300">
           <input
             type="checkbox"
             checked={isResolved}
@@ -371,7 +371,7 @@ function LogbookForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">{label}</span>
       {children}
     </label>
   );

@@ -25,7 +25,7 @@ import { formatDate } from "@/lib/format";
 // Weather meta — dark glass tones
 const WM: Record<Weather, { label: string; icon: React.ReactNode; tone: string }> = {
   CERAH: { label: "Cerah", icon: <Sun size={10} />, tone: "bg-amber-500/15 border border-amber-400/25 text-amber-300" },
-  BERAWAN: { label: "Berawan", icon: <CloudSun size={10} />, tone: "bg-slate-500/15 border border-slate-400/25 text-slate-300" },
+  BERAWAN: { label: "Berawan", icon: <CloudSun size={10} />, tone: "bg-charcoal-500/15 border border-charcoal-400/25 text-charcoal-300" },
   GERIMIS: { label: "Gerimis", icon: <CloudDrizzle size={10} />, tone: "bg-sky-500/15 border border-sky-400/25 text-sky-300" },
   HUJAN: { label: "Hujan", icon: <CloudRain size={10} />, tone: "bg-blue-500/15 border border-blue-400/25 text-blue-300" },
   HUJAN_LEBAT: { label: "Hujan Lebat", icon: <CloudLightning size={10} />, tone: "bg-indigo-500/15 border border-indigo-400/25 text-indigo-300" },
@@ -65,23 +65,23 @@ export function DailyReportBoard({
 
       {/* ── Toolbar ─────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-charcoal-400">
           {reports.length > 0 && (
             <>
               <span className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5">
-                <span className="font-semibold text-slate-200">{reports.length}</span>
+                <span className="font-semibold text-charcoal-200">{reports.length}</span>
                 <span>Laporan</span>
               </span>
               {totalWorkers > 0 && (
                 <span className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5">
-                  <Users size={11} className="text-slate-500" />
-                  <span className="font-semibold text-slate-200">{totalWorkers}</span>
+                  <Users size={11} className="text-charcoal-500" />
+                  <span className="font-semibold text-charcoal-200">{totalWorkers}</span>
                   <span>total orang</span>
                 </span>
               )}
               {totalPhotos > 0 && (
                 <span className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5">
-                  <span className="font-semibold text-slate-200">{totalPhotos}</span>
+                  <span className="font-semibold text-charcoal-200">{totalPhotos}</span>
                   <span>Foto</span>
                 </span>
               )}
@@ -119,10 +119,10 @@ export function DailyReportBoard({
       {reports.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] py-16 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-            <FileText size={24} className="text-slate-500" />
+            <FileText size={24} className="text-charcoal-500" />
           </div>
-          <p className="text-sm font-medium text-slate-400">Belum ada laporan harian</p>
-          <p className="mt-1 max-w-sm text-xs text-slate-600">
+          <p className="text-sm font-medium text-charcoal-400">Belum ada laporan harian</p>
+          <p className="mt-1 max-w-sm text-xs text-charcoal-600">
             Catat cuaca, tenaga kerja, dan aktivitas lapangan setiap hari — catatan ini penting sebagai bukti saat terjadi sengketa.
           </p>
           <button
@@ -156,14 +156,14 @@ export function DailyReportBoard({
                   <div className="flex items-start gap-3">
                     {/* Date badge */}
                     <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-white/10 bg-white/[0.05]">
-                      <span className="text-[10px] font-medium uppercase text-slate-500 leading-none">{monthName}</span>
+                      <span className="text-[10px] font-medium uppercase text-charcoal-500 leading-none">{monthName}</span>
                       <span className="text-lg font-bold text-white leading-none">{dayNum}</span>
                     </div>
 
                     <div>
-                      <h3 className="text-sm font-semibold text-slate-100">
+                      <h3 className="text-sm font-semibold text-charcoal-100">
                         {formatDate(report.date)}
-                        <span className="ml-2 text-xs font-normal text-slate-500">{yearNum}</span>
+                        <span className="ml-2 text-xs font-normal text-charcoal-500">{yearNum}</span>
                       </h3>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {wm && (
@@ -177,12 +177,12 @@ export function DailyReportBoard({
                           </span>
                         )}
                         {workers > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                          <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-charcoal-300">
                             <Users size={10} /> {workers} orang
                           </span>
                         )}
                         {report.createdByName && (
-                          <span className="text-[11px] text-slate-600">· {report.createdByName}</span>
+                          <span className="text-[11px] text-charcoal-600">· {report.createdByName}</span>
                         )}
                       </div>
                     </div>
@@ -195,7 +195,7 @@ export function DailyReportBoard({
                       target="_blank"
                       rel="noreferrer"
                       title={`Cetak ${formatDate(report.date)}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                     >
                       <Printer size={14} />
                     </a>
@@ -203,7 +203,7 @@ export function DailyReportBoard({
                       type="button"
                       onClick={() => { setCreating(false); setEditing(report); }}
                       title={`Sunting ${formatDate(report.date)}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-slate-500/40 hover:bg-white/[0.07] hover:text-slate-200"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-charcoal-500/40 hover:bg-white/[0.07] hover:text-charcoal-200"
                     >
                       <Pencil size={14} />
                     </button>
@@ -212,7 +212,7 @@ export function DailyReportBoard({
                       disabled={isPending}
                       onClick={() => remove(report)}
                       title={`Hapus ${formatDate(report.date)}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -224,12 +224,12 @@ export function DailyReportBoard({
                   {/* Work Activities per Building */}
                   {report.workActivities && report.workActivities.length > 0 && (
                     <div className="sm:col-span-2">
-                      <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aktivitas per Bangunan</dt>
+                      <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">Aktivitas per Bangunan</dt>
                       <dd className="space-y-2">
                         {report.workActivities.map((wa, idx) => (
                           <div key={idx} className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
                             <p className="mb-1 text-xs font-medium text-desert-400">{wa.building}</p>
-                            <ol className="list-decimal list-inside space-y-0.5 pl-3 text-xs text-slate-300">
+                            <ol className="list-decimal list-inside space-y-0.5 pl-3 text-xs text-charcoal-300">
                               {wa.activities.map((act, actIdx) => (
                                 <li key={actIdx}>{act}</li>
                               ))}
@@ -257,16 +257,16 @@ export function DailyReportBoard({
                   {/* Hourly Weather */}
                   {report.weatherLog && report.weatherLog.length > 0 && (
                     <div className="sm:col-span-2">
-                      <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Cuaca Per Jam</dt>
+                      <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">Cuaca Per Jam</dt>
                       <dd className="flex flex-wrap gap-1">
                         {report.weatherLog.map((w) => (
                           <span
                             key={w.hour}
-                            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] text-slate-400"
+                            className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] text-charcoal-400"
                             title={WEATHER_LABEL[w.weather as Weather]}
                           >
                             <span className="font-mono">{w.hour}</span>
-                            <span className="text-slate-500">·</span>
+                            <span className="text-charcoal-500">·</span>
                             <span>{WEATHER_LABEL[w.weather as Weather]}</span>
                           </span>
                         ))}
@@ -278,7 +278,7 @@ export function DailyReportBoard({
                 {/* Photo grid */}
                 {report.photos.length > 0 && (
                   <div className="mt-4">
-                    <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">
                       <CloudRain size={12} /> Dokumentasi ({report.photos.length})
                     </p>
                     <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -287,7 +287,7 @@ export function DailyReportBoard({
                           key={photo.id}
                           className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition-all hover:border-white/18 hover:shadow-[0_4px_20px_rgba(0,0,0,0.3)]"
                         >
-                          <span className="relative block aspect-[4/3] bg-slate-900">
+                          <span className="relative block aspect-[4/3] bg-charcoal-900">
                             <Image
                               src={mediaSrc(photo.url)}
                               alt={photo.caption ?? "Dokumentasi lapangan"}
@@ -297,9 +297,9 @@ export function DailyReportBoard({
                             />
                           </span>
                           {(photo.caption || photo.location) && (
-                            <figcaption className="px-2.5 py-2 text-[11px] leading-relaxed text-slate-400">
+                            <figcaption className="px-2.5 py-2 text-[11px] leading-relaxed text-charcoal-400">
                               {photo.location && (
-                                <span className="mb-0.5 block font-medium text-slate-300">{photo.location}</span>
+                                <span className="mb-0.5 block font-medium text-charcoal-300">{photo.location}</span>
                               )}
                               {photo.caption}
                             </figcaption>
@@ -323,8 +323,8 @@ export function DailyReportBoard({
 function Field({ label, value, tone }: { label: string; value: string; tone?: "warning" | "info" }) {
   return (
     <div>
-      <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
-      <dd className={`whitespace-pre-line text-sm leading-relaxed ${tone === "warning" ? "text-amber-300" : tone === "info" ? "text-desert-400" : "text-slate-300"}`}>
+      <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">{label}</dt>
+      <dd className={`whitespace-pre-line text-sm leading-relaxed ${tone === "warning" ? "text-amber-300" : tone === "info" ? "text-desert-400" : "text-charcoal-300"}`}>
         {value}
       </dd>
     </div>

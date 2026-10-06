@@ -187,9 +187,9 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
       {/* Search and Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" size={16} />
           <input
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
             placeholder="Cari alat, kode, merek, model..."
             type="search"
             value={search}
@@ -216,11 +216,11 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
       {showFilters && (
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-medium text-slate-400">Filter</h4>
+            <h4 className="text-sm font-medium text-charcoal-400">Filter</h4>
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
-                className="flex items-center gap-1 text-xs text-slate-500 hover:text-desert-400"
+                className="flex items-center gap-1 text-xs text-charcoal-500 hover:text-desert-400"
               >
                 <X size={12} /> Clear
               </button>
@@ -230,7 +230,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
           <div className="flex flex-wrap gap-4">
             {/* Category Filter */}
             <div className="min-w-[150px]">
-              <label className="mb-1.5 block text-xs text-slate-500">Kategori</label>
+              <label className="mb-1.5 block text-xs text-charcoal-500">Kategori</label>
               <select
                 className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
                 value={categoryFilter}
@@ -247,7 +247,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
 
             {/* Condition Filter */}
             <div className="min-w-[150px]">
-              <label className="mb-1.5 block text-xs text-slate-500">Kondisi</label>
+              <label className="mb-1.5 block text-xs text-charcoal-500">Kondisi</label>
               <select
                 className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
                 value={conditionFilter}
@@ -263,7 +263,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
 
             {/* Status Filter */}
             <div className="min-w-[150px]">
-              <label className="mb-1.5 block text-xs text-slate-500">Status</label>
+              <label className="mb-1.5 block text-xs text-charcoal-500">Status</label>
               <select
                 className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
                 value={statusFilter}
@@ -280,7 +280,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
       )}
 
       {/* Stats Bar */}
-      <div className="flex items-center gap-4 text-sm text-slate-500">
+      <div className="flex items-center gap-4 text-sm text-charcoal-500">
         <span>Menampilkan {tools.length} alat</span>
         {hasActiveFilters && (
           <div className="flex items-center gap-2">
@@ -313,7 +313,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
           {tools.map((tool) => (
             <Card className="overflow-hidden p-0" key={tool.id}>
               {/* Image or Placeholder */}
-              <div className="relative aspect-video bg-gradient-to-br from-slate-800 to-slate-900">
+              <div className="relative aspect-video bg-gradient-to-br from-charcoal-800 to-charcoal-900">
                 {tool.imageUrl ? (
                   <img
                     src={tool.imageUrl}
@@ -322,7 +322,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
-                    <Wrench size={32} className="text-slate-700" />
+                    <Wrench size={32} className="text-charcoal-700" />
                   </div>
                 )}
 
@@ -362,13 +362,13 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
               <div className="p-4">
                 <p className="font-mono text-xs text-desert-400">{tool.toolCode}</p>
                 <h3 className="mt-1 font-medium text-white line-clamp-1">{tool.name}</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-charcoal-500">
                   {CATEGORY_LABELS[tool.category] || tool.category}
                   {tool.brand && ` · ${tool.brand}`}
                 </p>
 
                 {/* Additional info */}
-                <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                <div className="mt-2 flex items-center gap-2 text-xs text-charcoal-500">
                   {tool.currentLocation && (
                     <span className="truncate">{tool.currentLocation}</span>
                   )}
@@ -377,7 +377,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
                 {/* Actions */}
                 <div className="mt-4 flex gap-2">
                   <button
-                    className="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:border-desert-400/30 hover:text-desert-400"
+                    className="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-charcoal-400 transition-colors hover:border-desert-400/30 hover:text-desert-400"
                     onClick={() => {
                       setCondOpen(tool);
                       setCond(tool.currentCondition);
@@ -386,7 +386,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
                     Update
                   </button>
                   <Link
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:text-desert-400"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:text-desert-400"
                     href={`/admin/workforce/tools/${tool.id}`}
                   >
                     <Eye size={14} />
@@ -417,11 +417,11 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs text-slate-400">
+            <label className="mb-1.5 block text-xs text-charcoal-400">
               Nama Alat *
             </label>
             <input
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600"
               placeholder="Nama alat"
               type="text"
               value={form.name}
@@ -430,7 +430,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-xs text-slate-400">
+              <label className="mb-1.5 block text-xs text-charcoal-400">
                 Kategori
               </label>
               <select
@@ -448,11 +448,11 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
               </select>
             </div>
             <div>
-              <label className="mb-1.5 block text-xs text-slate-400">
+              <label className="mb-1.5 block text-xs text-charcoal-400">
                 Trade
               </label>
               <input
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-slate-600"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600"
                 placeholder="contoh: steel"
                 type="text"
                 value={form.trade}
@@ -462,11 +462,11 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-xs text-slate-400">
+              <label className="mb-1.5 block text-xs text-charcoal-400">
                 Merek
               </label>
               <input
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-slate-600"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600"
                 placeholder="Merek alat"
                 type="text"
                 value={form.brand}
@@ -474,11 +474,11 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs text-slate-400">
+              <label className="mb-1.5 block text-xs text-charcoal-400">
                 Model
               </label>
               <input
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-slate-600"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600"
                 placeholder="Model alat"
                 type="text"
                 value={form.model}
@@ -487,11 +487,11 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs text-slate-400">
+            <label className="mb-1.5 block text-xs text-charcoal-400">
               Catatan
             </label>
             <textarea
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 resize-none"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 resize-none"
               placeholder="Catatan..."
               rows={2}
               value={form.notes}
@@ -518,7 +518,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
         title={condOpen?.name || ""}
       >
         <div className="space-y-2">
-          <p className="text-sm text-slate-400">Kondisi baru:</p>
+          <p className="text-sm text-charcoal-400">Kondisi baru:</p>
           <div className="grid grid-cols-2 gap-2">
             {(["GOOD", "FAIR", "DAMAGED", "LOST"] as ToolCondition[]).map((c) => (
               <button

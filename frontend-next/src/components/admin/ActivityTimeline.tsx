@@ -66,7 +66,7 @@ const ACTIVITY_ICONS: Record<ActivityType, { icon: LucideIcon; color: string }> 
   product_updated: { icon: Edit, color: "text-desert-400 bg-desert-500/10 border-desert-400/20" },
   inquiry_received: { icon: MessageSquare, color: "text-amber-400 bg-amber-500/10 border-amber-400/20" },
   inquiry_updated: { icon: MessageSquare, color: "text-amber-400 bg-amber-500/10 border-amber-400/20" },
-  user_login: { icon: User, color: "text-slate-400 bg-slate-500/10 border-slate-400/20" },
+  user_login: { icon: User, color: "text-charcoal-400 bg-charcoal-500/10 border-charcoal-400/20" },
   user_created: { icon: Plus, color: "text-green-400 bg-green-500/10 border-green-400/20" },
   settings_changed: { icon: Settings, color: "text-indigo-400 bg-indigo-500/10 border-indigo-400/20" },
   rab_created: { icon: FileText, color: "text-desert-400 bg-desert-500/10 border-desert-400/20" },
@@ -145,15 +145,15 @@ export function ActivityTimeline({
 
             {/* Content */}
             <div className={`min-w-0 flex-1 ${compact ? "" : "pt-0.5"}`}>
-              <p className={`text-sm text-slate-200 ${compact ? "line-clamp-1" : ""}`}>
+              <p className={`text-sm text-charcoal-200 ${compact ? "line-clamp-1" : ""}`}>
                 {activity.description}
               </p>
               <div className="mt-1 flex items-center gap-2">
                 {activity.user && (
-                  <span className="text-xs text-slate-500">{activity.user.name}</span>
+                  <span className="text-xs text-charcoal-500">{activity.user.name}</span>
                 )}
                 {showTime && (
-                  <span className="text-xs text-slate-600">
+                  <span className="text-xs text-charcoal-600">
                     <RelativeTime timestamp={activity.timestamp} />
                   </span>
                 )}
@@ -167,7 +167,7 @@ export function ActivityTimeline({
       {allActivities.length > maxItems && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-xs text-slate-400 transition hover:border-desert-300/20 hover:text-desert-200"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-xs text-charcoal-400 transition hover:border-desert-300/20 hover:text-desert-200"
         >
           {expanded ? (
             <>
@@ -247,8 +247,8 @@ export function NotificationPanel({
       <div className="max-h-80 overflow-y-auto">
         {notifications.length === 0 ? (
           <div className="p-8 text-center">
-            <Bell size={24} className="mx-auto text-slate-600" />
-            <p className="mt-2 text-sm text-slate-500">Tidak ada notifikasi</p>
+            <Bell size={24} className="mx-auto text-charcoal-600" />
+            <p className="mt-2 text-sm text-charcoal-500">Tidak ada notifikasi</p>
           </div>
         ) : (
           notifications.map((notification) => {
@@ -263,7 +263,7 @@ export function NotificationPanel({
               >
                 {/* Unread indicator */}
                 {!notification.read && (
-                  <div className="absolute left-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-desert-400" />
+                  <div className="absolute left-1 top-1/2 h-2 w-2 -trancharcoal-y-1/2 rounded-full bg-desert-400" />
                 )}
 
                 {/* Icon */}
@@ -275,12 +275,12 @@ export function NotificationPanel({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-white">{notification.title}</p>
                   {notification.message && (
-                    <p className="mt-0.5 text-xs text-slate-400 line-clamp-2">
+                    <p className="mt-0.5 text-xs text-charcoal-400 line-clamp-2">
                       {notification.message}
                     </p>
                   )}
                   <div className="mt-1.5 flex items-center gap-2">
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-charcoal-500">
                       <RelativeTime timestamp={notification.timestamp} />
                     </span>
                     {notification.actionUrl && (
@@ -299,7 +299,7 @@ export function NotificationPanel({
                   {!notification.read && onMarkAsRead && (
                     <button
                       onClick={() => onMarkAsRead(notification.id)}
-                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                      className="rounded-lg p-1.5 text-charcoal-400 transition hover:bg-white/10 hover:text-white"
                       title="Tandai dibaca"
                     >
                       <CheckCircle size={14} />
@@ -308,7 +308,7 @@ export function NotificationPanel({
                   {onClear && (
                     <button
                       onClick={() => onClear(notification.id)}
-                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
+                      className="rounded-lg p-1.5 text-charcoal-400 transition hover:bg-red-500/10 hover:text-red-400"
                       title="Hapus"
                     >
                       <X size={14} />
@@ -375,7 +375,7 @@ export function QuickActions({
 }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{title}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-[0.2em] text-charcoal-500">{title}</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {actions.map((action) => {
           // Support both icon (LucideIcon) and iconName (string) formats
@@ -393,7 +393,7 @@ export function QuickActions({
               <div className={`flex h-10 w-10 items-center justify-center rounded-xl border ${colorClass}`}>
                 <Icon size={18} />
               </div>
-              <span className="text-xs font-medium text-slate-300 transition group-hover:text-white">
+              <span className="text-xs font-medium text-charcoal-300 transition group-hover:text-white">
                 {action.label}
               </span>
             </a>
@@ -419,7 +419,7 @@ export function LiveIndicator({ lastUpdate }: { lastUpdate: string }) {
   }, [lastUpdate]);
 
   return (
-    <div className="flex items-center gap-2 text-xs text-slate-500">
+    <div className="flex items-center gap-2 text-xs text-charcoal-500">
       <span className="relative flex h-2 w-2">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />

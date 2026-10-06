@@ -193,22 +193,22 @@ export function AssetTagPrint({ tool, toolUrl, compact = false }: AssetTagPrintP
           {/* Info */}
           <div className="flex-1 min-w-0">
             <div className="border-b border-black/10 pb-2">
-              <p className="text-[8px] font-bold text-slate-400">SANATA - TOOL INVENTORY</p>
+              <p className="text-[8px] font-bold text-charcoal-400">SANATA - TOOL INVENTORY</p>
               <p className="mt-0.5 font-mono text-sm font-bold text-black">{tool.toolCode}</p>
               <p className="mt-0.5 truncate text-sm font-bold text-black">{tool.name}</p>
             </div>
 
             <div className="mt-2 space-y-0.5">
-              <p className="text-[10px] text-slate-600">
+              <p className="text-[10px] text-charcoal-600">
                 <span className="font-semibold">Kat:</span> {tool.category}
               </p>
               {tool.brand && (
-                <p className="text-[10px] text-slate-600">
+                <p className="text-[10px] text-charcoal-600">
                   <span className="font-semibold">Merek:</span> {tool.brand}
                 </p>
               )}
               {tool.currentLocation && (
-                <p className="text-[10px] text-slate-600">
+                <p className="text-[10px] text-charcoal-600">
                   <span className="font-semibold">Lokasi:</span> {tool.currentLocation}
                 </p>
               )}
@@ -230,7 +230,7 @@ export function AssetTagPrint({ tool, toolUrl, compact = false }: AssetTagPrintP
       <div className="mt-3 flex gap-2">
         <button
           onClick={handlePrint}
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <Printer size={14} /> Print Label
         </button>

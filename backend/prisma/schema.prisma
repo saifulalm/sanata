@@ -561,6 +561,9 @@ model Rab {
   // Client Portal relations
   clientAccess ClientProjectAccess[]
 
+  // Conversation system (WhatsApp-style chat)
+  conversations Conversation[]
+
   @@index([status])
   @@index([createdById])
 }
@@ -2441,6 +2444,89 @@ model Offer {
   @@index([status])
   @@index([validUntil])
   @@index([offerCode])
+}
+
+// ============================================================================
+// CONVERSATION SYSTEM — WhatsApp-style 2-way chat
+// Setiap proyek punya 1 conversation. Pesan persist di database.
+// Socket.IO broadcast real-time ke semua client & PM yang sedang online.
+// ============================================================================
+
+/// Conversation per proyek — 1 conversation per RAB project.
+/// Ini adalah "chat room" utama antara client dan Project Manager.
+model Conversation {
+  id        String   @id @default(cuid())
+  rabId     String   @unique  /// 1 conversation per project
+  rab       Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  /// Judul chat, default: judul proyek
+  title     String   @default("")
+
+  /// ACTIVE = masih berjalan, ARCHIVED = sudah ditutup
+  status    String   @default("ACTIVE")
+
+  /// Unread count per party — di-cached di sini untuk query cepat
+  unreadClientCount  Int      @default(0)
+  unreadPMCount     Int      @default(0)
+
+  /// Info PM yang assign ke proyek ini
+  pmUserId    String?
+  pmUserName  String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  messages    Message[]
+
+  @@index([rabId])
+  @@index([status])
+}
+
+/// Pesan individual dalam conversation.
+/// Supports text, images, files, and system messages.
+model Message {
+  id        String   @id @default(cuid())
+  convId    String
+  conv      Conversation @relation(fields: [convId], references: [id], onDelete: Cascade)
+
+  /// Author identification — denormalized untuk query cepat
+  senderId    String   /// client.id atau user.id
+  senderType  String   /// "CLIENT" | "PROJECT_MANAGER" | "ADMIN"
+  senderName  String   /// nama denormalized
+  senderAvatar String?  /// avatar URL jika ada
+
+  /// Isi pesan
+  content     String   @db.Text
+  messageType String   @default("TEXT") /// TEXT | IMAGE | FILE | SYSTEM
+
+  /// Lampiran — untuk IMAGE dan FILE type
+  attachments Json?    /// [{ url, filename, size, mimeType, thumbnailUrl }]
+
+  /// Read status — target audience bergantung pada senderType
+  /// Jika sender=CLIENT, isReadClient=true berarti client sudah baca
+  /// Jika sender=PM/ADMIN, isReadPM=true berarti PM/Admin sudah baca
+  isReadClient Boolean @default(false)
+  isReadPM     Boolean @default(false)
+  readAtClient DateTime?
+  readAtPM     DateTime?
+
+  /// Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  /// Reply thread (WhatsApp-style)
+  replyToId   String?
+  replyTo     Message?  @relation("ReplyThread", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies     Message[] @relation("ReplyThread")
+
+  /// Isi pesan ini termasuk "dihapus" oleh pengirim?
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+
+  @@index([convId, createdAt])
+  @@index([senderId])
+  @@index([convId, senderType])
+  @@index([replyToId])
 }
 
 // ============================================================================

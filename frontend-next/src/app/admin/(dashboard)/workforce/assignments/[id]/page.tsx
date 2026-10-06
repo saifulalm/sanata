@@ -68,7 +68,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/assignments"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -88,7 +88,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
         <div className="lg:col-span-2 space-y-6">
           {/* Project & WBS */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <FileText size={16} />
               Informasi Proyek
             </h3>
@@ -96,24 +96,24 @@ export default async function AssignmentDetailPage({ params }: Props) {
               {assignment.rab && (
                 <>
                   <div>
-                    <p className="text-xs text-slate-500">RAB Number</p>
+                    <p className="text-xs text-charcoal-500">RAB Number</p>
                     <p className="font-medium text-white">{assignment.rab.number}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Project Title</p>
+                    <p className="text-xs text-charcoal-500">Project Title</p>
                     <p className="font-medium text-white">{assignment.rab.title}</p>
                   </div>
                 </>
               )}
               {assignment.wbsCode && (
                 <div>
-                  <p className="text-xs text-slate-500">WBS Code</p>
+                  <p className="text-xs text-charcoal-500">WBS Code</p>
                   <p className="font-medium text-desert-400">{assignment.wbsCode}</p>
                 </div>
               )}
               {assignment.methodRef && (
                 <div>
-                  <p className="text-xs text-slate-500">Method Reference</p>
+                  <p className="text-xs text-charcoal-500">Method Reference</p>
                   <p className="font-medium text-white">{assignment.methodRef}</p>
                 </div>
               )}
@@ -123,7 +123,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
           {/* Scope Description */}
           {assignment.scopeDescription && (
             <Card>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
                 <FileText size={16} />
                 Deskripsi Lingkup Pekerjaan
               </h3>
@@ -133,14 +133,14 @@ export default async function AssignmentDetailPage({ params }: Props) {
 
           {/* Progress */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <ArrowRight size={16} />
               Progress
             </h3>
             <div className="flex items-center gap-4">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-slate-500">Kemajuan</span>
+                  <span className="text-sm text-charcoal-500">Kemajuan</span>
                   <span className="text-lg font-bold text-desert-400">{assignment.progressPct}%</span>
                 </div>
                 <div className="h-3 w-full overflow-hidden rounded-full bg-white/10">
@@ -158,31 +158,31 @@ export default async function AssignmentDetailPage({ params }: Props) {
         <div className="space-y-6">
           {/* Responsible Person */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <User size={16} />
               Personel
             </h3>
             <div className="space-y-4">
               <div>
-                <p className="text-xs text-slate-500">Responsible Person</p>
+                <p className="text-xs text-charcoal-500">Responsible Person</p>
                 {assignment.responsiblePerson ? (
                   <div className="mt-1">
                     <p className="font-medium text-white">{assignment.responsiblePerson.name}</p>
-                    <p className="text-xs text-slate-500">{assignment.responsiblePerson.role}</p>
+                    <p className="text-xs text-charcoal-500">{assignment.responsiblePerson.role}</p>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-600">Belum ditugaskan</p>
+                  <p className="text-sm text-charcoal-600">Belum ditugaskan</p>
                 )}
               </div>
               <div>
-                <p className="text-xs text-slate-500">Mandor</p>
+                <p className="text-xs text-charcoal-500">Mandor</p>
                 {assignment.responsibleMandor ? (
                   <div className="mt-1">
                     <p className="font-medium text-white">{assignment.responsibleMandor.name}</p>
-                    <p className="text-xs text-slate-500">{assignment.responsibleMandor.role}</p>
+                    <p className="text-xs text-charcoal-500">{assignment.responsibleMandor.role}</p>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-600">Belum ditugaskan</p>
+                  <p className="text-sm text-charcoal-600">Belum ditugaskan</p>
                 )}
               </div>
             </div>
@@ -190,7 +190,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
 
           {/* Timeline */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Calendar size={16} />
               Timeline
             </h3>
@@ -200,7 +200,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
                   <ArrowRight size={14} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Rencana Mulai</p>
+                  <p className="text-xs text-charcoal-500">Rencana Mulai</p>
                   <p className="font-medium text-white">{formatDate(assignment.plannedStart)}</p>
                 </div>
               </div>
@@ -209,7 +209,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
                   <CheckCircle size={14} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Rencana Selesai</p>
+                  <p className="text-xs text-charcoal-500">Rencana Selesai</p>
                   <p className="font-medium text-white">{formatDate(assignment.plannedEnd)}</p>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
                     <Clock size={14} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Aktual Mulai</p>
+                    <p className="text-xs text-charcoal-500">Aktual Mulai</p>
                     <p className="font-medium text-white">{formatDate(assignment.actualStart)}</p>
                   </div>
                 </div>
@@ -230,7 +230,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
                     <CheckCircle size={14} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Aktual Selesai</p>
+                    <p className="text-xs text-charcoal-500">Aktual Selesai</p>
                     <p className="font-medium text-white">{formatDate(assignment.actualEnd)}</p>
                   </div>
                 </div>
@@ -240,7 +240,7 @@ export default async function AssignmentDetailPage({ params }: Props) {
 
           {/* Actions */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Edit size={16} />
               Aksi
             </h3>

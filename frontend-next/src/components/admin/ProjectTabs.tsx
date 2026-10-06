@@ -77,7 +77,7 @@ export function ProjectTabs({ rabId }: { rabId: string }) {
               "flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition",
               isActive
                 ? "border border-desert-400/25 bg-desert-400/12 text-desert-200"
-                : "border border-transparent text-slate-400 hover:bg-white/[0.05] hover:text-white"
+                : "border border-transparent text-charcoal-400 hover:bg-white/[0.05] hover:text-white"
             )}
           >
             <tab.icon size={15} />

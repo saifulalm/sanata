@@ -62,7 +62,7 @@ function CustomTooltip({
             className="h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: entry.color }}
           />
-          <span className="text-slate-300">{entry.name}:</span>
+          <span className="text-charcoal-300">{entry.name}:</span>
           <span className="font-semibold text-white">{entry.value.toLocaleString("id-ID")}</span>
         </div>
       ))}
@@ -103,7 +103,7 @@ export function ContentStatusChart({ data }: { data: { status: string; count: nu
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center">
           <p className="text-3xl font-bold text-white">{total}</p>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400">Total</p>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-charcoal-400">Total</p>
         </div>
       </div>
 
@@ -114,7 +114,7 @@ export function ContentStatusChart({ data }: { data: { status: string; count: nu
               className="h-2.5 w-2.5 rounded-full"
               style={{ background: STATUS_COLORS[s.status] ?? CHART_COLORS[i % CHART_COLORS.length] }}
             />
-            <span className="text-slate-400">{s.status}</span>
+            <span className="text-charcoal-400">{s.status}</span>
             <span className="font-medium text-white">({s.count})</span>
           </div>
         ))}
@@ -185,7 +185,7 @@ export function InquiryStatusChart({ data }: { data: { status: string; count: nu
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center">
             <p className="text-xl font-bold text-white">{total}</p>
-            <p className="text-[9px] uppercase tracking-[0.15em] text-slate-400">Pesan</p>
+            <p className="text-[9px] uppercase tracking-[0.15em] text-charcoal-400">Pesan</p>
           </div>
         </div>
       </div>
@@ -196,7 +196,7 @@ export function InquiryStatusChart({ data }: { data: { status: string; count: nu
               className="h-2 w-2 rounded-full"
               style={{ background: STATUS_COLORS[s.status] ?? CHART_COLORS[i % CHART_COLORS.length] }}
             />
-            <span className="text-slate-400">{s.status}:</span>
+            <span className="text-charcoal-400">{s.status}:</span>
             <span className="font-medium text-white">{s.count}</span>
           </div>
         ))}
@@ -220,7 +220,7 @@ export function RabPipelineChart({
         return (
           <div key={item.status}>
             <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="text-slate-400">{item.status}</span>
+              <span className="text-charcoal-400">{item.status}</span>
               <span className="font-medium text-white">
                 {item.count} · Rp {(Number(item.total) / 1000000000).toFixed(1)}M
               </span>
@@ -352,7 +352,7 @@ export function EngagementGauge({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-xl font-bold text-white">{Math.round(percent)}%</span>
-        <span className="text-[9px] uppercase tracking-[0.15em] text-slate-400">{label}</span>
+        <span className="text-[9px] uppercase tracking-[0.15em] text-charcoal-400">{label}</span>
       </div>
     </div>
   );

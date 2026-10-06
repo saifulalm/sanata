@@ -263,7 +263,7 @@ export function PhotoListField({
               className="max-h-[85vh] w-auto rounded-lg object-contain"
             />
             {previewPhoto.caption && (
-              <p className="mt-2 text-center text-sm text-slate-300">{previewPhoto.caption}</p>
+              <p className="mt-2 text-center text-sm text-charcoal-300">{previewPhoto.caption}</p>
             )}
           </div>
         </div>

@@ -136,13 +136,13 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[200px]">
-            <Camera size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Camera size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari log code atau deskripsi..."
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
             />
           </div>
 
@@ -154,7 +154,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
             className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-all ${
               showFilters || hasActiveFilters
                 ? "border-desert-400/30 bg-desert-400/10 text-desert-400"
-                : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18"
+                : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18"
             }`}
           >
             <Filter size={16} />
@@ -179,7 +179,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
         {showFilters && (
           <div className="flex flex-wrap items-end gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
             <div className="flex-1 min-w-[150px]">
-              <label className="mb-1.5 block text-xs text-slate-500">Tanggal</label>
+              <label className="mb-1.5 block text-xs text-charcoal-500">Tanggal</label>
               <input
                 type="date"
                 value={dateFilter}
@@ -189,7 +189,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
             </div>
 
             <div className="flex-1 min-w-[200px]">
-              <label className="mb-1.5 block text-xs text-slate-500">Worker</label>
+              <label className="mb-1.5 block text-xs text-charcoal-500">Worker</label>
               <select
                 value={workerFilter}
                 onChange={(e) => setWorkerFilter(e.target.value)}
@@ -206,7 +206,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
             </div>
 
             <div className="flex-1 min-w-[200px]">
-              <label className="mb-1.5 block text-xs text-slate-500">Assignment</label>
+              <label className="mb-1.5 block text-xs text-charcoal-500">Assignment</label>
               <select
                 value={assignmentFilter}
                 onChange={(e) => setAssignmentFilter(e.target.value)}
@@ -232,7 +232,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-400 hover:border-white/18 hover:bg-white/10"
+                  className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-charcoal-400 hover:border-white/18 hover:bg-white/10"
                 >
                   <X size={16} />
                 </button>
@@ -271,7 +271,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="font-mono text-sm text-desert-400">{log.logCode}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-charcoal-500">
                       {formatDate(log.logDate)} • {formatTime(log.logDate)}
                     </p>
                   </div>
@@ -283,22 +283,22 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
                 {/* Worker & Assignment */}
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center gap-2">
-                    <User size={14} className="text-slate-500" />
+                    <User size={14} className="text-charcoal-500" />
                     <span className="text-sm text-white">{log.worker.name}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Camera size={14} className="text-slate-500" />
-                    <span className="text-sm text-slate-300 line-clamp-1">{log.assignment.workItem}</span>
+                    <Camera size={14} className="text-charcoal-500" />
+                    <span className="text-sm text-charcoal-300 line-clamp-1">{log.assignment.workItem}</span>
                   </div>
                 </div>
 
                 {/* Description */}
                 {log.description && (
-                  <p className="mt-3 text-sm text-slate-400 line-clamp-2">{log.description}</p>
+                  <p className="mt-3 text-sm text-charcoal-400 line-clamp-2">{log.description}</p>
                 )}
 
                 {/* Location & GPS */}
-                <div className="mt-3 flex items-center gap-4 text-xs text-slate-500">
+                <div className="mt-3 flex items-center gap-4 text-xs text-charcoal-500">
                   {log.locationName && (
                     <div className="flex items-center gap-1">
                       <MapPin size={12} />
@@ -328,7 +328,7 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
                       </div>
                     ))}
                     {log.photos.length > 3 && (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-xs text-slate-500">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-xs text-charcoal-500">
                         +{log.photos.length - 3}
                       </div>
                     )}
@@ -337,8 +337,8 @@ export function ExecutionsList({ initialExecutions, initialMeta }: ExecutionsLis
 
                 {/* Footer */}
                 <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4">
-                  <span className="text-xs text-slate-500">{log.worker.role}</span>
-                  <Eye size={14} className="text-slate-500 opacity-0 transition-opacity group-hover:opacity-100" />
+                  <span className="text-xs text-charcoal-500">{log.worker.role}</span>
+                  <Eye size={14} className="text-charcoal-500 opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
               </Link>
             ))}

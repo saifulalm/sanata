@@ -17,12 +17,12 @@ async function QcTemplatesPage({ searchParams }: Props) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white">QC Templates</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-charcoal-400 mt-1">
           Template checklist QC per WBS stage — sesuai QC Flow PDF
         </p>
       </div>
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <QcTemplatesList
           initialData={initial.data as QcTemplate[]}
           initialMeta={initial.meta}

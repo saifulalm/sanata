@@ -120,7 +120,7 @@ export default async function AllSubmissionsPage({
             <tbody>
               {data.map((item) => (
                 <Tr key={item.id}>
-                  <Td className="font-mono text-xs text-slate-300">{item.number}</Td>
+                  <Td className="font-mono text-xs text-charcoal-300">{item.number}</Td>
                   <Td>
                     <Link
                       href={`/admin/rab/${item.rabId}/submissions`}
@@ -128,12 +128,12 @@ export default async function AllSubmissionsPage({
                     >
                       {item.rab.number}
                     </Link>
-                    <p className="truncate text-xs text-slate-500">{item.rab.title}</p>
+                    <p className="truncate text-xs text-charcoal-500">{item.rab.title}</p>
                   </Td>
                   <Td className="text-xs">{SUBMISSION_TYPE_LABEL[item.type as SubmissionType]}</Td>
                   <Td>
                     <p className="font-medium text-white">{item.title}</p>
-                    <p className="text-xs text-slate-500">{item.requestedByName}</p>
+                    <p className="text-xs text-charcoal-500">{item.requestedByName}</p>
                   </Td>
                   <Td className="whitespace-nowrap text-xs">
                     {item.neededDate ? formatDate(item.neededDate) : "—"}
@@ -158,7 +158,7 @@ export default async function AllSubmissionsPage({
       )}
 
       {meta.totalPages > 1 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-charcoal-500">
           Halaman {meta.page} dari {meta.totalPages} · {meta.total} pengajuan
         </p>
       )}

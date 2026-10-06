@@ -179,7 +179,7 @@ function getChannelIcon(type: string) {
     case "multi":
       return <Zap size={14} className="text-yellow-400" />;
     default:
-      return <Megaphone size={14} className="text-slate-400" />;
+      return <Megaphone size={14} className="text-charcoal-400" />;
   }
 }
 
@@ -232,11 +232,11 @@ export default function MarketingDashboardPage() {
             href={stat.href || "#"}
             className="group rounded-2xl border border-white/10 bg-white/[0.035] p-5 backdrop-blur-xl transition hover:border-desert-400/20 hover:bg-white/[0.05]"
           >
-            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-400">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-charcoal-400">
               {stat.icon}
             </div>
             <div className="text-2xl font-semibold text-white">{stat.value}</div>
-            <div className="mt-1 text-sm text-slate-400">{stat.label}</div>
+            <div className="mt-1 text-sm text-charcoal-400">{stat.label}</div>
             {stat.trend && (
               <div className="mt-2 flex items-center gap-1 text-xs">
                 <TrendingUp
@@ -250,7 +250,7 @@ export default function MarketingDashboardPage() {
                 >
                   {stat.trend.value}%
                 </span>
-                <span className="text-slate-500">vs minggu lalu</span>
+                <span className="text-charcoal-500">vs minggu lalu</span>
               </div>
             )}
           </Link>
@@ -290,7 +290,7 @@ export default function MarketingDashboardPage() {
         >
           <div className="mb-4 flex items-center gap-3">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
               <input
                 type="text"
                 placeholder="Cari kampanye..."
@@ -328,7 +328,7 @@ export default function MarketingDashboardPage() {
                         {campaign.name}
                       </Link>
                       {campaign.date && (
-                        <p className="mt-0.5 text-xs text-slate-500">{campaign.date}</p>
+                        <p className="mt-0.5 text-xs text-charcoal-500">{campaign.date}</p>
                       )}
                     </Td>
                     <Td>
@@ -345,7 +345,7 @@ export default function MarketingDashboardPage() {
                         : "-"}
                     </Td>
                     <Td>
-                      <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                      <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                         <MoreHorizontal size={16} />
                       </button>
                     </Td>
@@ -372,14 +372,14 @@ export default function MarketingDashboardPage() {
                     )}
                     <span className="font-medium text-white">{channel.channel}</span>
                   </div>
-                  <span className="text-sm text-slate-400">
+                  <span className="text-sm text-charcoal-400">
                     {channel.sent.toLocaleString()} terkirim
                   </span>
                 </div>
                 <div className="space-y-2">
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-500">Tingkat Buka</span>
+                      <span className="text-charcoal-500">Tingkat Buka</span>
                       <span className="text-desert-400">{channel.openRate}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-white/5">
@@ -391,7 +391,7 @@ export default function MarketingDashboardPage() {
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-500">Konversi</span>
+                      <span className="text-charcoal-500">Konversi</span>
                       <span className="text-emerald-300">{channel.conversions}</span>
                     </div>
                   </div>
@@ -401,7 +401,7 @@ export default function MarketingDashboardPage() {
           </div>
           <Link
             href="/admin/marketing/analytics"
-            className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/12 p-3 text-sm text-slate-400 hover:border-desert-400/30 hover:text-desert-400"
+            className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/12 p-3 text-sm text-charcoal-400 hover:border-desert-400/30 hover:text-desert-400"
           >
             <PieChart size={16} />
             Lihat Analisis Lengkap
@@ -432,7 +432,7 @@ export default function MarketingDashboardPage() {
                     title={`Dikonversi: ${day.converted}`}
                   />
                 </div>
-                <span className="text-xs text-slate-500">{day.date}</span>
+                <span className="text-xs text-charcoal-500">{day.date}</span>
               </div>
             ))}
           </div>
@@ -440,15 +440,15 @@ export default function MarketingDashboardPage() {
         <div className="mt-4 flex items-center justify-center gap-6">
           <div className="flex items-center gap-2">
             <div className="h-3 w-3 rounded bg-desert-400/60" />
-            <span className="text-xs text-slate-400">Terkirim</span>
+            <span className="text-xs text-charcoal-400">Terkirim</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="h-3 w-3 rounded bg-emerald-400/60" />
-            <span className="text-xs text-slate-400">Dibuka</span>
+            <span className="text-xs text-charcoal-400">Dibuka</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="h-3 w-3 rounded bg-amber-400/60" />
-            <span className="text-xs text-slate-400">Dikonversi</span>
+            <span className="text-xs text-charcoal-400">Dikonversi</span>
           </div>
         </div>
       </Panel>

@@ -65,17 +65,17 @@ function PriceItemModal({
         <h2 className="text-lg font-semibold text-white">
           {item ? "Edit Harga Satuan" : "Harga Satuan Baru"}
         </h2>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-charcoal-400">
           Harga Satuan Dasar untuk upah, bahan, dan alat — menjadi sumber perhitungan AHSP.
         </p>
         <form action={formAction} className="mt-5 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Kode</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Kode</label>
               <input name="code" defaultValue={item?.code} required autoFocus placeholder="M.01" className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Jenis</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Jenis</label>
               <select name="type" defaultValue={item?.type ?? "MATERIAL"} className={selectClass}>
                 {(Object.keys(RESOURCE_TYPE_LABEL) as ResourceType[]).map((t) => (
                   <option key={t} value={t}>
@@ -87,17 +87,17 @@ function PriceItemModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Uraian</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Uraian</label>
             <input name="name" defaultValue={item?.name} required placeholder="Semen Portland 50 kg" className={inputClass} />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Satuan</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Satuan</label>
               <input name="unit" defaultValue={item?.unit} required placeholder="zak" className={inputClass} />
             </div>
             <div className="col-span-2">
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Harga (Rp)</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Harga (Rp)</label>
               <input
                 name="unitPrice"
                 type="number"
@@ -111,11 +111,11 @@ function PriceItemModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Wilayah (opsional)</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Wilayah (opsional)</label>
             <input name="region" defaultValue={item?.region ?? ""} placeholder="Jakarta" className={inputClass} />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-charcoal-300">
             <input type="checkbox" name="isActive" defaultChecked={item?.isActive ?? true} className="h-4 w-4 rounded border-white/20 bg-transparent" />
             Aktif
           </label>
@@ -126,7 +126,7 @@ function PriceItemModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-slate-200"
+              className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-charcoal-200"
             >
               Batal
             </button>
@@ -223,18 +223,18 @@ export function PriceItemsTable({
           action={(fd) => setParam("search", String(fd.get("search") ?? ""))}
           className="relative flex-1 min-w-[220px]"
         >
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             name="search"
             defaultValue={search}
             placeholder="Cari kode atau uraian..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </form>
         <div className="ml-auto flex flex-wrap gap-1">
           <button
             onClick={() => setParam("type", "")}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${!type ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${!type ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
           >
             Semua
           </button>
@@ -242,7 +242,7 @@ export function PriceItemsTable({
             <button
               key={t}
               onClick={() => setParam("type", t)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${type === t ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${type === t ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
             >
               {RESOURCE_TYPE_LABEL[t]}
             </button>
@@ -282,19 +282,19 @@ export function PriceItemsTable({
                 return (
                   <tr key={item.id} className={`transition-colors hover:bg-white/[0.02] ${item.isActive ? "" : "opacity-50"}`}>
                     <Td>
-                      <code className="text-xs font-mono text-slate-500">{item.code}</code>
+                      <code className="text-xs font-mono text-charcoal-500">{item.code}</code>
                     </Td>
                     <Td>
-                      <p className="text-sm font-medium text-slate-200">{item.name}</p>
+                      <p className="text-sm font-medium text-charcoal-200">{item.name}</p>
                     </Td>
                     <Td>
                       <Badge tone={typeMeta.tone}>{typeMeta.label}</Badge>
                     </Td>
                     <Td>
-                      <span className="text-sm text-slate-400">{item.unit}</span>
+                      <span className="text-sm text-charcoal-400">{item.unit}</span>
                     </Td>
                     <Td className="text-right">
-                      <span className="text-sm font-semibold text-slate-100 tabular-nums">
+                      <span className="text-sm font-semibold text-charcoal-100 tabular-nums">
                         Rp {formatRupiah(item.unitPrice)}
                       </span>
                     </Td>
@@ -302,7 +302,7 @@ export function PriceItemsTable({
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => { setEditing(item); setModalOpen(true); }}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
                         >
                           <Pencil size={13} />
                         </button>
@@ -310,7 +310,7 @@ export function PriceItemsTable({
                           <button
                             onClick={() => handleDelete(item)}
                             disabled={isPending}
-                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -328,21 +328,21 @@ export function PriceItemsTable({
 
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-400">
+          <p className="text-charcoal-400">
             Halaman {meta.page} dari {meta.totalPages} · {meta.total} data
           </p>
           <div className="flex gap-2">
             <button
               disabled={meta.page <= 1}
               onClick={() => setParam("page", String(meta.page - 1))}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300 hover:bg-white/10 disabled:opacity-40 transition"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-charcoal-300 hover:bg-white/10 disabled:opacity-40 transition"
             >
               Sebelumnya
             </button>
             <button
               disabled={meta.page >= meta.totalPages}
               onClick={() => setParam("page", String(meta.page + 1))}
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-slate-300 hover:bg-white/10 disabled:opacity-40 transition"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-charcoal-300 hover:bg-white/10 disabled:opacity-40 transition"
             >
               Berikutnya
             </button>

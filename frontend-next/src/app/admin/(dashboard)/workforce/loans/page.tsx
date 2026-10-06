@@ -23,7 +23,7 @@ async function LoanStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.open}</p>
-              <p className="text-xs text-slate-500">Sedang Dipinjam</p>
+              <p className="text-xs text-charcoal-500">Sedang Dipinjam</p>
             </div>
           </div>
         </Card>
@@ -35,7 +35,7 @@ async function LoanStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.overdue}</p>
-              <p className="text-xs text-slate-500">Terlambat &gt;7 hari</p>
+              <p className="text-xs text-charcoal-500">Terlambat &gt;7 hari</p>
             </div>
           </div>
         </Card>
@@ -47,7 +47,7 @@ async function LoanStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.lost}</p>
-              <p className="text-xs text-slate-500">Hilang/Rusak</p>
+              <p className="text-xs text-charcoal-500">Hilang/Rusak</p>
             </div>
           </div>
         </Card>
@@ -74,7 +74,7 @@ export default async function LoansPage() {
         <LoanStats />
       </Suspense>
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <LoansList initialLoans={loans} initialMeta={meta} />
       </Suspense>
     </div>

@@ -17,8 +17,8 @@ const WORK_HOURS = [
 ];
 
 const fieldClass =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:border-desert-400/50 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-desert-400/20 transition-all";
-const labelClass = "mb-1.5 block text-xs font-medium text-slate-400";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-charcoal-200 placeholder-charcoal-500 focus:border-desert-400/50 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-desert-400/20 transition-all";
+const labelClass = "mb-1.5 block text-xs font-medium text-charcoal-400";
 
 interface WorkforceRow {
   role: string;
@@ -172,10 +172,10 @@ export function DailyReportForm({
             <CloudRain size={15} />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-100">
+            <h2 className="text-sm font-semibold text-charcoal-100">
               {isEdit ? `Sunting Laporan ${report.date}` : "Laporan Harian Baru"}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-charcoal-500">
               {isEdit ? `Mengedit laporan tanggal ${report.date}.` : "Catat aktivitas lapangan hari ini."}
             </p>
           </div>
@@ -183,7 +183,7 @@ export function DailyReportForm({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition-all hover:border-white/18 hover:bg-white/[0.06] hover:text-slate-300"
+          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 text-charcoal-500 transition-all hover:border-white/18 hover:bg-white/[0.06] hover:text-charcoal-300"
         >
           ✕
         </button>
@@ -237,7 +237,7 @@ export function DailyReportForm({
         <div>
           <div className="mb-3 flex items-center gap-2">
             <Clock size={14} className="text-desert-400" />
-            <span className="text-xs font-medium text-slate-400">Log Cuaca Per Jam (08:00 - 03:00)</span>
+            <span className="text-xs font-medium text-charcoal-400">Log Cuaca Per Jam (08:00 - 03:00)</span>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
@@ -246,11 +246,11 @@ export function DailyReportForm({
                 const selectedWeather = entry?.weather ?? "";
                 return (
                   <div key={hour} className="text-center">
-                    <div className="mb-1 text-[10px] text-slate-500">{hour}</div>
+                    <div className="mb-1 text-[10px] text-charcoal-500">{hour}</div>
                     <select
                       value={selectedWeather}
                       onChange={(e) => updateWeatherLog(hour, (e.target.value || null) as Weather | null)}
-                      className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-1.5 py-1 text-[10px] text-slate-300 focus:border-desert-400/50 focus:outline-none"
+                      className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-1.5 py-1 text-[10px] text-charcoal-300 focus:border-desert-400/50 focus:outline-none"
                     >
                       <option value="">—</option>
                       {WEATHERS.map((w) => (
@@ -263,8 +263,8 @@ export function DailyReportForm({
             </div>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/[0.07] pt-2">
               {WEATHERS.map((w) => (
-                <span key={w} className="text-[10px] text-slate-500">
-                  <span className="font-medium text-slate-400">{w.charAt(0)}</span> = {WEATHER_LABEL[w]}
+                <span key={w} className="text-[10px] text-charcoal-500">
+                  <span className="font-medium text-charcoal-400">{w.charAt(0)}</span> = {WEATHER_LABEL[w]}
                 </span>
               ))}
             </div>
@@ -274,11 +274,11 @@ export function DailyReportForm({
         {/* ── Workforce ─────────────────────────────── */}
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Tenaga Kerja</span>
+            <span className="text-xs font-medium text-charcoal-400">Tenaga Kerja</span>
             <button
               type="button"
               onClick={() => setWorkforce((c) => [...c, { role: "", count: "1" }])}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-charcoal-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
             >
               <UserPlus size={12} /> Tambah Baris
             </button>
@@ -310,7 +310,7 @@ export function DailyReportForm({
                   type="button"
                   onClick={() => setWorkforce((c) => c.filter((_, i) => i !== index))}
                   aria-label={`Hapus baris ${index + 1}`}
-                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-white/10 text-slate-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                  className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-white/10 text-charcoal-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -340,12 +340,12 @@ export function DailyReportForm({
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Building2 size={14} className="text-desert-400" />
-              <span className="text-xs font-medium text-slate-400">Aktivitas Pekerjaan per Bangunan</span>
+              <span className="text-xs font-medium text-charcoal-400">Aktivitas Pekerjaan per Bangunan</span>
             </div>
             <button
               type="button"
               onClick={() => setWorkActivities((c) => [...c, { building: "", activities: [""] }])}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-charcoal-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
             >
               <Plus size={12} /> Tambah Bangunan
             </button>
@@ -354,19 +354,19 @@ export function DailyReportForm({
             {workActivities.map((wa, buildingIndex) => (
               <div key={buildingIndex} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <div className="mb-3 flex items-center gap-2">
-                  <Building2 size={12} className="text-slate-500" />
+                  <Building2 size={12} className="text-charcoal-500" />
                   <input
                     type="text"
                     value={wa.building}
                     onChange={(e) => updateBuildingActivity(buildingIndex, "building", e.target.value)}
                     placeholder="Nama Bangunan (contoh: Bangunan Utama, Rumah 1)"
-                    className="flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-slate-200 placeholder-slate-600 focus:border-desert-400/50 focus:outline-none"
+                    className="flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-charcoal-200 placeholder-charcoal-600 focus:border-desert-400/50 focus:outline-none"
                   />
                   {workActivities.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setWorkActivities((c) => c.filter((_, i) => i !== buildingIndex))}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-charcoal-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -375,7 +375,7 @@ export function DailyReportForm({
                 <div className="space-y-2">
                   {wa.activities.map((activity, activityIndex) => (
                     <div key={activityIndex} className="flex items-center gap-2">
-                      <span className="w-6 text-right text-xs text-slate-500">{activityIndex + 1}.</span>
+                      <span className="w-6 text-right text-xs text-charcoal-500">{activityIndex + 1}.</span>
                       <input
                         type="text"
                         value={activity}
@@ -385,13 +385,13 @@ export function DailyReportForm({
                           updateBuildingActivity(buildingIndex, "activities", newActivities);
                         }}
                         placeholder={`Pekerjaan ${activityIndex + 1}`}
-                        className="flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-slate-200 placeholder-slate-600 focus:border-desert-400/50 focus:outline-none"
+                        className="flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-charcoal-200 placeholder-charcoal-600 focus:border-desert-400/50 focus:outline-none"
                       />
                       {wa.activities.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeActivityFromBuilding(buildingIndex, activityIndex)}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-charcoal-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -402,7 +402,7 @@ export function DailyReportForm({
                 <button
                   type="button"
                   onClick={() => addActivityToBuilding(buildingIndex)}
-                  className="mt-2 flex items-center gap-1 rounded-lg border border-dashed border-white/10 px-2.5 py-1 text-xs text-slate-500 transition-all hover:border-desert-400/30 hover:text-desert-400"
+                  className="mt-2 flex items-center gap-1 rounded-lg border border-dashed border-white/10 px-2.5 py-1 text-xs text-charcoal-500 transition-all hover:border-desert-400/30 hover:text-desert-400"
                 >
                   <Plus size={10} /> Tambah Pekerjaan
                 </button>
@@ -455,12 +455,12 @@ export function DailyReportForm({
 
         {/* ── Actions ──────────────────────────────── */}
         <div className="flex items-center justify-between pt-2 border-t border-white/[0.07]">
-          <p className="text-xs text-slate-600">* wajib diisi</p>
+          <p className="text-xs text-charcoal-600">* wajib diisi</p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
             >
               Batal
             </button>
@@ -468,11 +468,11 @@ export function DailyReportForm({
               type="button"
               onClick={submit}
               disabled={isPending}
-              className="flex items-center gap-2 rounded-xl bg-desert-400 px-5 py-2.5 text-sm font-semibold text-slate-900 transition-all hover:bg-desert-400 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-desert-400 px-5 py-2.5 text-sm font-semibold text-charcoal-900 transition-all hover:bg-desert-400 disabled:opacity-50"
             >
               {isPending ? (
                 <>
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-900/30 border-t-slate-900" />
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-charcoal-900/30 border-t-charcoal-900" />
                   Menyimpan...
                 </>
               ) : (

@@ -55,7 +55,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/executions"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -80,25 +80,25 @@ export default async function ExecutionDetailPage({ params }: Props) {
         <div className="lg:col-span-2 space-y-6">
           {/* Description */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Camera size={16} />
               Deskripsi Pekerjaan
             </h3>
             {execution.description ? (
               <p className="text-white leading-relaxed">{execution.description}</p>
             ) : (
-              <p className="text-slate-600 italic">Tidak ada deskripsi</p>
+              <p className="text-charcoal-600 italic">Tidak ada deskripsi</p>
             )}
           </Card>
 
           {/* Photos */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Image size={16} />
               Foto Dokumentasi ({execution.photos.length})
             </h3>
             {execution.photos.length === 0 ? (
-              <p className="text-slate-600 italic">Tidak ada foto</p>
+              <p className="text-charcoal-600 italic">Tidak ada foto</p>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {execution.photos.map((photo) => (
@@ -128,17 +128,17 @@ export default async function ExecutionDetailPage({ params }: Props) {
           {/* Assignment Info */}
           {execution.assignment && (
             <Card>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
                 <Camera size={16} />
                 Assignment
               </h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-500">Kode</span>
+                  <span className="text-sm text-charcoal-500">Kode</span>
                   <span className="font-mono text-sm text-desert-400">{execution.assignment.assignmentCode}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-500">Pekerjaan</span>
+                  <span className="text-sm text-charcoal-500">Pekerjaan</span>
                   <span className="text-sm text-white text-right max-w-[200px] truncate">{execution.assignment.workItem}</span>
                 </div>
               </div>
@@ -150,7 +150,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
         <div className="space-y-6">
           {/* Date & Time */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Calendar size={16} />
               Tanggal & Waktu
             </h3>
@@ -160,7 +160,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
                   <Calendar size={18} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Tanggal</p>
+                  <p className="text-xs text-charcoal-500">Tanggal</p>
                   <p className="font-medium text-white">{formatDate(execution.logDate)}</p>
                 </div>
               </div>
@@ -169,7 +169,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
                   <Clock size={18} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Waktu</p>
+                  <p className="text-xs text-charcoal-500">Waktu</p>
                   <p className="font-medium text-white">{formatTime(execution.logDate)}</p>
                 </div>
               </div>
@@ -178,7 +178,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
 
           {/* Worker */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <User size={16} />
               Worker
             </h3>
@@ -188,7 +188,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
               </div>
               <div>
                 <p className="font-medium text-white">{execution.worker.name}</p>
-                <p className="text-xs text-slate-500">{execution.worker.role}</p>
+                <p className="text-xs text-charcoal-500">{execution.worker.role}</p>
                 <p className="text-xs text-desert-400">{execution.worker.workerCode}</p>
               </div>
             </div>
@@ -197,7 +197,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
           {/* Location */}
           {(execution.locationName || execution.latitude) && (
             <Card>
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
                 <MapPin size={16} />
                 Lokasi
               </h3>
@@ -206,7 +206,7 @@ export default async function ExecutionDetailPage({ params }: Props) {
                   <p className="text-white">{execution.locationName}</p>
                 )}
                 {(execution.latitude && execution.longitude) && (
-                  <div className="rounded-lg bg-white/5 p-3 font-mono text-xs text-slate-500">
+                  <div className="rounded-lg bg-white/5 p-3 font-mono text-xs text-charcoal-500">
                     {execution.latitude}, {execution.longitude}
                   </div>
                 )}
@@ -217,11 +217,11 @@ export default async function ExecutionDetailPage({ params }: Props) {
           {/* Progress */}
           {execution.progressPct !== null && (
             <Card>
-              <h3 className="mb-4 text-sm font-medium text-slate-400">Progress</h3>
+              <h3 className="mb-4 text-sm font-medium text-charcoal-400">Progress</h3>
               <div className="flex items-center gap-3">
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-slate-500">Kemajuan</span>
+                    <span className="text-sm text-charcoal-500">Kemajuan</span>
                     <span className="text-xl font-bold text-desert-400">{execution.progressPct}%</span>
                   </div>
                   <div className="h-3 w-full overflow-hidden rounded-full bg-white/10">
@@ -237,8 +237,8 @@ export default async function ExecutionDetailPage({ params }: Props) {
 
           {/* Meta */}
           <Card>
-            <h3 className="mb-4 text-sm font-medium text-slate-400">Info</h3>
-            <div className="space-y-2 text-xs text-slate-500">
+            <h3 className="mb-4 text-sm font-medium text-charcoal-400">Info</h3>
+            <div className="space-y-2 text-xs text-charcoal-500">
               <p>Dibuat: {formatDate(execution.createdAt)}</p>
               <p>Diperbarui: {formatDate(execution.updatedAt)}</p>
             </div>

@@ -291,7 +291,7 @@ export function LetterForm({
         {usesClauses(type) && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+              <span className="text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">
                 {type === "SPK" ? "Pasal perjanjian" : "Rincian pekerjaan"}
               </span>
               <button
@@ -337,14 +337,14 @@ export function LetterForm({
 
         {carriesAmount(type) && lines.length > 0 && (
           <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+            <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">
               Rincian dari termin
             </p>
-            <ul className="space-y-1 text-sm text-slate-300">
+            <ul className="space-y-1 text-sm text-charcoal-300">
               {lines.map((line, index) => (
                 <li key={index} className="flex justify-between gap-4">
                   <span className="truncate">{line.description}</span>
-                  <span className="shrink-0 tabular-nums text-slate-200">Rp {formatRupiah(line.amount)}</span>
+                  <span className="shrink-0 tabular-nums text-charcoal-200">Rp {formatRupiah(line.amount)}</span>
                 </li>
               ))}
             </ul>
@@ -355,7 +355,7 @@ export function LetterForm({
           <div className="grid gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3 md:grid-cols-2">
             {Object.entries(fields).map(([key, value]) => (
               <label key={key} className="flex items-center gap-2 text-xs">
-                <span className="w-40 shrink-0 uppercase tracking-[0.14em] text-slate-400">{key}</span>
+                <span className="w-40 shrink-0 uppercase tracking-[0.14em] text-charcoal-400">{key}</span>
                 <input
                   value={value}
                   onChange={(e) => setFields((f) => ({ ...f, [key]: e.target.value }))}
@@ -421,7 +421,7 @@ export function LetterForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">{label}</span>
       {children}
     </label>
   );
@@ -430,8 +430,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-slate-400">{label}</dt>
-      <dd className={`tabular-nums ${strong ? "font-semibold text-white" : "text-slate-200"}`}>{value}</dd>
+      <dt className="text-charcoal-400">{label}</dt>
+      <dd className={`tabular-nums ${strong ? "font-semibold text-white" : "text-charcoal-200"}`}>{value}</dd>
     </div>
   );
 }

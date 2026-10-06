@@ -140,15 +140,15 @@ export function SubmissionBoard({
                 return (
                   <Fragment key={submission.id}>
                     <Tr>
-                      <Td className="font-mono text-xs text-slate-300">{submission.number}</Td>
+                      <Td className="font-mono text-xs text-charcoal-300">{submission.number}</Td>
                       <Td>
-                        <span className="flex items-center gap-1.5 text-xs text-slate-300">
+                        <span className="flex items-center gap-1.5 text-xs text-charcoal-300">
                           <Icon size={14} /> {SUBMISSION_TYPE_LABEL[submission.type]}
                         </span>
                       </Td>
                       <Td>
                         <p className="font-medium text-white">{submission.title}</p>
-                        <p className="text-xs text-slate-500">Diajukan {submission.requestedByName}</p>
+                        <p className="text-xs text-charcoal-500">Diajukan {submission.requestedByName}</p>
                       </Td>
                       <Td className="whitespace-nowrap text-xs">
                         {submission.neededDate ? formatDate(submission.neededDate) : "—"}
@@ -269,14 +269,14 @@ function SubmissionDetail({
 
   return (
     <div className="space-y-5">
-      <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
+      <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">
         {SUBMISSION_TYPE_HINT[submission.type]}
       </p>
 
       {submission.reason && (
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Alasan</p>
-          <p className="mt-1 whitespace-pre-line text-sm text-slate-200">{submission.reason}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">Alasan</p>
+          <p className="mt-1 whitespace-pre-line text-sm text-charcoal-200">{submission.reason}</p>
         </div>
       )}
 
@@ -296,7 +296,7 @@ function SubmissionDetail({
             {submission.items.map((item) => (
               <Tr key={item.id}>
                 <Td>{item.name}</Td>
-                <Td className="text-xs text-slate-400">{item.spec ?? "—"}</Td>
+                <Td className="text-xs text-charcoal-400">{item.spec ?? "—"}</Td>
                 <Td className="text-right tabular-nums">
                   {formatNumber(item.quantity)} {item.unit}
                 </Td>
@@ -310,7 +310,7 @@ function SubmissionDetail({
       )}
 
       {submission.type === "WAKTU" && (
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-charcoal-300">
           Diminta tambahan <strong className="text-white">{submission.requestedDays} hari</strong>
           {submission.newTargetDate && <> · target baru {formatDate(submission.newTargetDate)}</>}
         </p>
@@ -326,7 +326,7 @@ function SubmissionDetail({
               href={file.url}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300 hover:text-white"
+              className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-charcoal-300 hover:text-white"
             >
               {file.name}
             </a>
@@ -352,7 +352,7 @@ function SubmissionDetail({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Catatan pemeriksaan (opsional)"
-              className="w-56 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
+              className="w-56 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white placeholder:text-charcoal-500"
             />
             <button
               type="button"
@@ -385,7 +385,7 @@ function SubmissionDetail({
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               placeholder="Nama pemberi keputusan"
-              className="w-48 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white placeholder:text-slate-500"
+              className="w-48 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white placeholder:text-charcoal-500"
             />
             <button
               type="button"
@@ -447,11 +447,11 @@ function Trail({ submission }: { submission: Submission }) {
   if (steps.length === 0) return null;
 
   return (
-    <ol className="space-y-1.5 border-l border-white/10 pl-4 text-xs text-slate-400">
+    <ol className="space-y-1.5 border-l border-white/10 pl-4 text-xs text-charcoal-400">
       {steps.map((step) => (
         <li key={step.at}>
-          <span className="text-slate-200">{step.label}</span>
-          <span className="ml-2 text-slate-500">{formatDateTime(step.at)}</span>
+          <span className="text-charcoal-200">{step.label}</span>
+          <span className="ml-2 text-charcoal-500">{formatDateTime(step.at)}</span>
         </li>
       ))}
     </ol>

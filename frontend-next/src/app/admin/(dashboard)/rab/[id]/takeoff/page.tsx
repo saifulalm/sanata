@@ -84,10 +84,10 @@ export default async function RabTakeoffPage({ params }: { params: Promise<{ id:
             <tbody>
               {takeoff.lines.map((line) => (
                 <Tr key={line.priceItemId}>
-                  <Td className="whitespace-nowrap font-mono text-xs text-slate-400">{line.code}</Td>
+                  <Td className="whitespace-nowrap font-mono text-xs text-charcoal-400">{line.code}</Td>
                   <Td>
                     <p className="font-medium text-white">{line.name}</p>
-                    <div className="mt-1 space-y-0.5 text-xs text-slate-500">
+                    <div className="mt-1 space-y-0.5 text-xs text-charcoal-500">
                       {line.usedIn.slice(0, 3).map((usage, index) => (
                         <p key={`${line.priceItemId}-${index}`}>
                           {usage.description} · {formatNumber(usage.volume, 3)} × {formatNumber(usage.coefficient, 4)} ={" "}
@@ -101,8 +101,8 @@ export default async function RabTakeoffPage({ params }: { params: Promise<{ id:
                     <Badge tone={TYPE_TONE[line.type]}>{RESOURCE_TYPE_LABEL[line.type]}</Badge>
                   </Td>
                   <Td className="whitespace-nowrap text-right tabular-nums">{formatNumber(line.quantity, 4)}</Td>
-                  <Td className="text-slate-400">{line.unit}</Td>
-                  <Td className="whitespace-nowrap text-right tabular-nums text-slate-400">
+                  <Td className="text-charcoal-400">{line.unit}</Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums text-charcoal-400">
                     Rp {formatRupiah(line.unitPrice)}
                   </Td>
                   <Td className="whitespace-nowrap text-right font-semibold tabular-nums text-white">
@@ -145,7 +145,7 @@ export default async function RabTakeoffPage({ params }: { params: Promise<{ id:
                 <Tr key={`${item.description}-${index}`}>
                   <Td>{item.description}</Td>
                   <Td className="text-right tabular-nums">{formatNumber(item.volume, 3)}</Td>
-                  <Td className="text-slate-400">{item.unit}</Td>
+                  <Td className="text-charcoal-400">{item.unit}</Td>
                   <Td className="text-right font-medium tabular-nums text-white">Rp {formatRupiah(item.amount)}</Td>
                 </Tr>
               ))}

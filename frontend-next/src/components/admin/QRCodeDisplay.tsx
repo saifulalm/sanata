@@ -167,7 +167,7 @@ export function QRCodeDisplay({ toolId, toolCode, toolName, apiUrl, size = 200 }
         {/* Refresh Button */}
         <button
           onClick={generateQrCode}
-          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-700/50 text-slate-400 hover:bg-slate-700 hover:text-white"
+          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-charcoal-700/50 text-charcoal-400 hover:bg-charcoal-700 hover:text-white"
           title="Refresh QR Code"
         >
           <RefreshCw size={12} />
@@ -184,13 +184,13 @@ export function QRCodeDisplay({ toolId, toolCode, toolName, apiUrl, size = 200 }
       <div className="mt-3 flex gap-2">
         <button
           onClick={downloadQrCode}
-          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <Download size={12} /> Download
         </button>
         <button
           onClick={copyToClipboard}
-          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           Copy URL
         </button>

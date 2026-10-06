@@ -67,7 +67,7 @@ export default async function AdminAuditLogPage({
               "inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-all",
               !params.entity
                 ? "border-desert-400/30 bg-desert-400/10 text-desert-400"
-                : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"
+                : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
             )}
           >
             Semua
@@ -80,7 +80,7 @@ export default async function AdminAuditLogPage({
                 "inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-all",
                 params.entity === e
                   ? "border-desert-400/30 bg-desert-400/10 text-desert-400"
-                  : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"
+                  : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
               )}
             >
               {e}
@@ -116,13 +116,13 @@ export default async function AdminAuditLogPage({
                       <Badge tone={am.tone}>{am.label}</Badge>
                     </Td>
                     <Td>
-                      <span className="text-sm text-slate-200">{log.entity}</span>
+                      <span className="text-sm text-charcoal-200">{log.entity}</span>
                     </Td>
                     <Td>
-                      <span className="text-sm text-slate-400">{log.user.name}</span>
+                      <span className="text-sm text-charcoal-400">{log.user.name}</span>
                     </Td>
                     <Td>
-                      <span className="text-xs text-slate-500">{formatDate(log.createdAt)}</span>
+                      <span className="text-xs text-charcoal-500">{formatDate(log.createdAt)}</span>
                     </Td>
                   </tr>
                 );
@@ -135,7 +135,7 @@ export default async function AdminAuditLogPage({
 
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} entri</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} entri</p>
           <div className="flex gap-2">
             <Link
               href={buildPageHref(meta.page - 1, params.entity)}
@@ -143,8 +143,8 @@ export default async function AdminAuditLogPage({
               className={clsx(
                 "rounded-xl border px-3 py-1.5 text-xs transition-all",
                 meta.page <= 1
-                  ? "border-white/10 bg-white/[0.04] text-slate-600 pointer-events-none opacity-40"
-                  : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"
+                  ? "border-white/10 bg-white/[0.04] text-charcoal-600 pointer-events-none opacity-40"
+                  : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
               )}
             >
               Sebelumnya
@@ -155,8 +155,8 @@ export default async function AdminAuditLogPage({
               className={clsx(
                 "rounded-xl border px-3 py-1.5 text-xs transition-all",
                 meta.page >= meta.totalPages
-                  ? "border-white/10 bg-white/[0.04] text-slate-600 pointer-events-none opacity-40"
-                  : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"
+                  ? "border-white/10 bg-white/[0.04] text-charcoal-600 pointer-events-none opacity-40"
+                  : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
               )}
             >
               Berikutnya

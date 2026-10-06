@@ -23,7 +23,7 @@ async function ExecutionStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.total}</p>
-              <p className="text-xs text-slate-500">Total Log</p>
+              <p className="text-xs text-charcoal-500">Total Log</p>
             </div>
           </div>
         </Card>
@@ -35,7 +35,7 @@ async function ExecutionStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.photoCoverage}%</p>
-              <p className="text-xs text-slate-500">dengan Foto</p>
+              <p className="text-xs text-charcoal-500">dengan Foto</p>
             </div>
           </div>
         </Card>
@@ -47,7 +47,7 @@ async function ExecutionStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.gpsCoverage}%</p>
-              <p className="text-xs text-slate-500">dengan GPS</p>
+              <p className="text-xs text-charcoal-500">dengan GPS</p>
             </div>
           </div>
         </Card>
@@ -59,7 +59,7 @@ async function ExecutionStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.avgProgress}%</p>
-              <p className="text-xs text-slate-500">Rata-rata Progress</p>
+              <p className="text-xs text-charcoal-500">Rata-rata Progress</p>
             </div>
           </div>
         </Card>
@@ -100,7 +100,7 @@ export default async function ExecutionsPage() {
         <ExecutionStats />
       </Suspense>
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <ExecutionsList initialExecutions={executions} initialMeta={meta} />
       </Suspense>
     </div>

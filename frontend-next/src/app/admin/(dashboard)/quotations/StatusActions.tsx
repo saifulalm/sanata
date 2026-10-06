@@ -44,7 +44,7 @@ export function StatusActions({ id, status }: { id: string; status: QuotationSta
           ? "border-red-400/25 bg-red-500/10 text-red-200 hover:bg-red-500/18"
           : variant === "cyan"
           ? "border-desert-400/30 bg-desert-400/10 text-desert-400 hover:bg-desert-400/20"
-          : "border-white/12 bg-white/[0.05] text-slate-100 hover:bg-white/[0.09]";
+          : "border-white/12 bg-white/[0.05] text-charcoal-100 hover:bg-white/[0.09]";
 
         return (
           <button

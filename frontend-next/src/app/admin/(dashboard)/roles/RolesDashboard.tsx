@@ -95,7 +95,7 @@ function SignatoryForm({
             <h2 className="text-sm font-semibold text-white">
               {isEdit ? `Sunting: ${signatory.name}` : "Tambah Penanda Tangan Baru"}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-charcoal-500">
               {isEdit ? "Ubah data penanda tangan resmi." : "Lengkapi data penanda tangan untuk surat dan dokumen."}
             </p>
           </div>
@@ -103,7 +103,7 @@ function SignatoryForm({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+          className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
         >
           <X size={15} />
         </button>
@@ -112,15 +112,15 @@ function SignatoryForm({
       <form onSubmit={handleSubmit} className="p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Nama Lengkap <span className="text-red-400">*</span></label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Nama Lengkap <span className="text-red-400">*</span></label>
             <input name="name" type="text" defaultValue={signatory?.name ?? ""} placeholder="Ir. Hendra Kusuma" required className={inputClass} />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Jabatan / Title <span className="text-red-400">*</span></label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Jabatan / Title <span className="text-red-400">*</span></label>
             <input name="title" type="text" defaultValue={signatory?.title ?? ""} placeholder="Directeur Utama" required className={inputClass} />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Role / Posisi</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Role / Posisi</label>
             <select name="role" defaultValue={signatory?.role ?? ""} className={inputClass}>
               <option value="">— Pilih role —</option>
               {ROLES.map((r) => (
@@ -129,7 +129,7 @@ function SignatoryForm({
             </select>
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Departemen / Unit</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Departemen / Unit</label>
             <input name="department" type="text" defaultValue={signatory?.department ?? ""} placeholder="Divisi Konstruksi" className={inputClass} />
           </div>
         </div>
@@ -139,9 +139,9 @@ function SignatoryForm({
         )}
 
         <div className="mt-5 flex items-center justify-between">
-          <p className="text-xs text-slate-600">* wajib diisi</p>
+          <p className="text-xs text-charcoal-600">* wajib diisi</p>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+            <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
               Batal
             </button>
             <button type="submit" className="inline-flex items-center gap-2 rounded-full border border-desert-400/30 bg-desert-400/10 px-5 py-2 text-sm font-semibold text-desert-400 transition-all hover:border-desert-400/60 hover:bg-desert-400/20">
@@ -233,12 +233,12 @@ function SignatoriesTab({
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama atau jabatan..." className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama atau jabatan..." className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all" />
         </div>
         <div className="ml-auto flex flex-wrap gap-1">
           {(["", "active", "inactive"] as const).map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={`inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${filter === f ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.06] hover:text-slate-200"}`}>
+            <button key={f} onClick={() => setFilter(f)} className={`inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${filter === f ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.06] hover:text-charcoal-200"}`}>
               {f === "" ? "Semua" : f === "active" ? "Aktif" : "Nonaktif"}
             </button>
           ))}
@@ -284,23 +284,23 @@ function SignatoriesTab({
             <tbody>
               {filtered.map((s) => (
                 <tr key={s.id} className="transition-colors hover:bg-white/[0.02]">
-                  <Td><p className="text-sm font-medium text-slate-200">{s.name}</p></Td>
-                  <Td><p className="text-sm text-slate-300">{s.title}</p></Td>
+                  <Td><p className="text-sm font-medium text-charcoal-200">{s.name}</p></Td>
+                  <Td><p className="text-sm text-charcoal-300">{s.title}</p></Td>
                   <Td>
                     {s.role ? (
                       <Badge tone="neutral">{PROJECT_ROLE_LABEL[s.role] ?? s.role}</Badge>
                     ) : (
-                      <span className="text-xs text-slate-600">—</span>
+                      <span className="text-xs text-charcoal-600">—</span>
                     )}
                   </Td>
-                  <Td><span className="text-sm text-slate-400">{s.department ?? "—"}</span></Td>
+                  <Td><span className="text-sm text-charcoal-400">{s.department ?? "—"}</span></Td>
                   <Td><Badge tone={s.isActive ? "success" : "neutral"}>{s.isActive ? "Aktif" : "Nonaktif"}</Badge></Td>
                   <Td className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => { setCreating(false); setEditing(s); }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200" title={`Sunting ${s.name}`}>
+                      <button onClick={() => { setCreating(false); setEditing(s); }} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200" title={`Sunting ${s.name}`}>
                         <Pencil size={13} />
                       </button>
-                      <button disabled={isPending} onClick={() => remove(s)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40" title={`Hapus ${s.name}`}>
+                      <button disabled={isPending} onClick={() => remove(s)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40" title={`Hapus ${s.name}`}>
                         <Trash2 size={13} />
                       </button>
                     </div>
@@ -341,12 +341,12 @@ function RoleRow({ role }: { role: WorkforceRole }) {
     <Tr>
       <Td>
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-slate-400">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-charcoal-400">
             {category === "signing" ? <BadgeCheck size={14} /> : category === "field" ? <HardHat size={14} /> : <ShieldCheck size={14} />}
           </div>
           <div>
-            <p className="text-sm font-medium text-slate-200">{role.label}</p>
-            <p className="text-[11px] text-slate-600">{role.role}</p>
+            <p className="text-sm font-medium text-charcoal-200">{role.label}</p>
+            <p className="text-[11px] text-charcoal-600">{role.role}</p>
           </div>
         </div>
       </Td>
@@ -356,7 +356,7 @@ function RoleRow({ role }: { role: WorkforceRole }) {
         </Badge>
       </Td>
       <Td>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-charcoal-500">
           {DEFAULT_ACTIVE_ROLES.includes(role.role) ? "Bawaan sistem" : "Kustom"}
         </span>
       </Td>
@@ -368,7 +368,7 @@ function RoleRow({ role }: { role: WorkforceRole }) {
           className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all ${
             role.isActive
               ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400/50"
-              : "border-white/10 bg-white/[0.04] text-slate-500 hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400"
+              : "border-white/10 bg-white/[0.04] text-charcoal-500 hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400"
           } disabled:cursor-not-allowed disabled:opacity-50`}
         >
           {role.isActive ? (
@@ -410,17 +410,17 @@ function WorkforceTab({ initialRoles }: { initialRoles: WorkforceRole[] }) {
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari jabatan..." className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari jabatan..." className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all" />
         </div>
       </Toolbar>
 
       {/* Info Banner */}
       <div className="flex items-start gap-3 rounded-xl border border-desert-400/10 bg-desert-400/5 px-4 py-3">
         <ShieldCheck size={14} className="mt-0.5 shrink-0 text-desert-400" />
-        <p className="text-xs text-slate-400">
-          <strong className="text-slate-300">Role tanda tangan</strong> dipakai di surat dan dokumen resmi.{" "}
-          <strong className="text-slate-300">Role lapangan</strong> dipilih saat mencatat laporan harian. Toggle aktif/nonaktif untuk menampilkan di dropdown.
+        <p className="text-xs text-charcoal-400">
+          <strong className="text-charcoal-300">Role tanda tangan</strong> dipakai di surat dan dokumen resmi.{" "}
+          <strong className="text-charcoal-300">Role lapangan</strong> dipilih saat mencatat laporan harian. Toggle aktif/nonaktif untuk menampilkan di dropdown.
         </p>
       </div>
 
@@ -480,7 +480,7 @@ export function RolesDashboard({
         description="Kelola penanda tangan resmi dan daftar jabatan tenaga kerja lapangan."
         actions={
           <div className="flex items-center gap-2">
-            <Link href="/admin/users" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+            <Link href="/admin/users" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
               <Users size={13} /> Pengguna
             </Link>
           </div>
@@ -494,7 +494,7 @@ export function RolesDashboard({
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
             tab === "signatories"
               ? "bg-desert-400/15 text-desert-400 border border-desert-400/20"
-              : "text-slate-400 hover:text-slate-200"
+              : "text-charcoal-400 hover:text-charcoal-200"
           }`}
         >
           <FileSignature size={15} /> Penanda Tangan
@@ -504,7 +504,7 @@ export function RolesDashboard({
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${
             tab === "workforce"
               ? "bg-desert-400/15 text-desert-400 border border-desert-400/20"
-              : "text-slate-400 hover:text-slate-200"
+              : "text-charcoal-400 hover:text-charcoal-200"
           }`}
         >
           <HardHat size={15} /> Jabatan Lapangan

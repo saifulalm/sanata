@@ -119,7 +119,7 @@ export default function EditExecutionPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href={`/admin/workforce/executions/${data.id}`}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -141,24 +141,24 @@ export default function EditExecutionPage({ params }: Props) {
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-white">Detail Pelaksanaan</h3>
-                  <p className="text-xs text-slate-400">Update informasi pekerjaan</p>
+                  <p className="text-xs text-charcoal-400">Update informasi pekerjaan</p>
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="flex items-center gap-2 text-sm">
-                  <Calendar size={14} className="text-slate-500" />
-                  <span className="text-slate-400">{new Date(data.logDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <Calendar size={14} className="text-charcoal-500" />
+                  <span className="text-charcoal-400">{new Date(data.logDate).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  <User size={14} className="text-slate-500" />
+                  <User size={14} className="text-charcoal-500" />
                   <span className="text-white">{data.worker.name}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  <Clock size={14} className="text-slate-500" />
-                  <span className="text-slate-400">{data.worker.role}</span>
+                  <Clock size={14} className="text-charcoal-500" />
+                  <span className="text-charcoal-400">{data.worker.role}</span>
                 </div>
                 <div className="flex items-center gap-2 text-sm">
-                  <Image size={14} className="text-slate-500" />
+                  <Image size={14} className="text-charcoal-500" />
                   <Badge tone="info">{data.photos.length} foto</Badge>
                 </div>
               </div>
@@ -175,7 +175,7 @@ export default function EditExecutionPage({ params }: Props) {
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 rows={4}
                 placeholder="Jelaskan pekerjaan yang dilakukan..."
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none"
               />
             </Card>
 
@@ -237,19 +237,19 @@ export default function EditExecutionPage({ params }: Props) {
           <div className="space-y-6">
             {/* Quick Info */}
             <Card>
-              <h3 className="mb-4 text-sm font-medium text-slate-400">Informasi</h3>
+              <h3 className="mb-4 text-sm font-medium text-charcoal-400">Informasi</h3>
               <div className="space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Kode</span>
+                  <span className="text-charcoal-500">Kode</span>
                   <span className="font-mono text-desert-400">{data.logCode}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-500">Worker</span>
+                  <span className="text-charcoal-500">Worker</span>
                   <span className="text-white">{data.worker.name}</span>
                 </div>
                 {data.assignment && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Assignment</span>
+                    <span className="text-charcoal-500">Assignment</span>
                     <span className="text-white">{data.assignment.assignmentCode}</span>
                   </div>
                 )}
@@ -265,11 +265,11 @@ export default function EditExecutionPage({ params }: Props) {
                 </h3>
                 <div className="space-y-2 font-mono text-xs">
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Lat:</span>
+                    <span className="text-charcoal-500">Lat:</span>
                     <span className="text-emerald-400">{form.latitude}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Lng:</span>
+                    <span className="text-charcoal-500">Lng:</span>
                     <span className="text-emerald-400">{form.longitude}</span>
                   </div>
                 </div>
@@ -279,7 +279,7 @@ export default function EditExecutionPage({ params }: Props) {
             {/* Foto Preview */}
             {data.photos.length > 0 && (
               <Card>
-                <h3 className="mb-4 text-sm font-medium text-slate-400">
+                <h3 className="mb-4 text-sm font-medium text-charcoal-400">
                   Foto Dokumentasi ({data.photos.length})
                 </h3>
                 <div className="grid grid-cols-3 gap-2">
@@ -294,7 +294,7 @@ export default function EditExecutionPage({ params }: Props) {
                   ))}
                 </div>
                 {data.photos.length > 6 && (
-                  <p className="mt-2 text-center text-xs text-slate-500">
+                  <p className="mt-2 text-center text-xs text-charcoal-500">
                     +{data.photos.length - 6} foto lainnya
                   </p>
                 )}
@@ -304,7 +304,7 @@ export default function EditExecutionPage({ params }: Props) {
             {/* Tips */}
             <Card className="border-amber-400/20 bg-amber-500/5">
               <h3 className="mb-2 text-sm font-medium text-amber-400">💡 Tips</h3>
-              <ul className="space-y-1 text-xs text-slate-500">
+              <ul className="space-y-1 text-xs text-charcoal-500">
                 <li>• Cari lokasi dengan mengetik nama</li>
                 <li>• Gunakan GPS untuk lokasi saat ini</li>
                 <li>• Koordinat terisi otomatis</li>
@@ -317,7 +317,7 @@ export default function EditExecutionPage({ params }: Props) {
         <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-6">
           <Link
             href={`/admin/workforce/executions/${data.id}`}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
           >
             Batal
           </Link>

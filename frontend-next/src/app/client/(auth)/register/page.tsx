@@ -228,7 +228,7 @@ function SuccessModal({ isOpen, onClose, email }: SuccessModalProps) {
           Akun Berhasil Dibuat!
         </h3>
         <p className="text-charcoal-400 text-charcoal-400 mb-6">
-          Selamat datang di Portal Klien Sanata Construction. Kami telah mengirimkan link verifikasi ke:
+          Selamat datang di Portal Klien SANATA. Kami telah mengirimkan link verifikasi ke:
         </p>
         <div className="inline-flex items-center gap-2 px-4 py-2 bg-charcoal-800 bg-charcoal-900/20 rounded-xl border border-blue-100 dark:border-desert-400/30">
           <Mail className="w-4 h-4 text-desert-400" />
@@ -253,24 +253,24 @@ function SuccessModal({ isOpen, onClose, email }: SuccessModalProps) {
 // ============================================================================
 
 const termsContent = `
-**Syarat dan Ketentuan Penggunaan Portal Klien Sanata Construction**
+**Syarat dan Ketentuan Penggunaan Portal Klien SANATA Group**
 
 *Terakhir diperbarui: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
-Dengan mengakses dan menggunakan Portal Klien Sanata Construction ("Portal"), Anda agree untuk terikat dengan syarat dan ketentuan ini. Jika Anda tidak setuju dengan syarat ini, mohon untuk tidak menggunakan Portal.
+Dengan mengakses dan menggunakan Portal Klien SANATA Group ("Portal"), Anda agree untuk terikat dengan syarat dan ketentuan ini. Jika Anda tidak setuju dengan syarat ini, mohon untuk tidak menggunakan Portal.
 
 **1. Penerimaan Syarat**
 Dengan mendaftar dan menggunakan Portal, Anda mengakui bahwa Anda telah membaca, memahami, dan setuju untuk terikat oleh Syarat dan Ketentuan ini serta Kebijakan Privasi kami.
 
 **2. Deskripsi Layanan**
-Portal Klien Sanata Construction menyediakan akses ke informasi proyek konstruksi Anda, termasuk:
+Portal Klien SANATA Group menyediakan akses ke informasi proyek konstruksi Anda, termasuk:
 - Melihat progres dan status proyek
 - Mengakses dokumen dan laporan
 - Melihat notifikasi dan pembaruan
 - Mengelola pengaturan akun
 
 **3. Hak Akses**
-Akses ke Portal diberikan kepada klien yang telah terdaftar dan disetujui oleh Sanata Construction. Akses dapat dibatasi atau dicabut sewaktu-waktu sesuai kebijakan perusahaan.
+Akses ke Portal diberikan kepada klien yang telah terdaftar dan disetujui oleh SANATA Group. Akses dapat dibatasi atau dicabut sewaktu-waktu sesuai kebijakan perusahaan.
 
 **4. Kewajiban Pengguna**
 Anda bertanggung jawab untuk:
@@ -280,33 +280,33 @@ Anda bertanggung jawab untuk:
 - Tidak melakukan tindakan yang dapat merusak atau mengganggu sistem
 
 **5. Kekayaan Intelektual**
-Seluruh konten, desain, dan material di Portal adalah milik Sanata Construction dan dilindungi oleh hak cipta.
+Seluruh konten, desain, dan material di Portal adalah milik SANATA Group dan dilindungi oleh hak cipta.
 
 **6. Privasi**
 Pengumpulan dan penggunaan data pribadi Anda dijelaskan dalam Kebijakan Privasi kami.
 
 **7. Penolakan Jaminan**
-Portal disediakan "sebagaimana adanya". Sanata Construction tidak menjamin bahwa Portal akan selalu tersedia atau bebas dari kesalahan.
+Portal disediakan "sebagaimana adanya". SANATA Group tidak menjamin bahwa Portal akan selalu tersedia atau bebas dari kesalahan.
 
 **8. Pembatasan Tanggung Jawab**
-Sanata Construction tidak bertanggung jawab atas kerugian tidak langsung, insidental, atau konsekuensial yang timbul dari penggunaan Portal.
+SANATA Group tidak bertanggung jawab atas kerugian tidak langsung, insidental, atau konsekuensial yang timbul dari penggunaan Portal.
 
 **9. Perubahan Syarat**
-Sanata Construction berhak mengubah syarat dan ketentuan ini sewaktu-waktu. Perubahan akan diberitahukan melalui Portal.
+SANATA Group berhak mengubah syarat dan ketentuan ini sewaktu-waktu. Perubahan akan diberitahukan melalui Portal.
 
 **10. Hukum yang Berlaku**
 Syarat dan ketentuan ini diatur oleh hukum Republik Indonesia.
 
 **11. Hubungi Kami**
-Jika Anda memiliki pertanyaan tentang Syarat dan Ketentuan ini, silakan hubungi kami di info@sanata.id
+Jika Anda memiliki pertanyaan tentang Syarat dan Ketentuan ini, silakan hubungi kami di info@sanatagroup.id
 `;
 
 const privacyContent = `
-**Kebijakan Privasi Portal Klien Sanata Construction**
+**Kebijakan Privasi Portal Klien SANATA Group**
 
 *Terakhir diperbarui: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}*
 
-Sanata Construction ("kami", "milik kami") menghargai privasi Anda dan berkomitmen untuk melindungi data pribadi Anda. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan mengamankan informasi Anda.
+SANATA Group ("kami", "milik kami") menghargai privasi Anda dan berkomitmen untuk melindungi data pribadi Anda. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, dan mengamankan informasi Anda.
 
 **1. Informasi yang Kami Kumpulkan**
 
@@ -374,7 +374,7 @@ Kami dapat memperbarui kebijakan ini sewaktu-waktu. Perubahan signifikan akan di
 **9. Hubungi Kami**
 
 Untuk pertanyaan tentang kebijakan privasi ini:
-- Email: privacy@sanata.id
+- Email: privacy@sanatagroup.id
 - Alamat: Jakarta, Indonesia
 `;
 
@@ -538,22 +538,26 @@ export default function ClientRegister() {
           <div className="inline-flex items-center justify-center gap-3 mb-2">
             <div className="relative">
               <div className="absolute -inset-1 bg-gradient-to-r from-charcoal-700 to-charcoal-700 rounded-2xl blur opacity-30" />
-              <div className="relative w-14 h-14 rounded-2xl bg-charcoal-700 from-charcoal-700 to-charcoal-700 flex items-center justify-center shadow-xl shadow-charcoal-600/30">
-                <svg viewBox="0 0 48 48" className="w-9 h-9" xmlns="http://www.w3.org/2000/svg">
-                  <defs><linearGradient id="regGradV2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#ffffff" /><stop offset="100%" stopColor="#e0e7ff" /></linearGradient></defs>
-                  <path d="M12 10 L28 10 L28 28 L40 28 L40 40 L12 40 Z" fill="url(#regGradV2)" opacity="0.3" />
-                  <path d="M10 10 L26 10 L26 26 L38 26 L38 40 L10 40 Z" fill="none" stroke="url(#regGradV2)" strokeWidth="2.5" strokeLinejoin="round" />
-                  <line x1="10" y1="17" x2="26" y2="17" stroke="url(#regGradV2)" strokeWidth="1.5" opacity="0.8" />
-                  <line x1="26" y1="31" x2="38" y2="31" stroke="url(#regGradV2)" strokeWidth="1.5" opacity="0.8" />
+              <div className="relative w-14 h-14 rounded-2xl bg-charcoal-700 flex items-center justify-center shadow-xl shadow-charcoal-600/30">
+                <svg width="36" height="36" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="20" r="8" fill="#C9AD82" opacity="0.3" />
+                  <circle cx="16" cy="20" r="8" fill="none" stroke="#C9AD82" strokeWidth="2" />
+                  <circle cx="26" cy="16" r="6" fill="#C9AD82" opacity="0.3" />
+                  <circle cx="26" cy="16" r="6" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
+                  <circle cx="22" cy="26" r="5" fill="#C9AD82" opacity="0.3" />
+                  <circle cx="22" cy="26" r="5" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
+                  <line x1="16" y1="20" x2="26" y2="16" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+                  <line x1="16" y1="20" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+                  <line x1="26" y1="16" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
                 </svg>
               </div>
             </div>
             <div className="text-left">
-              <span className="font-bold text-2xl text-white text-white tracking-tight">SANTRA</span>
-              <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-full uppercase tracking-wider">Portal</span>
+              <span className="font-bold text-2xl text-white text-white tracking-tight">SANATA</span>
+              <span className="ml-2 px-2 py-0.5 text-[10px] font-semibold bg-charcoal-700 text-desert-400 rounded-full uppercase tracking-wider">Group</span>
             </div>
           </div>
-          <p className="text-sm text-charcoal-400 text-charcoal-400">Portal Klien Konstruksi</p>
+          <p className="text-sm text-charcoal-400">Portal Klien — Your Building Partner</p>
         </div>
       </header>
 
@@ -764,7 +768,7 @@ export default function ClientRegister() {
       </main>
 
       <footer className="relative p-6 text-center">
-        <p className="text-xs text-charcoal-400">© {new Date().getFullYear()} PT Sanata Bhakti Utama. Hak cipta dilindungi.</p>
+        <p className="text-xs text-charcoal-500">© {new Date().getFullYear()} SANATA Group. Hak cipta dilindungi.</p>
       </footer>
 
       {/* Modals */}

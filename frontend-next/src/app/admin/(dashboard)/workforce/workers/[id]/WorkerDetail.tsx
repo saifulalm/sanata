@@ -93,7 +93,7 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/workers"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
           >
             <ArrowLeft size={18} />
           </Link>
@@ -104,7 +104,7 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
                 {worker.ktpVerified ? "Terverifikasi" : "Belum Terverifikasi"}
               </Badge>
             </div>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               {worker.workerCode} • {worker.role}
             </p>
           </div>
@@ -135,19 +135,19 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
               <h3 className="mb-4 text-lg font-semibold text-white">Informasi Pribadi</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs text-slate-500">Nama Lengkap</label>
+                  <label className="text-xs text-charcoal-500">Nama Lengkap</label>
                   <p className="text-white">{worker.name}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Kode Worker</label>
+                  <label className="text-xs text-charcoal-500">Kode Worker</label>
                   <p className="font-mono text-desert-400">{worker.workerCode}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Role / Jabatan</label>
+                  <label className="text-xs text-charcoal-500">Role / Jabatan</label>
                   <p className="text-white">{worker.role}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Grade</label>
+                  <label className="text-xs text-charcoal-500">Grade</label>
                   <p className="text-white">
                     {worker.grade ? (
                       <Badge tone={GRADE_COLORS[worker.grade]}>{worker.grade}</Badge>
@@ -157,13 +157,13 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
                   </p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Rate / Gaji</label>
+                  <label className="text-xs text-charcoal-500">Rate / Gaji</label>
                   <p className="text-white">
                     {worker.rate ? `Rp ${parseFloat(worker.rate).toLocaleString("id-ID")}` : "—"}
                   </p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Pengalaman</label>
+                  <label className="text-xs text-charcoal-500">Pengalaman</label>
                   <p className="text-white">{worker.experienceYears ?? 0} tahun</p>
                 </div>
               </div>
@@ -173,15 +173,15 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
               <h3 className="mb-4 text-lg font-semibold text-white">Kontak & Identitas</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs text-slate-500">No. KTP</label>
+                  <label className="text-xs text-charcoal-500">No. KTP</label>
                   <p className="text-white">{worker.ktpNumber || "—"}</p>
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Telepon</label>
+                  <label className="text-xs text-charcoal-500">Telepon</label>
                   <p className="text-white">{worker.phone || "—"}</p>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs text-slate-500">Alamat</label>
+                  <label className="text-xs text-charcoal-500">Alamat</label>
                   <p className="text-white">{worker.address || "—"}</p>
                 </div>
               </div>
@@ -196,11 +196,11 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
                   ))}
                 </div>
               ) : (
-                <p className="text-slate-500">Belum ada skill yang dicatat</p>
+                <p className="text-charcoal-500">Belum ada skill yang dicatat</p>
               )}
               {worker.certificates.length > 0 && (
                 <div className="mt-4">
-                  <label className="text-xs text-slate-500">Sertifikat</label>
+                  <label className="text-xs text-charcoal-500">Sertifikat</label>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {worker.certificates.map((cert, i) => (
                       <Badge key={i} tone="success">{cert}</Badge>
@@ -210,8 +210,8 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
               )}
               {worker.skillNotes && (
                 <div className="mt-4">
-                  <label className="text-xs text-slate-500">Catatan Skill</label>
-                  <p className="mt-1 text-sm text-slate-300">{worker.skillNotes}</p>
+                  <label className="text-xs text-charcoal-500">Catatan Skill</label>
+                  <p className="mt-1 text-sm text-charcoal-300">{worker.skillNotes}</p>
                 </div>
               )}
             </Card>
@@ -241,11 +241,11 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
               </div>
               <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Tanggal Masuk</span>
+                  <span className="text-charcoal-500">Tanggal Masuk</span>
                   <span className="text-white">{formatDate(worker.joinDate)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-slate-500">Profil</span>
+                  <span className="text-charcoal-500">Profil</span>
                   <span className={worker.profileComplete ? "text-emerald-400" : "text-amber-400"}>
                     {worker.profileComplete ? "Lengkap" : "Belum Lengkap"}
                   </span>
@@ -260,12 +260,12 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
                   {((worker as any).personalTools as string[]).map((tool: string, i: number) => (
                     <div key={i} className="flex items-center gap-2 rounded-lg bg-white/5 p-2">
                       <BadgeCheck size={14} className="text-emerald-400" />
-                      <span className="text-sm text-slate-300">{tool}</span>
+                      <span className="text-sm text-charcoal-300">{tool}</span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">Tidak ada alat pribadi</p>
+                <p className="text-sm text-charcoal-500">Tidak ada alat pribadi</p>
               )}
             </Card>
           </div>
@@ -296,32 +296,32 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="font-semibold text-white">{a.assessmentCode}</p>
-                      <p className="text-xs text-slate-500">{formatDate(a.assessmentDate)}</p>
+                      <p className="text-xs text-charcoal-500">{formatDate(a.assessmentDate)}</p>
                     </div>
                     {a.grade && <Badge tone={GRADE_COLORS[a.grade]}>{a.grade}</Badge>}
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <div>
-                      <p className="text-xs text-slate-500">Technical</p>
+                      <p className="text-xs text-charcoal-500">Technical</p>
                       <p className="text-white">{formatScore(a.technicalScore)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500">Interview</p>
+                      <p className="text-xs text-charcoal-500">Interview</p>
                       <p className="text-white">{formatScore(a.interviewScore)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500">Teamwork</p>
+                      <p className="text-xs text-charcoal-500">Teamwork</p>
                       <p className="text-white">{formatScore(a.teamworkScore)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500">Safety</p>
+                      <p className="text-xs text-charcoal-500">Safety</p>
                       <p className="text-white">{formatScore(a.safetyScore)}</p>
                     </div>
                   </div>
                   {a.recommendation && (
                     <div className="mt-3 border-t border-white/10 pt-3">
-                      <p className="text-xs text-slate-500">Rekomendasi</p>
-                      <p className="text-sm text-slate-300">{a.recommendation}</p>
+                      <p className="text-xs text-charcoal-500">Rekomendasi</p>
+                      <p className="text-sm text-charcoal-300">{a.recommendation}</p>
                     </div>
                   )}
                 </Card>
@@ -344,13 +344,13 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-white/10">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Periode</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Quality</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Productivity</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Attendance</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Safety</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Overall</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Ranking</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Periode</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Quality</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Productivity</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Attendance</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Safety</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Overall</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Ranking</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -389,15 +389,15 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="font-mono text-sm text-desert-400">{log.logCode}</p>
-                      <p className="text-xs text-slate-500">{formatDate(log.logDate)}</p>
+                      <p className="text-xs text-charcoal-500">{formatDate(log.logDate)}</p>
                     </div>
                     {log.progressPct !== null && (
                       <Badge tone="info">{log.progressPct}%</Badge>
                     )}
                   </div>
-                  <p className="mt-3 text-sm text-slate-300">{log.description || "—"}</p>
+                  <p className="mt-3 text-sm text-charcoal-300">{log.description || "—"}</p>
                   {log.locationName && (
-                    <p className="mt-2 text-xs text-slate-500">{log.locationName}</p>
+                    <p className="mt-2 text-xs text-charcoal-500">{log.locationName}</p>
                   )}
                 </Card>
               ))}

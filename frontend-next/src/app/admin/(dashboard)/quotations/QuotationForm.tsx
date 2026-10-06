@@ -29,7 +29,7 @@ interface DraftTerm extends PaymentTerm {
 }
 
 const cellInputClass =
-  "flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none";
+  "flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none";
 
 export function QuotationForm({
   quotation,
@@ -106,25 +106,25 @@ export function QuotationForm({
           <h2 className="mb-4 font-display text-base font-semibold text-white">Tujuan Surat</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Nama Klien</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Nama Klien</label>
               <input name="clientName" defaultValue={quotation?.clientName ?? defaults?.clientName} required className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Perusahaan</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Perusahaan</label>
               <input name="clientCompany" defaultValue={quotation?.clientCompany ?? ""} className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Up. (Kepada Yth.)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Up. (Kepada Yth.)</label>
               <input name="attentionTo" defaultValue={quotation?.attentionTo ?? ""} placeholder="Bpk. / Ibu ..." className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 {quotation ? "Berlaku Sampai" : "Masa Berlaku (hari)"}
               </label>
               {quotation ? (
                 <>
                   <input name="validUntil" type="date" defaultValue={validUntilValue} className={inputClass} />
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-charcoal-500">
                     Tanggal ini dipakai langsung tanpa menggeser masa berlaku surat.
                   </p>
                 </>
@@ -140,11 +140,11 @@ export function QuotationForm({
               )}
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Alamat</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Alamat</label>
               <textarea name="clientAddress" defaultValue={quotation?.clientAddress ?? ""} rows={2} className={inputClass} />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Perihal</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Perihal</label>
               <input name="subject" defaultValue={quotation?.subject ?? defaults?.subject} required className={inputClass} />
             </div>
           </div>
@@ -155,17 +155,17 @@ export function QuotationForm({
           <h2 className="mb-4 font-display text-base font-semibold text-white">Isi Surat</h2>
           <div className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Paragraf Pembuka</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Paragraf Pembuka</label>
               <textarea name="openingNote" defaultValue={quotation?.openingNote ?? defaults?.openingNote} rows={3} className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
-                Syarat &amp; Ketentuan <span className="text-slate-500">(satu poin per baris)</span>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
+                Syarat &amp; Ketentuan <span className="text-charcoal-500">(satu poin per baris)</span>
               </label>
               <textarea name="terms" defaultValue={quotation?.terms ?? defaults?.terms} rows={5} className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Paragraf Penutup</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Paragraf Penutup</label>
               <textarea name="closingNote" defaultValue={quotation?.closingNote ?? defaults?.closingNote} rows={3} className={inputClass} />
             </div>
           </div>
@@ -187,7 +187,7 @@ export function QuotationForm({
           <div className="space-y-2">
             {terms.map((term, index) => (
               <div key={term.key} className="flex items-center gap-2">
-                <span className="w-6 shrink-0 text-center text-xs text-slate-500">{index + 1}</span>
+                <span className="w-6 shrink-0 text-center text-xs text-charcoal-500">{index + 1}</span>
                 <input
                   value={term.label}
                   onChange={(e) => updateTerm(term.key, { label: e.target.value })}
@@ -202,31 +202,31 @@ export function QuotationForm({
                     step="0.01"
                     value={term.percent}
                     onChange={(e) => updateTerm(term.key, { percent: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-1.5 pl-3 pr-6 text-right text-sm tabular-nums text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-1.5 pl-3 pr-6 text-right text-sm tabular-nums text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
-                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500">%</span>
+                  <span className="pointer-events-none absolute right-2 top-1/2 -trancharcoal-y-1/2 text-xs text-charcoal-500">%</span>
                 </div>
-                <span className="w-32 shrink-0 text-right text-sm tabular-nums text-slate-400">
+                <span className="w-32 shrink-0 text-right text-sm tabular-nums text-charcoal-400">
                   Rp {formatRupiah((Number(totalValue) * (Number(term.percent) || 0)) / 100)}
                 </span>
                 <button
                   type="button"
                   onClick={() => removeTerm(term.key)}
-                  className="rounded-lg p-1 text-slate-500 hover:bg-red-500/10 hover:text-red-400"
+                  className="rounded-lg p-1 text-charcoal-500 hover:bg-red-500/10 hover:text-red-400"
                 >
                   <Trash2 size={14} />
                 </button>
               </div>
             ))}
             {terms.length === 0 && (
-              <p className="py-4 text-center text-sm text-slate-500">Belum ada termin pembayaran.</p>
+              <p className="py-4 text-center text-sm text-charcoal-500">Belum ada termin pembayaran.</p>
             )}
           </div>
 
           {terms.length > 0 && (
             <div
               className={`mt-3 flex justify-between border-t border-white/5 pt-3 text-sm ${
-                Math.abs(totalPercent - 100) < 0.01 ? "text-slate-400" : "text-amber-400"
+                Math.abs(totalPercent - 100) < 0.01 ? "text-charcoal-400" : "text-amber-400"
               }`}
             >
               <span>Total termin</span>
@@ -243,7 +243,7 @@ export function QuotationForm({
           <h2 className="mb-4 font-display text-base font-semibold text-white">Penanda Tangan</h2>
           {signatories && signatories.length > 0 && (
             <div className="mb-4">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Pilih dari Daftar</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Pilih dari Daftar</label>
               <select
                 value={selectedSignatoryId}
                 onChange={(e) => handleSignatoryChange(e.target.value)}
@@ -259,7 +259,7 @@ export function QuotationForm({
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Nama</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Nama</label>
               <input
                 name="signerName"
                 value={signerName}
@@ -270,7 +270,7 @@ export function QuotationForm({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Jabatan</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Jabatan</label>
               <input
                 name="signerTitle"
                 value={signerTitle}

@@ -164,7 +164,7 @@ export default function OffersPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold text-white">{sampleOffers.length}</p>
-              <p className="text-sm text-slate-400">Total Penawaran</p>
+              <p className="text-sm text-charcoal-400">Total Penawaran</p>
             </div>
           </div>
         </div>
@@ -175,7 +175,7 @@ export default function OffersPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold text-white">{totalActive}</p>
-              <p className="text-sm text-slate-400">Aktif</p>
+              <p className="text-sm text-charcoal-400">Aktif</p>
             </div>
           </div>
         </div>
@@ -186,7 +186,7 @@ export default function OffersPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold text-white">{totalViews.toLocaleString()}</p>
-              <p className="text-sm text-slate-400">Total Views</p>
+              <p className="text-sm text-charcoal-400">Total Views</p>
             </div>
           </div>
         </div>
@@ -197,7 +197,7 @@ export default function OffersPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold text-white">{totalConversions}</p>
-              <p className="text-sm text-slate-400">Konversi</p>
+              <p className="text-sm text-charcoal-400">Konversi</p>
             </div>
           </div>
         </div>
@@ -206,7 +206,7 @@ export default function OffersPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="text"
             placeholder="Cari penawaran..."
@@ -254,15 +254,15 @@ export default function OffersPage() {
               </div>
               <div className="p-4">
                 <h3 className="font-semibold text-white">{offer.title}</h3>
-                <p className="mt-1 text-sm text-slate-400 line-clamp-2">{offer.description}</p>
-                <div className="mt-3 flex items-center gap-4 text-xs text-slate-500">
+                <p className="mt-1 text-sm text-charcoal-400 line-clamp-2">{offer.description}</p>
+                <div className="mt-3 flex items-center gap-4 text-xs text-charcoal-500">
                   <span className="flex items-center gap-1">
                     <Calendar size={12} />
                     {offer.startDate} - {offer.endDate}
                   </span>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3">
-                  <div className="flex items-center gap-3 text-xs text-slate-400">
+                  <div className="flex items-center gap-3 text-xs text-charcoal-400">
                     <span>{offer.views} views</span>
                     <span>•</span>
                     <span>{offer.conversions} konversi</span>
@@ -270,14 +270,14 @@ export default function OffersPage() {
                   <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
                     <button
                       onClick={() => openOfferDetail(offer)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-desert-400"
+                      className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-desert-400"
                     >
                       <Eye size={14} />
                     </button>
-                    <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                    <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                       <Edit3 size={14} />
                     </button>
-                    <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-red-400">
+                    <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-red-400">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -306,17 +306,17 @@ export default function OffersPage() {
           <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0a1626] p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-white">Penawaran Baru</h2>
-              <button onClick={() => setShowCreateModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+              <button onClick={() => setShowCreateModal(false)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                 <X size={18} />
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Judul Penawaran</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Judul Penawaran</label>
                 <input type="text" placeholder="Contoh: Diskon 20%" className={inputClass} />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Deskripsi</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Deskripsi</label>
                 <textarea
                   placeholder="Jelaskan detail penawaran..."
                   className={inputClass}
@@ -325,11 +325,11 @@ export default function OffersPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-300">Diskon</label>
+                  <label className="mb-2 block text-sm font-medium text-charcoal-300">Diskon</label>
                   <input type="text" placeholder="20% atau Rp 500K" className={inputClass} />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-300">Target Audience</label>
+                  <label className="mb-2 block text-sm font-medium text-charcoal-300">Target Audience</label>
                   <select className="w-full rounded-xl border border-white/10 bg-[#0a1626] px-3.5 py-2.5 text-sm text-white">
                     <option>Semua Kontak</option>
                     <option>Pelanggan Prioritas</option>
@@ -340,20 +340,20 @@ export default function OffersPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-300">Tanggal Mulai</label>
+                  <label className="mb-2 block text-sm font-medium text-charcoal-300">Tanggal Mulai</label>
                   <input type="date" className={inputClass} />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-300">Tanggal Berakhir</label>
+                  <label className="mb-2 block text-sm font-medium text-charcoal-300">Tanggal Berakhir</label>
                   <input type="date" className={inputClass} />
                 </div>
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Gambar</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Gambar</label>
                 <div className="flex items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/[0.02] p-6">
                   <div className="text-center">
-                    <Image size={24} className="mx-auto mb-2 text-slate-400" />
-                    <p className="text-sm text-slate-400">Klik untuk upload</p>
+                    <Image size={24} className="mx-auto mb-2 text-charcoal-400" />
+                    <p className="text-sm text-charcoal-400">Klik untuk upload</p>
                   </div>
                 </div>
               </div>
@@ -379,41 +379,41 @@ export default function OffersPage() {
                 <h2 className="font-display text-lg font-semibold text-white">{selectedOffer.title}</h2>
                 <div className="mt-1">{getStatusBadge(selectedOffer.status)}</div>
               </div>
-              <button onClick={() => setShowDetailModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+              <button onClick={() => setShowDetailModal(false)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                 <X size={18} />
               </button>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-sm text-slate-300">{selectedOffer.description}</p>
+              <p className="text-sm text-charcoal-300">{selectedOffer.description}</p>
             </div>
 
             {/* Analytics */}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
                 <p className="text-2xl font-semibold text-white">{selectedOffer.views}</p>
-                <p className="text-xs text-slate-400">Views</p>
+                <p className="text-xs text-charcoal-400">Views</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
                 <p className="text-2xl font-semibold text-desert-400">{selectedOffer.clicks}</p>
-                <p className="text-xs text-slate-400">Clicks</p>
+                <p className="text-xs text-charcoal-400">Clicks</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
                 <p className="text-2xl font-semibold text-emerald-400">{selectedOffer.conversions}</p>
-                <p className="text-xs text-slate-400">Konversi</p>
+                <p className="text-xs text-charcoal-400">Konversi</p>
               </div>
             </div>
 
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-400">Diskon</span>
+                <span className="text-charcoal-400">Diskon</span>
                 <span className="font-semibold text-amber-400">{selectedOffer.discount}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Periode</span>
+                <span className="text-charcoal-400">Periode</span>
                 <span className="text-white">{selectedOffer.startDate} - {selectedOffer.endDate}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Target</span>
+                <span className="text-charcoal-400">Target</span>
                 <span className="text-white">{selectedOffer.targetAudience}</span>
               </div>
             </div>

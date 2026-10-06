@@ -7,7 +7,7 @@ import { Mail, Lock, AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 
 /**
  * Client Portal Login Page
- * Theme: Sanata Brand (Charcoal #20282C + Desert #C9AD82) — matching admin login
+ * Theme: SANATA Brand (Charcoal #20282C + Desert #C9AD82) — Brand Guideline compliant
  */
 export default function ClientLogin() {
   const [email, setEmail] = useState("");
@@ -40,7 +40,7 @@ export default function ClientLogin() {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center px-4 py-16">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(201,173,130,0.15),_transparent_28%),radial-gradient(circle_at_80%_18%,_rgba(239,135,69,0.15),_transparent_22%),linear-gradient(180deg,_#12181B_0%,_#081421_100%)] px-4 py-16">
       {/* Card wrapper */}
       <div className="relative w-full max-w-sm">
         {/* Glow */}
@@ -68,7 +68,7 @@ export default function ClientLogin() {
             Portal Klien
           </p>
           <p className="mb-6 text-center text-sm text-charcoal-300">
-            Masuk ke akun klien Sanata Construction
+            Masuk ke akun klien SANATA
           </p>
 
           {/* Error */}
@@ -147,7 +147,7 @@ export default function ClientLogin() {
             href="/"
             className="mt-6 block text-center text-xs uppercase tracking-[0.18em] text-charcoal-400 transition-colors hover:text-desert-400"
           >
-            ← Kembali ke situs
+            ← Kembali ke Beranda
           </Link>
         </div>
       </div>

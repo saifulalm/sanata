@@ -121,7 +121,7 @@ export default function NewToolPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/tools"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -135,7 +135,7 @@ export default function NewToolPage() {
       <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
         {/* Basic Info */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Informasi Dasar</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Informasi Dasar</h3>
           <div className="space-y-4">
             <Input
               label="Nama Alat *"
@@ -182,7 +182,7 @@ export default function NewToolPage() {
 
         {/* Specifications */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Spesifikasi</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Spesifikasi</h3>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
@@ -211,7 +211,7 @@ export default function NewToolPage() {
 
         {/* Purchase Info */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Informasi Pembelian</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Informasi Pembelian</h3>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <Input
@@ -241,7 +241,7 @@ export default function NewToolPage() {
 
         {/* Condition & Ownership */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Kondisi & Kepemilikan</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Kondisi & Kepemilikan</h3>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
@@ -260,8 +260,8 @@ export default function NewToolPage() {
             </div>
 
             <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-              <p className="text-xs text-slate-500 mb-2">Tips:</p>
-              <ul className="text-xs text-slate-400 space-y-1">
+              <p className="text-xs text-charcoal-500 mb-2">Tips:</p>
+              <ul className="text-xs text-charcoal-400 space-y-1">
                 <li>• <strong>Perusahaan:</strong> Alat milik perusahaan yang bisa dipinjamkan</li>
                 <li>• <strong>Pribadi:</strong> Alat milik pekerja yang didaftarkan</li>
                 <li>• <strong>Sewa:</strong> Alat sewaan dari vendor</li>
@@ -272,7 +272,7 @@ export default function NewToolPage() {
 
         {/* Maintenance Settings */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Pengaturan Maintenance</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Pengaturan Maintenance</h3>
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <input
@@ -309,7 +309,7 @@ export default function NewToolPage() {
 
         {/* Notes */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Catatan</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Catatan</h3>
           <Textarea
             value={form.notes}
             onChange={(e) => handleChange("notes", e.target.value)}

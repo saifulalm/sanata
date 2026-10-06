@@ -138,7 +138,7 @@ export function MaintenanceSchedule({
     <div className="space-y-4">
       {/* Quick Actions */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-slate-400">Riwayat Maintenance</h3>
+        <h3 className="text-sm font-medium text-charcoal-400">Riwayat Maintenance</h3>
         <Button size="sm" onClick={() => setScheduleDialogOpen(true)}>
           <Plus size={14} /> Jadwalkan
         </Button>
@@ -151,7 +151,7 @@ export function MaintenanceSchedule({
             <AlertTriangle size={18} />
           </div>
           <p className="text-xl font-bold text-white">{upcomingItems.length}</p>
-          <p className="text-xs text-slate-500">Terjadwal</p>
+          <p className="text-xs text-charcoal-500">Terjadwal</p>
         </Card>
 
         <Card className="p-3 text-center">
@@ -161,7 +161,7 @@ export function MaintenanceSchedule({
           <p className="text-xl font-bold text-white">
             {upcomingItems.filter((i) => i.scheduledDate && new Date(i.scheduledDate) < new Date()).length}
           </p>
-          <p className="text-xs text-slate-500">Terlambat</p>
+          <p className="text-xs text-charcoal-500">Terlambat</p>
         </Card>
 
         <Card className="p-3 text-center">
@@ -169,7 +169,7 @@ export function MaintenanceSchedule({
             <CheckCircle size={18} />
           </div>
           <p className="text-xl font-bold text-white">{completedItems.length}</p>
-          <p className="text-xs text-slate-500">Selesai</p>
+          <p className="text-xs text-charcoal-500">Selesai</p>
         </Card>
       </div>
 
@@ -177,9 +177,9 @@ export function MaintenanceSchedule({
       {maintenanceHistory.length === 0 ? (
         <Card className="p-8 text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/5">
-            <Wrench size={20} className="text-slate-500" />
+            <Wrench size={20} className="text-charcoal-500" />
           </div>
-          <p className="text-slate-400">Belum ada riwayat maintenance</p>
+          <p className="text-charcoal-400">Belum ada riwayat maintenance</p>
           <Button size="sm" className="mt-3" onClick={() => setScheduleDialogOpen(true)}>
             <Plus size={14} /> Jadwalkan Pertama
           </Button>
@@ -189,7 +189,7 @@ export function MaintenanceSchedule({
           {/* Upcoming */}
           {upcomingItems.length > 0 && (
             <>
-              <p className="text-xs font-medium text-slate-500">AKAN DATANG</p>
+              <p className="text-xs font-medium text-charcoal-500">AKAN DATANG</p>
               {upcomingItems.map((item) => (
                 <Card key={item.id || item.toolId} className="p-3">
                   <div className="flex items-center justify-between">
@@ -203,10 +203,10 @@ export function MaintenanceSchedule({
                       </div>
                       <div>
                         <p className="text-sm font-medium text-white">{getTypeLabel(item.type)}</p>
-                        <p className="text-xs text-slate-500">{item.description}</p>
+                        <p className="text-xs text-charcoal-500">{item.description}</p>
                         <div className="mt-1 flex items-center gap-2">
-                          <Calendar size={10} className="text-slate-500" />
-                          <span className="text-xs text-slate-500">
+                          <Calendar size={10} className="text-charcoal-500" />
+                          <span className="text-xs text-charcoal-500">
                             {item.scheduledDate ? formatDate(item.scheduledDate) : "Belum dijadwalkan"}
                           </span>
                         </div>
@@ -236,7 +236,7 @@ export function MaintenanceSchedule({
           {/* Completed */}
           {completedItems.length > 0 && (
             <>
-              <p className="text-xs font-medium text-slate-500 mt-4">RIWAYAT</p>
+              <p className="text-xs font-medium text-charcoal-500 mt-4">RIWAYAT</p>
               {completedItems.slice(0, 5).map((item) => (
                 <Card key={item.id || item.toolId} className="p-3 opacity-75">
                   <div className="flex items-center justify-between">
@@ -246,13 +246,13 @@ export function MaintenanceSchedule({
                       </div>
                       <div>
                         <p className="text-sm font-medium text-white">{getTypeLabel(item.type)}</p>
-                        <p className="text-xs text-slate-500">{item.description}</p>
+                        <p className="text-xs text-charcoal-500">{item.description}</p>
                         <div className="mt-1 flex items-center gap-3">
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-charcoal-500">
                             Selesai: {formatDate(item.performedDate || null)}
                           </span>
                           {item.cost && (
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-charcoal-500">
                               Rp {(item.cost as number).toLocaleString("id-ID")}
                             </span>
                           )}

@@ -123,7 +123,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
             <h3 className="mb-4 text-lg font-semibold text-white">Informasi Pekerjaan</h3>
             <div className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                   Deskripsi Pekerjaan *
                 </label>
                 <textarea
@@ -131,7 +131,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
                   onChange={(e) => setField("workItem", e.target.value)}
                   rows={3}
                   placeholder="Deskripsi pekerjaan yang ditugaskan..."
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none"
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none"
                 />
                 {errors.workItem && (
                   <p className="mt-1 text-xs text-rose-400">{errors.workItem}</p>
@@ -140,24 +140,24 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">WBS Code</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">WBS Code</label>
                   <input
                     type="text"
                     value={form.wbsCode}
                     onChange={(e) => setField("wbsCode", e.target.value)}
                     placeholder="WBS-01"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Progress (%)</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Progress (%)</label>
                   <input
                     type="number"
                     min="0"
                     max="100"
                     value={form.progressPct}
                     onChange={(e) => setField("progressPct", parseInt(e.target.value) || 0)}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
                   {errors.progressPct && (
                     <p className="mt-1 text-xs text-rose-400">{errors.progressPct}</p>
@@ -166,13 +166,13 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Scope Description</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Scope Description</label>
                 <textarea
                   value={form.scopeDescription}
                   onChange={(e) => setField("scopeDescription", e.target.value)}
                   rows={3}
                   placeholder="Detail lingkup pekerjaan..."
-                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none"
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none"
                 />
               </div>
             </div>
@@ -182,7 +182,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
             <h3 className="mb-4 text-lg font-semibold text-white">Personel</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Responsible Person</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Responsible Person</label>
                 <select
                   value={form.responsiblePersonId}
                   onChange={(e) => setField("responsiblePersonId", e.target.value)}
@@ -197,7 +197,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Mandor</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Mandor</label>
                 <select
                   value={form.responsibleMandorId}
                   onChange={(e) => setField("responsibleMandorId", e.target.value)}
@@ -218,7 +218,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
             <h3 className="mb-4 text-lg font-semibold text-white">Status & Prioritas</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Status</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Status</label>
                 <select
                   value={form.status}
                   onChange={(e) => setField("status", e.target.value)}
@@ -232,7 +232,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Prioritas</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Prioritas</label>
                 <select
                   value={form.priority}
                   onChange={(e) => setField("priority", parseInt(e.target.value))}
@@ -252,7 +252,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
             <h3 className="mb-4 text-lg font-semibold text-white">Timeline</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Rencana Mulai</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Rencana Mulai</label>
                 <input
                   type="date"
                   value={form.plannedStart}
@@ -261,7 +261,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Rencana Selesai</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Rencana Selesai</label>
                 <input
                   type="date"
                   value={form.plannedEnd}
@@ -270,7 +270,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Aktual Mulai</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Aktual Mulai</label>
                 <input
                   type="date"
                   value={form.actualStart}
@@ -279,7 +279,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Aktual Selesai</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Aktual Selesai</label>
                 <input
                   type="date"
                   value={form.actualEnd}
@@ -297,29 +297,29 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
             <h3 className="mb-4 text-lg font-semibold text-white">Info Assignment</h3>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Kode</span>
+                <span className="text-charcoal-500">Kode</span>
                 <span className="font-mono text-desert-400">{assignment.assignmentCode}</span>
               </div>
               {assignment.rab && (
                 <>
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">RAB</span>
+                    <span className="text-charcoal-500">RAB</span>
                     <span className="text-white">{assignment.rab.number}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Project</span>
+                    <span className="text-charcoal-500">Project</span>
                     <span className="text-white truncate max-w-[150px]">{assignment.rab.title}</span>
                   </div>
                 </>
               )}
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Dibuat</span>
+                <span className="text-charcoal-500">Dibuat</span>
                 <span className="text-white">
                   {new Date(assignment.createdAt).toLocaleDateString("id-ID")}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Diperbarui</span>
+                <span className="text-charcoal-500">Diperbarui</span>
                 <span className="text-white">
                   {new Date(assignment.updatedAt).toLocaleDateString("id-ID")}
                 </span>
@@ -331,7 +331,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
             <h3 className="mb-4 text-lg font-semibold text-white">Progress</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Kemajuan</span>
+                <span className="text-sm text-charcoal-500">Kemajuan</span>
                 <span className="text-lg font-bold text-desert-400">{form.progressPct}%</span>
               </div>
               <div className="h-3 w-full overflow-hidden rounded-full bg-white/10">
@@ -349,7 +349,7 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
       <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-6">
         <Link
           href="/admin/workforce/assignments"
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
         >
           Batal
         </Link>

@@ -96,7 +96,7 @@ export default function NewQcTemplatePage() {
   };
 
   const inputClass = (field: string) =>
-    `w-full rounded-xl border ${errors[field] ? "border-rose-500" : "border-white/10"} bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none`;
+    `w-full rounded-xl border ${errors[field] ? "border-rose-500" : "border-white/10"} bg-white/5 px-4 py-3 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none`;
 
   return (
     <div className="space-y-6">
@@ -104,13 +104,13 @@ export default function NewQcTemplatePage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/qc-templates"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
         <div>
           <h1 className="text-xl font-bold text-white">QC Template Baru</h1>
-          <p className="text-sm text-slate-400">Buat template checklist QC baru</p>
+          <p className="text-sm text-charcoal-400">Buat template checklist QC baru</p>
         </div>
       </div>
 
@@ -120,7 +120,7 @@ export default function NewQcTemplatePage() {
           <h3 className="mb-4 text-lg font-semibold text-white">Informasi Template</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Nama Template *
               </label>
               <input
@@ -134,7 +134,7 @@ export default function NewQcTemplatePage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">WBS Stage *</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">WBS Stage *</label>
               <select
                 value={form.wbsStage}
                 onChange={(e) => setForm({ ...form, wbsStage: e.target.value as WbsStage })}
@@ -148,7 +148,7 @@ export default function NewQcTemplatePage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Method Code (opsional)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Method Code (opsional)</label>
               <input
                 type="text"
                 value={form.methodCode}
@@ -159,7 +159,7 @@ export default function NewQcTemplatePage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Deskripsi</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Deskripsi</label>
               <textarea
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -191,7 +191,7 @@ export default function NewQcTemplatePage() {
                 <div className="flex-1 space-y-3">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-xs text-slate-400">Item Description *</label>
+                      <label className="mb-1 block text-xs text-charcoal-400">Item Description *</label>
                       <input
                         type="text"
                         value={item.itemDesc}
@@ -201,7 +201,7 @@ export default function NewQcTemplatePage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs text-slate-400">Tolerance</label>
+                      <label className="mb-1 block text-xs text-charcoal-400">Tolerance</label>
                       <input
                         type="text"
                         value={item.tolerance || ""}
@@ -212,7 +212,7 @@ export default function NewQcTemplatePage() {
                     </div>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-slate-400">Criteria *</label>
+                    <label className="mb-1 block text-xs text-charcoal-400">Criteria *</label>
                     <input
                       type="text"
                       value={item.criteria}
@@ -223,7 +223,7 @@ export default function NewQcTemplatePage() {
                   </div>
                 </div>
                 <div className="flex flex-col items-center gap-2">
-                  <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-400">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-charcoal-400">
                     <input
                       type="checkbox"
                       checked={item.isMandatory}
@@ -235,7 +235,7 @@ export default function NewQcTemplatePage() {
                   <button
                     type="button"
                     onClick={() => removeItem(index)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-charcoal-400 transition-colors hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-400"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -248,7 +248,7 @@ export default function NewQcTemplatePage() {
             <button
               type="button"
               onClick={addItem}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/10 py-8 text-sm text-slate-400 transition-colors hover:border-desert-400/30 hover:text-desert-400"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/10 py-8 text-sm text-charcoal-400 transition-colors hover:border-desert-400/30 hover:text-desert-400"
             >
               <Plus size={16} />
               Tambah checklist item pertama
@@ -260,7 +260,7 @@ export default function NewQcTemplatePage() {
         <div className="flex justify-end gap-3">
           <Link
             href="/admin/workforce/qc-templates"
-            className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-medium text-slate-400 transition-colors hover:border-white/20 hover:text-white"
+            className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-medium text-charcoal-400 transition-colors hover:border-white/20 hover:text-white"
           >
             Batal
           </Link>

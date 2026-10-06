@@ -67,7 +67,7 @@ const Skeleton = forwardRef<HTMLDivElement, LoadingSkeletonProps>(
   ) => {
     // Base classes for the pulse animation
     const baseClasses = clsx(
-      "bg-slate-200 dark:bg-slate-700",
+      "bg-charcoal-700",
       "animate-pulse"
     );
 
@@ -137,7 +137,7 @@ export const CardSkeleton = forwardRef<HTMLDivElement, CardSkeletonProps>(
       <div
         ref={ref}
         className={clsx(
-          "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden",
+          "bg-charcoal-800 rounded-xl border border-charcoal-600 overflow-hidden",
           className
         )}
         role="status"
@@ -171,7 +171,7 @@ export const ListItemSkeleton = forwardRef<HTMLDivElement, ListItemSkeletonProps
       <div
         ref={ref}
         className={clsx(
-          "flex items-center gap-4 p-4 bg-white dark:bg-slate-800 rounded-lg",
+          "flex items-center gap-4 p-4 bg-charcoal-800 rounded-lg",
           className
         )}
         role="status"
@@ -203,7 +203,7 @@ export const StatsCardSkeleton = forwardRef<HTMLDivElement, StatsCardSkeletonPro
       <div
         ref={ref}
         className={clsx(
-          "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5",
+          "bg-charcoal-800 rounded-xl border border-charcoal-600 p-5",
           className
         )}
         role="status"

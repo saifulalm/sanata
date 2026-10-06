@@ -30,7 +30,7 @@ async function ToolStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.total}</p>
-              <p className="text-xs text-slate-500">Total Alat</p>
+              <p className="text-xs text-charcoal-500">Total Alat</p>
             </div>
           </div>
         </Card>
@@ -43,7 +43,7 @@ async function ToolStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.available}</p>
-              <p className="text-xs text-slate-500">Tersedia</p>
+              <p className="text-xs text-charcoal-500">Tersedia</p>
             </div>
           </div>
         </Card>
@@ -56,7 +56,7 @@ async function ToolStats() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.open}</p>
-              <p className="text-xs text-slate-500">Sedang Dipinjam</p>
+              <p className="text-xs text-charcoal-500">Sedang Dipinjam</p>
             </div>
           </div>
         </Card>
@@ -71,7 +71,7 @@ async function ToolStats() {
               <p className="text-2xl font-bold text-white">
                 {stats.overdue + (overdueCount > 0 ? overdueCount : 0)}
               </p>
-              <p className="text-xs text-slate-500">Terlambat/Issue</p>
+              <p className="text-xs text-charcoal-500">Terlambat/Issue</p>
             </div>
           </div>
         </Card>
@@ -150,7 +150,7 @@ export default async function ToolsPage() {
 
       <div className="grid gap-6 lg:grid-cols-4">
         <div className="lg:col-span-3">
-          <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+          <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
             <ToolsList initialTools={tools} initialCategories={categories} />
           </Suspense>
         </div>
@@ -162,26 +162,26 @@ export default async function ToolsPage() {
 
           {/* Quick Stats */}
           <Card className="p-4">
-            <h3 className="text-sm font-medium text-slate-400 mb-3">Statistik Cepat</h3>
+            <h3 className="text-sm font-medium text-charcoal-400 mb-3">Statistik Cepat</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Total Alat</span>
+                <span className="text-sm text-charcoal-500">Total Alat</span>
                 <span className="font-medium text-white">{stats.total}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Tersedia</span>
+                <span className="text-sm text-charcoal-500">Tersedia</span>
                 <span className="font-medium text-emerald-400">{stats.available}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Dipinjam</span>
+                <span className="text-sm text-charcoal-500">Dipinjam</span>
                 <span className="font-medium text-amber-400">{stats.open}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Terlambat</span>
+                <span className="text-sm text-charcoal-500">Terlambat</span>
                 <span className="font-medium text-rose-400">{stats.overdue}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Hilang</span>
+                <span className="text-sm text-charcoal-500">Hilang</span>
                 <span className="font-medium text-rose-400">{stats.lost}</span>
               </div>
             </div>
@@ -189,7 +189,7 @@ export default async function ToolsPage() {
             {/* Availability Rate */}
             <div className="mt-4 pt-4 border-t border-white/10">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-slate-500">Tingkat Ketersediaan</span>
+                <span className="text-xs text-charcoal-500">Tingkat Ketersediaan</span>
                 <span className="text-xs font-medium text-desert-400">
                   {stats.total > 0 ? Math.round((stats.available / stats.total) * 100) : 0}%
                 </span>

@@ -8,7 +8,7 @@ import { loginAction, type LoginState } from "./actions";
 const initialState: LoginState = { status: "idle" };
 
 const fieldClass =
-  "w-full rounded-2xl border border-desert-400/15 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-desert-400 focus:outline-none focus:ring-2 focus:ring-desert-400/20";
+  "w-full rounded-2xl border border-desert-400/15 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400 focus:outline-none focus:ring-2 focus:ring-desert-400/20";
 
 function SubmitButton({ requiresTwoFactor }: { requiresTwoFactor: boolean }) {
   const { pending } = useFormStatus();
@@ -32,17 +32,17 @@ export function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
 
       <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Email</label>
-        <input name="email" type="email" required disabled={requiresTwoFactor} defaultValue="admin@sanata.id" className={fieldClass} />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-charcoal-400">Email</label>
+        <input name="email" type="email" required disabled={requiresTwoFactor} className={fieldClass} />
       </div>
       <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Kata Sandi</label>
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-charcoal-400">Kata Sandi</label>
         <input name="password" type="password" required disabled={requiresTwoFactor} className={fieldClass} />
       </div>
 
       {requiresTwoFactor && (
         <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-slate-400">Kode Autentikasi (6 digit)</label>
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-charcoal-400">Kode Autentikasi (6 digit)</label>
           <input name="totpCode" inputMode="numeric" maxLength={6} required autoFocus className={fieldClass} />
         </div>
       )}

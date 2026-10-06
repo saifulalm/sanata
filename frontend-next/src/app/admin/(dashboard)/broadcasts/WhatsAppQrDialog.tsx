@@ -187,7 +187,7 @@ export function WhatsAppQrDialog({
             </span>
             <div>
               <h2 className="text-lg font-semibold text-white">{heading}</h2>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-charcoal-400">
                 Cukup beri nama perangkat, lalu pindai QR — tanpa menyentuh konfigurasi JSON.
               </p>
             </div>
@@ -196,7 +196,7 @@ export function WhatsAppQrDialog({
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-slate-400 hover:text-white"
+            className="rounded-xl border border-white/10 bg-white/[0.04] p-2 text-charcoal-400 hover:text-white"
           >
             <X size={18} />
           </button>
@@ -219,7 +219,7 @@ export function WhatsAppQrDialog({
             className="mt-6 space-y-4"
           >
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
                 Nama Perangkat
               </span>
               <input
@@ -232,7 +232,7 @@ export function WhatsAppQrDialog({
             </label>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
                 Nomor WhatsApp (opsional)
               </span>
               <input
@@ -243,7 +243,7 @@ export function WhatsAppQrDialog({
               />
             </label>
 
-            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200">
+            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200">
               <input type="checkbox" name="isPrimary" className="h-4 w-4 rounded border-white/20 bg-transparent" />
               Jadikan pengirim WhatsApp utama
             </label>
@@ -252,7 +252,7 @@ export function WhatsAppQrDialog({
               <button
                 type="button"
                 onClick={() => setShowAdvanced((value) => !value)}
-                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 hover:text-white"
+                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-charcoal-400 hover:text-white"
               >
                 <Settings2 size={14} />
                 {showAdvanced ? "Sembunyikan" : "Pengaturan gateway (opsional)"}
@@ -260,7 +260,7 @@ export function WhatsAppQrDialog({
               {showAdvanced && (
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">
+                    <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
                       Gateway URL
                     </span>
                     <input
@@ -270,7 +270,7 @@ export function WhatsAppQrDialog({
                     />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">
+                    <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
                       API Key
                     </span>
                     <input
@@ -295,7 +295,7 @@ export function WhatsAppQrDialog({
           <div className="mt-8 flex flex-col items-center gap-3 rounded-[1.6rem] border border-emerald-300/20 bg-emerald-400/[0.06] px-6 py-10 text-center">
             <CheckCircle2 size={44} className="text-emerald-300" />
             <p className="text-lg font-semibold text-white">WhatsApp tertaut</p>
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-charcoal-300">
               {session?.displayName ?? "Perangkat"} · {session?.phoneNumber ?? "nomor tersembunyi"}
             </p>
             <button
@@ -321,13 +321,13 @@ export function WhatsAppQrDialog({
                   />
                 </div>
               ) : (
-                <div className="flex h-[260px] flex-col items-center justify-center gap-3 rounded-[1.5rem] border border-dashed border-white/12 bg-white/[0.03] px-6 text-center text-xs text-slate-400">
+                <div className="flex h-[260px] flex-col items-center justify-center gap-3 rounded-[1.5rem] border border-dashed border-white/12 bg-white/[0.03] px-6 text-center text-xs text-charcoal-400">
                   <Loader2 size={22} className="animate-spin text-desert-200" />
                   Menunggu QR dari gateway...
                 </div>
               )}
 
-              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-400">
+              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-charcoal-400">
                 <span>
                   {remaining !== null && remaining > 0
                     ? `QR berlaku ${remaining} detik`
@@ -348,7 +348,7 @@ export function WhatsAppQrDialog({
             <div className="space-y-5">
               <ol className="space-y-2.5">
                 {STEP_HINTS.map((hint, index) => (
-                  <li key={hint} className="flex gap-3 text-sm text-slate-300">
+                  <li key={hint} className="flex gap-3 text-sm text-charcoal-300">
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-desert-400/25 bg-desert-400/10 text-[11px] font-semibold text-desert-200">
                       {index + 1}
                     </span>
@@ -358,10 +358,10 @@ export function WhatsAppQrDialog({
               </ol>
 
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="text-xs uppercase tracking-[0.16em] text-slate-500">
+                <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">
                   Tidak bisa memindai?
                 </p>
-                <p className="mt-1.5 text-sm text-slate-300">
+                <p className="mt-1.5 text-sm text-charcoal-300">
                   Pakai kode 8 karakter — di WhatsApp pilih Tautkan dengan nomor telepon.
                 </p>
 
@@ -390,10 +390,10 @@ export function WhatsAppQrDialog({
                 )}
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-charcoal-500">
                 <Loader2 size={13} className="animate-spin text-desert-200" />
                 Memantau status setiap {POLL_MS / 1000} detik · status sekarang:{" "}
-                <span className="text-slate-300">{session?.state.replaceAll("_", " ") ?? "MEMUAT"}</span>
+                <span className="text-charcoal-300">{session?.state.replaceAll("_", " ") ?? "MEMUAT"}</span>
               </div>
             </div>
           </div>

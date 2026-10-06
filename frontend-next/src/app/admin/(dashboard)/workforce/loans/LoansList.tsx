@@ -91,7 +91,7 @@ function PhotoUpload({
 
   return (
     <div>
-      <label className="mb-2 block text-xs font-medium text-slate-400">{label}</label>
+      <label className="mb-2 block text-xs font-medium text-charcoal-400">{label}</label>
 
       {value ? (
         <div className="relative">
@@ -113,7 +113,7 @@ function PhotoUpload({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex h-32 w-full items-center justify-center rounded-lg border-2 border-dashed border-white/20 bg-white/5 text-slate-500 transition-colors hover:border-desert-400/40 hover:text-desert-400"
+          className="flex h-32 w-full items-center justify-center rounded-lg border-2 border-dashed border-white/20 bg-white/5 text-charcoal-500 transition-colors hover:border-desert-400/40 hover:text-desert-400"
         >
           {uploading ? (
             <Loader2 size={20} className="animate-spin" />
@@ -296,9 +296,9 @@ export function LoansList({
       {/* Filters & Actions */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" size={16} />
           <input
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
             placeholder="Cari kode, alat, atau pekerja..."
             type="search"
             value={search}
@@ -320,7 +320,7 @@ export function LoansList({
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 statusFilter === value
                   ? "bg-desert-400/15 text-desert-400"
-                  : "text-slate-400 hover:text-white"
+                  : "text-charcoal-400 hover:text-white"
               }`}
             >
               {label}
@@ -341,8 +341,8 @@ export function LoansList({
       {/* Loans List */}
       {filteredLoans.length === 0 ? (
         <Card className="text-center py-12">
-          <Handshake className="mx-auto h-12 w-12 text-slate-600 mb-4" />
-          <p className="text-slate-400">Belum ada data peminjaman</p>
+          <Handshake className="mx-auto h-12 w-12 text-charcoal-600 mb-4" />
+          <p className="text-charcoal-400">Belum ada data peminjaman</p>
           <Button onClick={handleOpenIssue} className="mt-4">
             <Plus size={16} /> Catat Pinjaman Pertama
           </Button>
@@ -378,10 +378,10 @@ export function LoansList({
                         </div>
                         <div className="mt-1 flex items-center gap-4 text-sm">
                           <span className="text-white">{loan.tool.name}</span>
-                          <span className="text-slate-500">→</span>
+                          <span className="text-charcoal-500">→</span>
                           <span className="text-white">{loan.worker.name}</span>
                         </div>
-                        <div className="mt-1 flex items-center gap-3 text-xs text-slate-500">
+                        <div className="mt-1 flex items-center gap-3 text-xs text-charcoal-500">
                           <span className="flex items-center gap-1">
                             <Package size={12} />
                             {loan.tool.category}
@@ -396,7 +396,7 @@ export function LoansList({
                           )}
                         </div>
                         {loan.notes && (
-                          <p className="mt-2 text-xs text-slate-400 bg-white/5 rounded-lg px-2 py-1 inline-block">
+                          <p className="mt-2 text-xs text-charcoal-400 bg-white/5 rounded-lg px-2 py-1 inline-block">
                             {loan.notes}
                           </p>
                         )}
@@ -422,7 +422,7 @@ export function LoansList({
                     <div className="flex flex-col items-end gap-2">
                       <div className="text-right">
                         <p className="text-sm font-medium text-white">{days} hari</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-charcoal-500">
                           {loan.status === "OPEN" ? "sedang dipinjam" : "durasi"}
                         </p>
                       </div>
@@ -438,7 +438,7 @@ export function LoansList({
                       )}
                       <Link
                         href={`/admin/workforce/tools/${loan.toolId}/loan`}
-                        className="text-xs text-slate-500 hover:text-desert-400"
+                        className="text-xs text-charcoal-500 hover:text-desert-400"
                       >
                         Lihat Detail →
                       </Link>
@@ -454,17 +454,17 @@ export function LoansList({
               <button
                 onClick={() => fetchLoans(meta.page - 1)}
                 disabled={meta.page <= 1}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition hover:border-white/18 disabled:opacity-40"
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-charcoal-400 transition hover:border-white/18 disabled:opacity-40"
               >
                 ←
               </button>
-              <span className="text-sm text-slate-500">
+              <span className="text-sm text-charcoal-500">
                 Halaman {meta.page} dari {meta.totalPages}
               </span>
               <button
                 onClick={() => fetchLoans(meta.page + 1)}
                 disabled={meta.page >= meta.totalPages}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-400 transition hover:border-white/18 disabled:opacity-40"
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-charcoal-400 transition hover:border-white/18 disabled:opacity-40"
               >
                 →
               </button>
@@ -492,7 +492,7 @@ export function LoansList({
         }
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-charcoal-400">
             Catat peminjaman alat kepada pekerja. Pekerja bertanggung jawab atas alat hingga dikembalikan.
           </p>
 
@@ -504,7 +504,7 @@ export function LoansList({
             <>
               {/* Tool Selection */}
               <div>
-                <label className="mb-2 block text-xs font-medium text-slate-400">
+                <label className="mb-2 block text-xs font-medium text-charcoal-400">
                   Pilih Alat <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -512,11 +512,11 @@ export function LoansList({
                   value={toolSearch}
                   onChange={(e) => setToolSearch(e.target.value)}
                   placeholder="Cari alat..."
-                  className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                  className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-charcoal-500"
                 />
                 <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-white/5 p-2">
                   {filteredTools.length === 0 ? (
-                    <p className="p-2 text-xs text-slate-500">Tidak ada alat tersedia</p>
+                    <p className="p-2 text-xs text-charcoal-500">Tidak ada alat tersedia</p>
                   ) : (
                     filteredTools.map((tool) => (
                       <button
@@ -529,7 +529,7 @@ export function LoansList({
                         }`}
                       >
                         <span className="font-medium text-white">{tool.name}</span>
-                        <span className="ml-2 text-xs text-slate-500">{tool.toolCode}</span>
+                        <span className="ml-2 text-xs text-charcoal-500">{tool.toolCode}</span>
                       </button>
                     ))
                   )}
@@ -538,7 +538,7 @@ export function LoansList({
 
               {/* Worker Selection */}
               <div>
-                <label className="mb-2 block text-xs font-medium text-slate-400">
+                <label className="mb-2 block text-xs font-medium text-charcoal-400">
                   Pilih Pekerja <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -546,11 +546,11 @@ export function LoansList({
                   value={workerSearch}
                   onChange={(e) => setWorkerSearch(e.target.value)}
                   placeholder="Cari pekerja..."
-                  className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                  className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-charcoal-500"
                 />
                 <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-white/5 p-2">
                   {filteredWorkers.length === 0 ? (
-                    <p className="p-2 text-xs text-slate-500">Tidak ada pekerja</p>
+                    <p className="p-2 text-xs text-charcoal-500">Tidak ada pekerja</p>
                   ) : (
                     filteredWorkers.map((worker) => (
                       <button
@@ -563,7 +563,7 @@ export function LoansList({
                         }`}
                       >
                         <span className="font-medium text-white">{worker.name}</span>
-                        <span className="ml-2 text-xs text-slate-500">{worker.workerCode}</span>
+                        <span className="ml-2 text-xs text-charcoal-500">{worker.workerCode}</span>
                       </button>
                     ))
                   )}
@@ -572,14 +572,14 @@ export function LoansList({
 
               {/* Notes */}
               <div>
-                <label className="mb-2 block text-xs font-medium text-slate-400">
+                <label className="mb-2 block text-xs font-medium text-charcoal-400">
                   Catatan (opsional)
                 </label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Tambahkan catatan jika diperlukan..."
-                  className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                  className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-charcoal-500"
                   rows={2}
                 />
               </div>
@@ -615,11 +615,11 @@ export function LoansList({
         }
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-charcoal-400">
             {returnOpen?.tool.name} — dipinjam oleh {returnOpen?.worker.name}
           </p>
           <div>
-            <p className="mb-2 text-xs text-slate-500">Kondisi saat dikembalikan:</p>
+            <p className="mb-2 text-xs text-charcoal-500">Kondisi saat dikembalikan:</p>
             <div className="grid grid-cols-2 gap-2">
               {(["GOOD", "FAIR", "DAMAGED", "LOST"] as ToolCondition[]).map((c) => (
                 <button
@@ -634,7 +634,7 @@ export function LoansList({
                   }`}>
                     {CONDITION_MAP[c].label}
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-charcoal-500 mt-1">
                     {c === "GOOD" ? "Alat berfungsi normal" : c === "FAIR" ? "Ada sedikit cacat" : "Perlu perbaikan/hilang"}
                   </p>
                 </button>

@@ -44,9 +44,9 @@ function CustomTooltip({
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 px-4 py-3 shadow-xl backdrop-blur-xl">
+    <div className="rounded-xl border border-charcoal-600 bg-charcoal-800/95 px-4 py-3 shadow-xl">
       {label && (
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
           {label}
         </p>
       )}
@@ -56,8 +56,8 @@ function CustomTooltip({
             className="h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: entry.color }}
           />
-          <span className="text-slate-600 dark:text-slate-300">{entry.name}:</span>
-          <span className="font-semibold text-slate-900 dark:text-white">
+          <span className="text-slate-400">{entry.name}:</span>
+          <span className="font-semibold text-white">
             {entry.value.toLocaleString("id-ID")}
           </span>
         </div>
@@ -111,10 +111,10 @@ export function CompletionChart({ completed, inProgress, notStarted }: Completio
       {/* Center label */}
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-3xl font-bold text-slate-900 dark:text-white">
+          <p className="text-3xl font-bold text-white">
             {completedPercent}%
           </p>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-slate-400">
             Selesai
           </p>
         </div>
@@ -128,8 +128,8 @@ export function CompletionChart({ completed, inProgress, notStarted }: Completio
               className="h-2.5 w-2.5 rounded-full"
               style={{ background: s.color }}
             />
-            <span className="text-slate-500 dark:text-slate-400">{s.name}</span>
-            <span className="font-medium text-slate-900 dark:text-white">
+            <span className="text-slate-400">{s.name}</span>
+            <span className="font-medium text-white">
               ({s.value})
             </span>
           </div>
@@ -324,11 +324,11 @@ export function EngagementGauge({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-lg font-bold text-slate-900 dark:text-white">
+        <span className="text-lg font-bold text-white">
           {Math.round(percent)}%
         </span>
         {label && (
-          <span className="text-[9px] uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">
+          <span className="text-[9px] uppercase tracking-[0.1em] text-slate-400">
             {label}
           </span>
         )}

@@ -90,12 +90,12 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-white">{toast.title}</p>
           {toast.message && (
-            <p className="mt-1 text-sm text-slate-400">{toast.message}</p>
+            <p className="mt-1 text-sm text-charcoal-400">{toast.message}</p>
           )}
         </div>
         <button
           onClick={() => onRemove(toast.id)}
-          className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+          className="rounded-lg p-1 text-charcoal-400 transition hover:bg-white/10 hover:text-white"
         >
           <X size={16} />
         </button>

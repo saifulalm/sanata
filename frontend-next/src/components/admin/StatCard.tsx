@@ -137,7 +137,7 @@ export function StatCard({
 
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal-400">
             {label}
           </p>
           <p
@@ -156,7 +156,7 @@ export function StatCard({
             {displayValue}
           </p>
           {hint && (
-            <p className="mt-1.5 truncate text-xs text-slate-500">{hint}</p>
+            <p className="mt-1.5 truncate text-xs text-charcoal-500">{hint}</p>
           )}
         </div>
 
@@ -180,7 +180,7 @@ export function StatCard({
         <div className="flex items-center gap-2">
           <TrendBadge trend={trend} />
           {trend.label && (
-            <span className="text-[10px] uppercase tracking-[0.15em] text-slate-500">
+            <span className="text-[10px] uppercase tracking-[0.15em] text-charcoal-500">
               {trend.label}
             </span>
           )}
@@ -218,13 +218,13 @@ function TrendBadge({ trend }: { trend: TrendData }) {
   const colors = {
     up: "text-emerald-400",
     down: "text-red-400",
-    neutral: "text-slate-400",
+    neutral: "text-charcoal-400",
   };
 
   const bgColors = {
     up: "bg-emerald-500/10",
     down: "bg-red-500/10",
-    neutral: "bg-slate-500/10",
+    neutral: "bg-charcoal-500/10",
   };
 
   return (
@@ -263,7 +263,7 @@ export function MiniStat({
         <Icon size={16} />
       </div>
       <div>
-        <p className="text-xs uppercase tracking-[0.15em] text-slate-500">{label}</p>
+        <p className="text-xs uppercase tracking-[0.15em] text-charcoal-500">{label}</p>
         <p className="text-sm font-semibold text-white">{value}</p>
       </div>
     </div>

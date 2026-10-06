@@ -34,13 +34,13 @@ export default async function EditAssessmentPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/assessments"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
           >
             <ArrowLeft size={20} />
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-white">Edit Assessment</h1>
-            <p className="text-sm text-slate-400">{assessment.assessmentCode}</p>
+            <p className="text-sm text-charcoal-400">{assessment.assessmentCode}</p>
           </div>
         </div>
       </div>
@@ -51,7 +51,7 @@ export default async function EditAssessmentPage({ params }: Props) {
       }} className="space-y-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
         <div className="grid gap-6 lg:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Worker</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Worker</label>
             <select
               name="workerId"
               defaultValue={assessment.workerId}
@@ -67,7 +67,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Tanggal Assessment</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Tanggal Assessment</label>
             <input
               type="date"
               name="assessmentDate"
@@ -77,7 +77,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Technical Score (0-100)</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Technical Score (0-100)</label>
             <input
               type="number"
               name="technicalScore"
@@ -89,7 +89,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Interview Score (0-100)</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Interview Score (0-100)</label>
             <input
               type="number"
               name="interviewScore"
@@ -101,7 +101,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Teamwork Score (0-100)</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Teamwork Score (0-100)</label>
             <input
               type="number"
               name="teamworkScore"
@@ -113,7 +113,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Safety Score (0-100)</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Safety Score (0-100)</label>
             <input
               type="number"
               name="safetyScore"
@@ -125,7 +125,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Interviewer</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Interviewer</label>
             <input
               type="text"
               name="interviewer"
@@ -135,7 +135,7 @@ export default async function EditAssessmentPage({ params }: Props) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Recommendation</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Recommendation</label>
             <input
               type="text"
               name="recommendation"
@@ -146,7 +146,7 @@ export default async function EditAssessmentPage({ params }: Props) {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Notes</label>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Notes</label>
           <textarea
             name="notes"
             rows={3}
@@ -158,7 +158,7 @@ export default async function EditAssessmentPage({ params }: Props) {
         <div className="flex justify-end gap-3 border-t border-white/10 pt-6">
           <Link
             href="/admin/workforce/assessments"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
           >
             Batal
           </Link>

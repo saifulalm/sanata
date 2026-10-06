@@ -93,14 +93,14 @@ export function MethodStatementsList({ initialData, initialMeta }: MethodStateme
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleFilter()}
             placeholder="Cari method code atau work item..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
           />
         </div>
 
@@ -152,12 +152,12 @@ export function MethodStatementsList({ initialData, initialMeta }: MethodStateme
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-white/10">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Method Code</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">WBS Stage</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Work Item</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Hold Point</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Revision</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-slate-500">Aksi</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Method Code</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">WBS Stage</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Work Item</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Hold Point</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Revision</th>
+                    <th className="px-4 py-3 text-right text-xs font-medium text-charcoal-500">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -180,27 +180,27 @@ export function MethodStatementsList({ initialData, initialMeta }: MethodStateme
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-sm text-slate-400">v{item.revision}</span>
+                        <span className="text-sm text-charcoal-400">v{item.revision}</span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/admin/workforce/method-statements/${item.id}`}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                             title="Detail"
                           >
                             <Eye size={14} />
                           </Link>
                           <Link
                             href={`/admin/workforce/method-statements/${item.id}/edit`}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-amber-400"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-amber-400"
                             title="Edit"
                           >
                             <Pencil size={14} />
                           </Link>
                           <button
                             onClick={() => setDeleteDialog(item)}
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-400"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-400"
                             title="Delete"
                           >
                             <Trash2 size={14} />

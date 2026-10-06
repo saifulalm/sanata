@@ -70,7 +70,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
     <div className="space-y-5">
       <div className={`flex flex-wrap items-end gap-4 ${cardClass}`}>
         <div>
-          <label htmlFor="schedule-start" className="mb-1.5 block text-xs font-medium text-slate-400">
+          <label htmlFor="schedule-start" className="mb-1.5 block text-xs font-medium text-charcoal-400">
             Tanggal Mulai Pelaksanaan
           </label>
           <input
@@ -80,7 +80,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
             onChange={(e) => setStart(e.target.value)}
             className={inputClass}
           />
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-charcoal-500">
             Semua jadwal item dihitung sebagai selisih hari dari tanggal ini.
           </p>
         </div>
@@ -110,13 +110,13 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
           type="button"
           onClick={download}
           disabled={isPending || schedule.buckets.length === 0}
-          className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 disabled:opacity-50 transition"
+          className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-charcoal-300 hover:bg-white/10 disabled:opacity-50 transition"
         >
           <Download size={15} /> Kurva S (CSV)
         </button>
 
         <div className="ml-auto">
-          <label htmlFor="opname-date" className="mb-1.5 block text-xs font-medium text-slate-400">
+          <label htmlFor="opname-date" className="mb-1.5 block text-xs font-medium text-charcoal-400">
             Tanggal Opname
           </label>
           <input
@@ -131,8 +131,8 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
 
       <div className={`grid gap-4 ${cardClass} lg:grid-cols-2`}>
         <div>
-          <p className="text-xs font-medium text-slate-400">Hari Libur Mingguan</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="text-xs font-medium text-charcoal-400">Hari Libur Mingguan</p>
+          <p className="mt-1 text-xs text-charcoal-500">
             Durasi tiap pekerjaan dihitung dalam hari kerja, jadi hari yang dicentang di sini dilewati saat
             menghitung tanggal.
           </p>
@@ -148,7 +148,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                     active
                       ? "border-desert-400/30 bg-desert-400/10 text-desert-400"
-                      : "border-white/10 text-slate-500 hover:bg-white/5"
+                      : "border-white/10 text-charcoal-500 hover:bg-white/5"
                   }`}
                 >
                   {label}
@@ -157,7 +157,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
             })}
           </div>
           {restDays.length === 0 && (
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-charcoal-500">
               Tidak ada hari libur mingguan — jadwal memakai hari kalender penuh.
             </p>
           )}
@@ -165,7 +165,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
 
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-400">Hari Libur Khusus</p>
+            <p className="text-xs font-medium text-charcoal-400">Hari Libur Khusus</p>
             <button
               type="button"
               onClick={() => setHolidays((c) => [...c, { date: start || todayIso(), name: "" }])}
@@ -174,10 +174,10 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
               <Plus size={13} /> Tambah
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Libur nasional, cuti bersama, atau penghentian kerja.</p>
+          <p className="mt-1 text-xs text-charcoal-500">Libur nasional, cuti bersama, atau penghentian kerja.</p>
 
           <div className="mt-3 space-y-2">
-            {holidays.length === 0 && <p className="text-xs text-slate-500">Belum ada hari libur khusus.</p>}
+            {holidays.length === 0 && <p className="text-xs text-charcoal-500">Belum ada hari libur khusus.</p>}
             {holidays.map((holiday, index) => (
               <div key={`${holiday.id ?? "new"}-${index}`} className="flex items-center gap-2">
                 <input
@@ -202,7 +202,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
                   type="button"
                   onClick={() => setHolidays((c) => c.filter((_, i) => i !== index))}
                   aria-label={`Hapus libur ${index + 1}`}
-                  className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-red-500/10 hover:text-red-400"
+                  className="shrink-0 rounded-lg p-1.5 text-charcoal-500 hover:bg-red-500/10 hover:text-red-400"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -216,9 +216,9 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
       {error && <p className="rounded-xl border border-red-400/20 bg-red-500/8 px-4 py-3 text-sm text-red-200">{error}</p>}
 
       <div className="group relative overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl">
-        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 bg-gradient-to-l from-charcoal-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
         <table className="w-full min-w-[64rem] text-sm">
-          <thead className="border-b border-white/10 bg-white/[0.02] text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="border-b border-white/10 bg-white/[0.02] text-left text-xs uppercase tracking-wide text-charcoal-500">
             <tr>
               <th className="px-4 py-3">Pekerjaan</th>
               <th className="px-4 py-3 text-right">Nilai</th>
@@ -237,11 +237,11 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
                 <tr key={item.id}>
                   <td className="px-4 py-3">
                     <p className="font-medium text-white">{item.description}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-charcoal-500">
                       {item.sectionName} · {item.volume} {item.unit}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-slate-400">
+                  <td className="px-4 py-3 text-right tabular-nums text-charcoal-400">
                     Rp {formatRupiah(item.amount)}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums font-medium text-desert-400">
@@ -265,19 +265,19 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
                       className={`${inputClass} w-24 text-right`}
                     />
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-500">
+                  <td className="px-4 py-3 text-xs text-charcoal-500">
                     {item.startDate ? (
                       <>
-                        {item.startDate} <span className="text-slate-600">s/d</span> {item.endDate}
+                        {item.startDate} <span className="text-charcoal-600">s/d</span> {item.endDate}
                       </>
                     ) : (
-                      <span className="text-slate-600">belum dijadwalkan</span>
+                      <span className="text-charcoal-600">belum dijadwalkan</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">
                     <span className="font-medium text-desert-400">{Number(item.progressPct).toFixed(0)}%</span>
                     {item.lastProgressDate && (
-                      <p className="text-xs text-slate-500">{item.lastProgressDate}</p>
+                      <p className="text-xs text-charcoal-500">{item.lastProgressDate}</p>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -300,7 +300,7 @@ export function ScheduleEditor({ schedule }: { schedule: RabSchedule }) {
         </table>
       </div>
 
-      <p className="flex items-start gap-2 text-xs text-slate-500">
+      <p className="flex items-start gap-2 text-xs text-charcoal-500">
         <CalendarClock size={14} className="mt-0.5 shrink-0" />
         Persentase opname bersifat kumulatif — isi total pekerjaan yang sudah terpasang sampai
         tanggal itu, bukan tambahan sejak opname sebelumnya. Mengisi ulang tanggal yang sama akan
@@ -347,7 +347,7 @@ function ProgressInput({
           aria-label={`Persentase opname ${itemDescription}`}
           className={`${inputClass} w-20 text-right`}
         />
-        <span className="text-xs text-slate-500">%</span>
+        <span className="text-xs text-charcoal-500">%</span>
         <button
           type="button"
           disabled={disabled}
@@ -360,7 +360,7 @@ function ProgressInput({
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="rounded-lg px-1.5 py-1.5 text-xs text-slate-500 hover:text-desert-400"
+          className="rounded-lg px-1.5 py-1.5 text-xs text-charcoal-500 hover:text-desert-400"
         >
           {expanded ? "Tutup" : photos.length > 0 ? `Bukti (${photos.length})` : "+ Bukti"}
         </button>

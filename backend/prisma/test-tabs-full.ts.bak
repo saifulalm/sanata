@@ -1,0 +1,121 @@
+import http from "http";
+
+function apiGet(path: string, token?: string) {
+  return new Promise<{ s: number; b: string }>((resolve) => {
+    const opts = {
+      hostname: "localhost" as const,
+      port: 5000,
+      path,
+      method: "GET",
+      headers: token ? { Authorization: "Bearer " + token } : {},
+    };
+    const req = http.request(opts, (res) => {
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => resolve({ s: res.statusCode ?? 0, b: data }));
+      res.on("error", (e) => resolve({ s: 0, b: e.message }));
+    });
+    req.on("error", (e) => resolve({ s: 0, b: e.message }));
+    req.end();
+  });
+}
+
+function apiPost(path: string, body: Record<string, unknown>, token?: string) {
+  const bodyStr = JSON.stringify(body);
+  return new Promise<{ s: number; b: string }>((resolve) => {
+    const opts = {
+      hostname: "localhost" as const,
+      port: 5000,
+      path,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": Buffer.byteLength(bodyStr).toString(),
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+    };
+    const req = http.request(opts, (res) => {
+      let data = "";
+      res.on("data", (c) => (data += c));
+      res.on("end", () => resolve({ s: res.statusCode ?? 0, b: data }));
+      res.on("error", (e) => resolve({ s: 0, b: e.message }));
+    });
+    req.on("error", (e) => resolve({ s: 0, b: e.message }));
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
+async function main() {
+  // Login
+  const loginRes = await apiPost("/api/client/login", {
+    email: "demo@sanata.id",
+    password: "Demo123!",
+  });
+  const loginBody = JSON.parse(loginRes.b || "{}");
+  if (!loginBody.success) {
+    console.log("FAIL login:", loginBody.message ?? loginRes.b.substring(0, 100));
+    return;
+  }
+  const token = (loginBody.data as any)?.accessToken;
+  console.log("PASS login:", (loginBody.data as any)?.client?.name ?? "OK");
+
+  // Get project
+  const projRes = await apiGet("/api/client/projects", token);
+  const projList = (JSON.parse(projRes.b || "{}") as any)?.data ?? [];
+  const proj = projList.find(
+    (p: any) => p.project?.number === "RAB-2026-001"
+  ) ?? projList[0];
+  const projId = proj?.project?.id;
+  if (!projId) {
+    console.log("FAIL no project found");
+    return;
+  }
+  console.log("Project:", proj.project?.number ?? "?", "| ID:", projId.substring(0, 8) + "...");
+
+  // Test all tabs
+  const tabs = [
+    ["S-Curve", `/api/client/projects/${projId}/s-curve`],
+    ["Progress", `/api/client/projects/${projId}/progress`],
+    ["Project Detail", `/api/client/projects/${projId}`],
+    ["Documents", `/api/client/projects/${projId}/documents`],
+    ["Daily Reports", `/api/client/projects/${projId}/daily-reports?limit=5`],
+    ["Photos", `/api/client/projects/${projId}/photos?limit=5`],
+    ["QC Records", `/api/client/projects/${projId}/qc?limit=5`],
+    ["Team", `/api/client/projects/${projId}/team`],
+    ["Milestones", `/api/client/projects/${projId}/milestones`],
+    ["Dashboard Stats", "/api/client/stats"],
+    ["Notifications", "/api/client/notifications?limit=5"],
+    ["Notification Prefs", "/api/client/notifications/preferences"],
+  ];
+
+  let pass = 0;
+  let fail = 0;
+  for (const [label, path] of tabs) {
+    const r = await apiGet(path, token);
+    const ok = r.s === 200 && JSON.parse(r.b || "{}").success !== false;
+    console.log(ok ? "PASS" : "FAIL", `[${r.s}] ${label}`);
+    ok ? pass++ : fail++;
+  }
+
+  // Document PDF download
+  const docsRes = await apiGet(`/api/client/projects/${projId}/documents`, token);
+  const docsData = (JSON.parse(docsRes.b || "{}") as any)?.data ?? {};
+  const letter = (docsData.letters ?? [])[0];
+  if (letter?.id) {
+    const dl = await apiGet(
+      `/api/client/projects/${projId}/documents/${letter.id}/download`,
+      token
+    );
+    const dlOk = dl.s === 200;
+    console.log(dlOk ? "PASS" : "FAIL", `[${dl.s] Document PDF Download`);
+    dlOk ? pass++ : fail++;
+  } else {
+    console.log("SKIP Document PDF (no letters found)");
+  }
+
+  console.log(`\n${pass} passed, ${fail} failed`);
+  if (fail === 0) console.log("ALL TABS OPERATIONAL");
+}
+
+main().catch(console.error);

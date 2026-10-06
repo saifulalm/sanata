@@ -28,31 +28,31 @@ function CreateUserForm({ onClose }: { onClose: () => void }) {
       title="Pengguna Baru"
       description="Pendaftaran publik selalu menghasilkan role USER — ADMIN & EDITOR hanya dibuat dari sini."
       actions={
-        <button onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+        <button onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
           <X size={13} />
         </button>
       }
     >
       <form action={formAction} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <label className="block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Nama</span>
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-400">Nama</span>
           <input name="name" required minLength={2} className={inputClass} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Email</span>
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-400">Email</span>
           <input name="email" type="email" required className={inputClass} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Password Awal</span>
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-400">Password Awal</span>
           <input name="password" type="password" required minLength={8} placeholder="minimal 8 karakter" className={inputClass} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Role</span>
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-400">Role</span>
           <select name="role" defaultValue="EDITOR" className={selectClass}>
             {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200 md:col-span-2">
+        <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200 md:col-span-2">
           <input type="checkbox" name="isActive" defaultChecked className="h-4 w-4 rounded border-white/20 bg-transparent" />
           Akun langsung aktif
         </label>
@@ -166,13 +166,13 @@ export function UsersBoard({
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="search"
             value={searchVal}
             onChange={(e) => setSearchVal(e.target.value)}
             placeholder="Cari nama atau email..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </div>
       </Toolbar>
@@ -214,10 +214,10 @@ export function UsersBoard({
                 return (
                   <tr key={u.id} className="transition-colors hover:bg-white/[0.02]">
                     <Td>
-                      <p className="text-sm font-medium text-slate-200">{u.name}</p>
+                      <p className="text-sm font-medium text-charcoal-200">{u.name}</p>
                     </Td>
                     <Td>
-                      <span className="text-sm text-slate-400">{u.email}</span>
+                      <span className="text-sm text-charcoal-400">{u.email}</span>
                     </Td>
                     <Td>
                       <select
@@ -241,7 +241,7 @@ export function UsersBoard({
                       </button>
                     </Td>
                     <Td>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-charcoal-500">
                         {u.lastLoginAt ? formatDate(u.lastLoginAt) : "—"}
                       </span>
                     </Td>
@@ -249,7 +249,7 @@ export function UsersBoard({
                       <button
                         onClick={() => remove(u)}
                         disabled={isPending}
-                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                         title="Hapus"
                       >
                         <Trash2 size={13} />
@@ -267,19 +267,19 @@ export function UsersBoard({
       {/* Pagination */}
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
           <div className="flex gap-2">
             <button
               disabled={meta.page <= 1}
               onClick={() => setParam("page", String(meta.page - 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Sebelumnya
             </button>
             <button
               disabled={meta.page >= meta.totalPages}
               onClick={() => setParam("page", String(meta.page + 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Berikutnya
             </button>

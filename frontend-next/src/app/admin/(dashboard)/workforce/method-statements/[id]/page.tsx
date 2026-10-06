@@ -104,7 +104,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/method-statements"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -153,18 +153,18 @@ export default function MethodStatementDetailPage({ params }: Props) {
             </h3>
             {data.scope && (
               <div className="mb-4">
-                <p className="mb-1 text-xs text-slate-500">Scope</p>
+                <p className="mb-1 text-xs text-charcoal-500">Scope</p>
                 <p className="text-sm text-white leading-relaxed">{data.scope}</p>
               </div>
             )}
             {data.reference && (
               <div>
-                <p className="mb-1 text-xs text-slate-500">Reference</p>
+                <p className="mb-1 text-xs text-charcoal-500">Reference</p>
                 <p className="text-sm text-white">{data.reference}</p>
               </div>
             )}
             {!data.scope && !data.reference && (
-              <p className="text-sm text-slate-500 italic">Tidak ada informasi scope</p>
+              <p className="text-sm text-charcoal-500 italic">Tidak ada informasi scope</p>
             )}
           </Card>
 
@@ -176,7 +176,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="mb-2 text-xs text-slate-500">Tools</p>
+                <p className="mb-2 text-xs text-charcoal-500">Tools</p>
                 {data.tools && data.tools.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {data.tools.map((tool, i) => (
@@ -184,11 +184,11 @@ export default function MethodStatementDetailPage({ params }: Props) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">-</p>
+                  <p className="text-sm text-charcoal-500">-</p>
                 )}
               </div>
               <div>
-                <p className="mb-2 text-xs text-slate-500">Materials</p>
+                <p className="mb-2 text-xs text-charcoal-500">Materials</p>
                 {data.materials && data.materials.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {data.materials.map((mat, i) => (
@@ -196,7 +196,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">-</p>
+                  <p className="text-sm text-charcoal-500">-</p>
                 )}
               </div>
             </div>
@@ -210,24 +210,24 @@ export default function MethodStatementDetailPage({ params }: Props) {
             </h3>
             <div className="space-y-4">
               <div>
-                <p className="mb-1 text-xs text-slate-500">Acceptance Criteria *</p>
+                <p className="mb-1 text-xs text-charcoal-500">Acceptance Criteria *</p>
                 <p className="text-sm text-white leading-relaxed">{data.acceptanceCriteria}</p>
               </div>
               {data.tolerance && (
                 <div>
-                  <p className="mb-1 text-xs text-slate-500">Tolerance</p>
+                  <p className="mb-1 text-xs text-charcoal-500">Tolerance</p>
                   <p className="text-sm text-white">{data.tolerance}</p>
                 </div>
               )}
               {data.criticalPoints && (
                 <div>
-                  <p className="mb-1 text-xs text-slate-500">Critical Points</p>
+                  <p className="mb-1 text-xs text-charcoal-500">Critical Points</p>
                   <p className="text-sm text-amber-400">{data.criticalPoints}</p>
                 </div>
               )}
               {data.safety && (
                 <div>
-                  <p className="mb-1 text-xs text-slate-500">Safety</p>
+                  <p className="mb-1 text-xs text-charcoal-500">Safety</p>
                   <p className="text-sm text-white">{data.safety}</p>
                 </div>
               )}
@@ -250,7 +250,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">Tidak ada requirement khusus</p>
+              <p className="text-sm text-charcoal-500">Tidak ada requirement khusus</p>
             )}
           </Card>
 
@@ -260,13 +260,13 @@ export default function MethodStatementDetailPage({ params }: Props) {
               <h3 className="mb-4 text-lg font-semibold text-white">Catatan Tambahan</h3>
               {data.reworkProcedure && (
                 <div className="mb-4">
-                  <p className="mb-1 text-xs text-slate-500">Rework Procedure</p>
+                  <p className="mb-1 text-xs text-charcoal-500">Rework Procedure</p>
                   <p className="text-sm text-white">{data.reworkProcedure}</p>
                 </div>
               )}
               {data.lessonLearned && (
                 <div>
-                  <p className="mb-1 text-xs text-slate-500">Lesson Learned</p>
+                  <p className="mb-1 text-xs text-charcoal-500">Lesson Learned</p>
                   <p className="text-sm text-white">{data.lessonLearned}</p>
                 </div>
               )}
@@ -280,7 +280,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
           {data.precondition && (
             <Card className="p-6">
               <h3 className="mb-3 text-sm font-semibold text-white">Precondition</h3>
-              <p className="text-sm text-slate-400">{data.precondition}</p>
+              <p className="text-sm text-charcoal-400">{data.precondition}</p>
             </Card>
           )}
 
@@ -290,7 +290,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
               <h3 className="mb-3 text-sm font-semibold text-white">Responsible Roles</h3>
               <div className="space-y-2">
                 {data.responsibleRoles.map((role, i) => (
-                  <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
+                  <div key={i} className="flex items-center gap-2 text-sm text-charcoal-300">
                     <div className="h-1.5 w-1.5 rounded-full bg-desert-400" />
                     {role}
                   </div>
@@ -302,7 +302,7 @@ export default function MethodStatementDetailPage({ params }: Props) {
           {/* Meta */}
           <Card className="p-6">
             <h3 className="mb-3 text-sm font-semibold text-white">Informasi</h3>
-            <div className="space-y-2 text-xs text-slate-500">
+            <div className="space-y-2 text-xs text-charcoal-500">
               <p>Dibuat: {new Date(data.createdAt).toLocaleDateString("id-ID")}</p>
               <p>Diperbarui: {new Date(data.updatedAt).toLocaleDateString("id-ID")}</p>
               <p>Revision: v{data.revision}</p>

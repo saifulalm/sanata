@@ -109,13 +109,13 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari kode assignment atau work item..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
           />
         </div>
 
@@ -164,16 +164,16 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-white/10">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Kode</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Pekerjaan</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">WBS</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Responsible</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Mandor</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Prioritas</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Progress</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Status</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Timeline</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-slate-500">Aksi</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Kode</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Pekerjaan</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">WBS</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Responsible</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Mandor</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Prioritas</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Progress</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Status</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Timeline</th>
+                    <th className="px-4 py-3 text-right text-xs font-medium text-charcoal-500">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -188,7 +188,7 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
                           <p className="text-sm text-white max-w-xs truncate">{assignment.workItem}</p>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-xs text-slate-500">{assignment.wbsCode || "—"}</span>
+                          <span className="text-xs text-charcoal-500">{assignment.wbsCode || "—"}</span>
                         </td>
                         <td className="px-4 py-3">
                           {assignment.responsiblePerson ? (
@@ -204,9 +204,9 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
                         </td>
                         <td className="px-4 py-3">
                           {assignment.responsibleMandor ? (
-                            <span className="text-sm text-slate-300">{assignment.responsibleMandor.name}</span>
+                            <span className="text-sm text-charcoal-300">{assignment.responsibleMandor.name}</span>
                           ) : (
-                            <span className="text-xs text-slate-500">—</span>
+                            <span className="text-xs text-charcoal-500">—</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -222,7 +222,7 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
                                 style={{ width: `${assignment.progressPct}%` }}
                               />
                             </div>
-                            <span className="text-xs text-slate-400">{assignment.progressPct}%</span>
+                            <span className="text-xs text-charcoal-400">{assignment.progressPct}%</span>
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -232,23 +232,23 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
                           </Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-charcoal-500">
                             <p>{formatDate(assignment.plannedStart)}</p>
-                            <p className="text-slate-600">s/d {formatDate(assignment.plannedEnd)}</p>
+                            <p className="text-charcoal-600">s/d {formatDate(assignment.plannedEnd)}</p>
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Link
                               href={`/admin/workforce/assignments/${assignment.id}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                               title="Detail"
                             >
                               <Eye size={14} />
                             </Link>
                             <Link
                               href={`/admin/workforce/assignments/${assignment.id}/edit`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-amber-400"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-amber-400"
                               title="Edit"
                             >
                               <Pencil size={14} />
@@ -301,7 +301,7 @@ export function AssignmentsBoard({ initialAssignments, initialMeta }: Assignment
               className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-all ${
                 statusDialog?.newStatus === s
                   ? "border-desert-400/40 bg-desert-400/10 text-desert-400"
-                  : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18"
+                  : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18"
               }`}
             >
               {STATUS_CONFIG[s].icon}

@@ -65,7 +65,7 @@ function getChannelIcon(channel: string) {
     case "multi":
       return <Zap size={14} className="text-yellow-400" />;
     default:
-      return <FileText size={14} className="text-slate-400" />;
+      return <FileText size={14} className="text-charcoal-400" />;
   }
 }
 
@@ -109,7 +109,7 @@ export default function TemplatesPage() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="text"
             placeholder="Cari template..."
@@ -142,13 +142,13 @@ export default function TemplatesPage() {
         <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
           <button
             onClick={() => setViewMode("grid")}
-            className={`rounded-lg p-2 transition ${viewMode === "grid" ? "bg-desert-400/20 text-desert-400" : "text-slate-400 hover:text-white"}`}
+            className={`rounded-lg p-2 transition ${viewMode === "grid" ? "bg-desert-400/20 text-desert-400" : "text-charcoal-400 hover:text-white"}`}
           >
             <Grid size={16} />
           </button>
           <button
             onClick={() => setViewMode("list")}
-            className={`rounded-lg p-2 transition ${viewMode === "list" ? "bg-desert-400/20 text-desert-400" : "text-slate-400 hover:text-white"}`}
+            className={`rounded-lg p-2 transition ${viewMode === "list" ? "bg-desert-400/20 text-desert-400" : "text-charcoal-400 hover:text-white"}`}
           >
             <List size={16} />
           </button>
@@ -167,29 +167,29 @@ export default function TemplatesPage() {
                 <div className="mb-3 flex items-start justify-between">
                   <div className="flex items-center gap-2">
                     {getChannelIcon(template.channel)}
-                    <span className="text-xs text-slate-500 capitalize">{template.channel}</span>
+                    <span className="text-xs text-charcoal-500 capitalize">{template.channel}</span>
                   </div>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase text-charcoal-400">
                     {template.category}
                   </span>
                 </div>
                 <h3 className="mb-2 font-semibold text-white">{template.name}</h3>
-                <p className="mb-3 line-clamp-2 text-sm text-slate-400">{template.preview}</p>
+                <p className="mb-3 line-clamp-2 text-sm text-charcoal-400">{template.preview}</p>
                 <div className="flex items-center justify-between border-t border-white/[0.07] pt-3">
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-charcoal-500">
                     {template.usageCount} kali digunakan
                   </span>
                   <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
                     <button
                       onClick={() => openPreview(template)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-desert-400"
+                      className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-desert-400"
                     >
                       <Eye size={14} />
                     </button>
-                    <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                    <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                       <Edit3 size={14} />
                     </button>
-                    <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-red-400">
+                    <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-red-400">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -211,24 +211,24 @@ export default function TemplatesPage() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-white">{template.name}</h3>
-                      <p className="text-sm text-slate-400">{template.preview}</p>
+                      <p className="text-sm text-charcoal-400">{template.preview}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
+                      <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase text-charcoal-400">
                         {template.category}
                       </span>
-                      <p className="mt-1 text-xs text-slate-500">{template.usageCount} digunakan</p>
+                      <p className="mt-1 text-xs text-charcoal-500">{template.usageCount} digunakan</p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => openPreview(template)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-desert-400">
+                      <button onClick={() => openPreview(template)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-desert-400">
                         <Eye size={16} />
                       </button>
-                      <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                      <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                         <Edit3 size={16} />
                       </button>
-                      <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-red-400">
+                      <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-red-400">
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -258,13 +258,13 @@ export default function TemplatesPage() {
           <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#0a1626] p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-white">Template Baru</h2>
-              <button onClick={() => setShowCreateModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+              <button onClick={() => setShowCreateModal(false)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                 <X size={18} />
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Nama Template</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Nama Template</label>
                 <input
                   type="text"
                   placeholder="Contoh: Promo Diskon"
@@ -275,7 +275,7 @@ export default function TemplatesPage() {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-300">Kategori</label>
+                  <label className="mb-2 block text-sm font-medium text-charcoal-300">Kategori</label>
                   <select
                     value={newTemplate.category}
                     onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
@@ -287,7 +287,7 @@ export default function TemplatesPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-slate-300">Channel</label>
+                  <label className="mb-2 block text-sm font-medium text-charcoal-300">Channel</label>
                   <select
                     value={newTemplate.channel}
                     onChange={(e) => setNewTemplate({ ...newTemplate, channel: e.target.value })}
@@ -301,7 +301,7 @@ export default function TemplatesPage() {
                 </div>
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Konten Pesan</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Konten Pesan</label>
                 <textarea
                   placeholder="Tulis template pesan di sini..."
                   value={newTemplate.content}
@@ -332,19 +332,19 @@ export default function TemplatesPage() {
                 <h2 className="font-display text-lg font-semibold text-white">{selectedTemplate.name}</h2>
                 <div className="mt-1 flex items-center gap-2">
                   {getChannelIcon(selectedTemplate.channel)}
-                  <span className="text-sm text-slate-400 capitalize">{selectedTemplate.channel}</span>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-sm text-slate-400">{selectedTemplate.category}</span>
+                  <span className="text-sm text-charcoal-400 capitalize">{selectedTemplate.channel}</span>
+                  <span className="text-charcoal-500">•</span>
+                  <span className="text-sm text-charcoal-400">{selectedTemplate.category}</span>
                 </div>
               </div>
-              <button onClick={() => setShowPreviewModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+              <button onClick={() => setShowPreviewModal(false)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                 <X size={18} />
               </button>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="whitespace-pre-wrap text-sm text-slate-200">{selectedTemplate.preview}</p>
+              <p className="whitespace-pre-wrap text-sm text-charcoal-200">{selectedTemplate.preview}</p>
             </div>
-            <div className="mt-4 flex items-center justify-between text-sm text-slate-400">
+            <div className="mt-4 flex items-center justify-between text-sm text-charcoal-400">
               <span>Digunakan {selectedTemplate.usageCount} kali</span>
               {selectedTemplate.lastUsed && <span>Terakhir: {selectedTemplate.lastUsed}</span>}
             </div>

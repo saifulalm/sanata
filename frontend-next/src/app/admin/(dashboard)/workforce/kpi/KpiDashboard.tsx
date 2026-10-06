@@ -231,11 +231,11 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
       case 1:
         return <Trophy size={20} className="text-amber-400" />;
       case 2:
-        return <Medal size={20} className="text-slate-300" />;
+        return <Medal size={20} className="text-charcoal-300" />;
       case 3:
         return <Medal size={20} className="text-amber-600" />;
       default:
-        return <span className="text-sm font-medium text-slate-400">#{rank}</span>;
+        return <span className="text-sm font-medium text-charcoal-400">#{rank}</span>;
     }
   };
 
@@ -256,7 +256,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <Calendar size={16} className="text-slate-400" />
+          <Calendar size={16} className="text-charcoal-400" />
           <select
             value={selectedPeriod}
             onChange={(e) => handlePeriodChange(e.target.value)}
@@ -290,7 +290,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
           </div>
 
           {leaderboard.length === 0 ? (
-            <p className="text-sm text-slate-500">Belum ada data ranking</p>
+            <p className="text-sm text-charcoal-500">Belum ada data ranking</p>
           ) : (
             <div className="space-y-3">
               {leaderboard.slice(0, 10).map((kpi, index) => (
@@ -303,7 +303,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="truncate text-sm font-medium text-white">{kpi.worker.name}</p>
-                    <p className="text-xs text-slate-500">{kpi.worker.role}</p>
+                    <p className="text-xs text-charcoal-500">{kpi.worker.role}</p>
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-bold text-desert-400">{formatScore(kpi.overallScore)}</p>
@@ -340,16 +340,16 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-white/10 bg-white/[0.02]">
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Worker</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Quality</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Productivity</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Attendance</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Safety</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Overall</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Rework</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Tasks</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Late</th>
-                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500"></th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Worker</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Quality</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Productivity</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Attendance</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Safety</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Overall</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Rework</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Tasks</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Late</th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -358,7 +358,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                         <td className="px-4 py-3">
                           <div>
                             <p className="text-sm font-medium text-white">{kpi.worker.name}</p>
-                            <p className="text-xs text-slate-500">{kpi.worker.workerCode}</p>
+                            <p className="text-xs text-charcoal-500">{kpi.worker.workerCode}</p>
                           </div>
                         </td>
                         <td className="px-4 py-3">
@@ -399,7 +399,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                         <td className="px-4 py-3">
                           <button
                             onClick={() => handleDelete(kpi.id)}
-                            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
+                            className="rounded-lg p-1.5 text-charcoal-500 transition-colors hover:bg-rose-500/10 hover:text-rose-400"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -448,7 +448,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
         <div className="space-y-5">
           {/* Worker Selection */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Worker</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Worker</label>
             <select
               value={formData.workerId}
               onChange={(e) => setFormData((prev) => ({ ...prev, workerId: e.target.value }))}
@@ -465,7 +465,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
 
           {/* Period Selection */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Periode</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Periode</label>
             <select
               value={formData.period}
               onChange={(e) => handlePeriodSelectChange(e.target.value)}
@@ -483,7 +483,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
           {/* Score Inputs */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Quality Score (0-100)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Quality Score (0-100)</label>
               <input
                 type="number"
                 min="0"
@@ -491,11 +491,11 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                 value={formData.qualityScore ?? ""}
                 onChange={(e) => handleScoreChange("qualityScore", e.target.value)}
                 placeholder="0-100"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Productivity Score (0-100)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Productivity Score (0-100)</label>
               <input
                 type="number"
                 min="0"
@@ -503,11 +503,11 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                 value={formData.productivityScore ?? ""}
                 onChange={(e) => handleScoreChange("productivityScore", e.target.value)}
                 placeholder="0-100"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Attendance Score (0-100)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Attendance Score (0-100)</label>
               <input
                 type="number"
                 min="0"
@@ -515,11 +515,11 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                 value={formData.attendanceScore ?? ""}
                 onChange={(e) => handleScoreChange("attendanceScore", e.target.value)}
                 placeholder="0-100"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Safety Score (0-100)</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Safety Score (0-100)</label>
               <input
                 type="number"
                 min="0"
@@ -527,7 +527,7 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
                 value={formData.safetyScore ?? ""}
                 onChange={(e) => handleScoreChange("safetyScore", e.target.value)}
                 placeholder="0-100"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
           </div>
@@ -535,56 +535,56 @@ export function KpiDashboard({ initialKpis, initialLeaderboard, initialPeriods, 
           {/* Count Inputs */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Rework Count</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Rework Count</label>
               <input
                 type="number"
                 min="0"
                 value={formData.reworkCount}
                 onChange={(e) => handleCountChange("reworkCount", e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Defect Count</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Defect Count</label>
               <input
                 type="number"
                 min="0"
                 value={formData.defectCount}
                 onChange={(e) => handleCountChange("defectCount", e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Completed Tasks</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Completed Tasks</label>
               <input
                 type="number"
                 min="0"
                 value={formData.completedTasks}
                 onChange={(e) => handleCountChange("completedTasks", e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Late Days</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Late Days</label>
               <input
                 type="number"
                 min="0"
                 value={formData.lateDays}
                 onChange={(e) => handleCountChange("lateDays", e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
               />
             </div>
           </div>
 
           {/* Notes */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Catatan</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Catatan</label>
             <textarea
               value={formData.notes}
               onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
               placeholder="Catatan tambahan (opsional)"
               rows={3}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none"
             />
           </div>
         </div>

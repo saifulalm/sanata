@@ -1,51 +1,52 @@
 /**
- * SANTRA Client Portal - Design System v2.0
+ * SANATA Client Portal - Design System v2.0
  * ==========================================
  * Premium design system with construction-themed aesthetics.
  * Built with modern CSS, glass morphism, and dynamic gradients.
+ * Brand: SANATA Group - Your Building Partner
  */
 
 /* ============================================
    1. CSS CUSTOM PROPERTIES (DESIGN TOKENS)
    ============================================ */
 
-:root {
-  /* Primary - Ocean Blue */
-  --cp-primary-50: #eff6ff;
-  --cp-primary-100: #dbeafe;
-  --cp-primary-200: #bfdbfe;
-  --cp-primary-300: #93c5fd;
-  --cp-primary-400: #60a5fa;
-  --cp-primary-500: #3b82f6;
-  --cp-primary-600: #2563eb;
-  --cp-primary-700: #1d4ed8;
-  --cp-primary-800: #1e40af;
-  --cp-primary-900: #1e3a8a;
-  --cp-primary-950: #172554;
+/* Dark mode (default for client portal) */
+:root,
+.dark {
+  /* Primary - Charcoal #20282C */
+  --cp-primary-50: #E8ECED;
+  --cp-primary-100: #C8CED0;
+  --cp-primary-200: #9AA9AD;
+  --cp-primary-300: #6C848A;
+  --cp-primary-400: #3E5F67;
+  --cp-primary-500: #2C3A40;
+  --cp-primary-600: #20282C;
+  --cp-primary-700: #192023;
+  --cp-primary-800: #12181B;
+  --cp-primary-900: #0C1012;
+  --cp-primary-950: #060809;
 
-  /* Secondary - Amber/Gold */
-  --cp-secondary-50: #fffbeb;
-  --cp-secondary-100: #fef3c7;
-  --cp-secondary-200: #fde68a;
-  --cp-secondary-300: #fcd34d;
-  --cp-secondary-400: #fbbf24;
-  --cp-secondary-500: #f59e0b;
-  --cp-secondary-600: #d97706;
-  --cp-secondary-700: #b45309;
-  --cp-secondary-800: #92400e;
-  --cp-secondary-900: #78350f;
+  /* Secondary - Desert Accent #C9AD82 */
+  --cp-secondary-50: #FAF6F0;
+  --cp-secondary-100: #F2E6D6;
+  --cp-secondary-200: #E6CEAF;
+  --cp-secondary-300: #D4B98C;
+  --cp-secondary-400: #C9AD82;
+  --cp-secondary-500: #B89A6F;
+  --cp-secondary-600: #9A7D54;
+  --cp-secondary-700: #7C6343;
+  --cp-secondary-800: #5E4932;
+  --cp-secondary-900: #402F21;
 
-  /* Accent - Cyan */
-  --cp-accent-50: #ecfeff;
-  --cp-accent-100: #cffafe;
-  --cp-accent-200: #a5f3fc;
-  --cp-accent-300: #67e8f9;
-  --cp-accent-400: #22d3ee;
-  --cp-accent-500: #06b6d4;
-  --cp-accent-600: #0891b2;
-  --cp-accent-700: #0e7490;
-  --cp-accent-800: #155e75;
-  --cp-accent-900: #164e63;
+  /* Accent - Desert Gold */
+  --cp-accent-50: #FAF6F0;
+  --cp-accent-100: #F2E6D6;
+  --cp-accent-200: #E6CEAF;
+  --cp-accent-300: #D4B98C;
+  --cp-accent-400: #C9AD82;
+  --cp-accent-500: #B89A6F;
+  --cp-accent-600: #9A7D54;
+  --cp-accent-700: #7C6343;
 
   /* Success - Emerald */
   --cp-success-50: #ecfdf5;
@@ -66,19 +67,27 @@
   --cp-danger-500: #ef4444;
   --cp-danger-600: #dc2626;
 
-  /* Neutral - Slate */
-  --cp-neutral-0: #ffffff;
-  --cp-neutral-50: #f8fafc;
-  --cp-neutral-100: #f1f5f9;
-  --cp-neutral-200: #e2e8f0;
-  --cp-neutral-300: #cbd5e1;
-  --cp-neutral-400: #94a3b8;
-  --cp-neutral-500: #64748b;
-  --cp-neutral-600: #475569;
-  --cp-neutral-700: #334155;
-  --cp-neutral-800: #1e293b;
-  --cp-neutral-900: #0f172a;
-  --cp-neutral-950: #020617;
+  /* Neutral - Dark theme using charcoal */
+  --cp-neutral-0: #12181B;
+  --cp-neutral-50: #192023;
+  --cp-neutral-100: #20282C;
+  --cp-neutral-200: #2C3A40;
+  --cp-neutral-300: #3E5F67;
+  --cp-neutral-400: #6C848A;
+  --cp-neutral-500: #9AA9AD;
+  --cp-neutral-600: #C8CED0;
+  --cp-neutral-700: #E8ECED;
+  --cp-neutral-800: #F1F5F9;
+  --cp-neutral-900: #ffffff;
+  --cp-neutral-950: #ffffff;
+
+  /* Shadows - adjusted for dark mode */
+  --cp-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --cp-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+  --cp-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+  --cp-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.3);
+  --cp-shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+}
 
   /* Typography - Avenir per Brand Guideline */
   --cp-font-display: 'Avenir', 'Avenir Next', 'Helvetica Neue', Arial, sans-serif;
@@ -99,9 +108,9 @@
   --cp-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --cp-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --cp-shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
-  --cp-shadow-glow-blue: 0 0 20px rgb(37 99 235 / 0.3);
+  --cp-shadow-glow-charcoal: 0 0 20px rgb(32 40 44 / 0.4);
+  --cp-shadow-glow-desert: 0 0 20px rgb(201 173 130 / 0.3);
   --cp-shadow-glow-amber: 0 0 20px rgb(245 158 11 / 0.3);
-  --cp-shadow-glow-cyan: 0 0 20px rgb(6 182 212 / 0.3);
 
   /* Transitions */
   --cp-ease-out: cubic-bezier(0, 0, 0.2, 1);
@@ -132,44 +141,54 @@
   body {
     font-family: var(--cp-font-body);
     background: linear-gradient(135deg, var(--cp-neutral-50) 0%, var(--cp-neutral-100) 100%);
-    color: var(--cp-neutral-900);
+    color: var(--cp-neutral-700);
     min-height: 100vh;
   }
 
+  /* Dark mode default - matches charcoal theme */
+  html, body {
+    background-color: #12181B;
+    color: #E8ECED;
+  }
+
   ::selection {
-    background-color: var(--cp-primary-200);
+    background-color: var(--cp-secondary-300);
     color: var(--cp-primary-900);
   }
 }
 
 /* ============================================
-   3. GLASS MORPHISM UTILITIES
+   3. GLASS MORPHISM UTILITIES (Dark)
    ============================================ */
 
 .glass {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(18, 24, 27, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(201, 173, 130, 0.15);
 }
 
 .glass-dark {
-  background: rgba(30, 41, 59, 0.8);
+  background: rgba(18, 24, 27, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(201, 173, 130, 0.1);
 }
 
 /* ============================================
-   4. GRADIENT UTILITIES
+   4. GRADIENT UTILITIES (Dark Theme)
    ============================================ */
 
 .gradient-primary {
-  background: linear-gradient(135deg, var(--cp-primary-600) 0%, var(--cp-primary-700) 50%, var(--cp-accent-600) 100%);
+  background: linear-gradient(135deg, var(--cp-primary-600) 0%, var(--cp-primary-800) 50%, var(--cp-primary-900) 100%);
 }
 
 .gradient-hero {
-  background: linear-gradient(135deg, var(--cp-primary-600) 0%, var(--cp-primary-800) 50%, var(--cp-accent-700) 100%);
+  background: linear-gradient(135deg, var(--cp-primary-700) 0%, var(--cp-primary-800) 50%, var(--cp-primary-900) 100%);
+}
+
+.gradient-desert {
+  background: linear-gradient(135deg, var(--cp-secondary-400) 0%, var(--cp-secondary-500) 100%);
 }
 
 .gradient-success {
@@ -185,45 +204,45 @@
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, var(--cp-primary-500), var(--cp-accent-500));
+  background: linear-gradient(135deg, var(--cp-secondary-400), var(--cp-secondary-500));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 /* ============================================
-   5. CARD SYSTEM
+   5. CARD SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-card {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(24, 32, 35, 0.9);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  border: 1px solid rgba(201, 173, 130, 0.12);
   border-radius: var(--cp-radius-2xl);
   transition: all var(--cp-duration-normal) var(--cp-ease-out);
 }
 
 .cp-card:hover {
-  border-color: rgba(37, 99, 235, 0.2);
-  box-shadow: var(--cp-shadow-lg);
+  border-color: rgba(201, 173, 130, 0.25);
+  box-shadow: 0 10px 40px rgba(32, 40, 44, 0.4);
   transform: translateY(-2px);
 }
 
 .cp-card-static {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(226, 232, 240, 1);
+  background: rgba(24, 32, 35, 0.95);
+  border: 1px solid rgba(201, 173, 130, 0.1);
   border-radius: var(--cp-radius-xl);
 }
 
 .cp-card-elevated {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(24, 32, 35, 0.95);
+  border: 1px solid rgba(201, 173, 130, 0.12);
   border-radius: var(--cp-radius-2xl);
-  box-shadow: var(--cp-shadow-lg);
+  box-shadow: 0 10px 40px rgba(32, 40, 44, 0.3);
 }
 
 /* ============================================
-   6. BUTTON SYSTEM
+   6. BUTTON SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-btn {
@@ -244,7 +263,7 @@
 }
 
 .cp-btn:focus-visible {
-  outline: 2px solid var(--cp-primary-500);
+  outline: 2px solid var(--cp-secondary-400);
   outline-offset: 2px;
 }
 
@@ -266,48 +285,48 @@
 }
 
 .cp-btn-primary {
-  background: linear-gradient(135deg, var(--cp-primary-600) 0%, var(--cp-primary-700) 100%);
-  color: white;
-  box-shadow: 0 4px 14px rgb(37 99 235 / 0.25);
+  background: linear-gradient(135deg, var(--cp-secondary-400) 0%, var(--cp-secondary-500) 100%);
+  color: var(--cp-primary-800);
+  box-shadow: 0 4px 14px rgba(201, 173, 130, 0.25);
 }
 
 .cp-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--cp-primary-700) 0%, var(--cp-primary-800) 100%);
+  background: linear-gradient(135deg, var(--cp-secondary-500) 0%, var(--cp-secondary-600) 100%);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgb(37 99 235 / 0.35);
+  box-shadow: 0 6px 20px rgba(201, 173, 130, 0.35);
 }
 
 .cp-btn-secondary {
-  background: rgba(241, 245, 249, 0.9);
-  color: var(--cp-neutral-700);
-  border: 1px solid rgba(203, 213, 225, 0.8);
+  background: rgba(36, 48, 52, 0.9);
+  color: var(--cp-neutral-200);
+  border: 1px solid rgba(201, 173, 130, 0.2);
 }
 
 .cp-btn-secondary:hover:not(:disabled) {
-  background: rgba(226, 232, 240, 0.9);
-  border-color: rgba(37, 99, 235, 0.3);
-  color: var(--cp-primary-700);
+  background: rgba(44, 58, 64, 0.9);
+  border-color: rgba(201, 173, 130, 0.4);
+  color: var(--cp-secondary-300);
 }
 
 .cp-btn-outline {
   background: transparent;
-  color: var(--cp-primary-600);
-  border: 1px solid var(--cp-primary-300);
+  color: var(--cp-secondary-400);
+  border: 1px solid var(--cp-secondary-400);
 }
 
 .cp-btn-outline:hover:not(:disabled) {
-  background: var(--cp-primary-50);
-  border-color: var(--cp-primary-400);
+  background: rgba(201, 173, 130, 0.1);
+  border-color: var(--cp-secondary-300);
 }
 
 .cp-btn-ghost {
   background: transparent;
-  color: var(--cp-neutral-600);
+  color: var(--cp-neutral-400);
 }
 
 .cp-btn-ghost:hover:not(:disabled) {
-  background: rgba(241, 245, 249, 0.8);
-  color: var(--cp-neutral-900);
+  background: rgba(201, 173, 130, 0.1);
+  color: var(--cp-secondary-300);
 }
 
 .cp-btn-icon {
@@ -317,7 +336,7 @@
 }
 
 /* ============================================
-   7. BADGE SYSTEM
+   7. BADGE SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-badge {
@@ -331,32 +350,32 @@
 }
 
 .cp-badge-primary {
-  background: var(--cp-primary-100);
-  color: var(--cp-primary-700);
+  background: rgba(201, 173, 130, 0.15);
+  color: var(--cp-secondary-400);
 }
 
 .cp-badge-success {
-  background: var(--cp-success-100);
-  color: var(--cp-success-700);
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
 }
 
 .cp-badge-warning {
-  background: var(--cp-warning-100);
-  color: var(--cp-warning-600);
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
 }
 
 .cp-badge-danger {
-  background: var(--cp-danger-100);
-  color: var(--cp-danger-600);
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
 }
 
 .cp-badge-neutral {
-  background: var(--cp-neutral-100);
-  color: var(--cp-neutral-600);
+  background: rgba(100, 116, 139, 0.15);
+  color: var(--cp-neutral-400);
 }
 
 /* ============================================
-   8. INPUT SYSTEM
+   8. INPUT SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-input {
@@ -365,24 +384,25 @@
   padding: 0.625rem 1rem;
   font-family: var(--cp-font-body);
   font-size: 0.875rem;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(203, 213, 225, 0.8);
+  background: rgba(18, 24, 27, 0.9);
+  border: 1px solid rgba(201, 173, 130, 0.15);
   border-radius: var(--cp-radius-xl);
   transition: all var(--cp-duration-fast) var(--cp-ease-out);
+  color: var(--cp-neutral-100);
 }
 
 .cp-input::placeholder {
-  color: var(--cp-neutral-400);
+  color: var(--cp-neutral-500);
 }
 
 .cp-input:hover:not(:disabled) {
-  border-color: rgba(148, 163, 184, 0.8);
+  border-color: rgba(201, 173, 130, 0.3);
 }
 
 .cp-input:focus {
   outline: none;
-  border-color: var(--cp-primary-500);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: var(--cp-secondary-400);
+  box-shadow: 0 0 0 3px rgba(201, 173, 130, 0.1);
 }
 
 .cp-input-lg {
@@ -392,12 +412,12 @@
 }
 
 /* ============================================
-   9. PROGRESS SYSTEM
+   9. PROGRESS SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-progress {
   height: 0.5rem;
-  background: rgba(226, 232, 240, 0.8);
+  background: rgba(201, 173, 130, 0.1);
   border-radius: var(--cp-radius-full);
   overflow: hidden;
 }
@@ -514,15 +534,15 @@
 }
 
 /* ============================================
-   11. SKELETON LOADING
+   11. SKELETON LOADING (Dark Theme)
    ============================================ */
 
 .cp-skeleton {
   background: linear-gradient(
     90deg,
-    rgba(226, 232, 240, 0.8) 0%,
-    rgba(241, 245, 249, 0.8) 50%,
-    rgba(226, 232, 240, 0.8) 100%
+    rgba(201, 173, 130, 0.08) 0%,
+    rgba(201, 173, 130, 0.15) 50%,
+    rgba(201, 173, 130, 0.08) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
@@ -530,7 +550,7 @@
 }
 
 /* ============================================
-   12. AVATAR SYSTEM
+   12. AVATAR SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-avatar {
@@ -538,11 +558,11 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--cp-radius-full);
-  background: linear-gradient(135deg, var(--cp-primary-500), var(--cp-primary-600));
-  color: white;
+  background: linear-gradient(135deg, var(--cp-secondary-400), var(--cp-secondary-500));
+  color: var(--cp-primary-900);
   font-weight: 600;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgb(37 99 235 / 0.25);
+  box-shadow: 0 2px 8px rgba(201, 173, 130, 0.25);
 }
 
 .cp-avatar img {
@@ -558,13 +578,13 @@
 .cp-avatar-2xl { width: 5rem; height: 5rem; font-size: 1.5rem; }
 
 /* ============================================
-   13. TABLE SYSTEM
+   13. TABLE SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-table-container {
   overflow-x: auto;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(24, 32, 35, 0.9);
+  border: 1px solid rgba(201, 173, 130, 0.12);
   border-radius: var(--cp-radius-xl);
 }
 
@@ -575,33 +595,33 @@
 }
 
 .cp-table th {
-  background: rgba(248, 250, 252, 0.8);
+  background: rgba(36, 48, 52, 0.8);
   padding: 0.875rem 1rem;
   text-align: left;
   font-weight: 600;
-  color: var(--cp-neutral-600);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  color: var(--cp-secondary-400);
+  border-bottom: 1px solid rgba(201, 173, 130, 0.12);
   white-space: nowrap;
 }
 
 .cp-table td {
   padding: 0.875rem 1rem;
-  border-bottom: 1px solid rgba(241, 245, 249, 0.8);
-  color: var(--cp-neutral-700);
+  border-bottom: 1px solid rgba(201, 173, 130, 0.08);
+  color: var(--cp-neutral-300);
 }
 
 .cp-table tbody tr:hover {
-  background: rgba(241, 245, 249, 0.5);
+  background: rgba(201, 173, 130, 0.05);
 }
 
 /* ============================================
-   14. TABS SYSTEM
+   14. TABS SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-tabs {
   display: flex;
   gap: 0.25rem;
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  border-bottom: 1px solid rgba(201, 173, 130, 0.12);
   padding-bottom: 0;
 }
 
@@ -609,7 +629,7 @@
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--cp-neutral-500);
+  color: var(--cp-neutral-400);
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -622,22 +642,22 @@
 }
 
 .cp-tab:hover {
-  color: var(--cp-neutral-700);
+  color: var(--cp-secondary-400);
 }
 
 .cp-tab-active {
-  color: var(--cp-primary-600);
-  border-bottom-color: var(--cp-primary-600);
+  color: var(--cp-secondary-400);
+  border-bottom-color: var(--cp-secondary-400);
 }
 
 /* Pills variant */
 .cp-tabs-pills {
   display: inline-flex;
   gap: 0.25rem;
-  background: rgba(241, 245, 249, 0.8);
+  background: rgba(18, 24, 27, 0.8);
   padding: 0.25rem;
   border-radius: var(--cp-radius-xl);
-  border: none;
+  border: 1px solid rgba(201, 173, 130, 0.12);
 }
 
 .cp-tabs-pills .cp-tab {
@@ -648,19 +668,19 @@
 }
 
 .cp-tabs-pills .cp-tab-active {
-  background: white;
-  color: var(--cp-neutral-900);
+  background: rgba(201, 173, 130, 0.15);
+  color: var(--cp-secondary-400);
   box-shadow: var(--cp-shadow-sm);
 }
 
 /* ============================================
-   15. MODAL & DIALOG
+   15. MODAL & DIALOG (Dark Theme)
    ============================================ */
 
 .cp-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(12, 16, 18, 0.7);
   backdrop-filter: blur(4px);
   z-index: var(--cp-z-modal-backdrop);
   animation: fade-in var(--cp-duration-normal) var(--cp-ease-out);
@@ -671,7 +691,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(255, 255, 255, 0.98);
+  background: rgba(24, 32, 35, 0.98);
+  border: 1px solid rgba(201, 173, 130, 0.15);
   border-radius: var(--cp-radius-2xl);
   box-shadow: var(--cp-shadow-2xl);
   z-index: var(--cp-z-modal);
@@ -682,7 +703,7 @@
 }
 
 /* ============================================
-   16. TOOLTIP & POPOVER
+   16. TOOLTIP & POPOVER (Dark Theme)
    ============================================ */
 
 .cp-tooltip {
@@ -690,8 +711,9 @@
   padding: 0.375rem 0.75rem;
   font-size: 0.75rem;
   font-weight: 500;
-  color: white;
-  background: var(--cp-neutral-900);
+  color: var(--cp-neutral-100);
+  background: rgba(24, 32, 35, 0.98);
+  border: 1px solid rgba(201, 173, 130, 0.2);
   border-radius: var(--cp-radius-lg);
   white-space: nowrap;
   z-index: var(--cp-z-modal);
@@ -700,8 +722,8 @@
 }
 
 .cp-popover {
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(24, 32, 35, 0.98);
+  border: 1px solid rgba(201, 173, 130, 0.15);
   border-radius: var(--cp-radius-xl);
   box-shadow: var(--cp-shadow-xl);
   padding: 0.75rem;
@@ -709,13 +731,13 @@
 }
 
 /* ============================================
-   17. DROPDOWN MENU
+   17. DROPDOWN MENU (Dark Theme)
    ============================================ */
 
 .cp-dropdown {
   position: absolute;
-  background: rgba(255, 255, 255, 0.98);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(24, 32, 35, 0.98);
+  border: 1px solid rgba(201, 173, 130, 0.15);
   border-radius: var(--cp-radius-xl);
   box-shadow: var(--cp-shadow-xl);
   padding: 0.5rem;
@@ -731,7 +753,7 @@
   width: 100%;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: var(--cp-neutral-700);
+  color: var(--cp-neutral-300);
   background: transparent;
   border: none;
   border-radius: var(--cp-radius-lg);
@@ -741,40 +763,40 @@
 }
 
 .cp-dropdown-item:hover {
-  background: var(--cp-neutral-100);
-  color: var(--cp-neutral-900);
+  background: rgba(201, 173, 130, 0.1);
+  color: var(--cp-secondary-300);
 }
 
 .cp-dropdown-item-danger {
-  color: var(--cp-danger-600);
+  color: #f87171;
 }
 
 .cp-dropdown-item-danger:hover {
-  background: var(--cp-danger-50);
-  color: var(--cp-danger-700);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
 }
 
 .cp-dropdown-divider {
   height: 1px;
-  background: rgba(226, 232, 240, 0.8);
+  background: rgba(201, 173, 130, 0.12);
   margin: 0.5rem 0;
 }
 
 /* ============================================
-   18. STAT CARD
+   18. STAT CARD (Dark Theme)
    ============================================ */
 
 .cp-stat-card {
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: rgba(24, 32, 35, 0.9);
+  border: 1px solid rgba(201, 173, 130, 0.12);
   border-radius: var(--cp-radius-xl);
   padding: 1.25rem;
   transition: all var(--cp-duration-normal) var(--cp-ease-out);
 }
 
 .cp-stat-card:hover {
-  border-color: rgba(37, 99, 235, 0.2);
-  box-shadow: var(--cp-shadow-md);
+  border-color: rgba(201, 173, 130, 0.25);
+  box-shadow: 0 4px 20px rgba(32, 40, 44, 0.4);
 }
 
 .cp-stat-icon {
@@ -791,18 +813,18 @@
   font-family: var(--cp-font-display);
   font-size: 2rem;
   font-weight: 700;
-  color: var(--cp-neutral-900);
+  color: var(--cp-neutral-100);
   line-height: 1;
 }
 
 .cp-stat-label {
   font-size: 0.875rem;
-  color: var(--cp-neutral-500);
+  color: var(--cp-neutral-400);
   margin-top: 0.25rem;
 }
 
 /* ============================================
-   19. ALERT SYSTEM
+   19. ALERT SYSTEM (Dark Theme)
    ============================================ */
 
 .cp-alert {
@@ -815,54 +837,54 @@
 }
 
 .cp-alert-success {
-  background: var(--cp-success-50);
+  background: rgba(16, 185, 129, 0.1);
   border-color: rgba(16, 185, 129, 0.2);
-  color: var(--cp-success-700);
+  color: #34d399;
 }
 
 .cp-alert-warning {
-  background: var(--cp-warning-50);
+  background: rgba(245, 158, 11, 0.1);
   border-color: rgba(245, 158, 11, 0.2);
-  color: var(--cp-warning-600);
+  color: #fbbf24;
 }
 
 .cp-alert-danger {
-  background: var(--cp-danger-50);
+  background: rgba(239, 68, 68, 0.1);
   border-color: rgba(239, 68, 68, 0.2);
-  color: var(--cp-danger-600);
+  color: #f87171;
 }
 
 .cp-alert-info {
-  background: var(--cp-primary-50);
-  border-color: rgba(59, 130, 246, 0.2);
-  color: var(--cp-primary-700);
+  background: rgba(201, 173, 130, 0.1);
+  border-color: rgba(201, 173, 130, 0.2);
+  color: var(--cp-secondary-400);
 }
 
 /* ============================================
-   20. STATUS SPECIFIC
+   20. STATUS SPECIFIC (Dark Theme)
    ============================================ */
 
 .cp-status-active {
-  background: var(--cp-success-50);
-  color: var(--cp-success-600);
+  background: rgba(16, 185, 129, 0.1);
+  color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.2);
 }
 
 .cp-status-progress {
-  background: var(--cp-primary-50);
-  color: var(--cp-primary-700);
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  background: rgba(201, 173, 130, 0.1);
+  color: var(--cp-secondary-400);
+  border: 1px solid rgba(201, 173, 130, 0.2);
 }
 
 .cp-status-hold {
-  background: var(--cp-warning-50);
-  color: var(--cp-warning-600);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fbbf24;
   border: 1px solid rgba(245, 158, 11, 0.2);
 }
 
 .cp-status-completed {
-  background: var(--cp-success-50);
-  color: var(--cp-success-700);
+  background: rgba(16, 185, 129, 0.1);
+  color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.2);
 }
 
@@ -881,7 +903,7 @@
 
 .cp-focus-ring:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px white, 0 0 0 4px var(--cp-primary-500);
+  box-shadow: 0 0 0 2px rgba(24, 32, 35, 0.8), 0 0 0 4px var(--cp-secondary-400);
 }
 
 /* ============================================

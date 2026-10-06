@@ -257,13 +257,13 @@ export function GpsInput({
     <div className="space-y-4">
       {/* Location Search with Autocomplete */}
       <div className="relative">
-        <label className="mb-1.5 flex items-center gap-2 text-xs font-medium text-slate-400">
+        <label className="mb-1.5 flex items-center gap-2 text-xs font-medium text-charcoal-400">
           <Search size={12} />
           Cari Lokasi
           {required && <span className="ml-1 text-rose-400">*</span>}
         </label>
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="text"
             value={searchQuery}
@@ -271,10 +271,10 @@ export function GpsInput({
             onFocus={() => searchQuery.length >= 3 && setShowResults(true)}
             placeholder="Ketik nama lokasi, alamat, kota..."
             disabled={disabled}
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none disabled:opacity-50"
+            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none disabled:opacity-50"
           />
           {isSearching && (
-            <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-slate-500" />
+            <Loader2 size={16} className="absolute right-3 top-1/2 -trancharcoal-y-1/2 animate-spin text-charcoal-500" />
           )}
           {searchQuery && !isSearching && (
             <button
@@ -284,7 +284,7 @@ export function GpsInput({
                 setSearchResults([]);
                 setShowResults(false);
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+              className="absolute right-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500 hover:text-white"
             >
               <X size={16} />
             </button>
@@ -295,7 +295,7 @@ export function GpsInput({
         {showResults && searchResults.length > 0 && (
           <div
             ref={resultsRef}
-            className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-slate-900 shadow-xl"
+            className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-charcoal-900 shadow-xl"
           >
             <div className="max-h-64 overflow-y-auto p-1">
               {searchResults.map((result, index) => {
@@ -311,7 +311,7 @@ export function GpsInput({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm text-white">{primary}</p>
                       {secondary && (
-                        <p className="truncate text-xs text-slate-500">{secondary}</p>
+                        <p className="truncate text-xs text-charcoal-500">{secondary}</p>
                       )}
                     </div>
                   </button>
@@ -322,20 +322,20 @@ export function GpsInput({
         )}
 
         {showResults && searchResults.length === 0 && searchQuery.length >= 3 && !isSearching && (
-          <div className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-slate-900 p-4 text-center">
-            <p className="text-sm text-slate-500">Tidak ada hasil untuk "{searchQuery}"</p>
+          <div className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-charcoal-900 p-4 text-center">
+            <p className="text-sm text-charcoal-500">Tidak ada hasil untuk "{searchQuery}"</p>
           </div>
         )}
 
         {searchQuery.length > 0 && searchQuery.length < 3 && (
-          <p className="mt-1 text-xs text-slate-500">Minimal 3 karakter untuk mencari</p>
+          <p className="mt-1 text-xs text-charcoal-500">Minimal 3 karakter untuk mencari</p>
         )}
       </div>
 
       {/* GPS Coordinates */}
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label className="text-xs font-medium text-slate-400">
+          <label className="text-xs font-medium text-charcoal-400">
             Koordinat GPS
             {required && <span className="ml-1 text-rose-400">*</span>}
           </label>
@@ -379,27 +379,27 @@ export function GpsInput({
         {/* Coordinates Inputs */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs text-slate-500">Latitude</label>
+            <label className="mb-1 block text-xs text-charcoal-500">Latitude</label>
             <input
               type="text"
               value={lat || ""}
               onChange={(e) => handleManualInput("latitude", e.target.value)}
               placeholder="-6.2088"
               disabled={disabled}
-              className={`w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none disabled:opacity-50 ${
+              className={`w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:outline-none disabled:opacity-50 ${
                 error ? "border-rose-400/50" : "border-white/10 focus:border-desert-400/40"
               }`}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-500">Longitude</label>
+            <label className="mb-1 block text-xs text-charcoal-500">Longitude</label>
             <input
               type="text"
               value={lng || ""}
               onChange={(e) => handleManualInput("longitude", e.target.value)}
               placeholder="106.8456"
               disabled={disabled}
-              className={`w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:outline-none disabled:opacity-50 ${
+              className={`w-full rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:outline-none disabled:opacity-50 ${
                 error ? "border-rose-400/50" : "border-white/10 focus:border-desert-400/40"
               }`}
             />
@@ -409,7 +409,7 @@ export function GpsInput({
         {/* Formatted Coordinates Display */}
         {hasCoordinates && lat && lng && (
           <div className="mt-2 flex items-center justify-between">
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-charcoal-500">
               {formatCoordinatesDecimal(parseFloat(lat), parseFloat(lng))}
             </span>
 
@@ -417,7 +417,7 @@ export function GpsInput({
               <button
                 type="button"
                 onClick={handleClearLocation}
-                className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-rose-400"
+                className="inline-flex items-center gap-1 text-xs text-charcoal-500 hover:text-rose-400"
               >
                 <X size={12} />
                 Clear
@@ -429,17 +429,17 @@ export function GpsInput({
         {/* Geocoded Address Preview */}
         {(isResolving || geocodeResult?.displayName) && (
           <div className="mt-2 rounded-lg border border-white/10 bg-white/5 p-3">
-            <div className="mb-1 flex items-center gap-1.5 text-xs text-slate-500">
+            <div className="mb-1 flex items-center gap-1.5 text-xs text-charcoal-500">
               <MapPin size={10} />
               {isResolving ? "Mendeteksi nama lokasi..." : "Detail Lokasi:"}
             </div>
             {isResolving ? (
-              <div className="flex items-center gap-1.5 text-xs text-slate-400">
+              <div className="flex items-center gap-1.5 text-xs text-charcoal-400">
                 <Loader2 size={10} className="animate-spin" />
                 Memuat...
               </div>
             ) : geocodeResult?.displayName ? (
-              <p className="text-xs text-slate-300 line-clamp-2">
+              <p className="text-xs text-charcoal-300 line-clamp-2">
                 {geocodeResult.displayName}
               </p>
             ) : null}
@@ -454,9 +454,9 @@ export function GpsInput({
       {/* Helper Text */}
       <div className="flex items-start gap-2 rounded-lg border border-desert-400/20 bg-desert-400/5 p-3">
         <MapPin size={14} className="mt-0.5 shrink-0 text-desert-400" />
-        <div className="text-xs text-slate-400">
+        <div className="text-xs text-charcoal-400">
           <p className="font-medium text-desert-400">💡 Tips:</p>
-          <ul className="mt-1 space-y-0.5 text-slate-500">
+          <ul className="mt-1 space-y-0.5 text-charcoal-500">
             <li>• Ketik nama lokasi untuk mencari otomatis</li>
             <li>• Atau klik &quot;Deteksi GPS&quot; untuk lokasi saat ini</li>
             <li>• Koordinat bisa diisi manual jika diperlukan</li>

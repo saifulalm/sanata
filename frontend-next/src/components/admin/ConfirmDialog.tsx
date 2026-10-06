@@ -67,7 +67,7 @@ export function ConfirmDialog({
               <h2 id="confirm-title" className="mt-4 font-display text-base font-semibold text-white">
           {title}
         </h2>
-              {description && <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{description}</p>}
+              {description && <p className="mt-1.5 text-sm leading-relaxed text-charcoal-400">{description}</p>}
 
         <div className="mt-6 flex justify-end gap-2">
           <button
@@ -75,7 +75,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={pending}
-                  className="rounded-2xl border border-white/10 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/[0.04] disabled:opacity-50"
+                  className="rounded-2xl border border-white/10 px-4 py-2 text-sm font-medium text-charcoal-300 hover:bg-white/[0.04] disabled:opacity-50"
           >
             {cancelLabel}
           </button>

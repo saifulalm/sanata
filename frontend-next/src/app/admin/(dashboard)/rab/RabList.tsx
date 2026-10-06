@@ -107,18 +107,18 @@ export function RabList({
 
       <Toolbar>
         <form action={(fd) => setParam("search", String(fd.get("search") ?? ""))} className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             name="search"
             defaultValue={search}
             placeholder="Cari nomor, judul, atau pemilik..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </form>
         <div className="ml-auto flex flex-wrap gap-1">
           <button
             onClick={() => setParam("status", "")}
-            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${!status ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${!status ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
           >
             Semua
           </button>
@@ -126,7 +126,7 @@ export function RabList({
             <button
               key={s}
               onClick={() => setParam("status", s)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${status === s ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${status === s ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
             >
               {RAB_STATUS_LABEL[s]}
             </button>
@@ -167,29 +167,29 @@ export function RabList({
                   return (
                     <tr key={rab.id} className="transition-colors hover:bg-white/[0.02]">
                       <Td>
-                        <code className="text-xs font-mono text-slate-500">{rab.number}</code>
+                        <code className="text-xs font-mono text-charcoal-500">{rab.number}</code>
                       </Td>
                       <Td>
-                        <Link href={`/admin/rab/${rab.id}`} className="text-sm font-medium text-slate-200 hover:text-desert-400">
+                        <Link href={`/admin/rab/${rab.id}`} className="text-sm font-medium text-charcoal-200 hover:text-desert-400">
                           {rab.title}
                         </Link>
-                        {rab.location && <p className="mt-0.5 text-xs text-slate-500">{rab.location}</p>}
+                        {rab.location && <p className="mt-0.5 text-xs text-charcoal-500">{rab.location}</p>}
                       </Td>
                       <Td>
-                        <span className="text-sm text-slate-400">{rab.clientName ?? "—"}</span>
+                        <span className="text-sm text-charcoal-400">{rab.clientName ?? "—"}</span>
                       </Td>
                       <Td>
                         <Badge tone={sm.tone}>{RAB_STATUS_LABEL[rab.status]}</Badge>
                       </Td>
                       <Td className="text-right">
-                        <span className="text-sm font-semibold text-slate-100 tabular-nums">
+                        <span className="text-sm font-semibold text-charcoal-100 tabular-nums">
                           Rp {formatRupiah(rab.total)}
                         </span>
                       </Td>
                       <Td>
                         <div className="flex flex-col">
-                          <span className="text-xs text-slate-400">{formatDate(rab.createdAt)}</span>
-                          <span className="text-[11px] text-slate-600">{rab.createdBy.name}</span>
+                          <span className="text-xs text-charcoal-400">{formatDate(rab.createdAt)}</span>
+                          <span className="text-[11px] text-charcoal-600">{rab.createdBy.name}</span>
                         </div>
                       </Td>
                       <Td className="text-right">
@@ -197,7 +197,7 @@ export function RabList({
                           <Link
                             href={`/admin/print/rab/${rab.id}`}
                             target="_blank"
-                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
                             title="Lihat dokumen"
                           >
                             <FileText size={13} />
@@ -206,7 +206,7 @@ export function RabList({
                             <button
                               onClick={() => handleDelete(rab)}
                               disabled={isPending}
-                              className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                              className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -224,19 +224,19 @@ export function RabList({
 
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
           <div className="flex gap-2">
             <button
               disabled={meta.page <= 1}
               onClick={() => setParam("page", String(meta.page - 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Sebelumnya
             </button>
             <button
               disabled={meta.page >= meta.totalPages}
               onClick={() => setParam("page", String(meta.page + 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Berikutnya
             </button>

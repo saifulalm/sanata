@@ -28,7 +28,7 @@ export default async function KpiPage() {
         description="Tracking quality, productivity, attendance, dan safety score per worker."
       />
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <KpiDashboard
           initialKpis={kpisResult.data}
           initialLeaderboard={leaderboard}

@@ -1,4 +1,4 @@
-﻿import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import slugify from "slugify";
 import { SITE_SETTING_DEFAULTS } from "../src/config/siteContent";
@@ -94,7 +94,129 @@ async function main() {
   await seedLessonLearned();
   await seedMarketing();
 
-  console.log("Seed complete. Admin login: admin@sanata.id / Admin123!");
+  // ==========================================================================
+  // Client Portal Seed — Clean: aligned with seed-client.ts
+  // ⚠️ Keep in sync with prisma/seed-client.ts
+  // ==========================================================================
+  {
+    console.log("\n🌐 Seeding Client Portal Demo Data...");
+
+    // All 6 client configs — demo@client.id is DEACTIVATED (duplicate)
+    const clientConfigs = [
+      // deactivate=true → no access, kept for backward compat only
+      { email: "demo@client.id",     password: "Demo123!",     name: "Budi Santoso",         phone: "081234567890", companyName: "PT Maju Jaya",             deactivate: true },
+      { email: "demo@sanata.id",     password: "Demo123!",     name: "Budi Santoso",         phone: "081234567890", companyName: "PT Maju Jaya Construction", deactivate: false },
+      { email: "hendra@nusantara-realty.co.id", password: "Hendra123!", name: "Ir. Hendra Wijaya", phone: "081234567891", companyName: "PT Nusantara Realty",   deactivate: false },
+      { email: "marketing@maju-jaya.co.id",      password: "Marketing123!", name: "Tim Marketing CV Maju Jaya", phone: "081234567892", companyName: "CV Maju Jaya", deactivate: false },
+      { email: "client2@demo.id",   password: "Client123!",  name: "Siti Rahayu",         phone: "089876543210", companyName: "CV Berkah Konstruksi",    deactivate: false },
+      { email: "test@client.id",    password: "Test1234!",   name: "Ahmad Wijaya",        phone: "085212345678", companyName: "PT Konstruksi Indonesia",  deactivate: false },
+    ];
+
+    const targetProjects = await prisma.rab.findMany({
+      where: { status: "APPROVED" },
+      orderBy: { createdAt: "desc" }, take: 5,
+    });
+
+    const bcryptjs = await import("bcryptjs");
+
+    for (const cfg of clientConfigs) {
+      const hash = await bcryptjs.default.hash(cfg.password, 12);
+      const existing = await prisma.client.findUnique({ where: { email: cfg.email } });
+      if (existing) {
+        await prisma.client.update({
+          where: { id: existing.id },
+          data: { passwordHash: hash, isActive: !cfg.deactivate },
+        });
+      } else {
+        await prisma.client.create({
+          data: { email: cfg.email, passwordHash: hash, name: cfg.name, phone: cfg.phone,
+            companyName: cfg.companyName, isActive: !cfg.deactivate,
+            notifyProgress: true, notifyDocuments: true, notifyMessages: true },
+        });
+      }
+      console.log(`  ${cfg.deactivate ? "🔒" : "✓"} ${cfg.email} (${cfg.deactivate ? "DEACTIVATED" : "active"})`);
+    }
+
+    if (targetProjects.length > 0) {
+      // demo@sanata.id → ALL approved RABs (FULL)
+      const demoClient = await prisma.client.findUnique({ where: { email: "demo@sanata.id" } });
+      if (demoClient) {
+        for (const rab of targetProjects.slice(0, 5)) {
+          const existingAccess = await prisma.clientProjectAccess.findFirst({ where: { clientId: demoClient.id, rabId: rab.id } });
+          if (!existingAccess) {
+            await prisma.clientProjectAccess.create({ data: { clientId: demoClient.id, rabId: rab.id, status: "ACTIVE", accessLevel: "FULL", canViewProgress: true, canViewDailyReports: true, canViewPhotos: true, canViewQC: true, canViewDocuments: true, canViewFinancials: true } });
+            console.log(`  ✓ demo@sanata.id → ${rab.number || rab.title} (FULL)`);
+          }
+        }
+      }
+
+      // hendra → first 2 RABs (VIEW)
+      const hendraClient = await prisma.client.findUnique({ where: { email: "hendra@nusantara-realty.co.id" } });
+      if (hendraClient && targetProjects.length >= 2) {
+        for (const rab of targetProjects.slice(0, 2)) {
+          const existingAccess = await prisma.clientProjectAccess.findFirst({ where: { clientId: hendraClient.id, rabId: rab.id } });
+          if (!existingAccess) {
+            await prisma.clientProjectAccess.create({ data: { clientId: hendraClient.id, rabId: rab.id, status: "ACTIVE", accessLevel: "VIEW", canViewProgress: true, canViewDailyReports: false, canViewPhotos: true, canViewQC: false, canViewDocuments: true, canViewFinancials: false } });
+            console.log(`  ✓ hendra@nusantara-realty.co.id → ${rab.number || rab.title} (VIEW)`);
+          }
+        }
+      }
+
+      // marketing → first RAB (FULL)
+      const marketingClient = await prisma.client.findUnique({ where: { email: "marketing@maju-jaya.co.id" } });
+      if (marketingClient && targetProjects.length > 0) {
+        const rab = targetProjects[0];
+        const existingAccess = await prisma.clientProjectAccess.findFirst({ where: { clientId: marketingClient.id, rabId: rab.id } });
+        if (!existingAccess) {
+          await prisma.clientProjectAccess.create({ data: { clientId: marketingClient.id, rabId: rab.id, status: "ACTIVE", accessLevel: "FULL", canViewProgress: true, canViewDailyReports: true, canViewPhotos: true, canViewQC: true, canViewDocuments: true, canViewFinancials: true } });
+          console.log(`  ✓ marketing@maju-jaya.co.id → ${rab.number || rab.title} (FULL)`);
+        }
+      }
+
+      // client2@demo.id → RAB-2026-002 (VIEW)
+      const sitiClient = await prisma.client.findUnique({ where: { email: "client2@demo.id" } });
+      const sitiRab = targetProjects.find(r => r.number === "RAB-2026-002") ?? targetProjects[0];
+      if (sitiClient && sitiRab) {
+        const existingAccess = await prisma.clientProjectAccess.findFirst({ where: { clientId: sitiClient.id, rabId: sitiRab.id } });
+        if (!existingAccess) {
+          await prisma.clientProjectAccess.create({ data: { clientId: sitiClient.id, rabId: sitiRab.id, status: "ACTIVE", accessLevel: "VIEW", canViewProgress: true, canViewDailyReports: true, canViewPhotos: true, canViewQC: false, canViewDocuments: true, canViewFinancials: false } });
+          console.log(`  ✓ client2@demo.id → ${sitiRab.number || sitiRab.title} (VIEW)`);
+        }
+      }
+
+      // test@client.id → RAB-2026-001 (VIEW)
+      const ahmadClient = await prisma.client.findUnique({ where: { email: "test@client.id" } });
+      const ahmadRab = targetProjects.find(r => r.number === "RAB-2026-001") ?? targetProjects[0];
+      if (ahmadClient && ahmadRab) {
+        const existingAccess = await prisma.clientProjectAccess.findFirst({ where: { clientId: ahmadClient.id, rabId: ahmadRab.id } });
+        if (!existingAccess) {
+          await prisma.clientProjectAccess.create({ data: { clientId: ahmadClient.id, rabId: ahmadRab.id, status: "ACTIVE", accessLevel: "VIEW", canViewProgress: true, canViewDailyReports: true, canViewPhotos: true, canViewQC: true, canViewDocuments: true, canViewFinancials: true } });
+          console.log(`  ✓ test@client.id → ${ahmadRab.number || ahmadRab.title} (VIEW)`);
+        }
+      }
+
+      // Demo notifications
+      if (demoClient) {
+        const notifCount = await prisma.clientNotification.count({ where: { clientId: demoClient.id } });
+        if (notifCount === 0) {
+          const notifications = [
+            { clientId: demoClient.id, type: "PROGRESS_UPDATE", title: "Progres Proyek Update", message: "Proyek RAB-2026-001 telah mencapai 75% completion", isRead: false },
+            { clientId: demoClient.id, type: "NEW_REPORT", title: "Dokumen Baru", message: "Laporan mingguan telah diupload untuk proyek Anda", isRead: false },
+            { clientId: demoClient.id, type: "DOCUMENT_ADDED", title: "QC Approved", message: "Pekerjaan struktur lantai 2 telah lulus quality control", isRead: true },
+          ];
+          for (const notif of notifications) { await prisma.clientNotification.create({ data: notif }); }
+          console.log(`  ✓ Created ${notifications.length} demo notifications`);
+        }
+      }
+    } else {
+      console.log("  ⚠ No approved RAB projects — client access skipped");
+    }
+    console.log("✅ Client Portal Demo Data seeded successfully!");
+  }
+
+  console.log("Seed complete.");
+  console.log("Admin login: admin@sanata.id / Admin123!");
+  console.log("Client demo login: demo@sanata.id / Demo123!");
 }
 
 async function seedSignatories() {
@@ -2481,3 +2603,4 @@ async function seedMarketing() {
     console.log("Assessments seed skipped (may already exist):", error instanceof Error ? error.message : "Unknown error");
   }
 }
+

@@ -113,7 +113,7 @@ export default function AnalyticsPage() {
             className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-sm transition ${
               selectedChannel === channel.id
                 ? "border-desert-400/50 bg-desert-400/10 text-desert-400"
-                : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-white"
+                : "border-white/10 bg-white/5 text-charcoal-400 hover:border-white/20 hover:text-white"
             }`}
           >
             {channel.icon}
@@ -125,14 +125,14 @@ export default function AnalyticsPage() {
       {/* Overview Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <Send size={16} />
             Total Terkirim
           </div>
           <p className="text-2xl font-semibold text-white">{totalSent.toLocaleString()}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <Eye size={16} />
             Open Rate
           </div>
@@ -143,7 +143,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <MousePointer size={16} />
             Click Rate
           </div>
@@ -154,7 +154,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <Target size={16} />
             Conversion
           </div>
@@ -165,7 +165,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <DollarSign size={16} />
             Total Konversi
           </div>
@@ -196,7 +196,7 @@ export default function AnalyticsPage() {
                     title={`Clicked: ${data.clicked}`}
                   />
                 </div>
-                <span className="text-xs text-slate-500">{data.date}</span>
+                <span className="text-xs text-charcoal-500">{data.date}</span>
               </div>
             ))}
           </div>
@@ -204,15 +204,15 @@ export default function AnalyticsPage() {
         <div className="mt-4 flex items-center justify-center gap-6">
           <div className="flex items-center gap-2">
             <div className="h-3 w-3 rounded bg-desert-400/60" />
-            <span className="text-xs text-slate-400">Terkirim</span>
+            <span className="text-xs text-charcoal-400">Terkirim</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="h-3 w-3 rounded bg-emerald-400/60" />
-            <span className="text-xs text-slate-400">Dibuka</span>
+            <span className="text-xs text-charcoal-400">Dibuka</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="h-3 w-3 rounded bg-amber-400/60" />
-            <span className="text-xs text-slate-400">Diklik</span>
+            <span className="text-xs text-charcoal-400">Diklik</span>
           </div>
         </div>
       </Panel>
@@ -223,22 +223,22 @@ export default function AnalyticsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-charcoal-400">
                   Kampanye
                 </th>
-                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.16em] text-charcoal-400">
                   Channel
                 </th>
-                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-charcoal-400">
                   Terkirim
                 </th>
-                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-charcoal-400">
                   Open Rate
                 </th>
-                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-charcoal-400">
                   CTR
                 </th>
-                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                <th className="whitespace-nowrap border-b border-white/[0.07] bg-white/[0.03] px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.16em] text-charcoal-400">
                   Konversi
                 </th>
               </tr>
@@ -255,7 +255,7 @@ export default function AnalyticsPage() {
                       {campaign.channel}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-slate-400">{campaign.sent.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right text-charcoal-400">{campaign.sent.toLocaleString()}</td>
                   <td className="px-4 py-3 text-right text-desert-400">{campaign.openRate}%</td>
                   <td className="px-4 py-3 text-right text-amber-300">{campaign.ctr}%</td>
                   <td className="px-4 py-3 text-right text-emerald-400">{campaign.conversions}</td>
@@ -284,7 +284,7 @@ export default function AnalyticsPage() {
                 <div className="space-y-2">
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-500">Open Rate</span>
+                      <span className="text-charcoal-500">Open Rate</span>
                       <span className="text-desert-400">{ch.openRate}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-white/5">
@@ -293,7 +293,7 @@ export default function AnalyticsPage() {
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-500">CTR</span>
+                      <span className="text-charcoal-500">CTR</span>
                       <span className="text-amber-300">{ch.ctr}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-white/5">
@@ -302,7 +302,7 @@ export default function AnalyticsPage() {
                   </div>
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-500">Conversion</span>
+                      <span className="text-charcoal-500">Conversion</span>
                       <span className="text-emerald-300">{ch.conversion}%</span>
                     </div>
                     <div className="h-2 rounded-full bg-white/5">
@@ -322,11 +322,11 @@ export default function AnalyticsPage() {
               <p className="mb-3 text-sm font-semibold text-white">Input Biaya</p>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Biaya Platform</span>
+                  <span className="text-charcoal-400">Biaya Platform</span>
                   <span className="text-white">Rp 500,000</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Biaya Konten</span>
+                  <span className="text-charcoal-400">Biaya Konten</span>
                   <span className="text-white">Rp 200,000</span>
                 </div>
                 <div className="flex items-center justify-between border-t border-white/[0.07] pt-2">
@@ -340,11 +340,11 @@ export default function AnalyticsPage() {
               <p className="mb-3 text-sm font-semibold text-emerald-300">Return (Konversi)</p>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Total Konversi</span>
+                  <span className="text-charcoal-400">Total Konversi</span>
                   <span className="text-emerald-300">{totalConverted}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Nilai Rata-rata/Konversi</span>
+                  <span className="text-charcoal-400">Nilai Rata-rata/Konversi</span>
                   <span className="text-emerald-300">Rp 150,000</span>
                 </div>
                 <div className="flex items-center justify-between border-t border-emerald-400/20 pt-2">
@@ -357,7 +357,7 @@ export default function AnalyticsPage() {
             </div>
 
             <div className="rounded-xl border border-desert-400/20 bg-desert-400/10 p-4 text-center">
-              <p className="text-sm text-slate-400">ROI</p>
+              <p className="text-sm text-charcoal-400">ROI</p>
               <p className="mt-1 text-3xl font-bold text-desert-400">
                 {((totalConverted * 150000 - 700000) / 700000 * 100).toFixed(0)}%
               </p>

@@ -158,17 +158,17 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
         <div
           ref={ref}
           className={clsx(
-            "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4",
+            "bg-charcoal-800 rounded-xl border border-charcoal-600 p-4",
             className
           )}
           role="status"
           aria-label="Loading document"
         >
           <div className="flex items-start gap-3">
-            <div className="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-xl animate-pulse" />
+            <div className="w-12 h-12 bg-charcoal-700 rounded-xl animate-pulse" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-              <div className="h-3 w-1/2 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+              <div className="h-4 w-3/4 bg-charcoal-700 rounded animate-pulse" />
+              <div className="h-3 w-1/2 bg-charcoal-700 rounded animate-pulse" />
             </div>
           </div>
         </div>
@@ -179,9 +179,9 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
       <div
         ref={ref}
         className={clsx(
-          "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4",
+          "bg-charcoal-800 rounded-xl border border-charcoal-600 p-4",
           "group transition-all duration-200",
-          onClick && "cursor-pointer hover:shadow-md hover:border-blue-200 dark:hover:border-blue-600",
+          onClick && "cursor-pointer hover:shadow-md hover:border-desert-400/50",
           className
         )}
         role="button"
@@ -216,7 +216,7 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
           {/* Content */}
           <div className="flex-1 min-w-0">
             <h4
-              className="font-medium text-slate-900 dark:text-white text-sm truncate"
+              className="font-medium text-white text-sm truncate"
               title={name}
             >
               {name}
@@ -225,16 +225,16 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
             {/* Meta */}
             <div className="flex flex-wrap items-center gap-2 mt-1">
               {category && (
-                <span className="text-xs text-slate-500 dark:text-slate-400">{category}</span>
+                <span className="text-xs text-slate-400">{category}</span>
               )}
               {category && (size || date) && (
-                <span className="text-slate-300 dark:text-slate-600">•</span>
+                <span className="text-slate-600">•</span>
               )}
               {size && (
-                <span className="text-xs text-slate-500 dark:text-slate-400">{size}</span>
+                <span className="text-xs text-slate-400">{size}</span>
               )}
               {date && (
-                <span className="text-xs text-slate-400 dark:text-slate-500">
+                <span className="text-xs text-slate-500">
                   {formatDate(date, "short")}
                 </span>
               )}
@@ -243,7 +243,7 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
         </div>
 
         {/* Actions */}
-        <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div className="mt-3 pt-3 border-t border-charcoal-700 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             {/* Preview button */}
             {showPreview && (previewUrl || downloadUrl) && (
@@ -253,7 +253,7 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
                 rel="noopener noreferrer"
                 className={clsx(
                   "p-2 rounded-lg transition-colors",
-                  "text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10"
+                  "text-slate-400 hover:text-desert-400 hover:bg-desert-400/10"
                 )}
                 onClick={(e) => e.stopPropagation()}
                 aria-label="Preview document"
@@ -269,7 +269,7 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
                 download
                 className={clsx(
                   "p-2 rounded-lg transition-colors",
-                  "text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+                  "text-slate-400 hover:text-emerald-400 hover:bg-emerald-400/10"
                 )}
                 onClick={(e) => e.stopPropagation()}
                 aria-label="Download document"
@@ -288,7 +288,7 @@ export const DocumentCard = forwardRef<HTMLDivElement, DocumentCardProps>(
               }}
               className={clsx(
                 "p-2 rounded-lg transition-colors opacity-0 group-hover:opacity-100",
-                "text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
+                "text-slate-400 hover:text-slate-200 hover:bg-charcoal-700"
               )}
               aria-label="More options"
             >

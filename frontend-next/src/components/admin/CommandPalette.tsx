@@ -208,11 +208,11 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
       <button
         type="button"
         onClick={openPalette}
-        className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs text-slate-400 transition hover:border-desert-400/25 hover:text-white"
+        className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs text-charcoal-400 transition hover:border-desert-400/25 hover:text-white"
       >
         <Search size={14} />
         <span className="hidden sm:inline">Cari menu</span>
-        <kbd className="hidden rounded border border-white/12 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:inline">
+        <kbd className="hidden rounded border border-white/12 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-charcoal-400 sm:inline">
           ⌘K
         </kbd>
       </button>
@@ -232,7 +232,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
           >
             {/* Search input */}
             <div className="flex items-center gap-3 border-b border-white/[0.07] px-4 py-3">
-              <Search size={16} className="shrink-0 text-slate-500" />
+              <Search size={16} className="shrink-0 text-charcoal-500" />
               <input
                 autoFocus
                 value={query}
@@ -242,12 +242,12 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
                 }}
                 onKeyDown={onListKeyDown}
                 placeholder="Ketik nama menu atau aksi — RAB, SEO, media..."
-                className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
+                className="w-full bg-transparent text-sm text-white placeholder:text-charcoal-500 focus:outline-none"
               />
               {query && (
                 <button
                   onClick={() => setQuery("")}
-                  className="rounded-lg p-1 text-slate-500 transition hover:bg-white/10 hover:text-white"
+                  className="rounded-lg p-1 text-charcoal-500 transition hover:bg-white/10 hover:text-white"
                 >
                   ×
                 </button>
@@ -257,7 +257,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
             {/* Quick Actions */}
             {showActions && !query && (
               <div className="border-b border-white/[0.05] p-2">
-                <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-charcoal-500">
                   Aksi Cepat
                 </p>
                 {GLOBAL_ACTIONS.map((action) => {
@@ -267,14 +267,14 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
                       key={action.id}
                       type="button"
                       onClick={() => executeAction(action)}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-slate-300 transition hover:bg-white/[0.04]"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-charcoal-300 transition hover:bg-white/[0.04]"
                     >
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5">
                         <Icon size={15} />
                       </div>
                       <span className="flex-1">{action.label}</span>
                       {action.shortcut && (
-                        <kbd className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-slate-500">
+                        <kbd className="rounded border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] text-charcoal-500">
                           {action.shortcut}
                         </kbd>
                       )}
@@ -288,7 +288,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
             <div className="max-h-[50vh] overflow-y-auto p-2">
               {!query && recentItems.length > 0 && (
                 <div className="mb-2">
-                  <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                  <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-charcoal-500">
                     Terakhir Diakses
                   </p>
                 </div>
@@ -297,7 +297,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
               {results.items.length > 0 ? (
                 Object.entries(groupedResults).map(([group, groupItems]) => (
                   <div key={group} className="mb-3 last:mb-0">
-                    <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                    <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-charcoal-500">
                       {group}
                     </p>
                     {groupItems.map((item, idx) => {
@@ -312,7 +312,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
                           className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${
                             globalIndex === safeIndex
                               ? "bg-desert-400/12 text-desert-200"
-                              : "text-slate-300 hover:bg-white/[0.04]"
+                              : "text-charcoal-300 hover:bg-white/[0.04]"
                           }`}
                         >
                           {Icon ? (
@@ -320,7 +320,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
                               <Icon size={14} />
                             </div>
                           ) : (
-                            <ArrowRight size={14} className="text-slate-600" />
+                            <ArrowRight size={14} className="text-charcoal-600" />
                           )}
                           <span className="flex-1 truncate">{item.label}</span>
                           {globalIndex === safeIndex && (
@@ -333,8 +333,8 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
                 ))
               ) : (
                 <div className="py-12 text-center">
-                  <Search size={32} className="mx-auto text-slate-600" />
-                  <p className="mt-3 text-sm text-slate-400">
+                  <Search size={32} className="mx-auto text-charcoal-600" />
+                  <p className="mt-3 text-sm text-charcoal-400">
                     {query ? "Tidak ada hasil untuk" : "Mulai ketik untuk mencari"}
                   </p>
                   {query && (
@@ -345,7 +345,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2 text-[10px] text-slate-500">
+            <div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2 text-[10px] text-charcoal-500">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
                   <kbd className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5">↑↓</kbd>

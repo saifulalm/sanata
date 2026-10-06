@@ -53,6 +53,9 @@ import {
   Grid3X3,
   List,
 } from "lucide-react";
+import ChatPanel from "@/components/client/ChatPanel";
+import FloatingChatButton from "@/components/client/FloatingChatButton";
+import DocumentPreviewModal from "@/components/client/DocumentPreviewModal";
 import {
   getProject,
   getProgress,
@@ -80,7 +83,7 @@ import {
 // Types
 // ============================================================================
 
-type TabId = "overview" | "progress" | "documents" | "team" | "updates" | "photos";
+type TabId = "overview" | "progress" | "documents" | "team" | "chat" | "photos";
 
 interface ProjectWithDates {
   id: string;
@@ -1791,7 +1794,7 @@ export default function ProjectDetail() {
     { id: "documents", label: "Dokumen", icon: FileText },
     { id: "team", label: "Tim", icon: Users, badge: team.members.length > 0 ? team.members.length + 1 : undefined },
     { id: "photos", label: "Foto", icon: Camera, badge: photos.length > 0 ? photos.length : undefined },
-    { id: "updates", label: "Updates", icon: AlertTriangle },
+    { id: "chat", label: "Chat", icon: MessageSquare },
   ];
 
   // Mock data for demonstration (used when API data is not available)

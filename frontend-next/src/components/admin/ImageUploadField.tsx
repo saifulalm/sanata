@@ -38,7 +38,7 @@ export function ImageUploadField({
 
   return (
     <div>
-        <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-slate-400">{label}</label>
+        <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">{label}</label>
       <input type="hidden" name={name} value={url} />
 
       {url ? (
@@ -46,11 +46,11 @@ export function ImageUploadField({
                 <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white/[0.04]">
             <Image src={mediaSrc(url)} alt="" fill sizes="64px" className="object-cover" />
           </div>
-                <p className="min-w-0 flex-1 truncate font-mono text-xs text-slate-400">{url}</p>
+                <p className="min-w-0 flex-1 truncate font-mono text-xs text-charcoal-400">{url}</p>
           <button
             type="button"
             onClick={() => setUrl("")}
-                  className="rounded-xl p-1.5 text-slate-400 hover:bg-red-500/10 hover:text-red-300"
+                  className="rounded-xl p-1.5 text-charcoal-400 hover:bg-red-500/10 hover:text-red-300"
             aria-label="Hapus gambar"
           >
             <X size={15} />
@@ -61,7 +61,7 @@ export function ImageUploadField({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={isPending}
-                className="flex w-full items-center justify-center gap-2 rounded-[1.25rem] border border-dashed border-desert-400/20 bg-white/[0.03] px-4 py-6 text-sm text-slate-400 hover:border-desert-400/35 hover:text-desert-200 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-[1.25rem] border border-dashed border-desert-400/20 bg-white/[0.03] px-4 py-6 text-sm text-charcoal-400 hover:border-desert-400/35 hover:text-desert-200 disabled:opacity-60"
         >
           {isPending ? (
             <>
@@ -88,7 +88,7 @@ export function ImageUploadField({
       />
 
             {error && <p className="mt-1.5 text-xs text-red-400">{error}</p>}
-            <p className="mt-1 text-[11px] text-slate-500">JPEG, PNG, WEBP, atau GIF · maksimal 5 MB</p>
+            <p className="mt-1 text-[11px] text-charcoal-500">JPEG, PNG, WEBP, atau GIF · maksimal 5 MB</p>
     </div>
   );
 }

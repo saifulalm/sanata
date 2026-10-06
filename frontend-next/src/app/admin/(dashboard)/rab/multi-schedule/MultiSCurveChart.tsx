@@ -39,7 +39,7 @@ export function MultiSCurveChart({
 
   if (schedules.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[320px] text-sm text-slate-400">
+      <div className="flex items-center justify-center h-[320px] text-sm text-charcoal-400">
         Pilih RAB untuk membandingkan kurva S
       </div>
     );
@@ -50,22 +50,22 @@ export function MultiSCurveChart({
   return (
     <div className="space-y-4">
       {/* Selection Checkboxes */}
-      <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg bg-slate-800/50 border border-slate-700/50">
-        <span className="text-sm text-slate-400">Pilih RAB:</span>
+      <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg bg-charcoal-800/50 border border-charcoal-700/50">
+        <span className="text-sm text-charcoal-400">Pilih RAB:</span>
         {schedules.map((schedule, index) => (
           <label
             key={schedule.id}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border cursor-pointer transition-all ${
               selectedIds.includes(schedule.id)
                 ? "border-teal-500/50 bg-teal-500/10 text-teal-300"
-                : "border-slate-600/50 bg-slate-700/30 text-slate-400 opacity-60"
+                : "border-charcoal-600/50 bg-charcoal-700/30 text-charcoal-400 opacity-60"
             }`}
           >
             <input
               type="checkbox"
               checked={selectedIds.includes(schedule.id)}
               onChange={() => onToggle(schedule.id)}
-              className="rounded border-slate-500 bg-slate-700 text-teal-500 focus:ring-teal-500/50"
+              className="rounded border-charcoal-500 bg-charcoal-700 text-teal-500 focus:ring-teal-500/50"
             />
             <span
               className="w-3 h-3 rounded-full flex-shrink-0"

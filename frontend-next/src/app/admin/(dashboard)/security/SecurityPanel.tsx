@@ -75,7 +75,7 @@ export function SecurityPanel({ twoFactorEnabled }: { twoFactorEnabled: boolean 
               <p className="text-sm font-medium text-emerald-200">2FA aktif di akun Anda</p>
             </div>
             <form action={disableAction} className="space-y-4">
-              <label className="block text-xs font-medium uppercase tracking-widest text-slate-400">
+              <label className="block text-xs font-medium uppercase tracking-widest text-charcoal-400">
                 Masukkan kode 2FA untuk menonaktifkan
               </label>
               <input
@@ -84,7 +84,7 @@ export function SecurityPanel({ twoFactorEnabled }: { twoFactorEnabled: boolean 
                 maxLength={6}
                 required
                 placeholder="000000"
-                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
               />
               {disableState.status === "error" && (
                 <p className="text-sm text-red-400">{disableState.message}</p>
@@ -94,15 +94,15 @@ export function SecurityPanel({ twoFactorEnabled }: { twoFactorEnabled: boolean 
           </>
         ) : setup ? (
           <form action={enableAction} className="space-y-4">
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               Scan QR code berikut dengan aplikasi authenticator (Google Authenticator, Authy, dll), lalu masukkan kode 6 digit untuk konfirmasi.
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={setup.qrCodeDataUrl} alt="QR Code 2FA" className="mx-auto h-44 w-44 rounded-xl border border-white/10" />
-            <p className="break-all rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center font-mono text-xs text-slate-400">
+            <p className="break-all rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center font-mono text-xs text-charcoal-400">
               {setup.secret}
             </p>
-            <label className="block text-xs font-medium uppercase tracking-widest text-slate-400">
+            <label className="block text-xs font-medium uppercase tracking-widest text-charcoal-400">
               Kode Verifikasi (6 digit)
             </label>
             <input
@@ -112,7 +112,7 @@ export function SecurityPanel({ twoFactorEnabled }: { twoFactorEnabled: boolean 
               required
               autoFocus
               placeholder="000000"
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
             />
             {enableState.status === "error" && (
               <p className="text-sm text-red-400">{enableState.message}</p>
@@ -121,7 +121,7 @@ export function SecurityPanel({ twoFactorEnabled }: { twoFactorEnabled: boolean 
           </form>
         ) : (
           <>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               2FA belum aktif. Aktifkan untuk menambah lapisan keamanan pada akun admin Anda.
             </p>
             {setupError && <p className="mt-2 text-sm text-red-400">{setupError}</p>}

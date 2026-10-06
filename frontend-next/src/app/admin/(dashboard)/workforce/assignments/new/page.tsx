@@ -111,7 +111,7 @@ export default function NewAssignmentPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/assignments"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -125,7 +125,7 @@ export default function NewAssignmentPage() {
       <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
         {/* Project & WBS */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Informasi Proyek</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Informasi Proyek</h3>
           <div className="space-y-4">
             <Select
               label="Proyek / RAB"
@@ -148,7 +148,7 @@ export default function NewAssignmentPage() {
 
         {/* Work Item */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Detail Pekerjaan</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Detail Pekerjaan</h3>
           <div className="space-y-4">
             <Input
               label="Nama Pekerjaan *"
@@ -177,11 +177,11 @@ export default function NewAssignmentPage() {
 
         {/* Assignment */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Penugasan</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Penugasan</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             {/* Responsible Person */}
             <div>
-              <label className="mb-2 block text-xs font-medium text-slate-400">
+              <label className="mb-2 block text-xs font-medium text-charcoal-400">
                 Pekerja Responsable
               </label>
               <input
@@ -189,13 +189,13 @@ export default function NewAssignmentPage() {
                 value={workerSearch}
                 onChange={(e) => setWorkerSearch(e.target.value)}
                 placeholder="Cari pekerja..."
-                className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-charcoal-500"
               />
               <div className="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-white/5 p-2">
                 {isLoadingWorkers ? (
-                  <p className="p-2 text-xs text-slate-500">Memuat...</p>
+                  <p className="p-2 text-xs text-charcoal-500">Memuat...</p>
                 ) : regularWorkers.length === 0 ? (
-                  <p className="p-2 text-xs text-slate-500">Tidak ada pekerja ditemukan</p>
+                  <p className="p-2 text-xs text-charcoal-500">Tidak ada pekerja ditemukan</p>
                 ) : (
                   regularWorkers.map((worker) => (
                     <button
@@ -212,7 +212,7 @@ export default function NewAssignmentPage() {
                       }`}
                     >
                       <span className="block font-medium text-white">{worker.name}</span>
-                      <span className="text-xs text-slate-500">
+                      <span className="text-xs text-charcoal-500">
                         {worker.workerCode} • {worker.role}
                       </span>
                     </button>
@@ -223,7 +223,7 @@ export default function NewAssignmentPage() {
 
             {/* Mandor */}
             <div>
-              <label className="mb-2 block text-xs font-medium text-slate-400">
+              <label className="mb-2 block text-xs font-medium text-charcoal-400">
                 Mandor
               </label>
               <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-white/5 p-2">
@@ -250,7 +250,7 @@ export default function NewAssignmentPage() {
                     }`}
                   >
                     <span className="block font-medium text-white">{mandor.name}</span>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-charcoal-500">
                       {mandor.workerCode} • {mandor.grade || ""}
                     </span>
                   </button>
@@ -262,7 +262,7 @@ export default function NewAssignmentPage() {
 
         {/* Timeline & Priority */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Jadwal & Prioritas</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Jadwal & Prioritas</h3>
           <div className="grid gap-4 sm:grid-cols-3">
             <Input
               label="Tanggal Mulai"

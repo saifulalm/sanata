@@ -125,7 +125,7 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
         <div
           ref={ref}
           className={clsx(
-            "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden",
+            "bg-charcoal-800 rounded-xl border border-charcoal-600 shadow-sm overflow-hidden",
             className
           )}
           role="status"
@@ -133,12 +133,12 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
         >
           <div className="animate-pulse">
             {/* Thumbnail skeleton */}
-            <div className="h-36 bg-slate-200 dark:bg-slate-700" />
+            <div className="h-36 bg-charcoal-700" />
             {/* Content skeleton */}
             <div className="p-5 space-y-3">
-              <div className="h-5 w-3/4 bg-slate-200 dark:bg-slate-700 rounded" />
-              <div className="h-4 w-1/2 bg-slate-200 dark:bg-slate-700 rounded" />
-              <div className="h-2 bg-slate-200 dark:bg-slate-700 rounded-full mt-4" />
+              <div className="h-5 w-3/4 bg-charcoal-700 rounded" />
+              <div className="h-4 w-1/2 bg-charcoal-700 rounded" />
+              <div className="h-2 bg-charcoal-700 rounded-full mt-4" />
             </div>
           </div>
         </div>
@@ -149,7 +149,7 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
     const content = (
       <>
         {/* Thumbnail */}
-        <div className="relative h-36 overflow-hidden bg-slate-100 dark:bg-slate-700">
+        <div className="relative h-36 overflow-hidden bg-charcoal-700">
           <img
             src={thumbnail || getDefaultThumbnail(title)}
             alt={`${title} thumbnail`}
@@ -180,8 +180,8 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
 
           {/* View icon on hover */}
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <div className="w-10 h-10 rounded-full bg-white/90 dark:bg-slate-800/90 flex items-center justify-center shadow-lg">
-              <ExternalLink className="w-5 h-5 text-slate-700 dark:text-slate-300" />
+            <div className="w-10 h-10 rounded-full bg-charcoal-800/90 flex items-center justify-center shadow-lg">
+              <ExternalLink className="w-5 h-5 text-slate-300" />
             </div>
           </div>
         </div>
@@ -189,23 +189,23 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
         {/* Content */}
         <div className="p-5">
           {/* Title */}
-          <h3 className="font-semibold text-slate-900 dark:text-white text-lg mb-2 line-clamp-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+          <h3 className="font-semibold text-white text-lg mb-2 line-clamp-2 group-hover:text-desert-400 transition-colors">
             {title}
           </h3>
 
           {/* Meta info */}
           <div className="space-y-1.5 mb-4">
             {clientName && (
-              <p className="text-sm text-slate-500 dark:text-slate-400">{clientName}</p>
+              <p className="text-sm text-slate-400">{clientName}</p>
             )}
             {location && (
-              <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <p className="text-sm text-slate-400 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5" />
                 <span className="truncate">{location}</span>
               </p>
             )}
             {(startDate || endDate) && (
-              <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <p className="text-sm text-slate-400 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>
                   {startDate && formatDate(startDate, "short")}
@@ -215,7 +215,7 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
               </p>
             )}
             {value && (
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <p className="text-sm font-medium text-slate-300">
                 {value}
               </p>
             )}
@@ -224,14 +224,14 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
           {/* Progress bar */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-400">
                 Progress
               </span>
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="text-xs font-semibold text-slate-300">
                 {Math.round(progress)}%
               </span>
             </div>
-            <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div className="h-2 bg-charcoal-700 rounded-full overflow-hidden">
               <div
                 className={clsx(
                   "h-full rounded-full transition-all duration-500",
@@ -265,10 +265,10 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
             }
           }}
           className={clsx(
-            "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden cursor-pointer",
-            "group transition-all duration-200 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-600",
+            "bg-charcoal-800 rounded-xl border border-charcoal-600 shadow-sm overflow-hidden cursor-pointer",
+            "group transition-all duration-200 hover:shadow-lg hover:border-desert-400/50",
             "hover:-translate-y-1 active:translate-y-0",
-            "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900",
+            "focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900",
             className
           )}
         >
@@ -282,8 +282,8 @@ export const ProjectCard = forwardRef<HTMLDivElement, ProjectCardProps>(
       <div
         ref={ref}
         className={clsx(
-          "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden",
-          "group transition-all duration-200 hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-600",
+          "bg-charcoal-800 rounded-xl border border-charcoal-600 shadow-sm overflow-hidden",
+          "group transition-all duration-200 hover:shadow-lg hover:border-desert-400/50",
           "hover:-translate-y-1 active:translate-y-0",
           className
         )}

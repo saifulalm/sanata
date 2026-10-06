@@ -52,9 +52,9 @@ function StatCard({ title, value, subtitle, icon, accent = "cyan" }: StatCardPro
     <div className={`rounded-2xl border bg-gradient-to-br ${accentColors[accent]} p-5 backdrop-blur-sm`}>
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{title}</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-charcoal-500">{title}</p>
           <p className="mt-2 text-3xl font-bold text-white">{value}</p>
-          {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-xs text-charcoal-400">{subtitle}</p>}
         </div>
         <div className={`rounded-xl p-3 ${iconColors[accent]}`}>{icon}</div>
       </div>
@@ -93,9 +93,9 @@ function MenuCard({ title, description, href, icon, accent = "cyan" }: MenuCardP
           {icon}
         </div>
         <h3 className="text-lg font-semibold text-white group-hover:text-desert-400">{title}</h3>
-        <p className="mt-1 text-sm text-slate-400">{description}</p>
+        <p className="mt-1 text-sm text-charcoal-400">{description}</p>
       </div>
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute right-4 top-1/2 -trancharcoal-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
         <ArrowRight size={20} className="text-desert-400" />
       </div>
     </Link>
@@ -193,7 +193,7 @@ export default async function WorkforceDashboard() {
             SANTRA - Digital Workforce
           </div>
           <h1 className="mt-4 text-3xl font-bold text-white">Manajemen Tenaga Kerja</h1>
-          <p className="mt-2 max-w-xl text-slate-400">
+          <p className="mt-2 max-w-xl text-charcoal-400">
             Sistem terintegrasi untuk mengelola database tenaga kerja, assessment kompetensi,
             penugasan pekerjaan, quality control, dan performance tracking.
           </p>
@@ -281,7 +281,7 @@ export default async function WorkforceDashboard() {
           </div>
           <div>
             <h3 className="font-semibold text-white">Integrasi Data SANTRA</h3>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-charcoal-400">
               Sistem SANTRA dirancang untuk traceability lengkap: setiap pekerjaan
               terhubung ke orang yang mengerjakannya, setiap QC terhubung ke execution log,
               dan setiap KPI dihitung otomatis dari data QC dan execution.

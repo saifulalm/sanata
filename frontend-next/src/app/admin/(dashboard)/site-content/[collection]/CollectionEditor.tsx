@@ -66,33 +66,33 @@ function ItemModal({
         <h2 className="text-lg font-semibold text-white">
           {item ? `Edit ${def.label}` : `${def.label} Baru`}
         </h2>
-        <p className="mt-1 text-xs text-slate-400">{def.description}</p>
+        <p className="mt-1 text-xs text-charcoal-400">{def.description}</p>
 
         <form action={formAction} className="mt-5 space-y-4">
           {fields.title && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">{fields.title}</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">{fields.title}</label>
               <input name="title" defaultValue={item?.title ?? ""} required autoFocus className={inputClass} />
             </div>
           )}
 
           {fields.subtitle && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">{fields.subtitle}</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">{fields.subtitle}</label>
               <input name="subtitle" defaultValue={item?.subtitle ?? ""} className={inputClass} />
             </div>
           )}
 
           {fields.body && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">{fields.body}</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">{fields.body}</label>
               <textarea name="body" defaultValue={item?.body ?? ""} rows={3} className={inputClass} />
             </div>
           )}
 
           {fields.icon && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">{fields.icon}</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">{fields.icon}</label>
               <select name="icon" defaultValue={item?.icon ?? ""} className={inputClass}>
                 <option value="">— Tanpa ikon —</option>
                 {ICON_NAMES.map((name) => (
@@ -110,7 +110,7 @@ function ItemModal({
 
           {fields.href && (
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">{fields.href}</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">{fields.href}</label>
               <input name="href" defaultValue={item?.href ?? ""} placeholder="/services" className={inputClass} />
             </div>
           )}
@@ -119,7 +119,7 @@ function ItemModal({
             Object.entries(def.choices).map(([key, choice]) =>
               choice ? (
                 <div key={key}>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">{choice.label}</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">{choice.label}</label>
                   <select
                     name={`meta:${key}`}
                     defaultValue={item?.meta?.[key as "variant" | "accent"] ?? choice.options[0]?.value ?? ""}
@@ -139,7 +139,7 @@ function ItemModal({
             Object.entries(def.texts).map(([key, text]) =>
               text ? (
                 <div key={key}>
-                  <label htmlFor={`meta-${key}`} className="mb-1.5 block text-xs font-medium text-slate-400">
+                  <label htmlFor={`meta-${key}`} className="mb-1.5 block text-xs font-medium text-charcoal-400">
                     {text.label}
                   </label>
                   <input
@@ -161,7 +161,7 @@ function ItemModal({
                   <div key={key}>
                     <label
                       htmlFor={`num-${key}`}
-                      className="mb-1.5 block text-xs font-medium text-slate-400"
+                      className="mb-1.5 block text-xs font-medium text-charcoal-400"
                     >
                       {num.label}
                       {num.suffix ? ` (${num.suffix})` : ""}
@@ -185,7 +185,7 @@ function ItemModal({
             </div>
           )}
 
-          <label className="flex items-center gap-2 text-sm text-slate-400">
+          <label className="flex items-center gap-2 text-sm text-charcoal-400">
             <input
               type="checkbox"
               name="isActive"
@@ -201,7 +201,7 @@ function ItemModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/5"
+              className="rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-charcoal-300 hover:bg-white/5"
             >
               Batal
             </button>
@@ -242,13 +242,13 @@ export function CollectionEditor({
         <div>
           <Link
             href="/admin/site-content"
-            className="mb-1 flex items-center gap-1.5 text-xs text-slate-400 hover:text-desert-400"
+            className="mb-1 flex items-center gap-1.5 text-xs text-charcoal-400 hover:text-desert-400"
           >
             <ArrowLeft size={14} /> Kembali ke Konten Situs
           </Link>
           <h1 className="text-2xl font-semibold text-white">{def.label}</h1>
-          <p className="text-sm text-slate-400">
-            {def.description} · tampil di halaman <span className="font-medium text-slate-200">{def.page}</span>
+          <p className="text-sm text-charcoal-400">
+            {def.description} · tampil di halaman <span className="font-medium text-charcoal-200">{def.page}</span>
           </p>
         </div>
         <button
@@ -279,7 +279,7 @@ export function CollectionEditor({
                   <button
                     onClick={() => run(() => moveItemAction(item.id, collection, "up"))}
                     disabled={isPending || index === 0}
-                    className="rounded p-0.5 text-slate-500 hover:bg-white/5 hover:text-desert-400 disabled:opacity-30"
+                    className="rounded p-0.5 text-charcoal-500 hover:bg-white/5 hover:text-desert-400 disabled:opacity-30"
                     aria-label="Naikkan urutan"
                   >
                     <ChevronUp size={14} />
@@ -287,7 +287,7 @@ export function CollectionEditor({
                   <button
                     onClick={() => run(() => moveItemAction(item.id, collection, "down"))}
                     disabled={isPending || index === items.length - 1}
-                    className="rounded p-0.5 text-slate-500 hover:bg-white/5 hover:text-desert-400 disabled:opacity-30"
+                    className="rounded p-0.5 text-charcoal-500 hover:bg-white/5 hover:text-desert-400 disabled:opacity-30"
                     aria-label="Turunkan urutan"
                   >
                     <ChevronDown size={14} />
@@ -306,15 +306,15 @@ export function CollectionEditor({
 
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 font-medium text-white">
-                    {item.title || <span className="text-slate-500">(tanpa judul)</span>}
+                    {item.title || <span className="text-charcoal-500">(tanpa judul)</span>}
                     {!item.isActive && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-charcoal-400">
                         <EyeOff size={11} /> Disembunyikan
                       </span>
                     )}
                   </p>
                   {item.subtitle && <p className="text-xs text-desert-400">{item.subtitle}</p>}
-                  {item.body && <p className="mt-1 text-sm leading-relaxed text-slate-400">{item.body}</p>}
+                  {item.body && <p className="mt-1 text-sm leading-relaxed text-charcoal-400">{item.body}</p>}
                 </div>
 
                 <div className="flex shrink-0 gap-2">
@@ -324,7 +324,7 @@ export function CollectionEditor({
                       setModalOpen(true);
                     }}
                     aria-label={`Sunting "${item.title ?? "item tanpa judul"}"`}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-white/5 hover:text-desert-400"
+                    className="rounded-lg p-1.5 text-charcoal-500 hover:bg-white/5 hover:text-desert-400"
                   >
                     <Pencil size={15} />
                   </button>
@@ -338,7 +338,7 @@ export function CollectionEditor({
                     }
                     disabled={isPending}
                     aria-label={`Hapus "${item.title ?? "item tanpa judul"}"`}
-                    className="rounded-lg p-1.5 text-slate-500 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                    className="rounded-lg p-1.5 text-charcoal-500 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                   >
                     <Trash2 size={15} />
                   </button>
@@ -347,7 +347,7 @@ export function CollectionEditor({
             );
           })
         ) : (
-          <p className="rounded-xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-10 text-center text-sm text-slate-500">
+          <p className="rounded-xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-10 text-center text-sm text-charcoal-500">
             Belum ada item. Situs akan menampilkan konten bawaan sampai item pertama ditambahkan.
           </p>
         )}

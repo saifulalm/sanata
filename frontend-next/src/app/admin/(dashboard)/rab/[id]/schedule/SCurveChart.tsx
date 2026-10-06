@@ -94,14 +94,14 @@ export function MultiSectionSCurveChart({
     return (
       <div className="space-y-4">
         {sectionCurves.map((section) => (
-          <div key={section.sectionId} className="border border-slate-700/30 rounded-lg p-4">
-            <h4 className="text-sm font-medium text-slate-300 mb-3 flex items-center gap-2">
+          <div key={section.sectionId} className="border border-charcoal-700/30 rounded-lg p-4">
+            <h4 className="text-sm font-medium text-charcoal-300 mb-3 flex items-center gap-2">
               <span
                 className="w-3 h-3 rounded-full flex-shrink-0"
                 style={{ backgroundColor: section.color }}
               />
               {section.sectionName}
-              <span className="text-xs text-slate-500 font-normal">
+              <span className="text-xs text-charcoal-500 font-normal">
                 ({section.totalWeight.toFixed(1)}% bobot)
               </span>
             </h4>
@@ -149,8 +149,8 @@ export function MultiSectionSCurveChart({
     <div className="space-y-4">
       {/* Section Selector */}
       {onToggleSection && (
-        <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-slate-800/30 border border-slate-700/30">
-          <span className="text-xs text-slate-400 mr-2">Section:</span>
+        <div className="flex flex-wrap items-center gap-2 p-3 rounded-lg bg-charcoal-800/30 border border-charcoal-700/30">
+          <span className="text-xs text-charcoal-400 mr-2">Section:</span>
           {sectionCurves.map((section) => {
             const isSelected = !selectedSections || selectedSections.includes(section.sectionId);
             return (
@@ -159,8 +159,8 @@ export function MultiSectionSCurveChart({
                 onClick={() => onToggleSection(section.sectionId)}
                 className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs transition-all ${
                   isSelected
-                    ? "bg-slate-700/50 text-slate-200"
-                    : "bg-slate-800/30 text-slate-500 hover:text-slate-400"
+                    ? "bg-charcoal-700/50 text-charcoal-200"
+                    : "bg-charcoal-800/30 text-charcoal-500 hover:text-charcoal-400"
                 }`}
               >
                 <span

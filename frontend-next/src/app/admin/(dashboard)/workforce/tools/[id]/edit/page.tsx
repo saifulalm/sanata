@@ -226,7 +226,7 @@ export default function EditToolPage() {
       <div className="flex items-center gap-4">
         <Link
           href={`/admin/workforce/tools/${toolId}`}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -241,7 +241,7 @@ export default function EditToolPage() {
         {/* Photos */}
         <Card>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-medium text-slate-400">Foto Alat</h3>
+            <h3 className="text-sm font-medium text-charcoal-400">Foto Alat</h3>
             <Button size="sm" variant="ghost" onClick={() => setPhotoUrlDialog(true)}>
               <Plus size={14} /> Tambah Foto
             </Button>
@@ -257,7 +257,7 @@ export default function EditToolPage() {
 
         {/* Basic Info */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Informasi Dasar</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Informasi Dasar</h3>
           <div className="space-y-4">
             <Input
               label="Nama Alat *"
@@ -304,7 +304,7 @@ export default function EditToolPage() {
 
         {/* Specifications */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Spesifikasi</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Spesifikasi</h3>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
@@ -333,7 +333,7 @@ export default function EditToolPage() {
 
         {/* Purchase Info */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Informasi Pembelian</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Informasi Pembelian</h3>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <Input
@@ -363,10 +363,10 @@ export default function EditToolPage() {
 
         {/* Condition & Ownership */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Kondisi & Kepemilikan</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Kondisi & Kepemilikan</h3>
           <div className="space-y-4">
             <div>
-              <label className="mb-2 block text-xs text-slate-500">Kondisi Saat Ini</label>
+              <label className="mb-2 block text-xs text-charcoal-500">Kondisi Saat Ini</label>
               <div className="grid grid-cols-2 gap-2">
                 {CONDITIONS.map(({ value, label, color }) => (
                   <button
@@ -401,7 +401,7 @@ export default function EditToolPage() {
 
         {/* Maintenance Settings */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Pengaturan Maintenance</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Pengaturan Maintenance</h3>
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <input
@@ -438,7 +438,7 @@ export default function EditToolPage() {
 
         {/* Notes */}
         <Card>
-          <h3 className="text-sm font-medium text-slate-400 mb-4">Catatan</h3>
+          <h3 className="text-sm font-medium text-charcoal-400 mb-4">Catatan</h3>
           <Textarea
             value={form.notes}
             onChange={(e) => handleChange("notes", e.target.value)}
@@ -467,7 +467,7 @@ export default function EditToolPage() {
           <Card className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-medium text-white">Tambah Foto</h3>
-              <button onClick={() => setPhotoUrlDialog(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setPhotoUrlDialog(false)} className="text-charcoal-400 hover:text-white">
                 <X size={20} />
               </button>
             </div>

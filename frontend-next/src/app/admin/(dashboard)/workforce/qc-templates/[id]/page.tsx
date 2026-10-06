@@ -106,13 +106,13 @@ export default function QcTemplateDetailPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/qc-templates"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
           >
             <ArrowLeft size={20} />
           </Link>
           <div>
             <h1 className="text-xl font-bold text-white">{data.name}</h1>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               {data.methodCode ? `${data.methodCode} - ` : ""}{getWbsLabel(data.wbsStage)}
             </p>
           </div>
@@ -151,7 +151,7 @@ export default function QcTemplateDetailPage({ params }: Props) {
                 <FileText size={16} />
                 Deskripsi
               </h3>
-              <p className="text-sm text-slate-400 leading-relaxed">{data.description}</p>
+              <p className="text-sm text-charcoal-400 leading-relaxed">{data.description}</p>
             </Card>
           )}
 
@@ -174,7 +174,7 @@ export default function QcTemplateDetailPage({ params }: Props) {
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-medium text-slate-400">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-xs font-medium text-charcoal-400">
                           {index + 1}
                         </span>
                         {item.isMandatory && (
@@ -187,12 +187,12 @@ export default function QcTemplateDetailPage({ params }: Props) {
                       <p className="mb-2 font-medium text-white">{item.itemDesc}</p>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <div>
-                          <p className="text-xs text-slate-500">Criteria</p>
+                          <p className="text-xs text-charcoal-500">Criteria</p>
                           <p className="text-sm text-emerald-400">{item.criteria}</p>
                         </div>
                         {item.tolerance && (
                           <div>
-                            <p className="text-xs text-slate-500">Tolerance</p>
+                            <p className="text-xs text-charcoal-500">Tolerance</p>
                             <p className="text-sm text-white">{item.tolerance}</p>
                           </div>
                         )}
@@ -212,27 +212,27 @@ export default function QcTemplateDetailPage({ params }: Props) {
             <h3 className="mb-4 text-sm font-semibold text-white">Informasi</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">WBS Stage</span>
+                <span className="text-sm text-charcoal-500">WBS Stage</span>
                 <Badge tone="info">{getWbsLabel(data.wbsStage)}</Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Method Code</span>
+                <span className="text-sm text-charcoal-500">Method Code</span>
                 <span className="font-mono text-sm text-desert-400">
                   {data.methodCode || "—"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Total Items</span>
+                <span className="text-sm text-charcoal-500">Total Items</span>
                 <span className="font-medium text-white">{items.length}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Mandatory</span>
+                <span className="text-sm text-charcoal-500">Mandatory</span>
                 <span className="text-sm text-amber-400">
                   {items.filter((i) => i.isMandatory).length}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Status</span>
+                <span className="text-sm text-charcoal-500">Status</span>
                 <Badge tone={data.isActive ? "success" : "neutral"}>
                   {data.isActive ? "Active" : "Inactive"}
                 </Badge>
@@ -243,7 +243,7 @@ export default function QcTemplateDetailPage({ params }: Props) {
           {/* Meta */}
           <Card className="p-6">
             <h3 className="mb-3 text-sm font-semibold text-white">Log</h3>
-            <div className="space-y-2 text-xs text-slate-500">
+            <div className="space-y-2 text-xs text-charcoal-500">
               <p>Dibuat: {new Date(data.createdAt).toLocaleDateString("id-ID")}</p>
               <p>Diperbarui: {new Date(data.updatedAt).toLocaleDateString("id-ID")}</p>
             </div>
@@ -262,7 +262,7 @@ export default function QcTemplateDetailPage({ params }: Props) {
               </Link>
               <Link
                 href="/admin/workforce/qc-templates"
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/20 hover:text-white"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/20 hover:text-white"
               >
                 Kembali ke List
               </Link>

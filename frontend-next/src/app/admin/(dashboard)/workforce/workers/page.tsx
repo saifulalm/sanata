@@ -36,7 +36,7 @@ export default async function WorkersPage() {
         description="Kelola profil, skill, grade, dan verifikasi identitas tenaga kerja lapangan."
       />
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <WorkersTable initialWorkers={workers} initialMeta={meta} />
       </Suspense>
     </div>

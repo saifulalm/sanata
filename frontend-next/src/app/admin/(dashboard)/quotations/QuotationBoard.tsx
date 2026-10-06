@@ -77,13 +77,13 @@ export function QuotationBoard({
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="search"
             value={searchVal}
             onChange={(e) => setSearchVal(e.target.value)}
             placeholder="Cari klien atau subjek..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </div>
         <div className="ml-auto flex flex-wrap gap-1">
@@ -95,8 +95,8 @@ export function QuotationBoard({
               : m.tone === "danger" ? "border-red-400/30 bg-red-400/10 text-red-300"
               : m.tone === "warning" ? "border-amber-400/30 bg-amber-400/10 text-amber-300"
               : m.tone === "info" ? "border-desert-400/30 bg-desert-400/10 text-desert-400"
-              : "border-white/18 bg-white/[0.08] text-slate-200"
-              : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]";
+              : "border-white/18 bg-white/[0.08] text-charcoal-200"
+              : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]";
             return (
               <button
                 key={s}
@@ -139,19 +139,19 @@ export function QuotationBoard({
                 return (
                   <tr key={q.id} className="transition-colors hover:bg-white/[0.02]">
                     <Td>
-                      <code className="text-xs font-mono text-slate-500">{q.number}</code>
+                      <code className="text-xs font-mono text-charcoal-500">{q.number}</code>
                     </Td>
                     <Td>
-                      <p className="text-sm font-medium text-slate-200">{q.clientName}</p>
+                      <p className="text-sm font-medium text-charcoal-200">{q.clientName}</p>
                     </Td>
                     <Td>
-                      <p className="text-sm text-slate-300">{q.subject}</p>
+                      <p className="text-sm text-charcoal-300">{q.subject}</p>
                     </Td>
                     <Td>
-                      <span className="text-sm font-semibold text-slate-100">Rp {q.total}</span>
+                      <span className="text-sm font-semibold text-charcoal-100">Rp {q.total}</span>
                     </Td>
                     <Td>
-                      <span className="text-xs text-slate-500">{formatDate(q.validUntil)}</span>
+                      <span className="text-xs text-charcoal-500">{formatDate(q.validUntil)}</span>
                       {isExpired && (
                         <div className="mt-0.5 flex items-center gap-1 text-[11px] text-red-400">
                           <XCircle size={10} /> kedaluwarsa
@@ -165,14 +165,14 @@ export function QuotationBoard({
                       <div className="flex items-center justify-end gap-1">
                         <Link
                           href={`/admin/quotations/${q.id}`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
                           title="Lihat"
                         >
                           <Eye size={13} />
                         </Link>
                         <Link
                           href={`/admin/quotations/${q.id}?edit=1`}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
                           title="Sunting"
                         >
                           <Pencil size={13} />
@@ -191,19 +191,19 @@ export function QuotationBoard({
       {/* Pagination */}
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
           <div className="flex gap-2">
             <button
               disabled={meta.page <= 1}
               onClick={() => setParam("page", String(meta.page - 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Sebelumnya
             </button>
             <button
               disabled={meta.page >= meta.totalPages}
               onClick={() => setParam("page", String(meta.page + 1))}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Berikutnya
             </button>

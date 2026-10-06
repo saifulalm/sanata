@@ -80,7 +80,7 @@ function generateAvatarColor(name: string): string {
  *   id="user-1"
  *   name="Ahmad Wijaya"
  *   role="Project Manager"
- *   email="ahmad@santra.co.id"
+ *   email="ahmad.wijaya@sanatagroup.id"
  *   phone="+62 812 3456 7890"
  * />
  *
@@ -119,16 +119,16 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
         <div
           ref={ref}
           className={clsx(
-            "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5",
+            "bg-charcoal-800 rounded-xl border border-charcoal-600 p-5",
             className
           )}
           role="status"
           aria-label="Loading team member"
         >
           <div className="flex flex-col items-center text-center">
-            <div className="w-16 h-16 bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse mb-3" />
-            <div className="h-4 w-24 bg-slate-200 dark:bg-slate-700 rounded animate-pulse mb-2" />
-            <div className="h-3 w-16 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+            <div className="w-16 h-16 bg-charcoal-700 rounded-full animate-pulse mb-3" />
+            <div className="h-4 w-24 bg-charcoal-700 rounded animate-pulse mb-2" />
+            <div className="h-3 w-16 bg-charcoal-700 rounded animate-pulse" />
           </div>
         </div>
       );
@@ -138,9 +138,9 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
       <div
         ref={ref}
         className={clsx(
-          "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5",
+          "bg-charcoal-800 rounded-xl border border-charcoal-600 p-5",
           "group transition-all duration-200",
-          onClick && "cursor-pointer hover:shadow-md hover:border-blue-200 dark:hover:border-blue-600",
+          onClick && "cursor-pointer hover:shadow-md hover:border-desert-400/50",
           className
         )}
         role="button"
@@ -164,12 +164,12 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
               <img
                 src={avatar}
                 alt={`${name}'s avatar`}
-                className="w-16 h-16 rounded-full object-cover ring-4 ring-white dark:ring-slate-800"
+                className="w-16 h-16 rounded-full object-cover ring-4 ring-charcoal-700"
               />
             ) : (
               <div
                 className={clsx(
-                  "w-16 h-16 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-xl font-bold ring-4 ring-white dark:ring-slate-800",
+                  "w-16 h-16 rounded-full bg-gradient-to-br flex items-center justify-center text-white text-xl font-bold ring-4 ring-charcoal-700",
                   avatarGradient
                 )}
                 role="img"
@@ -180,20 +180,20 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
             )}
 
             {/* Online indicator (optional) */}
-            <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-800" />
+            <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 rounded-full border-2 border-charcoal-700" />
           </div>
 
           {/* Name */}
-          <h4 className="font-semibold text-slate-900 dark:text-white">{name}</h4>
+          <h4 className="font-semibold text-white">{name}</h4>
 
           {/* Role */}
           {role && (
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">{role}</p>
+            <p className="text-sm text-slate-400 mt-0.5">{role}</p>
           )}
 
           {/* Department */}
           {department && !role && (
-            <p className="text-sm text-slate-400 dark:text-slate-500 mt-0.5">{department}</p>
+            <p className="text-sm text-slate-500 mt-0.5">{department}</p>
           )}
         </div>
 
@@ -205,7 +205,7 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
                 href={`tel:${phone}`}
                 className={clsx(
                   "flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-colors",
-                  "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+                  "bg-charcoal-700 text-slate-300 hover:bg-charcoal-600"
                 )}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -219,7 +219,7 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
                 href={`mailto:${email}`}
                 className={clsx(
                   "flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-colors",
-                  "bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/20"
+                  "bg-desert-400/10 text-desert-400 hover:bg-desert-400/20"
                 )}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -239,8 +239,7 @@ export const TeamMemberCard = forwardRef<HTMLDivElement, TeamMemberCardProps>(
             }}
             className={clsx(
               "absolute top-3 right-3 p-2 rounded-lg transition-colors",
-              "text-slate-400 hover:text-slate-600 hover:bg-slate-100",
-              "dark:text-slate-500 dark:hover:text-slate-300 dark:hover:bg-slate-700",
+              "text-slate-400 hover:text-slate-200 hover:bg-charcoal-700",
               "opacity-0 group-hover:opacity-100"
             )}
             aria-label="More options"
@@ -291,7 +290,7 @@ export const TeamMemberCompact = forwardRef<HTMLDivElement, TeamMemberCompactPro
         ref={ref}
         className={clsx(
           "flex items-center gap-3 p-2 rounded-lg",
-          "hover:bg-slate-50 dark:hover:bg-slate-800",
+          "hover:bg-charcoal-700",
           onClick && "cursor-pointer transition-colors",
           className
         )}
@@ -319,9 +318,9 @@ export const TeamMemberCompact = forwardRef<HTMLDivElement, TeamMemberCompactPro
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <p className="font-medium text-slate-900 dark:text-white truncate">{name}</p>
+          <p className="font-medium text-white truncate">{name}</p>
           {role && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{role}</p>
+            <p className="text-xs text-slate-400 truncate">{role}</p>
           )}
         </div>
 
@@ -331,7 +330,7 @@ export const TeamMemberCompact = forwardRef<HTMLDivElement, TeamMemberCompactPro
             {phone && (
               <a
                 href={`tel:${phone}`}
-                className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                className="p-2 text-slate-400 hover:text-desert-400 hover:bg-desert-400/10 rounded-lg transition-colors"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Phone className="w-4 h-4" />
@@ -340,7 +339,7 @@ export const TeamMemberCompact = forwardRef<HTMLDivElement, TeamMemberCompactPro
             {email && (
               <a
                 href={`mailto:${email}`}
-                className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                className="p-2 text-slate-400 hover:text-desert-400 hover:bg-desert-400/10 rounded-lg transition-colors"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Mail className="w-4 h-4" />

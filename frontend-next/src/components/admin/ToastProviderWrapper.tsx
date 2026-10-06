@@ -103,7 +103,7 @@ function ToastItem({ toast, onClose }: { toast: ToastState; onClose: () => void 
     <div
       className={`flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm transition-all duration-200 min-w-[280px] max-w-md ${
         toastStyles[toast.type]
-      } ${isExiting ? "translate-x-full opacity-0" : "translate-x-0 opacity-100"}`}
+      } ${isExiting ? "trancharcoal-x-full opacity-0" : "trancharcoal-x-0 opacity-100"}`}
     >
       <span className={toastIconStyles[toast.type]}>{toastIcons[toast.type]}</span>
       <p className="flex-1 text-sm font-medium">{toast.message}</p>

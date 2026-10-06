@@ -82,12 +82,12 @@ export default function NewQcPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/admin/workforce/qc" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400">
+        <Link href="/admin/workforce/qc" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400">
           <ArrowLeft size={20} />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-white">QC Checklist Baru</h1>
-          <p className="text-sm text-slate-400">Catat quality control baru</p>
+          <p className="text-sm text-charcoal-400">Catat quality control baru</p>
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export default function NewQcPage() {
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Assignment *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Assignment *</label>
                   <select
                     value={form.assignmentId}
                     onFocus={loadData}
@@ -113,7 +113,7 @@ export default function NewQcPage() {
                   {errors.assignmentId && <p className="mt-1 text-xs text-rose-400">{errors.assignmentId}</p>}
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Worker *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Worker *</label>
                   <select
                     value={form.workerId}
                     onFocus={loadData}
@@ -130,7 +130,7 @@ export default function NewQcPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-400">Hasil QC *</label>
+                <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Hasil QC *</label>
                 <div className="flex gap-3">
                   {RESULT_OPTIONS.map((opt) => (
                     <button
@@ -142,7 +142,7 @@ export default function NewQcPage() {
                           ? opt.value === "PASS" ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-300"
                           : opt.value === "FAIL" ? "border-rose-400/50 bg-rose-500/20 text-rose-300"
                           : "border-amber-400/50 bg-amber-500/20 text-amber-300"
-                          : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20"
+                          : "border-white/10 bg-white/5 text-charcoal-400 hover:border-white/20"
                       }`}
                     >
                       {opt.value === "PASS" && <CheckCircle size={16} />}
@@ -157,37 +157,37 @@ export default function NewQcPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Item Description</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Item Description</label>
                   <input
                     value={form.itemDesc}
                     onChange={(e) => setForm((p) => ({ ...p, itemDesc: e.target.value }))}
                     placeholder="Besi Ø10mm - 50pcs"
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Criteria</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Criteria</label>
                   <input
                     value={form.criteria}
                     onChange={(e) => setForm((p) => ({ ...p, criteria: e.target.value }))}
                     placeholder="Standar/persyaratan QC"
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Measurement</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Measurement</label>
                   <input
                     value={form.measurement}
                     onChange={(e) => setForm((p) => ({ ...p, measurement: e.target.value }))}
                     placeholder="Hasil ukur aktual"
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
                 </div>
               </div>
 
               {(form.result === "FAIL" || form.result === "REWORK") && (
                 <div>
-                  <label className="mb-1.5 flex items-center gap-2 text-xs font-medium text-slate-400">
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-medium text-charcoal-400">
                     <AlertTriangle size={12} className="text-amber-400" />
                     Defect Description *
                   </label>
@@ -196,7 +196,7 @@ export default function NewQcPage() {
                     onChange={(e) => { setForm((p) => ({ ...p, defectDesc: e.target.value })); if (e.target.value) setErrors((e2) => { const { defectDesc, ...rest } = e2; return rest; }); }}
                     placeholder="Jelaskan defect yang ditemukan..."
                     rows={3}
-                    className={`w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none${errors.defectDesc ? " border-rose-400/50" : ""}`}
+                    className={`w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none${errors.defectDesc ? " border-rose-400/50" : ""}`}
                   />
                   {errors.defectDesc && <p className="mt-1 text-xs text-rose-400">{errors.defectDesc}</p>}
                 </div>
@@ -207,10 +207,10 @@ export default function NewQcPage() {
 
         <div className="space-y-6">
           <Card>
-            <h3 className="mb-4 text-sm font-medium text-slate-400">Ringkasan</h3>
+            <h3 className="mb-4 text-sm font-medium text-charcoal-400">Ringkasan</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">Hasil</span>
+                <span className="text-sm text-charcoal-500">Hasil</span>
                 <Badge
                   tone={
                     form.result === "PASS" ? "success" : form.result === "FAIL" ? "danger" : "warning"
@@ -220,8 +220,8 @@ export default function NewQcPage() {
                 </Badge>
               </div>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500">Assignment</span>
-                <span className={form.assignmentId ? "text-white" : "text-slate-600"}>
+                <span className="text-charcoal-500">Assignment</span>
+                <span className={form.assignmentId ? "text-white" : "text-charcoal-600"}>
                   {form.assignmentId ? "Terpilih" : "—"}
                 </span>
               </div>
@@ -229,7 +229,7 @@ export default function NewQcPage() {
           </Card>
 
           <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-6">
-            <Link href="/admin/workforce/qc" className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-medium text-slate-400 hover:border-white/20">
+            <Link href="/admin/workforce/qc" className="rounded-xl border border-white/10 bg-white/5 px-5 py-2.5 text-sm font-medium text-charcoal-400 hover:border-white/20">
               Batal
             </Link>
             <Button onClick={handleSubmit} loading={isPending}>

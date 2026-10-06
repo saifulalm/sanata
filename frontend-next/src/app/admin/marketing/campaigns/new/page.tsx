@@ -165,13 +165,13 @@ export default function NewCampaignPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/marketing/campaigns"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft size={18} />
         </Link>
         <div>
           <h1 className="font-display text-2xl font-semibold text-white">Buat Kampanye Baru</h1>
-          <p className="mt-1 text-sm text-slate-400">Buat dan jadwalkan kampanye pemasaran</p>
+          <p className="mt-1 text-sm text-charcoal-400">Buat dan jadwalkan kampanye pemasaran</p>
         </div>
       </div>
 
@@ -186,14 +186,14 @@ export default function NewCampaignPage() {
                     ? "border-desert-400 bg-desert-400/20 text-desert-400"
                     : currentStep === step.num
                     ? "border-desert-400 bg-desert-400/20 text-desert-400"
-                    : "border-white/20 bg-white/5 text-slate-400"
+                    : "border-white/20 bg-white/5 text-charcoal-400"
                 }`}
               >
                 {currentStep > step.num ? <Check size={18} /> : step.num}
               </div>
               <span
                 className={`ml-3 text-sm font-medium ${
-                  currentStep >= step.num ? "text-white" : "text-slate-400"
+                  currentStep >= step.num ? "text-white" : "text-charcoal-400"
                 }`}
               >
                 {step.label}
@@ -231,7 +231,7 @@ export default function NewCampaignPage() {
                   </div>
                   <div>
                     <h3 className="font-semibold text-white">{channel.label}</h3>
-                    <p className="mt-1 text-sm text-slate-400">{channel.description}</p>
+                    <p className="mt-1 text-sm text-charcoal-400">{channel.description}</p>
                   </div>
                   {selectedChannel === channel.id && (
                     <div className="ml-auto">
@@ -261,12 +261,12 @@ export default function NewCampaignPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-charcoal-400">
                       {option.icon}
                     </div>
                     <div className="text-left">
                       <p className="font-medium text-white">{option.label}</p>
-                      <p className="text-sm text-slate-400">{option.count.toLocaleString()} kontak</p>
+                      <p className="text-sm text-charcoal-400">{option.count.toLocaleString()} kontak</p>
                     </div>
                   </div>
                   {selectedAudience === option.id && (
@@ -276,7 +276,7 @@ export default function NewCampaignPage() {
                   )}
                 </button>
               ))}
-              <button className="flex w-full items-center justify-between rounded-xl border border-dashed border-white/20 p-4 text-slate-400 hover:border-desert-400/30 hover:text-desert-400">
+              <button className="flex w-full items-center justify-between rounded-xl border border-dashed border-white/20 p-4 text-charcoal-400 hover:border-desert-400/30 hover:text-desert-400">
                 <div className="flex items-center gap-3">
                   <Filter size={20} />
                   <span>Filter Kontak Spesifik</span>
@@ -292,7 +292,7 @@ export default function NewCampaignPage() {
           <Panel title="Buat Konten" description="Tulis pesan yang akan dikirimkan">
             {/* Campaign Name */}
             <div className="mb-6">
-              <label className="mb-2 block text-sm font-medium text-slate-300">Nama Kampanye</label>
+              <label className="mb-2 block text-sm font-medium text-charcoal-300">Nama Kampanye</label>
               <input
                 type="text"
                 placeholder="Contoh: Promo Ramadan 2026"
@@ -304,7 +304,7 @@ export default function NewCampaignPage() {
 
             {/* Template Selection */}
             <div className="mb-6">
-              <label className="mb-2 block text-sm font-medium text-slate-300">Gunakan Template</label>
+              <label className="mb-2 block text-sm font-medium text-charcoal-300">Gunakan Template</label>
               <div className="flex flex-wrap gap-2">
                 {templateOptions.map((template) => (
                   <button
@@ -313,7 +313,7 @@ export default function NewCampaignPage() {
                     className={`rounded-lg border px-3 py-1.5 text-sm transition ${
                       selectedTemplate === template.id
                         ? "border-desert-400/50 bg-desert-400/10 text-desert-400"
-                        : "border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-white"
+                        : "border-white/10 bg-white/5 text-charcoal-400 hover:border-white/20 hover:text-white"
                     }`}
                   >
                     {template.name}
@@ -325,7 +325,7 @@ export default function NewCampaignPage() {
             {/* Subject */}
             {selectedChannel !== "whatsapp" && selectedChannel !== "instagram" && (
               <div className="mb-6">
-                <label className="mb-2 block text-sm font-medium text-slate-300">Subjek Pesan</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Subjek Pesan</label>
                 <input
                   type="text"
                   placeholder="Contoh: Promo Spesial untuk Anda!"
@@ -339,7 +339,7 @@ export default function NewCampaignPage() {
             {/* Message Body */}
             <div className="mb-6">
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-sm font-medium text-slate-300">Isi Pesan</label>
+                <label className="text-sm font-medium text-charcoal-300">Isi Pesan</label>
                 <button
                   onClick={() => setShowPreview(true)}
                   className="flex items-center gap-1 text-sm text-desert-400 hover:text-desert-400"
@@ -355,20 +355,20 @@ export default function NewCampaignPage() {
                 className={textareaClass}
                 rows={8}
               />
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-charcoal-500">
                 {messageBody.length} karakter
               </p>
             </div>
 
             {/* Media Upload */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-300">Lampirkan Media</label>
+              <label className="mb-2 block text-sm font-medium text-charcoal-300">Lampirkan Media</label>
               <div className="flex flex-wrap gap-3">
-                <button className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-slate-400 hover:border-desert-400/30 hover:text-desert-400">
+                <button className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-charcoal-400 hover:border-desert-400/30 hover:text-desert-400">
                   <Image size={18} />
                   Upload Gambar
                 </button>
-                <button className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-slate-400 hover:border-desert-400/30 hover:text-desert-400">
+                <button className="flex items-center gap-2 rounded-xl border border-dashed border-white/20 px-4 py-3 text-charcoal-400 hover:border-desert-400/30 hover:text-desert-400">
                   <FileText size={18} />
                   Upload PDF
                 </button>
@@ -383,7 +383,7 @@ export default function NewCampaignPage() {
                     <h3 className="font-semibold text-white">Preview Pesan</h3>
                     <button
                       onClick={() => setShowPreview(false)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white"
+                      className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white"
                     >
                       <X size={18} />
                     </button>
@@ -412,10 +412,10 @@ export default function NewCampaignPage() {
                       : "border-white/10 bg-white/[0.03] hover:border-white/20"
                   }`}
                 >
-                  <Send size={20} className={scheduleType === "now" ? "text-desert-400" : "text-slate-400"} />
+                  <Send size={20} className={scheduleType === "now" ? "text-desert-400" : "text-charcoal-400"} />
                   <div className="text-left">
                     <p className="font-semibold text-white">Kirim Sekarang</p>
-                    <p className="text-sm text-slate-400">Pesan akan langsung dikirim</p>
+                    <p className="text-sm text-charcoal-400">Pesan akan langsung dikirim</p>
                   </div>
                 </button>
                 <button
@@ -426,10 +426,10 @@ export default function NewCampaignPage() {
                       : "border-white/10 bg-white/[0.03] hover:border-white/20"
                   }`}
                 >
-                  <Calendar size={20} className={scheduleType === "schedule" ? "text-desert-400" : "text-slate-400"} />
+                  <Calendar size={20} className={scheduleType === "schedule" ? "text-desert-400" : "text-charcoal-400"} />
                   <div className="text-left">
                     <p className="font-semibold text-white">Jadwalkan</p>
-                    <p className="text-sm text-slate-400">Pilih tanggal dan waktu</p>
+                    <p className="text-sm text-charcoal-400">Pilih tanggal dan waktu</p>
                   </div>
                 </button>
               </div>
@@ -438,7 +438,7 @@ export default function NewCampaignPage() {
               {scheduleType === "schedule" && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-300">Tanggal</label>
+                    <label className="mb-2 block text-sm font-medium text-charcoal-300">Tanggal</label>
                     <input
                       type="date"
                       value={scheduleDate}
@@ -447,7 +447,7 @@ export default function NewCampaignPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-sm font-medium text-slate-300">Waktu</label>
+                    <label className="mb-2 block text-sm font-medium text-charcoal-300">Waktu</label>
                     <input
                       type="time"
                       value={scheduleTime}
@@ -461,10 +461,10 @@ export default function NewCampaignPage() {
               {/* Timezone Info */}
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <div className="flex items-center gap-3">
-                  <Clock size={18} className="text-slate-400" />
+                  <Clock size={18} className="text-charcoal-400" />
                   <div>
                     <p className="text-sm font-medium text-white">Waktu Jakarta ( WIB / UTC+7 )</p>
-                    <p className="text-xs text-slate-400">Semua waktu ditampilkan dalam zona waktu ini</p>
+                    <p className="text-xs text-charcoal-400">Semua waktu ditampilkan dalam zona waktu ini</p>
                   </div>
                 </div>
               </div>
@@ -482,21 +482,21 @@ export default function NewCampaignPage() {
                   <h3 className="mb-3 text-sm font-semibold text-white">Detail Kampanye</h3>
                   <dl className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Nama</dt>
+                      <dt className="text-charcoal-400">Nama</dt>
                       <dd className="text-white">{campaignName || "Tanpa nama"}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Channel</dt>
+                      <dt className="text-charcoal-400">Channel</dt>
                       <dd className="capitalize text-white">{selectedChannel}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Audience</dt>
+                      <dt className="text-charcoal-400">Audience</dt>
                       <dd className="text-white">
                         {audienceOptions.find((o) => o.id === selectedAudience)?.label}
                       </dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Jumlah Penerima</dt>
+                      <dt className="text-charcoal-400">Jumlah Penerima</dt>
                       <dd className="text-white">
                         {audienceOptions.find((o) => o.id === selectedAudience)?.count.toLocaleString()}
                       </dd>
@@ -507,17 +507,17 @@ export default function NewCampaignPage() {
                   <h3 className="mb-3 text-sm font-semibold text-white">Jadwal</h3>
                   <dl className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <dt className="text-slate-400">Tipe</dt>
+                      <dt className="text-charcoal-400">Tipe</dt>
                       <dd className="text-white">{scheduleType === "now" ? "Kirim Sekarang" : "Terjadwal"}</dd>
                     </div>
                     {scheduleType === "schedule" && (
                       <>
                         <div className="flex justify-between">
-                          <dt className="text-slate-400">Tanggal</dt>
+                          <dt className="text-charcoal-400">Tanggal</dt>
                           <dd className="text-white">{scheduleDate}</dd>
                         </div>
                         <div className="flex justify-between">
-                          <dt className="text-slate-400">Waktu</dt>
+                          <dt className="text-charcoal-400">Waktu</dt>
                           <dd className="text-white">{scheduleTime}</dd>
                         </div>
                       </>
@@ -530,8 +530,8 @@ export default function NewCampaignPage() {
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <h3 className="mb-3 text-sm font-semibold text-white">Preview Pesan</h3>
                 {messageSubject && (
-                  <p className="mb-2 text-sm text-slate-300">
-                    <span className="text-slate-500">Subjek:</span> {messageSubject}
+                  <p className="mb-2 text-sm text-charcoal-300">
+                    <span className="text-charcoal-500">Subjek:</span> {messageSubject}
                   </p>
                 )}
                 <div className="rounded-xl rounded-tl-sm bg-[#005c4b] px-4 py-3">
@@ -539,7 +539,7 @@ export default function NewCampaignPage() {
                     {messageBody || "Tidak ada konten"}
                   </p>
                 </div>
-                <p className="mt-2 text-xs text-slate-500">{messageBody.length} karakter</p>
+                <p className="mt-2 text-xs text-charcoal-500">{messageBody.length} karakter</p>
               </div>
 
               {/* Final Actions */}
@@ -550,7 +550,7 @@ export default function NewCampaignPage() {
                   </div>
                   <div>
                     <p className="font-semibold text-white">Siap untuk mengirim?</p>
-                    <p className="text-sm text-slate-400">
+                    <p className="text-sm text-charcoal-400">
                       {audienceOptions.find((o) => o.id === selectedAudience)?.count.toLocaleString()} pesan akan dikirim
                     </p>
                   </div>
@@ -576,7 +576,7 @@ export default function NewCampaignPage() {
           Kembali
         </button>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-400">
+          <span className="text-sm text-charcoal-400">
             Langkah {currentStep} dari 5
           </span>
           {currentStep < 5 ? (

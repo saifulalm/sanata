@@ -19,11 +19,11 @@ import {
 } from "../../actions";
 
 const fieldClass =
-  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:border-desert-400/50 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-desert-400/20 transition-all";
-const labelClass = "mb-1.5 block text-xs font-medium text-slate-400";
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-charcoal-200 placeholder-charcoal-500 focus:border-desert-400/50 focus:bg-white/[0.06] focus:outline-none focus:ring-2 focus:ring-desert-400/20 transition-all";
+const labelClass = "mb-1.5 block text-xs font-medium text-charcoal-400";
 
 const STATUS_STYLE: Record<BillingStatus, { tone: string; dot: string }> = {
-  DRAFT:     { tone: "border-white/12 bg-white/[0.06] text-slate-400",    dot: "bg-slate-500" },
+  DRAFT:     { tone: "border-white/12 bg-white/[0.06] text-charcoal-400",    dot: "bg-charcoal-500" },
   ISSUED:    { tone: "border-sky-400/30 bg-sky-500/10 text-sky-300",      dot: "bg-sky-400" },
   PAID:      { tone: "border-emerald-400/30 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" },
   CANCELLED: { tone: "border-red-400/25 bg-red-500/10 text-red-300",      dot: "bg-red-400" },
@@ -117,9 +117,9 @@ export function BillingBoard({
               <Plus size={15} className="text-desert-400" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">Termin Baru</h2>
-              <p className="text-xs text-slate-500">
-                Dihitung dari opname yang <strong className="text-slate-300">sudah disetujui</strong> sampai tanggal periode.
+              <h2 className="text-sm font-semibold text-charcoal-100">Termin Baru</h2>
+              <p className="text-xs text-charcoal-500">
+                Dihitung dari opname yang <strong className="text-charcoal-300">sudah disetujui</strong> sampai tanggal periode.
               </p>
             </div>
           </div>
@@ -176,7 +176,7 @@ export function BillingBoard({
               type="button"
               onClick={runPreview}
               disabled={isPending}
-              className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300 transition-all hover:border-white/18 hover:bg-white/[0.07] disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2 text-sm font-medium text-charcoal-300 transition-all hover:border-white/18 hover:bg-white/[0.07] disabled:opacity-50"
             >
               <Calculator size={14} /> Hitung Pratinjau
             </button>
@@ -184,7 +184,7 @@ export function BillingBoard({
               type="button"
               onClick={create}
               disabled={isPending || !preview}
-              className="flex items-center gap-2 rounded-xl bg-desert-400 px-4 py-2 text-sm font-semibold text-slate-900 transition-all hover:bg-desert-400 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-desert-400 px-4 py-2 text-sm font-semibold text-charcoal-900 transition-all hover:bg-desert-400 disabled:opacity-50"
             >
               <Plus size={14} /> Terbitkan Termin
             </button>
@@ -197,26 +197,26 @@ export function BillingBoard({
                 <table className="w-full min-w-[40rem] text-sm">
                   <thead>
                     <tr className="border-b border-white/[0.07]">
-                      <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pekerjaan</th>
-                      <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nilai Kontrak</th>
-                      <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Progres</th>
-                      <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">Nilai Terpasang</th>
+                      <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">Pekerjaan</th>
+                      <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">Nilai Kontrak</th>
+                      <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">Progres</th>
+                      <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-charcoal-500">Nilai Terpasang</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.05]">
                     {preview.lines.map((line) => (
                       <tr key={line.itemId} className="transition-colors hover:bg-white/[0.02]">
                         <td className="px-4 py-2.5">
-                          <span className="text-sm text-slate-200">{line.description}</span>
-                          <span className="ml-2 text-xs text-slate-600">{line.sectionName}</span>
+                          <span className="text-sm text-charcoal-200">{line.description}</span>
+                          <span className="ml-2 text-xs text-charcoal-600">{line.sectionName}</span>
                         </td>
-                        <td className="px-4 py-2.5 text-right text-sm text-slate-300 tabular-nums">
+                        <td className="px-4 py-2.5 text-right text-sm text-charcoal-300 tabular-nums">
                           Rp {formatRupiah(line.amount)}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-sm text-slate-300 tabular-nums">
+                        <td className="px-4 py-2.5 text-right text-sm text-charcoal-300 tabular-nums">
                           {Number(line.percent).toFixed(0)}%
                         </td>
-                        <td className="px-4 py-2.5 text-right text-sm text-slate-300 tabular-nums">
+                        <td className="px-4 py-2.5 text-right text-sm text-charcoal-300 tabular-nums">
                           Rp {formatRupiah(line.value)}
                         </td>
                       </tr>
@@ -243,10 +243,10 @@ export function BillingBoard({
       {billings.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] py-16 text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
-            <Receipt size={24} className="text-slate-500" />
+            <Receipt size={24} className="text-charcoal-500" />
           </div>
-          <p className="text-sm font-medium text-slate-400">Belum ada termin billing</p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="text-sm font-medium text-charcoal-400">Belum ada termin billing</p>
+          <p className="mt-1 text-xs text-charcoal-600">
             Setujui opname lebih dulu, lalu terbitkan termin pertama.
           </p>
         </div>
@@ -263,17 +263,17 @@ export function BillingBoard({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05]">
-                      <Wallet size={16} className="text-slate-400" />
+                      <Wallet size={16} className="text-charcoal-400" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-slate-100">{billing.number}</h3>
+                        <h3 className="text-sm font-semibold text-charcoal-100">{billing.number}</h3>
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${style.tone}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
                           {BILLING_STATUS_LABEL[billing.status]}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-charcoal-500">
                         Periode s/d {billing.periodEnd}
                         {billing.notes ? ` · ${billing.notes}` : ""}
                       </p>
@@ -286,7 +286,7 @@ export function BillingBoard({
                       type="button"
                       onClick={() => download(billing)}
                       disabled={isPending}
-                      className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-50"
+                      className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-50"
                     >
                       <Download size={12} /> Berita Acara
                     </button>
@@ -297,7 +297,7 @@ export function BillingBoard({
                           type="button"
                           disabled={isPending}
                           onClick={() => changeStatus(billing, next)}
-                          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-50"
+                          className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-50"
                         >
                           {BILLING_STATUS_LABEL[next]}
                         </button>
@@ -317,7 +317,7 @@ export function BillingBoard({
                               }),
                           })
                         }
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-500 transition-all hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -369,10 +369,10 @@ function Totals({
         {rows.map(([label, value, strong]) => (
           <tr
             key={label}
-            className={strong ? "bg-desert-400/5 text-slate-100" : "text-slate-400"}
+            className={strong ? "bg-desert-400/5 text-charcoal-100" : "text-charcoal-400"}
           >
-            <td className={`px-4 py-2.5 ${strong ? "font-semibold text-slate-200" : ""}`}>{label}</td>
-            <td className={`px-4 py-2.5 text-right tabular-nums ${strong ? "font-semibold text-desert-400" : "text-slate-300"}`}>
+            <td className={`px-4 py-2.5 ${strong ? "font-semibold text-charcoal-200" : ""}`}>{label}</td>
+            <td className={`px-4 py-2.5 text-right tabular-nums ${strong ? "font-semibold text-desert-400" : "text-charcoal-300"}`}>
               {value.startsWith("-") ? `-Rp ${formatRupiah(value.slice(1))}` : `Rp ${formatRupiah(value)}`}
             </td>
           </tr>

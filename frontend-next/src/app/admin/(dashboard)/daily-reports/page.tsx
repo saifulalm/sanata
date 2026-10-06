@@ -27,7 +27,7 @@ import {
 
 const WM = {
   CERAH: { label: "Cerah", icon: <Sun size={10} />, tone: "bg-amber-500/15 border border-amber-400/20 text-amber-300" },
-  BERAWAN: { label: "Berawan", icon: <CloudSun size={10} />, tone: "bg-slate-500/15 border border-slate-400/20 text-slate-300" },
+  BERAWAN: { label: "Berawan", icon: <CloudSun size={10} />, tone: "bg-charcoal-500/15 border border-charcoal-400/20 text-charcoal-300" },
   GERIMIS: { label: "Gerimis", icon: <CloudDrizzle size={10} />, tone: "bg-sky-500/15 border border-sky-400/20 text-sky-300" },
   HUJAN: { label: "Hujan", icon: <CloudRain size={10} />, tone: "bg-blue-500/15 border border-blue-400/20 text-blue-300" },
   HUJAN_LEBAT: { label: "Hujan Lebat", icon: <CloudLightning size={10} />, tone: "bg-indigo-500/15 border border-indigo-400/20 text-indigo-300" },
@@ -129,7 +129,7 @@ export default async function DailyReportsPage() {
                     <span className="font-medium text-white">{project.title}</span>
                   </div>
                   {project.location && (
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-charcoal-500">
                       <MapPin size={11} />
                       {project.location}
                     </div>
@@ -143,18 +143,18 @@ export default async function DailyReportsPage() {
                       <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-desert-400/20 bg-desert-400/10 text-xs font-bold text-desert-400">
                         {project.reportCount}
                       </div>
-                      <span className="text-xs text-slate-500">laporan</span>
+                      <span className="text-xs text-charcoal-500">laporan</span>
                     </div>
                   ) : (
-                    <span className="rounded-full border border-dashed border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[11px] text-slate-600">
+                    <span className="rounded-full border border-dashed border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[11px] text-charcoal-600">
                       belum ada
                     </span>
                   )}
 
                   {latest && (
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                      <span className="hidden text-slate-600 sm:inline">terakhir:</span>
-                      <span className="font-medium text-slate-300">{formatDate(latest.date)}</span>
+                    <div className="flex items-center gap-1.5 text-xs text-charcoal-400">
+                      <span className="hidden text-charcoal-600 sm:inline">terakhir:</span>
+                      <span className="font-medium text-charcoal-300">{formatDate(latest.date)}</span>
                     </div>
                   )}
                 </div>
@@ -193,7 +193,7 @@ export default async function DailyReportsPage() {
 
       {/* ── Info Strip ──────────────────────────────────── */}
       <div className="rounded-xl border border-desert-400/10 bg-desert-400/5 px-4 py-3">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-charcoal-400">
           Laporan harian dibuat per proyek di tab{" "}
           <Link href="/admin/rab" className="font-medium text-desert-400 hover:text-desert-200">
             Proyek &amp; RAB

@@ -160,7 +160,7 @@ function NavLinks({
       {groups.map((group, groupIndex) => (
         <div key={group.label ?? `group-${groupIndex}`} className={groupIndex > 0 ? "pt-4" : undefined}>
           {group.label && (
-                  <p className="px-3 pb-1.5 font-accent text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                  <p className="px-3 pb-1.5 font-accent text-[10px] font-semibold uppercase tracking-[0.22em] text-charcoal-500">
               {group.label}
             </p>
           )}
@@ -178,7 +178,7 @@ function NavLinks({
                         "flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium uppercase tracking-[0.12em] transition-all",
                         isActive
                           ? "border border-desert-400/20 bg-desert-400/10 text-desert-200 shadow-[0_0_30px_rgba(201,173,130,0.08)]"
-                          : "border border-transparent text-slate-400 hover:border-white/10 hover:bg-white/[0.03] hover:text-white"
+                          : "border border-transparent text-charcoal-400 hover:border-white/10 hover:bg-white/[0.03] hover:text-white"
                   )}
                 >
                   <item.icon size={17} />
@@ -249,7 +249,7 @@ export function AdminShell({
               </div>
               <span className="leading-none">
                 <span className="block font-display text-sm font-semibold uppercase tracking-[0.24em] text-white">Sanata Admin</span>
-                <span className="mt-1 block text-[10px] uppercase tracking-[0.26em] text-slate-500">Futuristic Control Hub</span>
+                <span className="mt-1 block text-[10px] uppercase tracking-[0.26em] text-charcoal-500">Futuristic Control Hub</span>
               </span>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
@@ -257,7 +257,7 @@ export function AdminShell({
         </nav>
             <div className="border-t border-white/10 p-3">
           <form action={logoutAction}>
-                <button className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-2.5 text-sm font-medium uppercase tracking-[0.12em] text-slate-400 hover:border-red-400/20 hover:bg-red-500/10 hover:text-red-300">
+                <button className="flex w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-2.5 text-sm font-medium uppercase tracking-[0.12em] text-charcoal-400 hover:border-red-400/20 hover:bg-red-500/10 hover:text-red-300">
               <LogOut size={17} />
               Logout
             </button>
@@ -280,7 +280,7 @@ export function AdminShell({
               <div className="ml-auto flex items-center gap-3">
                 <div className="text-right">
                   <p className="text-sm font-medium text-white">{session.name}</p>
-                  <p className="text-xs uppercase tracking-[0.18em] text-slate-500">{session.role}</p>
+                  <p className="text-xs uppercase tracking-[0.18em] text-charcoal-500">{session.role}</p>
                 </div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-full border border-desert-400/30 bg-desert-400/10 text-sm font-semibold text-desert-200">
               {session.name.charAt(0).toUpperCase()}
@@ -295,7 +295,7 @@ export function AdminShell({
               <div className="w-72 border-r border-white/10 bg-[#06111f]/95 p-3 backdrop-blur-2xl">
             <div className="mb-4 flex items-center justify-between px-3 py-2">
                   <span className="font-display text-sm font-semibold uppercase tracking-[0.24em] text-white">Sanata Admin</span>
-                  <button onClick={closeMobile} className="rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-slate-400" aria-label="Tutup menu">
+                  <button onClick={closeMobile} className="rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-charcoal-400" aria-label="Tutup menu">
                 <X size={20} />
               </button>
             </div>

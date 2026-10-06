@@ -37,7 +37,7 @@ export default async function AssignmentsPage() {
         description="Kelola penugasan pekerjaan berbasis WBS dengan responsible person dan mandor."
       />
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <AssignmentsBoard initialAssignments={assignments} initialMeta={meta} />
       </Suspense>
     </div>

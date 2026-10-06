@@ -106,7 +106,7 @@ export default function BroadcastListsPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold text-white">{sampleLists.length}</p>
-              <p className="text-sm text-slate-400">Total Lists</p>
+              <p className="text-sm text-charcoal-400">Total Lists</p>
             </div>
           </div>
         </div>
@@ -117,7 +117,7 @@ export default function BroadcastListsPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold text-white">{totalContacts.toLocaleString()}</p>
-              <p className="text-sm text-slate-400">Total Kontak</p>
+              <p className="text-sm text-charcoal-400">Total Kontak</p>
             </div>
           </div>
         </div>
@@ -130,7 +130,7 @@ export default function BroadcastListsPage() {
               <p className="text-2xl font-semibold text-white">
                 {Math.round(totalContacts / sampleLists.length).toLocaleString()}
               </p>
-              <p className="text-sm text-slate-400">Rata-rata per List</p>
+              <p className="text-sm text-charcoal-400">Rata-rata per List</p>
             </div>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function BroadcastListsPage() {
 
       {/* Search */}
       <div className="relative max-w-md">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+        <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
         <input
           type="text"
           placeholder="Cari list..."
@@ -168,13 +168,13 @@ export default function BroadcastListsPage() {
                   <Tr key={list.id}>
                     <Td>
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-charcoal-400">
                           <Users size={18} />
                         </div>
                         <span className="font-semibold text-white">{list.name}</span>
                       </div>
                     </Td>
-                    <Td className="text-slate-400">{list.description}</Td>
+                    <Td className="text-charcoal-400">{list.description}</Td>
                     <Td>
                       <div className="flex items-center gap-1">
                         {list.channels.includes("whatsapp") && (
@@ -186,20 +186,20 @@ export default function BroadcastListsPage() {
                       </div>
                     </Td>
                     <Td className="text-right font-medium">{list.contactCount.toLocaleString()}</Td>
-                    <Td className="text-slate-400">{list.lastUsed || "-"}</Td>
+                    <Td className="text-charcoal-400">{list.lastUsed || "-"}</Td>
                     <Td>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => openListContacts(list)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-desert-400"
+                          className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-desert-400"
                           title="Lihat Kontak"
                         >
                           <Users size={16} />
                         </button>
-                        <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                        <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                           <Edit3 size={16} />
                         </button>
-                        <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-red-400">
+                        <button className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-red-400">
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -230,17 +230,17 @@ export default function BroadcastListsPage() {
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0a1626] p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-white">List Baru</h2>
-              <button onClick={() => setShowCreateModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+              <button onClick={() => setShowCreateModal(false)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                 <X size={18} />
               </button>
             </div>
             <div className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Nama List</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Nama List</label>
                 <input type="text" placeholder="Contoh: Pelanggan VIP" className={inputClass} />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Deskripsi</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Deskripsi</label>
                 <textarea
                   placeholder="Deskripsi list..."
                   className={inputClass}
@@ -248,13 +248,13 @@ export default function BroadcastListsPage() {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">Channel</label>
+                <label className="mb-2 block text-sm font-medium text-charcoal-300">Channel</label>
                 <div className="flex gap-3">
                   <button className="flex items-center gap-2 rounded-xl border border-green-400/30 bg-green-400/10 px-4 py-2 text-green-300">
                     <MessageSquare size={16} />
                     WhatsApp
                   </button>
-                  <button className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-slate-400">
+                  <button className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-charcoal-400">
                     <Mail size={16} />
                     Email
                   </button>
@@ -280,14 +280,14 @@ export default function BroadcastListsPage() {
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="font-display text-lg font-semibold text-white">{selectedList.name}</h2>
-                <p className="text-sm text-slate-400">{selectedList.contactCount.toLocaleString()} kontak</p>
+                <p className="text-sm text-charcoal-400">{selectedList.contactCount.toLocaleString()} kontak</p>
               </div>
               <div className="flex items-center gap-2">
                 <button className={btn("secondary", "sm")}>
                   <UserPlus size={14} />
                   Tambah
                 </button>
-                <button onClick={() => setShowContactsModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white">
+                <button onClick={() => setShowContactsModal(false)} className="rounded-lg p-1.5 text-charcoal-400 hover:bg-white/5 hover:text-white">
                   <X size={18} />
                 </button>
               </div>
@@ -307,9 +307,9 @@ export default function BroadcastListsPage() {
                     {sampleContacts.map((contact) => (
                       <Tr key={contact.id}>
                         <Td className="font-medium text-white">{contact.name}</Td>
-                        <Td className="text-slate-400">{contact.phone}</Td>
-                        <Td className="text-slate-400">{contact.email}</Td>
-                        <Td className="text-slate-400">{contact.addedAt}</Td>
+                        <Td className="text-charcoal-400">{contact.phone}</Td>
+                        <Td className="text-charcoal-400">{contact.email}</Td>
+                        <Td className="text-charcoal-400">{contact.addedAt}</Td>
                       </Tr>
                     ))}
                   </tbody>

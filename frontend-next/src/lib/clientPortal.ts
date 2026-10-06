@@ -102,6 +102,79 @@ export interface QCRecord {
 export interface Notification { id: string; type: string; title: string; message: string; link?: string; isRead: boolean; readAt?: string; createdAt: string; rabId?: string; }
 
 export interface ApiError { ok: false; status: number; message: string; errors?: Record<string, string[]>; }
+export interface ApiSuccess<T> { success: true; data: T; }
+
+// ============================================================================
+// EMPTY STATE TYPES - Untuk fallback ketika tidak ada data real dari backend
+// Jika API gagal atau tidak ada data, tampilkan empty state dengan pesan informatif
+// ============================================================================
+
+export interface EmptyProjectStat {
+  id: string;
+  title: string;
+  number: string;
+  status: string;
+  progress: number;
+  totalBudget: number;
+  completedBillings: number;
+  totalBillings: number;
+}
+
+export interface EmptyMonthlyProgress {
+  month: string;
+  planned: number;
+  actual: number;
+}
+
+// Union type untuk recent documents - bisa real data atau empty state
+export type RecentDocumentsResult = 
+  | { documents: RecentDocument[]; isEmpty: false; message?: undefined }
+  | { documents: RecentDocument[]; isEmpty: true; message: string };
+
+// Union type untuk team data
+export type TeamResult = 
+  | { projectManager: TeamMember | null; members: TeamMember[]; isEmpty: false; message?: undefined }
+  | { projectManager: null; members: TeamMember[]; isEmpty: true; message: string };
+
+// Union type untuk milestones
+export type MilestonesResult =
+  | { milestones: Milestone[]; isEmpty: false; message?: undefined }
+  | { milestones: Milestone[]; isEmpty: true; message: string };
+
+// S-Curve result dengan currentProgress
+export interface SCurveResultData {
+  data: SCurveDataPoint[];
+  currentProgress?: number;
+  isEmpty?: boolean;
+  message?: string;
+}
+
+// Union type untuk S-curve
+export type SCurveResult =
+  | { data: SCurveDataPoint[]; isEmpty: false; currentProgress?: number; message?: string }
+  | { data: SCurveDataPoint[]; isEmpty: true; message: string; currentProgress?: number };
+
+// Union type untuk photos
+export type PhotosResult =
+  | { photos: Photo[]; isEmpty: false; message?: undefined }
+  | { photos: Photo[]; isEmpty: true; message: string };
+
+// Dashboard stats dengan indicator empty state
+export interface DashboardStatsResult {
+  stats: {
+    totalProjects: number;
+    activeProjects: number;
+    completedProjects: number;
+    avgProgress: number;
+    totalBudget: number;
+  };
+  trends: Record<string, { direction: string; percentage: number }>;
+  projectStats: EmptyProjectStat[];
+  completionData: { completed: number; inProgress: number; notStarted: number };
+  monthlyProgress: EmptyMonthlyProgress[];
+  isEmpty: boolean;
+  message?: string;
+}
 
 // Token helpers
 interface TokenData {
@@ -480,52 +553,58 @@ export interface SecuritySettings {
 // ============================================================================
 
 // Get dashboard stats (all projects summary)
-export async function getDashboardStats(): Promise<{
-  stats: {
-    totalProjects: number;
-    activeProjects: number;
-    completedProjects: number;
-    avgProgress: number;
-    totalBudget: number;
-  };
-  trends: Record<string, { direction: string; percentage: number }>;
-  projectStats: Array<{
-    id: string;
-    title: string;
-    number: string;
-    status: string;
-    progress: number;
-    totalBudget: number;
-    completedBillings: number;
-    totalBillings: number;
-  }>;
-  completionData: { completed: number; inProgress: number; notStarted: number };
-  monthlyProgress: Array<{ month: string; planned: number; actual: number }>;
-}> {
+export async function getDashboardStats(): Promise<DashboardStatsResult> {
   try {
     const res = await authFetch<{
       success: boolean;
       data: {
         stats: { totalProjects: number; activeProjects: number; completedProjects: number; avgProgress: number; totalBudget: number };
         trends: Record<string, { direction: string; percentage: number }>;
-        projectStats: Array<{ id: string; title: string; number: string; status: string; progress: number; totalBudget: number; completedBillings: number; totalBillings: number }>;
+        projectStats: EmptyProjectStat[];
         completionData: { completed: number; inProgress: number; notStarted: number };
-        monthlyProgress: Array<{ month: string; planned: number; actual: number }>;
+        monthlyProgress: EmptyMonthlyProgress[];
       };
     }>("/client/stats");
-    return res.success ? res.data : getMockDashboardStats();
+    
+    if (res.success && res.data) {
+      return {
+        ...res.data,
+        isEmpty: res.data.stats.totalProjects === 0,
+        message: res.data.stats.totalProjects === 0 ? "Belum ada proyek yang terhubung dengan akun Anda. Hubungi tim kami untuk mendapatkan akses." : undefined,
+      };
+    }
+    
+    // Jika response tidak success, return empty state
+    return getEmptyDashboardStats();
   } catch {
-    return getMockDashboardStats();
+    // Jika error (backend down / network), return empty state dengan pesan error
+    return {
+      ...getEmptyDashboardStats(),
+      message: "Tidak dapat memuat data dashboard. Pastikan server backend berjalan.",
+    };
   }
 }
 
 // Get recent documents across all projects
-export async function getRecentDocuments(limit = 5): Promise<RecentDocument[]> {
+export async function getRecentDocuments(limit = 5): Promise<RecentDocumentsResult> {
   try {
     const res = await authFetch<{ success: boolean; data: RecentDocument[] }>(`/client/documents/recent?limit=${limit}`);
-    return res.success ? res.data : getMockRecentDocuments();
+    
+    if (res.success && res.data && res.data.length > 0) {
+      return { documents: res.data, isEmpty: false };
+    }
+    
+    return {
+      documents: [],
+      isEmpty: true,
+      message: "Belum ada dokumen yang tersedia untuk proyek Anda.",
+    };
   } catch {
-    return getMockRecentDocuments();
+    return {
+      documents: [],
+      isEmpty: true,
+      message: "Tidak dapat memuat dokumen. Pastikan server backend berjalan.",
+    };
   }
 }
 
@@ -565,42 +644,115 @@ export async function downloadDocument(documentId: string, filename: string): Pr
 }
 
 // Get team members for a project
-export async function getProjectTeam(projectId: string): Promise<{ projectManager: TeamMember | null; members: TeamMember[] }> {
+export async function getProjectTeam(projectId: string): Promise<TeamResult> {
   try {
     const res = await authFetch<{ success: boolean; data: { projectManager: TeamMember | null; members: TeamMember[] } }>(`/client/projects/${projectId}/team`);
-    return res.success ? res.data : getMockTeamData();
+    
+    if (res.success && res.data) {
+      return {
+        projectManager: res.data.projectManager,
+        members: res.data.members,
+        isEmpty: false,
+      };
+    }
+    
+    return getEmptyTeam();
   } catch {
-    return getMockTeamData();
+    return {
+      projectManager: null,
+      members: [],
+      isEmpty: true,
+      message: "Tidak dapat memuat data tim proyek.",
+    };
   }
 }
 
 // Get milestones for a project
-export async function getProjectMilestones(projectId: string): Promise<Milestone[]> {
+export async function getProjectMilestones(projectId: string): Promise<MilestonesResult> {
   try {
     const res = await authFetch<{ success: boolean; data: Milestone[] }>(`/client/projects/${projectId}/milestones`);
-    return res.success ? res.data : getMockMilestones();
+    
+    if (res.success && res.data && res.data.length > 0) {
+      return { milestones: res.data, isEmpty: false };
+    }
+    
+    return {
+      milestones: [],
+      isEmpty: true,
+      message: "Data milestone proyek belum tersedia.",
+    };
   } catch {
-    return getMockMilestones();
+    return {
+      milestones: [],
+      isEmpty: true,
+      message: "Tidak dapat memuat milestone proyek.",
+    };
   }
 }
 
 // Get S-curve data for a project
-export async function getSCurveData(projectId: string): Promise<SCurveDataPoint[]> {
+// Returns { plannedCurve[], actualCurve[], currentProgress, totalAmount }
+export async function getSCurveData(projectId: string): Promise<SCurveResult> {
   try {
-    const res = await authFetch<{ success: boolean; data: SCurveDataPoint[] }>(`/client/projects/${projectId}/s-curve`);
-    return res.success ? res.data : getMockSCurveData();
+    const res = await authFetch<{ success: boolean; data: {
+      plannedCurve: Array<{ date: string; planned: number; cumulativePlanned: number }>;
+      actualCurve: Array<{ date: string; actual: number; cumulativeActual: number }>;
+      currentProgress: number;
+      totalAmount: number;
+    } }>(`/client/projects/${projectId}/s-curve`);
+
+    if (res.success && res.data) {
+      // Transform service shape to frontend shape
+      const data: SCurveDataPoint[] = res.data.plannedCurve.map((p, i) => ({
+        date: p.date,
+        planned: p.planned,
+        actual: res.data!.actualCurve[i]?.actual ?? 0,
+        cumulativePlanned: p.cumulativePlanned,
+        cumulativeActual: res.data!.actualCurve[i]?.cumulativeActual ?? 0,
+      }));
+      // Explicit union branches so TypeScript can narrow correctly
+      if (data.length === 0) {
+        return { data, isEmpty: true, message: "Data kurva S proyek belum tersedia.", currentProgress: res.data.currentProgress };
+      }
+      return { data, isEmpty: false, currentProgress: res.data.currentProgress };
+    }
+
+    return {
+      data: [],
+      isEmpty: true,
+      message: "Data kurva S proyek belum tersedia.",
+      currentProgress: 0,
+    };
   } catch {
-    return getMockSCurveData();
+    return {
+      data: [],
+      isEmpty: true,
+      message: "Tidak dapat memuat kurva S.",
+      currentProgress: 0,
+    };
   }
 }
 
 // Get photos for a project
-export async function getProjectPhotos(projectId: string, limit = 20): Promise<Photo[]> {
+export async function getProjectPhotos(projectId: string, limit = 20): Promise<PhotosResult> {
   try {
     const res = await authFetch<{ success: boolean; data: Photo[] }>(`/client/projects/${projectId}/photos?limit=${limit}`);
-    return res.success ? res.data : getMockPhotos();
+    
+    if (res.success && res.data && res.data.length > 0) {
+      return { photos: res.data, isEmpty: false };
+    }
+    
+    return {
+      photos: [],
+      isEmpty: true,
+      message: "Belum ada foto proyek yang tersedia.",
+    };
   } catch {
-    return getMockPhotos();
+    return {
+      photos: [],
+      isEmpty: true,
+      message: "Tidak dapat memuat foto proyek.",
+    };
   }
 }
 
@@ -641,90 +793,66 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 // ============================================================================
-// Mock Data Functions for Demo/Testing
+// EMPTY STATE FACTORY FUNCTIONS
+// Semua data berasal dari backend database (REAL DATA)
+// Jika tidak ada data, tampilkan empty state bukan fake data
 // ============================================================================
 
-function getMockRecentDocuments(): RecentDocument[] {
-  return [
-    { id: "d1", name: "Gambar Arsitektur Revisi 3", type: "drawing", projectName: "Rukan会所", projectId: "p1", uploadDate: new Date(Date.now() - 86400000).toISOString(), url: "#" },
-    { id: "d2", name: "Laporan Progress Bulanan", type: "report", projectName: "Villa Mewah", projectId: "p2", uploadDate: new Date(Date.now() - 172800000).toISOString(), url: "#" },
-    { id: "d3", name: "Kontrak Amandemen #2", type: "contract", projectName: "Apartemen Hills", projectId: "p3", uploadDate: new Date(Date.now() - 259200000).toISOString(), url: "#" },
-    { id: "d4", name: "RAB Final 2024", type: "invoice", projectName: "Rukan会所", projectId: "p1", uploadDate: new Date(Date.now() - 345600000).toISOString(), url: "#" },
-    { id: "d5", name: "Foto Site Progress", type: "photo", projectName: "Villa Mewah", projectId: "p2", uploadDate: new Date(Date.now() - 432000000).toISOString(), url: "#" },
-  ];
-}
-
-function getMockTeamData(): { projectManager: TeamMember | null; members: TeamMember[] } {
+/**
+ * Empty state untuk dashboard stats ketika tidak ada proyek
+ */
+function getEmptyDashboardStats(): {
+  stats: {
+    totalProjects: number;
+    activeProjects: number;
+    completedProjects: number;
+    avgProgress: number;
+    totalBudget: number;
+  };
+  trends: Record<string, { direction: string; percentage: number }>;
+  projectStats: EmptyProjectStat[];
+  completionData: { completed: number; inProgress: number; notStarted: number };
+  monthlyProgress: EmptyMonthlyProgress[];
+  isEmpty: boolean;
+  message: string;
+} {
   return {
-    projectManager: {
-      id: "pm1",
-      name: "Ahmad Wijaya",
-      role: "Project Manager",
-      phone: "+62 812 3456 7890",
-      email: "ahmad.wijaya@santra.co.id",
-      department: "Construction",
-      isProjectManager: true,
+    stats: {
+      totalProjects: 0,
+      activeProjects: 0,
+      completedProjects: 0,
+      avgProgress: 0,
+      totalBudget: 0,
     },
-    members: [
-      { id: "t1", name: "Budi Santoso", role: "Site Engineer", phone: "+62 812 3456 7891", email: "budi@santra.co.id", department: "Engineering" },
-      { id: "t2", name: "Dewi Lestari", role: "QA Supervisor", phone: "+62 812 3456 7892", email: "dewi@santra.co.id", department: "Quality" },
-      { id: "t3", name: "Eko Prasetyo", role: "Foreman", phone: "+62 812 3456 7893", department: "Construction" },
-      { id: "t4", name: "Fitri Handayani", role: "Quantity Surveyor", email: "fitri@santra.co.id", department: "Finance" },
-      { id: "t5", name: "Gunawan Hidayat", role: "Safety Officer", phone: "+62 812 3456 7895", department: "HSE" },
-    ],
+    trends: {
+      projects: { direction: "neutral", percentage: 0 },
+      active: { direction: "neutral", percentage: 0 },
+      completed: { direction: "neutral", percentage: 0 },
+      budget: { direction: "neutral", percentage: 0 },
+    },
+    projectStats: [],
+    completionData: { completed: 0, inProgress: 0, notStarted: 0 },
+    monthlyProgress: [],
+    isEmpty: true,
+    message: "Belum ada proyek yang terhubung dengan akun Anda. Hubungi tim kami untuk mendapatkan akses.",
   };
 }
 
-function getMockMilestones(): Milestone[] {
-  const today = new Date();
-  return [
-    { id: "m1", name: "Persiapan Lokasi", date: new Date(today.getTime() - 60 * 86400000).toISOString(), progress: 100, status: "complete", description: "Pembersihan dan perataan lokasi", deliverable: "Site cleared" },
-    { id: "m2", name: "Pondasi", date: new Date(today.getTime() - 30 * 86400000).toISOString(), progress: 100, status: "complete", description: "Pekerjaan pondasi lengkap", deliverable: "Foundation certificate" },
-    { id: "m3", name: "Struktur Bawah", date: new Date(today.getTime() - 10 * 86400000).toISOString(), progress: 85, status: "in_progress", description: "Kolom dan balok lantai 1-2", deliverable: "Structural drawings" },
-    { id: "m4", name: "Struktur Atas", date: new Date(today.getTime() + 20 * 86400000).toISOString(), progress: 45, status: "in_progress", description: "Lantai 3-5", deliverable: "MEP rough-in" },
-    { id: "m5", name: "Atap & Langit-langit", date: new Date(today.getTime() + 45 * 86400000).toISOString(), progress: 0, status: "upcoming", description: "Penempatan atap dan ceiling", deliverable: "Roofing completion" },
-    { id: "m6", name: "Finishing", date: new Date(today.getTime() + 75 * 86400000).toISOString(), progress: 0, status: "upcoming", description: "Pengecatan dan finishing interior", deliverable: "Handover package" },
-    { id: "m7", name: "Serah Terima", date: new Date(today.getTime() + 90 * 86400000).toISOString(), progress: 0, status: "pending", description: "Project completion & handover", deliverable: "BAST document" },
-  ];
+/**
+ * Empty state untuk team data ketika tidak ada data
+ */
+function getEmptyTeam(): TeamResult {
+  return {
+    projectManager: null,
+    members: [],
+    isEmpty: true,
+    message: "Data tim proyek belum tersedia.",
+  };
 }
 
-function getMockSCurveData(): SCurveDataPoint[] {
-  const data: SCurveDataPoint[] = [];
-  const startDate = new Date();
-  startDate.setDate(startDate.getDate() - 90);
-
-  for (let i = 0; i <= 26; i++) {
-    const date = new Date(startDate);
-    date.setDate(date.getDate() + i * 7);
-
-    // S-curve calculations using logistic function
-    const t = (i / 26) * 10;
-    const planned = 100 / (1 + Math.exp(-(t - 5)));
-    const actual = Math.min(planned + (Math.random() - 0.3) * 15, 100);
-
-    data.push({
-      date: date.toISOString().split("T")[0],
-      planned: Math.round(planned * 10) / 10,
-      actual: Math.max(0, Math.round(actual * 10) / 10),
-      cumulativePlanned: Math.round(planned * 10) / 10,
-      cumulativeActual: Math.max(0, Math.round(actual * 10) / 10),
-    });
-  }
-
-  return data;
-}
-
-function getMockPhotos(): Photo[] {
-  return [
-    { id: "ph1", url: "https://picsum.photos/seed/site1/800/600", thumbnailUrl: "https://picsum.photos/seed/site1/200/150", caption: "Progress struktur lantai 2", location: "Tower A", takenAt: new Date(Date.now() - 86400000).toISOString() },
-    { id: "ph2", url: "https://picsum.photos/seed/site2/800/600", thumbnailUrl: "https://picsum.photos/seed/site2/200/150", caption: "Pekerjaan pondasi", location: "Tower B", takenAt: new Date(Date.now() - 172800000).toISOString() },
-    { id: "ph3", url: "https://picsum.photos/seed/site3/800/600", thumbnailUrl: "https://picsum.photos/seed/site3/200/150", caption: "Pengecoran kolom", location: "Tower A", takenAt: new Date(Date.now() - 259200000).toISOString() },
-    { id: "ph4", url: "https://picsum.photos/seed/site4/800/600", thumbnailUrl: "https://picsum.photos/seed/site4/200/150", caption: "Pembesian sloof", location: "Tower C", takenAt: new Date(Date.now() - 345600000).toISOString() },
-    { id: "ph5", url: "https://picsum.photos/seed/site5/800/600", thumbnailUrl: "https://picsum.photos/seed/site5/200/150", caption: "View site dari atas", location: "Site Office", takenAt: new Date(Date.now() - 432000000).toISOString() },
-    { id: "ph6", url: "https://picsum.photos/seed/site6/800/600", thumbnailUrl: "https://picsum.photos/seed/site6/200/150", caption: "Pemasangan bekisting", location: "Tower A", takenAt: new Date(Date.now() - 518400000).toISOString() },
-  ];
-}
-
+/**
+ * Default notification preferences (fallback untuk preferensi saja, bukan data proyek)
+ */
 function getDefaultNotificationPreferences(): NotificationPreference[] {
   return [
     { type: "progress", label: "Update Progress Proyek", emailEnabled: true, pushEnabled: true, inAppEnabled: true },
@@ -736,39 +864,3 @@ function getDefaultNotificationPreferences(): NotificationPreference[] {
     { type: "photo", label: "Foto Site Baru", emailEnabled: false, pushEnabled: false, inAppEnabled: true },
   ];
 }
-
-// Mock dashboard stats
-function getMockDashboardStats() {
-  return {
-    stats: {
-      totalProjects: 3,
-      activeProjects: 2,
-      completedProjects: 1,
-      avgProgress: 65,
-      totalBudget: 1500000000,
-    },
-    trends: {
-      projects: { direction: "up", percentage: 12 },
-      active: { direction: "up", percentage: 8 },
-      completed: { direction: "up", percentage: 20 },
-      budget: { direction: "up", percentage: 5 },
-    },
-    projectStats: [
-      { id: "p1", title: "Rukan会所", number: "RAB-001", status: "IN_PROGRESS", progress: 75, totalBudget: 500000000, completedBillings: 2, totalBillings: 5 },
-      { id: "p2", title: "Villa Mewah", number: "RAB-002", status: "IN_PROGRESS", progress: 45, totalBudget: 750000000, completedBillings: 1, totalBillings: 4 },
-      { id: "p3", title: "Apartemen Hills", number: "RAB-003", status: "COMPLETED", progress: 100, totalBudget: 250000000, completedBillings: 3, totalBillings: 3 },
-    ],
-    completionData: { completed: 1, inProgress: 2, notStarted: 0 },
-    monthlyProgress: [
-      { month: "Jan", planned: 20, actual: 18 },
-      { month: "Feb", planned: 35, actual: 32 },
-      { month: "Mar", planned: 50, actual: 48 },
-      { month: "Apr", planned: 65, actual: 58 },
-      { month: "Mei", planned: 80, actual: 72 },
-      { month: "Jun", planned: 95, actual: 85 },
-    ],
-  };
-}
-
-// Export default preferences
-export { getDefaultNotificationPreferences, getMockRecentDocuments, getMockTeamData, getMockMilestones, getMockSCurveData, getMockPhotos, getMockDashboardStats };

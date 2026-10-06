@@ -95,7 +95,7 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Link href="/admin/workforce/qc" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400">
+          <Link href="/admin/workforce/qc" className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400">
             <ArrowLeft size={20} />
           </Link>
           <div>
@@ -113,19 +113,19 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
             <h3 className="mb-4 text-lg font-semibold text-white">Item & Criteria</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-slate-500">Item Description</p>
+                <p className="text-xs text-charcoal-500">Item Description</p>
                 <p className="mt-1 font-medium text-white">{record.itemDesc || "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Criteria</p>
+                <p className="text-xs text-charcoal-500">Criteria</p>
                 <p className="mt-1 font-medium text-white">{record.criteria || "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Measurement</p>
+                <p className="text-xs text-charcoal-500">Measurement</p>
                 <p className="mt-1 font-medium text-white">{record.measurement || "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-slate-500">Defect Description</p>
+                <p className="text-xs text-charcoal-500">Defect Description</p>
                 <p className="mt-1 text-rose-400">{record.defectDesc || "—"}</p>
               </div>
             </div>
@@ -143,7 +143,7 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
 
           {/* Photos */}
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Camera size={16} />
               Evidence Photos ({record.photos?.length || 0})
             </h3>
@@ -159,7 +159,7 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-600">Tidak ada foto</p>
+              <p className="text-sm text-charcoal-600">Tidak ada foto</p>
             )}
           </Card>
         </div>
@@ -167,27 +167,27 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
         {/* Sidebar */}
         <div className="space-y-6">
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <User size={16} />
               Worker
             </h3>
             <p className="font-medium text-white">{record.worker.name}</p>
-            <p className="text-xs text-slate-500">{record.worker.role}</p>
+            <p className="text-xs text-charcoal-500">{record.worker.role}</p>
             <p className="mt-1 font-mono text-xs text-desert-400">{record.worker.workerCode}</p>
           </Card>
 
           <Card>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-400">
+            <h3 className="mb-4 flex items-center gap-2 text-sm font-medium text-charcoal-400">
               <Calendar size={16} />
               Tanggal & Status
             </h3>
             <div className="space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Tanggal</span>
+                <span className="text-charcoal-500">Tanggal</span>
                 <span className="text-white">{formatDate(record.checkDate)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-500">Status</span>
+                <span className="text-charcoal-500">Status</span>
                 <Badge tone={record.approvedAt ? "success" : record.isRework ? "warning" : "neutral"}>
                   {record.approvedAt ? "Approved" : record.isRework ? "Rework" : "Pending"}
                 </Badge>
@@ -200,7 +200,7 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
 
           {/* Actions */}
           <Card>
-            <h3 className="mb-4 text-sm font-medium text-slate-400">Aksi</h3>
+            <h3 className="mb-4 text-sm font-medium text-charcoal-400">Aksi</h3>
             <div className="space-y-2">
               {record.result === "FAIL" && !record.approvedAt && (
                 <>
@@ -240,7 +240,7 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
           </div>
         }
       >
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-charcoal-400">
           QC ini hasilnya <Badge tone="danger">FAIL</Badge> — lanjutkan approval?
         </p>
       </Dialog>
@@ -262,13 +262,13 @@ export function QcDetailClient({ record: initialRecord }: { record: QcRecord }) 
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Defect Description *</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Defect Description *</label>
             <textarea
               value={reworkNotes}
               onChange={(e) => setReworkNotes(e.target.value)}
               placeholder="Jelaskan defect yang ditemukan..."
               rows={4}
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none resize-none"
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none resize-none"
             />
           </div>
         </div>

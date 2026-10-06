@@ -91,7 +91,7 @@ function PhotoUpload({
 
   return (
     <div>
-      <label className="mb-2 block text-xs font-medium text-slate-400">{label}</label>
+      <label className="mb-2 block text-xs font-medium text-charcoal-400">{label}</label>
 
       {value ? (
         <div className="relative">
@@ -113,7 +113,7 @@ function PhotoUpload({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex h-32 w-full items-center justify-center rounded-lg border-2 border-dashed border-white/20 bg-white/5 text-slate-500 transition-colors hover:border-desert-400/40 hover:text-desert-400"
+          className="flex h-32 w-full items-center justify-center rounded-lg border-2 border-dashed border-white/20 bg-white/5 text-charcoal-500 transition-colors hover:border-desert-400/40 hover:text-desert-400"
         >
           {uploading ? (
             <Loader2 size={20} className="animate-spin" />
@@ -356,7 +356,7 @@ export default function ToolLoanPage() {
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-500/10 text-rose-400">
           <AlertTriangle size={32} />
         </div>
-        <p className="text-slate-400">Gagal memuat data alat</p>
+        <p className="text-charcoal-400">Gagal memuat data alat</p>
         <Button variant="secondary" onClick={handleRetry}>
           <RefreshCw size={16} />
           Coba Lagi
@@ -370,7 +370,7 @@ export default function ToolLoanPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/tools"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -388,7 +388,7 @@ export default function ToolLoanPage() {
             <Package size={24} />
           </div>
           <div>
-            <p className="text-xs text-slate-500">Kategori</p>
+            <p className="text-xs text-charcoal-500">Kategori</p>
             <p className="font-medium text-white">{tool.category}</p>
           </div>
         </Card>
@@ -398,7 +398,7 @@ export default function ToolLoanPage() {
             <CheckCircle size={24} />
           </div>
           <div>
-            <p className="text-xs text-slate-500">Kondisi</p>
+            <p className="text-xs text-charcoal-500">Kondisi</p>
             <Badge tone={tool.currentCondition === "GOOD" ? "success" : tool.currentCondition === "FAIR" ? "warning" : "danger"}>
               {CONDITION_MAP[tool.currentCondition].label}
             </Badge>
@@ -410,7 +410,7 @@ export default function ToolLoanPage() {
             {isBorrowed ? <Clock size={24} /> : <CheckCircle size={24} />}
           </div>
           <div>
-            <p className="text-xs text-slate-500">Status</p>
+            <p className="text-xs text-charcoal-500">Status</p>
             <p className="font-medium text-white">{isBorrowed ? "Sedang Dipinjam" : "Tersedia"}</p>
           </div>
         </Card>
@@ -426,7 +426,7 @@ export default function ToolLoanPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-amber-400">Sedang Dipinjam</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-charcoal-500">
                   Oleh {openLoans[0].worker.name} - {openLoans[0].worker.role}
                 </p>
               </div>
@@ -437,12 +437,12 @@ export default function ToolLoanPage() {
           </div>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-500">Tanggal Pinjam</span>
+              <span className="text-charcoal-500">Tanggal Pinjam</span>
               <span className="text-white">{formatDate(openLoans[0].issuedAt)}</span>
             </div>
             {openLoans[0].notes && (
               <div className="flex justify-between">
-                <span className="text-slate-500">Catatan</span>
+                <span className="text-charcoal-500">Catatan</span>
                 <span className="text-white">{openLoans[0].notes}</span>
               </div>
             )}
@@ -466,7 +466,7 @@ export default function ToolLoanPage() {
               </div>
               <div>
                 <h3 className="font-semibold text-white">Catat Peminjaman Baru</h3>
-                <p className="text-sm text-slate-500">Pilih pekerja yang akan meminjam alat ini</p>
+                <p className="text-sm text-charcoal-500">Pilih pekerja yang akan meminjam alat ini</p>
               </div>
             </div>
             <Button variant="primary" onClick={() => setLoanDialogOpen(true)}>
@@ -479,10 +479,10 @@ export default function ToolLoanPage() {
 
       {/* Loan History */}
       <div>
-        <h3 className="mb-4 text-sm font-medium text-slate-400">Riwayat Peminjaman</h3>
+        <h3 className="mb-4 text-sm font-medium text-charcoal-400">Riwayat Peminjaman</h3>
         {loans.length === 0 ? (
           <Card className="text-center">
-            <p className="text-slate-500">Belum ada riwayat peminjaman</p>
+            <p className="text-charcoal-500">Belum ada riwayat peminjaman</p>
           </Card>
         ) : (
           <div className="space-y-3">
@@ -510,19 +510,19 @@ export default function ToolLoanPage() {
                           <p className="font-medium text-white">{loan.worker.name}</p>
                           <Badge tone={status.color}>{status.label}</Badge>
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-charcoal-500">
                           {loan.worker.role} • {loan.loanCode}
                         </p>
                       </div>
                     </div>
                     <div className="text-right">
                       <p className="text-sm text-white">{days} hari</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-charcoal-500">
                         {loan.status === "OPEN" ? "sedang dipinjam" : "durasi pinjam"}
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 flex gap-4 border-t border-white/10 pt-3 text-xs text-slate-500">
+                  <div className="mt-3 flex gap-4 border-t border-white/10 pt-3 text-xs text-charcoal-500">
                     <span className="flex items-center gap-1">
                       <Calendar size={12} />
                       Pinjam: {formatDate(loan.issuedAt)}
@@ -535,7 +535,7 @@ export default function ToolLoanPage() {
                     )}
                   </div>
                   {loan.notes && (
-                    <p className="mt-2 text-xs text-slate-400">{loan.notes}</p>
+                    <p className="mt-2 text-xs text-charcoal-400">{loan.notes}</p>
                   )}
                   {loan.returnedCondition && loan.returnedCondition !== "GOOD" && (
                     <div className={`mt-2 inline-flex items-center gap-1 rounded px-2 py-1 text-xs ${CONDITION_MAP[loan.returnedCondition].color}`}>
@@ -590,12 +590,12 @@ export default function ToolLoanPage() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-2 block text-xs font-medium text-slate-400">
+            <label className="mb-2 block text-xs font-medium text-charcoal-400">
               Pilih Pekerja
             </label>
             <div className="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.02] p-2">
               {workers.length === 0 ? (
-                <p className="p-4 text-center text-sm text-slate-500">Memuat...</p>
+                <p className="p-4 text-center text-sm text-charcoal-500">Memuat...</p>
               ) : (
                 workers.map((worker) => (
                   <button
@@ -613,7 +613,7 @@ export default function ToolLoanPage() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-white">{worker.name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-charcoal-500">
                           {worker.workerCode} • {worker.role}
                         </p>
                       </div>
@@ -631,14 +631,14 @@ export default function ToolLoanPage() {
           />
 
           <div>
-            <label className="mb-2 block text-xs font-medium text-slate-400">
+            <label className="mb-2 block text-xs font-medium text-charcoal-400">
               Catatan (opsional)
             </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Tambahkan catatan jika diperlukan..."
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
               rows={3}
             />
           </div>
@@ -674,7 +674,7 @@ export default function ToolLoanPage() {
         }
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-charcoal-400">
             {selectedLoan && (
               <span>Dipinjam pada: {formatDate(selectedLoan.issuedAt)}</span>
             )}

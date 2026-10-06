@@ -37,7 +37,7 @@ export default async function AssessmentDetailPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/assessments"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
@@ -55,33 +55,33 @@ export default async function AssessmentDetailPage({ params }: Props) {
           </div>
           <div className="flex-1">
             <h3 className="font-semibold text-white">{assessment.worker.name}</h3>
-            <p className="text-sm text-slate-500">{assessment.worker.role}</p>
+            <p className="text-sm text-charcoal-500">{assessment.worker.role}</p>
           </div>
           {grade && <Badge tone={grade.color}>{grade.label}</Badge>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-xs text-slate-500">Teknis</p>
+            <p className="text-xs text-charcoal-500">Teknis</p>
             <p className="text-2xl font-bold text-white">{assessment.technicalScore ?? "-"}</p>
           </div>
           <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-xs text-slate-500">Interview</p>
+            <p className="text-xs text-charcoal-500">Interview</p>
             <p className="text-2xl font-bold text-white">{assessment.interviewScore ?? "-"}</p>
           </div>
           <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-xs text-slate-500">Kerja Tim</p>
+            <p className="text-xs text-charcoal-500">Kerja Tim</p>
             <p className="text-2xl font-bold text-white">{assessment.teamworkScore ?? "-"}</p>
           </div>
           <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
-            <p className="text-xs text-slate-500">Keselamatan</p>
+            <p className="text-xs text-charcoal-500">Keselamatan</p>
             <p className="text-2xl font-bold text-white">{assessment.safetyScore ?? "-"}</p>
           </div>
         </div>
 
         {assessment.notes && (
           <div className="mt-6 border-t border-white/10 pt-4">
-            <p className="text-xs text-slate-500">Catatan</p>
+            <p className="text-xs text-charcoal-500">Catatan</p>
             <p className="mt-1 text-sm text-white">{assessment.notes}</p>
           </div>
         )}

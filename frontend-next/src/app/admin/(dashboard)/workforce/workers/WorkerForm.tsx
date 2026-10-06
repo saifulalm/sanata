@@ -184,7 +184,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/workers"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
           >
             <ArrowLeft size={18} />
           </Link>
@@ -192,7 +192,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
             <h1 className="text-2xl font-bold text-white">
               {isEdit ? "Edit Worker" : "Tambah Worker Baru"}
             </h1>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               {isEdit ? `Edit data ${worker?.name}` : "Tambahkan tenaga kerja baru ke database"}
             </p>
           </div>
@@ -218,7 +218,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-400">
+                    <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                       Role / Jabatan *
                     </label>
                     <select
@@ -299,7 +299,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-400">Grade</label>
+                    <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Grade</label>
                     <select
                       value={form.grade}
                       onChange={(e) => setField("grade", e.target.value)}
@@ -315,7 +315,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-400">Status</label>
+                    <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Status</label>
                     <select
                       value={form.status}
                       onChange={(e) => setField("status", e.target.value)}
@@ -353,14 +353,14 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
               <h3 className="mb-4 text-lg font-semibold text-white">Foto</h3>
               <div className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Foto Wajah</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Foto Wajah</label>
                   <div className="relative">
                     <input
                       type="url"
                       value={form.facePhotoUrl}
                       onChange={(e) => setField("facePhotoUrl", e.target.value)}
                       placeholder="URL foto wajah"
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none"
+                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
                     />
                   </div>
                   {form.facePhotoUrl && (
@@ -376,13 +376,13 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-slate-400">Foto KTP</label>
+                  <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Foto KTP</label>
                   <input
                     type="url"
                     value={form.ktpPhotoUrl}
                     onChange={(e) => setField("ktpPhotoUrl", e.target.value)}
                     placeholder="URL foto KTP"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
                   />
                   {form.ktpPhotoUrl && (
                     <div className="mt-2 overflow-hidden rounded-lg border border-white/10">
@@ -412,7 +412,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
                   </div>
                   <div>
                     <p className="font-medium text-white">{form.name || "—"}</p>
-                    <p className="text-xs text-slate-500">{ROLE_LABELS[form.role] || form.role}</p>
+                    <p className="text-xs text-charcoal-500">{ROLE_LABELS[form.role] || form.role}</p>
                   </div>
                 </div>
               </Card>
@@ -424,7 +424,7 @@ export function WorkerForm({ worker, isEdit = false }: WorkerFormProps) {
         <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-6">
           <Link
             href="/admin/workforce/workers"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-2.5 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
           >
             Batal
           </Link>

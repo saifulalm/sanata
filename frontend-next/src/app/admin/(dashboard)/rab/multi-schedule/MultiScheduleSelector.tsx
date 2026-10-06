@@ -65,7 +65,7 @@ export function MultiScheduleSelector({ availableRabs, selectedIds }: MultiSched
         <div className="relative flex-1 min-w-[200px]">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+            className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500"
           />
           <input
             type="text"
@@ -76,13 +76,13 @@ export function MultiScheduleSelector({ availableRabs, selectedIds }: MultiSched
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-charcoal-400">
             {selectedIds.length} / {MAX_SELECTIONS} dipilih
           </span>
           {selectedIds.length > 0 && (
             <button
               onClick={clearAll}
-              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/20 hover:text-slate-200"
+              className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/20 hover:text-charcoal-200"
             >
               Hapus Semua
             </button>
@@ -110,7 +110,7 @@ export function MultiScheduleSelector({ availableRabs, selectedIds }: MultiSched
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-white">{rab.number}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-400">{rab.title}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-charcoal-400">{rab.title}</p>
                 </div>
                 <input
                   type="checkbox"
@@ -127,13 +127,13 @@ export function MultiScheduleSelector({ availableRabs, selectedIds }: MultiSched
                       ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
                       : rab.status === "REVIEW"
                       ? "border-amber-400/30 bg-amber-500/10 text-amber-300"
-                      : "border-white/20 bg-white/5 text-slate-400"
+                      : "border-white/20 bg-white/5 text-charcoal-400"
                   }`}
                 >
                   {rab.status}
                 </span>
                 {rab.clientName && (
-                  <span className="text-slate-500">{rab.clientName}</span>
+                  <span className="text-charcoal-500">{rab.clientName}</span>
                 )}
               </div>
             </label>
@@ -142,7 +142,7 @@ export function MultiScheduleSelector({ availableRabs, selectedIds }: MultiSched
       </div>
 
       {filteredRabs.length === 0 && (
-        <p className="py-8 text-center text-sm text-slate-500">
+        <p className="py-8 text-center text-sm text-charcoal-500">
           {search ? "Tidak ada RAB yang cocok dengan pencarian." : "Tidak ada RAB tersedia."}
         </p>
       )}

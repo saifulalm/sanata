@@ -41,7 +41,7 @@ function ToolbarButton({
       aria-label={label}
       aria-pressed={active}
       className={`rounded p-1.5 transition-colors disabled:opacity-30 ${
-              active ? "bg-desert-400/12 text-desert-200" : "text-slate-400 hover:bg-white/[0.04] hover:text-white"
+              active ? "bg-desert-400/12 text-desert-200" : "text-charcoal-400 hover:bg-white/[0.04] hover:text-white"
       }`}
     >
       {children}
@@ -157,7 +157,7 @@ export function RichTextEditor({
         {editor ? (
           <EditorContent editor={editor} />
         ) : (
-              <div className="min-h-[220px] px-3 py-2.5 text-sm text-slate-500">{placeholder}</div>
+              <div className="min-h-[220px] px-3 py-2.5 text-sm text-charcoal-500">{placeholder}</div>
         )}
       </div>
     </div>

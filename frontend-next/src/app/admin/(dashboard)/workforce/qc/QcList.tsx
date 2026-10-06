@@ -125,13 +125,13 @@ export function QcList({ initialRecords, initialMeta }: QcListProps) {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari QC code..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
           />
         </div>
 
@@ -178,15 +178,15 @@ export function QcList({ initialRecords, initialMeta }: QcListProps) {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-white/10">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Kode QC</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Tanggal</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Item</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Worker</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Criteria</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Measurement</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Result</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-slate-500">Status</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-slate-500">Aksi</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Kode QC</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Tanggal</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Item</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Worker</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Criteria</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Measurement</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Result</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-charcoal-500">Status</th>
+                    <th className="px-4 py-3 text-right text-xs font-medium text-charcoal-500">Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -205,10 +205,10 @@ export function QcList({ initialRecords, initialMeta }: QcListProps) {
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-sm text-white">{record.worker.name}</p>
-                          <p className="text-xs text-slate-500">{record.worker.workerCode}</p>
+                          <p className="text-xs text-charcoal-500">{record.worker.workerCode}</p>
                         </td>
                         <td className="px-4 py-3">
-                          <p className="text-sm text-slate-400 max-w-xs truncate">{record.criteria || "—"}</p>
+                          <p className="text-sm text-charcoal-400 max-w-xs truncate">{record.criteria || "—"}</p>
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-sm text-white">{record.measurement || "—"}</p>
@@ -234,14 +234,14 @@ export function QcList({ initialRecords, initialMeta }: QcListProps) {
                               <>
                                 <button
                                   onClick={() => setApproveDialog(record)}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-emerald-400"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-emerald-400"
                                   title="Approve"
                                 >
                                   <CheckCircle size={14} />
                                 </button>
                                 <button
                                   onClick={() => setReworkDialog(record)}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-amber-400"
+                                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-amber-400/30 hover:bg-amber-500/10 hover:text-amber-400"
                                   title="Create Rework"
                                 >
                                   <RefreshCcw size={14} />
@@ -250,7 +250,7 @@ export function QcList({ initialRecords, initialMeta }: QcListProps) {
                             )}
                             <Link
                               href={`/admin/workforce/qc/${record.id}`}
-                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                               title="Detail"
                             >
                               <Eye size={14} />
@@ -317,13 +317,13 @@ export function QcList({ initialRecords, initialMeta }: QcListProps) {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">Defect Description *</label>
+            <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Defect Description *</label>
             <textarea
               value={reworkNotes}
               onChange={(e) => setReworkNotes(e.target.value)}
               placeholder="Jelaskan defect yang ditemukan..."
               rows={4}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
             />
           </div>
         </div>

@@ -59,14 +59,14 @@ export function SettingsForm({
         {[...groups.entries()].map(([group, items]) => (
           <div key={group}>
             {showGroupLabels && (
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal-500">
                 {group}
               </p>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               {items.map((setting) => (
                 <div key={setting.key}>
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
                     {setting.label}
                   </label>
                   {setting.type === "textarea" ? (
@@ -74,13 +74,13 @@ export function SettingsForm({
                       name={`setting:${setting.key}`}
                       defaultValue={setting.value}
                       rows={3}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition"
+                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition"
                     />
                   ) : (
                     <input
                       name={`setting:${setting.key}`}
                       defaultValue={setting.value}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition"
+                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition"
                     />
                   )}
                 </div>

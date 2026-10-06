@@ -39,11 +39,11 @@ export default async function AdminLoginPage({
               </div>
         </div>
             <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.28em] text-desert-400">Futuristic Control Access</p>
-            <p className="mb-6 text-center text-sm text-slate-400">Masuk ke panel admin Sanata Construction</p>
+            <p className="mb-6 text-center text-sm text-charcoal-400">Masuk ke panel admin Sanata Construction</p>
 
         <LoginForm next={params.next ?? "/admin"} />
 
-            <Link href="/" className="mt-6 block text-center text-xs uppercase tracking-[0.18em] text-slate-500 hover:text-desert-400">
+            <Link href="/" className="mt-6 block text-center text-xs uppercase tracking-[0.18em] text-charcoal-500 hover:text-desert-400">
           &larr; Kembali ke situs
         </Link>
       </div>

@@ -232,7 +232,32 @@ export async function updateRab(id: string, input: RabUpdateInput) {
 export async function deleteRab(id: string) {
   const existing = await prisma.rab.findUnique({ where: { id } });
   if (!existing) throw ApiError.notFound("RAB not found");
-  await prisma.rab.delete({ where: { id } });
+
+  // Clean up client portal access and notifications BEFORE deleting the RAB
+  // This ensures data consistency and orphan cleanup
+  return prisma.$transaction(async (tx) => {
+    // Get all client IDs who had access to this project for notification
+    const accesses = await tx.clientProjectAccess.findMany({
+      where: { rabId: id },
+      select: { clientId: true }
+    });
+    const affectedClientIds = accesses.map(a => a.clientId);
+
+    // Delete client notifications for this project
+    await tx.clientNotification.deleteMany({
+      where: { rabId: id }
+    });
+
+    // Delete client project access records
+    await tx.clientProjectAccess.deleteMany({
+      where: { rabId: id }
+    });
+
+    // Finally delete the RAB (cascades to sections, items, baselines, etc.)
+    await tx.rab.delete({ where: { id } });
+
+    return { affectedClientIds, deletedRabId: id };
+  });
 }
 
 /** Rekap tambahan untuk tampilan dokumen RAB (bobot tiap bagian). */

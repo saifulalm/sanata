@@ -107,13 +107,13 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari alat..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
           />
         </div>
 
@@ -145,7 +145,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
           </div>
           <div>
             <p className="text-2xl font-bold text-white">{tools.length}</p>
-            <p className="text-xs text-slate-500">Total Alat</p>
+            <p className="text-xs text-charcoal-500">Total Alat</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4">
@@ -156,7 +156,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
             <p className="text-2xl font-bold text-white">
               {tools.filter((t) => !getOpenLoan(t.id)).length}
             </p>
-            <p className="text-xs text-slate-500">Tersedia</p>
+            <p className="text-xs text-charcoal-500">Tersedia</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4">
@@ -167,7 +167,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
             <p className="text-2xl font-bold text-white">
               {loans.filter((l) => l.status === "OPEN").length}
             </p>
-            <p className="text-xs text-slate-500">Dipinjam</p>
+            <p className="text-xs text-charcoal-500">Dipinjam</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4">
@@ -178,7 +178,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
             <p className="text-2xl font-bold text-white">
               {tools.filter((t) => t.currentCondition === "DAMAGED" || t.currentCondition === "LOST").length}
             </p>
-            <p className="text-xs text-slate-500">Rusak/Hilang</p>
+            <p className="text-xs text-charcoal-500">Rusak/Hilang</p>
           </div>
         </Card>
       </div>
@@ -219,17 +219,17 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
                 {/* Details */}
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">Kategori</span>
+                    <span className="text-charcoal-500">Kategori</span>
                     <span className="text-white">{tool.category}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">Pemilik</span>
+                    <span className="text-charcoal-500">Pemilik</span>
                     <Badge tone={tool.owner === "COMPANY" ? "info" : "neutral"}>
                       {tool.owner === "COMPANY" ? "Perusahaan" : tool.owner === "PERSONAL" ? "Pribadi" : "Sewa"}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">Jumlah</span>
+                    <span className="text-charcoal-500">Jumlah</span>
                     <span className="text-white">{tool.minQuantity} {tool.unit}</span>
                   </div>
                 </div>
@@ -243,7 +243,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
                     </div>
                     <div className="mt-2 space-y-1">
                       <p className="text-sm text-white">{openLoan.worker.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-charcoal-500">
                         {formatDate(openLoan.issuedAt)}
                       </p>
                     </div>
@@ -260,14 +260,14 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
                 <div className="mt-4 flex gap-2 border-t border-white/10 pt-4">
                   <Link
                     href={`/admin/workforce/tools/${tool.id}`}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                   >
                     <Eye size={12} />
                     Detail
                   </Link>
                   <Link
                     href={`/admin/workforce/tools/${tool.id}/loan`}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-400 transition-colors hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-emerald-400"
+                    className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-charcoal-400 transition-colors hover:border-emerald-400/30 hover:bg-emerald-500/10 hover:text-emerald-400"
                   >
                     <ArrowRightLeft size={12} />
                     Pinjam
@@ -301,7 +301,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
         }
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-400">Pilih kondisi alat saat dikembalikan:</p>
+          <p className="text-sm text-charcoal-400">Pilih kondisi alat saat dikembalikan:</p>
           <div className="flex gap-2">
             {(["GOOD", "FAIR", "DAMAGED", "LOST"] as ToolCondition[]).map((c) => (
               <button
@@ -310,7 +310,7 @@ export function ToolsInventory({ initialTools, initialLoans }: ToolsInventoryPro
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm transition-all ${
                   returnDialog?.condition === c
                     ? "border-desert-400/40 bg-desert-400/10 text-desert-400"
-                    : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18"
+                    : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18"
                 }`}
               >
                 {CONDITION_CONFIG[c].label}

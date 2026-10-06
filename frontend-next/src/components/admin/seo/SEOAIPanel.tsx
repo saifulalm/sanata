@@ -250,7 +250,7 @@ export function SEOAIPanel({
             className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? "border-b-2 border-desert-400 text-desert-400"
-                : "text-slate-400 hover:text-white"
+                : "text-charcoal-400 hover:text-white"
             }`}
           >
             <tab.icon size={16} />
@@ -304,12 +304,12 @@ export function SEOAIPanel({
                 </div>
                 <div className="flex-1">
                   <p className="font-semibold text-white">Skor SEO</p>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-charcoal-400">
                     {analysis.wordCount.toLocaleString()} kata · {analysis.readingTimeMinutes} menit baca
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-slate-400">Readability</p>
+                  <p className="text-sm text-charcoal-400">Readability</p>
                   <p className={`font-semibold ${analysis.readabilityScore >= 50 ? "text-emerald-400" : "text-amber-400"}`}>
                     {analysis.readabilityScore}%
                   </p>
@@ -318,7 +318,7 @@ export function SEOAIPanel({
 
               {/* Suggestions */}
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-slate-300">Saran Perbaikan</h4>
+                <h4 className="text-sm font-medium text-charcoal-300">Saran Perbaikan</h4>
                 {analysis.suggestions.length === 0 ? (
                   <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300">
                     <CheckCircle2 size={16} />
@@ -342,7 +342,7 @@ export function SEOAIPanel({
                         <TrendingUp size={16} className="mt-0.5 shrink-0 text-amber-400" />
                       )}
                       <div className="flex-1">
-                        <p className="text-sm text-slate-200">{suggestion.message}</p>
+                        <p className="text-sm text-charcoal-200">{suggestion.message}</p>
                         <Badge
                           tone={
                             suggestion.impact === "high"
@@ -385,7 +385,7 @@ export function SEOAIPanel({
               {optimized.optimizedTitle && (
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <div className="mb-2 flex items-center justify-between">
-                    <label className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                    <label className="text-xs font-medium uppercase tracking-wider text-charcoal-400">
                       Judul Optimized
                     </label>
                     <button
@@ -397,7 +397,7 @@ export function SEOAIPanel({
                     </button>
                   </div>
                   <p className="text-white">{optimized.optimizedTitle}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-charcoal-500">
                     {optimized.optimizedTitle.length}/60 karakter
                   </p>
                 </div>
@@ -407,7 +407,7 @@ export function SEOAIPanel({
               {(optimized.optimizedExcerpt || optimized.metaDescription) && (
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <div className="mb-2 flex items-center justify-between">
-                    <label className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                    <label className="text-xs font-medium uppercase tracking-wider text-charcoal-400">
                       Meta Description
                     </label>
                     <button
@@ -418,10 +418,10 @@ export function SEOAIPanel({
                       {copied === "meta" ? "Disalin!" : "Salin"}
                     </button>
                   </div>
-                  <p className="text-slate-300">
+                  <p className="text-charcoal-300">
                     {optimized.metaDescription || optimized.optimizedExcerpt}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-charcoal-500">
                     {(optimized.metaDescription || optimized.optimizedExcerpt || "").length}/160 karakter
                   </p>
                 </div>
@@ -430,7 +430,7 @@ export function SEOAIPanel({
               {/* Hashtags */}
               {optimized.hashtags && optimized.hashtags.length > 0 && (
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                  <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-slate-400">
+                  <label className="mb-2 block text-xs font-medium uppercase tracking-wider text-charcoal-400">
                     Hashtags Suggested
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -508,7 +508,7 @@ export function SEOAIPanel({
                   </div>
 
                   {generating === platform.id && (
-                    <div className="flex items-center gap-2 text-sm text-slate-400">
+                    <div className="flex items-center gap-2 text-sm text-charcoal-400">
                       <Loader2 size={14} className="animate-spin" />
                       Generating...
                     </div>
@@ -516,7 +516,7 @@ export function SEOAIPanel({
 
                   {post?.success && (
                     <div className="space-y-3">
-                      <p className="whitespace-pre-wrap text-sm text-slate-300">{post.post}</p>
+                      <p className="whitespace-pre-wrap text-sm text-charcoal-300">{post.post}</p>
                       <div className="flex flex-wrap gap-1">
                         {post.hashtags.map((tag) => (
                           <span key={tag} className="text-xs text-desert-400/70">
@@ -527,7 +527,7 @@ export function SEOAIPanel({
                       <div className="flex gap-2">
                         <button
                           onClick={() => handleCopy(post.post + "\n\n" + post.hashtags.join(" "), platform.id)}
-                          className="flex items-center gap-1 text-xs text-slate-400 hover:text-white"
+                          className="flex items-center gap-1 text-xs text-charcoal-400 hover:text-white"
                         >
                           <Copy size={12} />
                           {copied === platform.id ? "Disalin!" : "Salin"}

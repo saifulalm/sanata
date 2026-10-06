@@ -95,7 +95,7 @@ function statusTone(status: BroadcastConnection["status"] | BroadcastCampaignRow
     case "FAILED":
       return "border-red-400/30 bg-red-500/10 text-red-200";
     default:
-      return "border-white/10 bg-white/[0.05] text-slate-300";
+      return "border-white/10 bg-white/[0.05] text-charcoal-300";
   }
 }
 
@@ -119,7 +119,7 @@ function SummaryCard({
   return (
     <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.04] p-5 shadow-[0_20px_60px_rgba(0,0,0,0.2)]">
       <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-[0.2em] text-slate-500">{label}</span>
+        <span className="text-xs uppercase tracking-[0.2em] text-charcoal-500">{label}</span>
         <span className="rounded-2xl border border-desert-400/20 bg-desert-400/10 p-2 text-desert-200">
           <Icon size={16} />
         </span>
@@ -166,7 +166,7 @@ function ConnectionCard({
           </span>
           <div>
             <p className="font-medium text-white">{connection.label}</p>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-charcoal-400">
               {connection.channel} · {connection.accountKey} · {providerHints[connection.provider]}
             </p>
           </div>
@@ -190,7 +190,7 @@ function ConnectionCard({
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Label</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Label</span>
               <input
                 name="label"
                 defaultValue={connection.label}
@@ -198,7 +198,7 @@ function ConnectionCard({
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Sender Identity</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Sender Identity</span>
               <input
                 name="senderIdentity"
                 defaultValue={connection.senderIdentity ?? ""}
@@ -210,7 +210,7 @@ function ConnectionCard({
 
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Provider</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Provider</span>
               <select
                 name="provider"
                 defaultValue={connection.provider}
@@ -224,7 +224,7 @@ function ConnectionCard({
               </select>
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Mode</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Mode</span>
               <select
                 name="mode"
                 defaultValue={connection.mode}
@@ -241,7 +241,7 @@ function ConnectionCard({
 
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Priority</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Priority</span>
               <input
                 name="priority"
                 type="number"
@@ -252,7 +252,7 @@ function ConnectionCard({
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Weight</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Weight</span>
               <input
                 name="weight"
                 type="number"
@@ -263,7 +263,7 @@ function ConnectionCard({
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Hourly Limit</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Hourly Limit</span>
               <input
                 name="hourlyLimit"
                 type="number"
@@ -273,7 +273,7 @@ function ConnectionCard({
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Daily Limit</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Daily Limit</span>
               <input
                 name="dailyLimit"
                 type="number"
@@ -285,7 +285,7 @@ function ConnectionCard({
           </div>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Cooldown Until</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Cooldown Until</span>
             <input
               name="cooldownUntil"
               type="datetime-local"
@@ -296,21 +296,21 @@ function ConnectionCard({
 
           {/* Konfigurasi mentah disembunyikan: jalur normal WhatsApp kini lewat QR. */}
           <details className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.16em] text-slate-400 hover:text-white">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-[0.16em] text-charcoal-400 hover:text-white">
               Konfigurasi lanjutan (JSON)
             </summary>
             <textarea
               name="config"
               rows={10}
               defaultValue={prettyJson(connection.config)}
-              className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-xs text-slate-200 focus:border-desert-400/40 focus:outline-none"
+              className="mt-3 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-xs text-charcoal-200 focus:border-desert-400/40 focus:outline-none"
             />
           </details>
         </div>
 
         <div className="space-y-4 rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-4">
           <div className="grid gap-3">
-            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200">
+            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200">
               <input
                 type="checkbox"
                 name="isEnabled"
@@ -319,7 +319,7 @@ function ConnectionCard({
               />
               Aktifkan akun ini
             </label>
-            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200">
+            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200">
               <input
                 type="checkbox"
                 name="isPrimary"
@@ -332,28 +332,28 @@ function ConnectionCard({
 
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Campaigns</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">Campaigns</p>
               <p className="mt-2 text-xl font-semibold text-white">{connection.metrics.campaigns}</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Deliveries</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">Deliveries</p>
               <p className="mt-2 text-xl font-semibold text-white">{connection.metrics.deliveries}</p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300">
-            <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Status terakhir</p>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-charcoal-300">
+            <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">Status terakhir</p>
             <p className="mt-2">{connection.statusMessage || "Belum pernah dites."}</p>
-            <p className="mt-2 text-xs text-slate-500">Dicek: {formatDateTime(connection.lastCheckedAt)}</p>
-            <p className="mt-1 text-xs text-slate-500">Dipakai: {formatDateTime(connection.lastUsedAt)}</p>
-            <p className="mt-1 text-xs text-slate-500">Mode: {modeLabels[connection.mode]}</p>
+            <p className="mt-2 text-xs text-charcoal-500">Dicek: {formatDateTime(connection.lastCheckedAt)}</p>
+            <p className="mt-1 text-xs text-charcoal-500">Dipakai: {formatDateTime(connection.lastUsedAt)}</p>
+            <p className="mt-1 text-xs text-charcoal-500">Mode: {modeLabels[connection.mode]}</p>
           </div>
 
           {isBaileysProvider && (
-            <div className="rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.05] p-4 text-sm text-slate-200">
+            <div className="rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.05] p-4 text-sm text-charcoal-200">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Perangkat WhatsApp</p>
+                  <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">Perangkat WhatsApp</p>
                   <p className="mt-1 text-sm text-white">
                     {(session?.state ?? connection.status).replaceAll("_", " ")}
                   </p>
@@ -363,7 +363,7 @@ function ConnectionCard({
                 </span>
               </div>
 
-              <div className="mt-3 space-y-1 text-xs text-slate-400">
+              <div className="mt-3 space-y-1 text-xs text-charcoal-400">
                 <p>Nomor: {session?.phoneNumber ?? connection.senderIdentity ?? "-"}</p>
                 <p>Nama perangkat di WA: {session?.displayName ?? "-"}</p>
                 <p>Sync: {formatDateTime(session?.lastSyncedAt ?? connection.lastCheckedAt)}</p>
@@ -517,14 +517,14 @@ function CreateConnectionCard() {
         </span>
         <div>
           <p className="font-medium text-white">Tambah Account / Sender</p>
-          <p className="text-xs text-slate-400">Buat akun baru untuk pool routing broadcast.</p>
+          <p className="text-xs text-charcoal-400">Buat akun baru untuk pool routing broadcast.</p>
         </div>
       </div>
 
       <form action={action} className="mt-5 space-y-4">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Channel</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Channel</span>
             <select
               name="channel"
               value={channel}
@@ -544,7 +544,7 @@ function CreateConnectionCard() {
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Provider</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Provider</span>
             <select
               name="provider"
               value={provider}
@@ -560,7 +560,7 @@ function CreateConnectionCard() {
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Mode</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Mode</span>
             <select
               name="mode"
               defaultValue={channel === "WHATSAPP" && provider === "WHATSAPP_BAILEYS" ? "EXPERIMENTAL" : "PRODUCTION"}
@@ -575,7 +575,7 @@ function CreateConnectionCard() {
           </label>
 
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Account Key</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Account Key</span>
             <input
               name="accountKey"
               required
@@ -587,7 +587,7 @@ function CreateConnectionCard() {
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <label className="block md:col-span-2">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Label</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Label</span>
             <input
               name="label"
               required
@@ -596,7 +596,7 @@ function CreateConnectionCard() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Sender Identity</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Sender Identity</span>
             <input
               name="senderIdentity"
               placeholder="nomor / username"
@@ -604,19 +604,19 @@ function CreateConnectionCard() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Config JSON</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Config JSON</span>
             <textarea
               name="config"
               rows={1}
               defaultValue={"{}"}
-              className="min-h-[52px] w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-xs text-slate-200 focus:border-desert-400/40 focus:outline-none"
+              className="min-h-[52px] w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-xs text-charcoal-200 focus:border-desert-400/40 focus:outline-none"
             />
           </label>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Priority</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Priority</span>
             <input
               name="priority"
               type="number"
@@ -627,7 +627,7 @@ function CreateConnectionCard() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Weight</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Weight</span>
             <input
               name="weight"
               type="number"
@@ -638,7 +638,7 @@ function CreateConnectionCard() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Hourly</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Hourly</span>
             <input
               name="hourlyLimit"
               type="number"
@@ -647,7 +647,7 @@ function CreateConnectionCard() {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Daily</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Daily</span>
             <input
               name="dailyLimit"
               type="number"
@@ -655,11 +655,11 @@ function CreateConnectionCard() {
               className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white focus:border-desert-400/40 focus:outline-none"
             />
           </label>
-          <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200">
+          <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200">
             <input type="checkbox" name="isEnabled" defaultChecked className="h-4 w-4 rounded border-white/20 bg-transparent" />
             Enabled
           </label>
-          <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200">
+          <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200">
             <input type="checkbox" name="isPrimary" className="h-4 w-4 rounded border-white/20 bg-transparent" />
             Primary
           </label>
@@ -677,7 +677,7 @@ function CreateConnectionCard() {
           </p>
         )}
 
-        <p className="text-xs text-slate-400">{providerHints[provider]}</p>
+        <p className="text-xs text-charcoal-400">{providerHints[provider]}</p>
 
         <button
           type="submit"
@@ -700,7 +700,7 @@ function CampaignCard({ campaign }: { campaign: BroadcastCampaignRow }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-medium text-white">{campaign.title}</p>
-          <p className="mt-1 text-xs uppercase tracking-[0.16em] text-slate-500">
+          <p className="mt-1 text-xs uppercase tracking-[0.16em] text-charcoal-500">
             {campaign.channel} · {campaign.audienceType.replaceAll("_", " ")}
           </p>
         </div>
@@ -711,11 +711,11 @@ function CampaignCard({ campaign }: { campaign: BroadcastCampaignRow }) {
             {campaign.status}
           </span>
           {campaign.connection ? (
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-300">
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-charcoal-300">
               {campaign.connection.label}
             </span>
           ) : (
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-400">
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-charcoal-400">
               Auto Route
             </span>
           )}
@@ -723,39 +723,39 @@ function CampaignCard({ campaign }: { campaign: BroadcastCampaignRow }) {
       </div>
 
       {campaign.subject && (
-        <p className="mt-3 text-sm text-slate-300">
-          <span className="text-slate-500">Subjek:</span> {campaign.subject}
+        <p className="mt-3 text-sm text-charcoal-300">
+          <span className="text-charcoal-500">Subjek:</span> {campaign.subject}
         </p>
       )}
 
-      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-300">{campaign.message}</p>
+      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-charcoal-300">{campaign.message}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Target</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-charcoal-500">Target</p>
           <p className="mt-1 text-lg font-semibold text-white">{campaign.stats.total}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Sent</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-charcoal-500">Sent</p>
           <p className="mt-1 text-lg font-semibold text-emerald-200">{campaign.stats.sent}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Failed</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-charcoal-500">Failed</p>
           <p className="mt-1 text-lg font-semibold text-red-200">{campaign.stats.failed}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-slate-500">Last Send</p>
-          <p className="mt-1 text-sm font-medium text-slate-200">{formatDateTime(campaign.sentAt)}</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-charcoal-500">Last Send</p>
+          <p className="mt-1 text-sm font-medium text-charcoal-200">{formatDateTime(campaign.sentAt)}</p>
         </div>
       </div>
 
       {message && (
-        <p className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200">
+        <p className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-charcoal-200">
           {message}
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-charcoal-500">
         <span>Dibuat oleh {campaign.createdBy.name}</span>
         <div className="flex flex-wrap gap-2">
           <button
@@ -808,23 +808,23 @@ function AddContactForm() {
   return (
     <form action={action} className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
       <label className="block">
-        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Nama</span>
+        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Nama</span>
         <input name="name" required minLength={2} className={inputClass} />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Email</span>
+        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Email</span>
         <input name="email" type="email" className={inputClass} />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">WhatsApp</span>
+        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">WhatsApp</span>
         <input name="phone" inputMode="numeric" placeholder="6281234567890" className={inputClass} />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Telegram Chat ID</span>
+        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Telegram Chat ID</span>
         <input name="telegramChatId" className={inputClass} />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Channel Utama</span>
+        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Channel Utama</span>
         <select name="preferredChannel" defaultValue="" className={selectClass}>
           <option value="">Tidak ditentukan</option>
           {(Object.keys(channelIcons) as BroadcastChannel[]).map((channel) => (
@@ -835,10 +835,10 @@ function AddContactForm() {
         </select>
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Tag</span>
+        <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Tag</span>
         <input name="tags" placeholder="vip, lead" className={inputClass} />
       </label>
-      <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-200">
+      <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-charcoal-200">
         <input type="checkbox" name="consent" className="h-4 w-4 rounded border-white/20 bg-transparent" />
         Sudah memberi consent
       </label>
@@ -875,7 +875,7 @@ function ContactRowActions({ contact }: { contact: BroadcastContact }) {
         disabled={isPending}
         onClick={() => setConfirmOff(true)}
         title="Nonaktifkan kontak"
-        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-red-500/12 hover:text-red-300 disabled:opacity-40"
+        className="rounded-lg p-1.5 text-charcoal-500 transition hover:bg-red-500/12 hover:text-red-300 disabled:opacity-40"
       >
         <Trash2 size={15} />
       </button>
@@ -919,7 +919,7 @@ function WhatsAppDeviceHub({
           </span>
           <div>
             <p className="font-medium text-white">Perangkat WhatsApp</p>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-charcoal-400">
               {devices.length > 0
                 ? `${linked} dari ${devices.length} perangkat tertaut.`
                 : "Belum ada perangkat. Tautkan nomor WhatsApp dengan memindai QR."}
@@ -953,7 +953,7 @@ function WhatsAppDeviceHub({
                   {device.status}
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">
+              <p className="mt-1.5 text-xs text-charcoal-400">
                 {device.senderIdentity ?? "nomor belum tercatat"}
               </p>
               <p className="mt-2 text-[11px] uppercase tracking-[0.16em] text-emerald-200/80">
@@ -999,14 +999,14 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
   );
 
   return (
-    <div className="space-y-8 text-slate-100">
+    <div className="space-y-8 text-charcoal-100">
       {whatsappDialog && (
         <WhatsAppQrDialog target={whatsappDialog} onClose={() => setWhatsappDialog(null)} />
       )}
 
       <div>
         <h1 className="text-2xl font-semibold text-white">Broadcast Center</h1>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-charcoal-400">
           Multi-account broadcast untuk Email, Telegram, WhatsApp Baileys, WhatsApp Official, Instagram, dan Facebook.
         </p>
       </div>
@@ -1021,7 +1021,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
       <section className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-white">Sender Accounts</h2>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-charcoal-400">
             Tambahkan banyak akun per channel, atur provider, priority, weight, dan limit pengiriman.
           </p>
         </div>
@@ -1033,7 +1033,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
         />
 
         <details className="rounded-[1.8rem] border border-dashed border-white/12 bg-white/[0.02] p-2">
-          <summary className="cursor-pointer rounded-2xl px-4 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-slate-400 hover:text-white">
+          <summary className="cursor-pointer rounded-2xl px-4 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-charcoal-400 hover:text-white">
             Tambah akun manual (Email, Telegram, API resmi)
           </summary>
           <div className="p-2">
@@ -1046,7 +1046,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
             <div key={channel} className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-base font-semibold text-white">{channel}</h3>
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs uppercase tracking-[0.16em] text-slate-300">
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs uppercase tracking-[0.16em] text-charcoal-300">
                   {groupedConnections[channel].length} akun
                 </span>
               </div>
@@ -1061,7 +1061,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-[1.6rem] border border-dashed border-white/12 bg-white/[0.02] p-6 text-sm text-slate-400">
+                <div className="rounded-[1.6rem] border border-dashed border-white/12 bg-white/[0.02] p-6 text-sm text-charcoal-400">
                   Belum ada akun untuk channel ini.
                 </div>
               )}
@@ -1073,14 +1073,14 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
       <section className="grid gap-6 xl:grid-cols-[0.95fr,1.05fr]">
         <div className="rounded-[1.8rem] border border-white/10 bg-[#07111e]/80 p-6">
           <h2 className="text-lg font-semibold text-white">Buat Draft Campaign</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-charcoal-400">
             Pilih akun tertentu atau biarkan auto-route membagi pengiriman ke beberapa akun aktif.
           </p>
 
           <form action={campaignAction} className="mt-5 space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Judul</span>
+                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Judul</span>
                 <input
                   name="title"
                   required
@@ -1088,7 +1088,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Channel</span>
+                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Channel</span>
                 <select
                   name="channel"
                   value={selectedChannel}
@@ -1106,7 +1106,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
 
             <div className="grid gap-4 md:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Akun Pengirim</span>
+                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Akun Pengirim</span>
                 <select
                   name="connectionId"
                   defaultValue=""
@@ -1121,7 +1121,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Audience</span>
+                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Audience</span>
                 <select
                   name="audienceType"
                   defaultValue="CONSENTED_ONLY"
@@ -1135,7 +1135,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
             </div>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Tag Filter</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Tag Filter</span>
               <input
                 name="tags"
                 placeholder="contoh: inquiry, vip, lead"
@@ -1144,7 +1144,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
             </label>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Subjek</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Subjek</span>
               <input
                 name="subject"
                 placeholder="Khusus email, opsional untuk channel lain"
@@ -1153,7 +1153,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
             </label>
 
             <label className="block">
-              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-slate-500">Pesan</span>
+              <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Pesan</span>
               <textarea
                 name="message"
                 rows={8}
@@ -1187,9 +1187,9 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-white">Campaign Queue</h2>
-              <p className="text-sm text-slate-400">Riwayat draft dan hasil pengiriman terbaru.</p>
+              <p className="text-sm text-charcoal-400">Riwayat draft dan hasil pengiriman terbaru.</p>
             </div>
-            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs uppercase tracking-[0.16em] text-slate-300">
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs uppercase tracking-[0.16em] text-charcoal-300">
               {overview.campaigns.length} items
             </span>
           </div>
@@ -1198,7 +1198,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
             {overview.campaigns.length > 0 ? (
               overview.campaigns.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)
             ) : (
-              <div className="rounded-[1.6rem] border border-dashed border-white/12 bg-white/[0.02] p-8 text-center text-sm text-slate-400">
+              <div className="rounded-[1.6rem] border border-dashed border-white/12 bg-white/[0.02] p-8 text-center text-sm text-charcoal-400">
                 Belum ada campaign.
               </div>
             )}
@@ -1210,24 +1210,24 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">Audience Contacts</h2>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               Kontak aktif yang siap dipakai untuk broadcast sesuai channel masing-masing.
             </p>
           </div>
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs uppercase tracking-[0.16em] text-slate-300">
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs uppercase tracking-[0.16em] text-charcoal-300">
             {overview.contacts.length} kontak
           </span>
         </div>
 
         <div className="mt-5 rounded-[1.4rem] border border-white/10 bg-white/[0.02] p-4">
-          <p className="mb-3 text-xs uppercase tracking-[0.16em] text-slate-500">Tambah Kontak Manual</p>
+          <p className="mb-3 text-xs uppercase tracking-[0.16em] text-charcoal-500">Tambah Kontak Manual</p>
           <AddContactForm />
         </div>
 
         {/* Desktop table view */}
         <div className="mt-5 hidden overflow-x-auto rounded-[1.4rem] border border-white/10 md:block">
           <div className="min-w-[900px]">
-            <div className="grid grid-cols-[1.2fr,1.3fr,0.7fr,0.9fr,0.7fr,0.4fr] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+            <div className="grid grid-cols-[1.2fr,1.3fr,0.7fr,0.9fr,0.7fr,0.4fr] gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal-500">
               <span>Nama</span>
               <span>Identifiers</span>
               <span>Preferred</span>
@@ -1240,25 +1240,25 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                 overview.contacts.map((contact) => (
                   <div
                     key={contact.id}
-                    className="grid grid-cols-[1.2fr,1.3fr,0.7fr,0.9fr,0.7fr,0.4fr] gap-3 px-4 py-4 text-sm text-slate-200"
+                    className="grid grid-cols-[1.2fr,1.3fr,0.7fr,0.9fr,0.7fr,0.4fr] gap-3 px-4 py-4 text-sm text-charcoal-200"
                   >
                     <div>
                       <p className="font-medium text-white">{contact.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-charcoal-500">
                         {new Date(contact.updatedAt).toLocaleDateString("id-ID")}
                       </p>
                     </div>
-                    <div className="space-y-1 text-xs text-slate-400">
+                    <div className="space-y-1 text-xs text-charcoal-400">
                       {contact.email && <p>Email: {contact.email}</p>}
                       {contact.phone && <p>WA: {contact.phone}</p>}
                       {contact.telegramChatId && <p>Telegram: {contact.telegramChatId}</p>}
                       {contact.instagramHandle && <p>Instagram: {contact.instagramHandle}</p>}
                       {contact.facebookPageScopedId && <p>Facebook: {contact.facebookPageScopedId}</p>}
                     </div>
-                    <div className="text-xs uppercase tracking-[0.16em] text-slate-300">
+                    <div className="text-xs uppercase tracking-[0.16em] text-charcoal-300">
                       {contact.preferredChannel ?? "-"}
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-charcoal-400">
                       {contact.tags.length > 0 ? contact.tags.join(", ") : "-"}
                     </div>
                     <div>
@@ -1266,7 +1266,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                         className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${
                           contact.consent
                             ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
-                            : "border-white/10 bg-white/[0.05] text-slate-400"
+                            : "border-white/10 bg-white/[0.05] text-charcoal-400"
                         }`}
                       >
                         {contact.consent ? "Yes" : "No"}
@@ -1278,7 +1278,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                   </div>
                 ))
               ) : (
-                <div className="px-4 py-8 text-center text-sm text-slate-400">Belum ada kontak broadcast aktif.</div>
+                <div className="px-4 py-8 text-center text-sm text-charcoal-400">Belum ada kontak broadcast aktif.</div>
               )}
             </div>
           </div>
@@ -1286,7 +1286,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
 
         {/* Mobile card view */}
         <div className="mt-5 grid gap-3 md:hidden">
-          <div className="rounded-[1.4rem] border border-white/10 bg-white/[0.04] px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+          <div className="rounded-[1.4rem] border border-white/10 bg-white/[0.04] px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal-500">
             {overview.contacts.length} Kontak
           </div>
           {overview.contacts.length > 0 ? (
@@ -1298,24 +1298,24 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-white">{contact.name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-charcoal-500">
                       {new Date(contact.updatedAt).toLocaleDateString("id-ID")}
                     </p>
                   </div>
                   <ContactRowActions contact={contact} />
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
-                  {contact.email && <p><span className="text-slate-500">Email:</span> {contact.email}</p>}
-                  {contact.phone && <p><span className="text-slate-500">WA:</span> {contact.phone}</p>}
-                  {contact.telegramChatId && <p><span className="text-slate-500">Telegram:</span> {contact.telegramChatId}</p>}
-                  {contact.instagramHandle && <p><span className="text-slate-500">IG:</span> {contact.instagramHandle}</p>}
+                <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-charcoal-400">
+                  {contact.email && <p><span className="text-charcoal-500">Email:</span> {contact.email}</p>}
+                  {contact.phone && <p><span className="text-charcoal-500">WA:</span> {contact.phone}</p>}
+                  {contact.telegramChatId && <p><span className="text-charcoal-500">Telegram:</span> {contact.telegramChatId}</p>}
+                  {contact.instagramHandle && <p><span className="text-charcoal-500">IG:</span> {contact.instagramHandle}</p>}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] uppercase tracking-wide text-slate-400">
+                  <span className="rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[11px] uppercase tracking-wide text-charcoal-400">
                     {contact.preferredChannel ?? "-"}
                   </span>
                   <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                    contact.consent ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" : "border-white/10 bg-white/[0.05] text-slate-400"
+                    contact.consent ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" : "border-white/10 bg-white/[0.05] text-charcoal-400"
                   }`}>
                     {contact.consent ? "Consent" : "No Consent"}
                   </span>
@@ -1326,7 +1326,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
               </div>
             ))
           ) : (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-8 text-center text-sm text-slate-400">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-8 text-center text-sm text-charcoal-400">
               Belum ada kontak broadcast aktif.
             </div>
           )}

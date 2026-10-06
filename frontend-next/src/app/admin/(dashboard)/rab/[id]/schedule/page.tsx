@@ -102,7 +102,7 @@ export default async function RabSchedulePage({ params }: { params: Promise<{ id
             baselines={baselines}
           />
         ) : (
-          <p className="py-12 text-center text-sm text-slate-400">
+          <p className="py-12 text-center text-sm text-charcoal-400">
             Isi tanggal mulai dan durasi tiap pekerjaan di bawah, lalu simpan untuk memunculkan kurva.
           </p>
         )}

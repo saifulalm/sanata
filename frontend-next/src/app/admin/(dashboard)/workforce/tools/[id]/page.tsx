@@ -133,7 +133,7 @@ export default async function ToolDetailPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/admin/workforce/tools"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -171,7 +171,7 @@ export default async function ToolDetailPage({ params }: Props) {
               </div>
               <div>
                 <p className="font-medium text-amber-400">Sedang Dipinjam</p>
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-charcoal-400">
                   Oleh {openLoan.worker.name} selama {getDaysBorrowed(openLoan.issuedAt)} hari
                 </p>
               </div>
@@ -190,9 +190,9 @@ export default async function ToolDetailPage({ params }: Props) {
           {/* Photo Gallery */}
           <Card className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-slate-400">Foto Alat</h3>
+              <h3 className="text-sm font-medium text-charcoal-400">Foto Alat</h3>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500">{photos.length} foto</span>
+                <span className="text-xs text-charcoal-500">{photos.length} foto</span>
               </div>
             </div>
             <PhotoGallery
@@ -204,14 +204,14 @@ export default async function ToolDetailPage({ params }: Props) {
 
           {/* Specifications */}
           <Card className="p-6">
-            <h3 className="text-sm font-medium text-slate-400 mb-4">Spesifikasi</h3>
+            <h3 className="text-sm font-medium text-charcoal-400 mb-4">Spesifikasi</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-desert-400/10 text-desert-400">
                   <Package size={18} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Kategori</p>
+                  <p className="text-xs text-charcoal-500">Kategori</p>
                   <p className="font-medium text-white">{CATEGORY_LABELS[tool.category] || tool.category}</p>
                 </div>
               </div>
@@ -222,7 +222,7 @@ export default async function ToolDetailPage({ params }: Props) {
                     <ShieldCheck size={18} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Merek</p>
+                    <p className="text-xs text-charcoal-500">Merek</p>
                     <p className="font-medium text-white">{tool.brand}</p>
                   </div>
                 </div>
@@ -234,7 +234,7 @@ export default async function ToolDetailPage({ params }: Props) {
                     <Package size={18} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Model</p>
+                    <p className="text-xs text-charcoal-500">Model</p>
                     <p className="font-medium text-white">{tool.model}</p>
                   </div>
                 </div>
@@ -246,7 +246,7 @@ export default async function ToolDetailPage({ params }: Props) {
                     <Package size={18} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Nomor Seri</p>
+                    <p className="text-xs text-charcoal-500">Nomor Seri</p>
                     <p className="font-medium text-white font-mono">{tool.serialNumber}</p>
                   </div>
                 </div>
@@ -258,7 +258,7 @@ export default async function ToolDetailPage({ params }: Props) {
                     <MapPin size={18} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Lokasi</p>
+                    <p className="text-xs text-charcoal-500">Lokasi</p>
                     <p className="font-medium text-white">{tool.currentLocation}</p>
                   </div>
                 </div>
@@ -269,7 +269,7 @@ export default async function ToolDetailPage({ params }: Props) {
                   <User size={18} />
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Pemilik</p>
+                  <p className="text-xs text-charcoal-500">Pemilik</p>
                   <p className="font-medium text-white">{owner.label}</p>
                 </div>
               </div>
@@ -280,7 +280,7 @@ export default async function ToolDetailPage({ params }: Props) {
                     <DollarSign size={18} />
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500">Harga Beli</p>
+                    <p className="text-xs text-charcoal-500">Harga Beli</p>
                     <p className="font-medium text-white">{formatCurrency(tool.purchasePrice)}</p>
                   </div>
                 </div>
@@ -290,7 +290,7 @@ export default async function ToolDetailPage({ params }: Props) {
             {/* Warranty Info */}
             {tool.warrantyExpiry && (
               <div className="mt-4 rounded-lg border border-white/10 bg-white/5 p-4">
-                <p className="text-xs text-slate-500">Masa Garansi</p>
+                <p className="text-xs text-charcoal-500">Masa Garansi</p>
                 <p className="mt-1 text-sm text-white">
                   Berakhir: {new Date(tool.warrantyExpiry).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
                   {new Date(tool.warrantyExpiry) < new Date() && (
@@ -303,7 +303,7 @@ export default async function ToolDetailPage({ params }: Props) {
             {/* Notes */}
             {tool.notes && (
               <div className="mt-4">
-                <p className="text-xs text-slate-500">Catatan</p>
+                <p className="text-xs text-charcoal-500">Catatan</p>
                 <p className="mt-1 text-sm text-white">{tool.notes}</p>
               </div>
             )}
@@ -322,7 +322,7 @@ export default async function ToolDetailPage({ params }: Props) {
           {/* Recent Loans */}
           <Card className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium text-slate-400">Riwayat Peminjaman</h3>
+              <h3 className="text-sm font-medium text-charcoal-400">Riwayat Peminjaman</h3>
               <Link
                 href={`/admin/workforce/tools/${id}/loan`}
                 className="text-xs text-desert-400 hover:underline"
@@ -332,7 +332,7 @@ export default async function ToolDetailPage({ params }: Props) {
             </div>
 
             {recentLoans.length === 0 ? (
-              <p className="text-center text-slate-500 py-8">Belum ada riwayat peminjaman</p>
+              <p className="text-center text-charcoal-500 py-8">Belum ada riwayat peminjaman</p>
             ) : (
               <div className="space-y-3">
                 {recentLoans.map((loan) => {
@@ -357,12 +357,12 @@ export default async function ToolDetailPage({ params }: Props) {
                         </div>
                         <div>
                           <p className="font-medium text-white">{loan.worker.name}</p>
-                          <p className="text-xs text-slate-500">{loan.worker.role}</p>
+                          <p className="text-xs text-charcoal-500">{loan.worker.role}</p>
                         </div>
                       </div>
                       <div className="text-right">
                         <Badge tone={status.color}>{status.label}</Badge>
-                        <p className="mt-1 text-xs text-slate-500">{days} hari</p>
+                        <p className="mt-1 text-xs text-charcoal-500">{days} hari</p>
                       </div>
                     </div>
                   );
@@ -376,7 +376,7 @@ export default async function ToolDetailPage({ params }: Props) {
         <div className="space-y-6">
           {/* QR Code */}
           <Card className="p-6">
-            <h3 className="text-sm font-medium text-slate-400 mb-4">QR Code</h3>
+            <h3 className="text-sm font-medium text-charcoal-400 mb-4">QR Code</h3>
             <div className="flex flex-col items-center">
               <QRCodeDisplay
                 toolId={tool.id}
@@ -390,7 +390,7 @@ export default async function ToolDetailPage({ params }: Props) {
 
           {/* Asset Tag Print */}
           <Card className="p-6">
-            <h3 className="text-sm font-medium text-slate-400 mb-4">Label Asset</h3>
+            <h3 className="text-sm font-medium text-charcoal-400 mb-4">Label Asset</h3>
             <AssetTagPrint
               tool={{
                 toolCode: tool.toolCode,
@@ -411,23 +411,23 @@ export default async function ToolDetailPage({ params }: Props) {
           {/* Utilization Stats */}
           {utilization && (
             <Card className="p-6">
-              <h3 className="text-sm font-medium text-slate-400 mb-4">Statistik Penggunaan</h3>
+              <h3 className="text-sm font-medium text-charcoal-400 mb-4">Statistik Penggunaan</h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-500">Total Peminjaman</span>
+                  <span className="text-sm text-charcoal-500">Total Peminjaman</span>
                   <span className="font-medium text-white">{utilization.totalLoans}x</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-500">Rata-rata Durasi</span>
+                  <span className="text-sm text-charcoal-500">Rata-rata Durasi</span>
                   <span className="font-medium text-white">{utilization.averageLoanDuration} hari</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-500">Tingkat Penggunaan</span>
+                  <span className="text-sm text-charcoal-500">Tingkat Penggunaan</span>
                   <span className="font-medium text-white">{utilization.utilizationRate}%</span>
                 </div>
                 {utilization.mostBorrowedBy && (
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-500">Peminjam Terbanyak</span>
+                    <span className="text-sm text-charcoal-500">Peminjam Terbanyak</span>
                     <span className="font-medium text-white">{utilization.mostBorrowedBy.workerName}</span>
                   </div>
                 )}
@@ -441,7 +441,7 @@ export default async function ToolDetailPage({ params }: Props) {
                     style={{ width: `${utilization.utilizationRate}%` }}
                   />
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-charcoal-500">
                   Tingkat penggunaan dalam 30 hari terakhir
                 </p>
               </div>
@@ -450,7 +450,7 @@ export default async function ToolDetailPage({ params }: Props) {
 
           {/* Quick Actions */}
           <Card className="p-6">
-            <h3 className="text-sm font-medium text-slate-400 mb-4">Aksi Cepat</h3>
+            <h3 className="text-sm font-medium text-charcoal-400 mb-4">Aksi Cepat</h3>
             <div className="flex flex-col gap-2">
               <Link
                 href={`/admin/workforce/tools/${id}/loan`}
@@ -468,7 +468,7 @@ export default async function ToolDetailPage({ params }: Props) {
               </Link>
               <Link
                 href="/admin/workforce/loans"
-                className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:text-white"
+                className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:text-white"
               >
                 <History size={16} />
                 Semua Peminjaman
@@ -478,10 +478,10 @@ export default async function ToolDetailPage({ params }: Props) {
 
           {/* Timestamps */}
           <Card className="p-6">
-            <h3 className="text-sm font-medium text-slate-400 mb-4">Informasi</h3>
+            <h3 className="text-sm font-medium text-charcoal-400 mb-4">Informasi</h3>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500">Dibuat</span>
+                <span className="text-xs text-charcoal-500">Dibuat</span>
                 <span className="text-xs text-white">
                   {new Date(tool.createdAt).toLocaleDateString("id-ID", {
                     day: "numeric",
@@ -491,7 +491,7 @@ export default async function ToolDetailPage({ params }: Props) {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500">Diperbarui</span>
+                <span className="text-xs text-charcoal-500">Diperbarui</span>
                 <span className="text-xs text-white">
                   {new Date(tool.updatedAt).toLocaleDateString("id-ID", {
                     day: "numeric",

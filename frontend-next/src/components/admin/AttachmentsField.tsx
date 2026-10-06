@@ -29,7 +29,7 @@ export function AttachmentsField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+        <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">
           <Paperclip size={13} /> {label}
         </span>
         <button type="button" onClick={() => onChange([...value, { url: "", name: "" }])} className={btn("ghost", "sm")}>
@@ -38,7 +38,7 @@ export function AttachmentsField({
       </div>
 
       {value.length === 0 ? (
-        <p className="text-xs text-slate-500">Belum ada lampiran.</p>
+        <p className="text-xs text-charcoal-500">Belum ada lampiran.</p>
       ) : (
         <div className="space-y-2">
           {value.map((item, index) => (

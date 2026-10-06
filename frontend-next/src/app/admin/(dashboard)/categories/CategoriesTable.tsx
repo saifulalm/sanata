@@ -32,7 +32,7 @@ function CategoryForm({
       actions={
         <button
           onClick={onClose}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
         >
           ✕
         </button>
@@ -40,11 +40,11 @@ function CategoryForm({
     >
       <form action={formAction} className="grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Nama Kategori</span>
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-400">Nama Kategori</span>
           <input name="name" defaultValue={category?.name} required autoFocus className={inputClass} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Slug</span>
+          <span className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-400">Slug</span>
           <input
             name="slug"
             defaultValue={category?.slug}
@@ -133,13 +133,13 @@ export function CategoriesTable({
 
       <Toolbar>
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau slug..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </div>
       </Toolbar>
@@ -173,17 +173,17 @@ export function CategoriesTable({
               {filtered.map((c) => (
                 <tr key={c.id} className="transition-colors hover:bg-white/[0.02]">
                   <Td>
-                    <p className="text-sm font-medium text-slate-200">{c.name}</p>
+                    <p className="text-sm font-medium text-charcoal-200">{c.name}</p>
                   </Td>
                   <Td>
-                    <code className="text-xs text-slate-500">{c.slug}</code>
+                    <code className="text-xs text-charcoal-500">{c.slug}</code>
                   </Td>
                   <Td className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       {canManage && (
                         <button
                           onClick={() => openEdit(c)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200"
                           title={`Edit ${c.name}`}
                         >
                           <Pencil size={13} />
@@ -193,7 +193,7 @@ export function CategoriesTable({
                         <button
                           onClick={() => handleDelete(c)}
                           disabled={isPending}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                           title={`Hapus ${c.name}`}
                         >
                           <Trash2 size={13} />

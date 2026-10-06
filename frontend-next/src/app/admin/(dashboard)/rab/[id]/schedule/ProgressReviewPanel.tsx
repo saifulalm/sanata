@@ -43,7 +43,7 @@ export function ProgressReviewPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-white">Pemeriksaan Opname</h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-charcoal-400">
             Hanya opname yang disetujui yang menaikkan kurva realisasi dan bisa ditagih sebagai termin.
             {!canReview && " Persetujuan hanya bisa dilakukan admin."}
           </p>
@@ -51,7 +51,7 @@ export function ProgressReviewPanel({
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10 transition"
+          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-charcoal-300 hover:bg-white/10 transition"
         >
           {showAll ? `Tampilkan menunggu saja (${pending.length})` : `Tampilkan semua (${entries.length})`}
         </button>
@@ -60,7 +60,7 @@ export function ProgressReviewPanel({
       {error && <p className="mt-3 rounded-xl border border-red-400/20 bg-red-500/8 px-4 py-3 text-sm text-red-200">{error}</p>}
 
       {visible.length === 0 ? (
-        <p className="py-8 text-center text-sm text-slate-500">
+        <p className="py-8 text-center text-sm text-charcoal-500">
           {showAll ? "Belum ada opname tercatat." : "Tidak ada opname yang menunggu pemeriksaan."}
         </p>
       ) : (
@@ -71,14 +71,14 @@ export function ProgressReviewPanel({
                 <div className="min-w-0">
                   <p className="font-medium text-white">
                     {entry.itemDescription}{" "}
-                    <span className="text-sm font-normal text-slate-500">· {entry.sectionName}</span>
+                    <span className="text-sm font-normal text-charcoal-500">· {entry.sectionName}</span>
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-charcoal-500">
                     {entry.date} · <span className="font-semibold text-desert-400">{Number(entry.percent).toFixed(0)}%</span>
                     {entry.createdByName ? ` · dicatat ${entry.createdByName}` : ""}
                     {entry.approvedByName && entry.status !== "PENDING" ? ` · diperiksa ${entry.approvedByName}` : ""}
                   </p>
-                  {entry.note && <p className="mt-1 text-sm text-slate-400">{entry.note}</p>}
+                  {entry.note && <p className="mt-1 text-sm text-charcoal-400">{entry.note}</p>}
                   {entry.rejectReason && (
                     <p className="mt-1 text-sm text-red-400">Alasan ditolak: {entry.rejectReason}</p>
                   )}
@@ -128,7 +128,7 @@ export function ProgressReviewPanel({
                         />
                       </span>
                       {photo.caption && (
-                        <figcaption className="mt-1 line-clamp-2 text-[11px] text-slate-500">
+                        <figcaption className="mt-1 line-clamp-2 text-[11px] text-charcoal-500">
                           {photo.caption}
                         </figcaption>
                       )}

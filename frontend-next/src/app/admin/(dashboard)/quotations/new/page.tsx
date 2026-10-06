@@ -33,11 +33,11 @@ export default async function NewQuotationPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/admin/rab/${source.rab.id}`} className="mb-1 flex items-center gap-1.5 text-xs text-slate-400 hover:text-desert-400">
+        <Link href={`/admin/rab/${source.rab.id}`} className="mb-1 flex items-center gap-1.5 text-xs text-charcoal-400 hover:text-desert-400">
           <ArrowLeft size={14} /> Kembali ke RAB
         </Link>
         <h1 className="text-2xl font-semibold text-white">Surat Penawaran Baru</h1>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-charcoal-400">
           Dibuat dari <span className="font-mono text-desert-400">{source.rab.number}</span> — {source.rab.title}
         </p>
       </div>

@@ -223,7 +223,7 @@ export function ScraperPanel() {
         >
           <div className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-charcoal-400">
                 URL Artikel
               </label>
               <input
@@ -237,7 +237,7 @@ export function ScraperPanel() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400">
+                <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-charcoal-400">
                   Kategori (opsional)
                 </label>
                 <select
@@ -251,7 +251,7 @@ export function ScraperPanel() {
               </div>
 
               <div className="flex items-end">
-                <label className="flex items-center gap-2 text-sm text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-charcoal-300">
                   <input
                     type="checkbox"
                     checked={publishImmediately}
@@ -267,7 +267,7 @@ export function ScraperPanel() {
               <button
                 onClick={handlePreview}
                 disabled={!url || previewLoading}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/10 disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-charcoal-300 transition hover:bg-white/10 disabled:opacity-50"
               >
                 {previewLoading ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
                 Pratinjau
@@ -296,15 +296,15 @@ export function ScraperPanel() {
                   <CheckCircle2 size={16} className="text-emerald-400" />
                   <span className="font-medium text-emerald-300">Konten berhasil diimpor!</span>
                 </div>
-                <div className="space-y-1 text-sm text-slate-300">
+                <div className="space-y-1 text-sm text-charcoal-300">
                   <p>
-                    <span className="text-slate-400">Judul:</span> {singleResult.title}
+                    <span className="text-charcoal-400">Judul:</span> {singleResult.title}
                   </p>
                   <p>
-                    <span className="text-slate-400">Slug:</span> /{singleResult.slug}
+                    <span className="text-charcoal-400">Slug:</span> /{singleResult.slug}
                   </p>
                   <p>
-                    <span className="text-slate-400">Status:</span>{" "}
+                    <span className="text-charcoal-400">Status:</span>{" "}
                     <Badge tone={singleResult.status === "PUBLISHED" ? "success" : "warning"}>
                       {singleResult.status}
                     </Badge>
@@ -328,22 +328,22 @@ export function ScraperPanel() {
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <h4 className="font-semibold text-white">{previewData.title}</h4>
                 {previewData.excerpt && (
-                  <p className="mt-2 text-sm text-slate-400 line-clamp-2">{previewData.excerpt}</p>
+                  <p className="mt-2 text-sm text-charcoal-400 line-clamp-2">{previewData.excerpt}</p>
                 )}
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div className="flex items-center gap-2 rounded-lg bg-white/[0.02] p-3">
-                  <FileText size={14} className="text-slate-400" />
+                  <FileText size={14} className="text-charcoal-400" />
                   <div>
-                    <p className="text-xs text-slate-500">Kata</p>
+                    <p className="text-xs text-charcoal-500">Kata</p>
                     <p className="font-medium text-white">{previewData.wordCount.toLocaleString()}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg bg-white/[0.02] p-3">
-                  <Clock size={14} className="text-slate-400" />
+                  <Clock size={14} className="text-charcoal-400" />
                   <div>
-                    <p className="text-xs text-slate-500">Waktu Baca</p>
+                    <p className="text-xs text-charcoal-500">Waktu Baca</p>
                     <p className="font-medium text-white">{previewData.readingTime} menit</p>
                   </div>
                 </div>
@@ -351,16 +351,16 @@ export function ScraperPanel() {
 
               <div className="space-y-2 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Sumber:</span>
+                  <span className="text-charcoal-400">Sumber:</span>
                   <span className="text-white">{previewData.sourceName}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Slug:</span>
+                  <span className="text-charcoal-400">Slug:</span>
                   <code className="text-desert-400">/{previewData.slug}</code>
                 </div>
                 {previewData.author && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">Penulis:</span>
+                    <span className="text-charcoal-400">Penulis:</span>
                     <span className="text-white">{previewData.author}</span>
                   </div>
                 )}
@@ -368,7 +368,7 @@ export function ScraperPanel() {
 
               {previewData.coverImage && (
                 <div>
-                  <p className="mb-2 text-xs text-slate-400">Gambar Cover:</p>
+                  <p className="mb-2 text-xs text-charcoal-400">Gambar Cover:</p>
                   <img
                     src={previewData.coverImage}
                     alt="Cover"
@@ -397,12 +397,12 @@ export function ScraperPanel() {
       >
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-charcoal-400">
               Tambahkan RSS feed untuk mengimpor artikel secara otomatis.
             </p>
             <button
               onClick={addRssSource}
-              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-charcoal-300 transition hover:bg-white/10"
             >
               <Rss size={12} />
               Tambah Feed
@@ -440,13 +440,13 @@ export function ScraperPanel() {
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-white/10 p-8 text-center">
-              <Rss size={24} className="mx-auto text-slate-600" />
-              <p className="mt-2 text-sm text-slate-500">Belum ada feed ditambahkan</p>
+              <Rss size={24} className="mx-auto text-charcoal-600" />
+              <p className="mt-2 text-sm text-charcoal-500">Belum ada feed ditambahkan</p>
             </div>
           )}
 
           <div className="flex items-center justify-between border-t border-white/10 pt-4">
-            <label className="flex items-center gap-2 text-sm text-slate-300">
+            <label className="flex items-center gap-2 text-sm text-charcoal-300">
               <input
                 type="checkbox"
                 checked={publishImmediately}
@@ -472,19 +472,19 @@ export function ScraperPanel() {
               <div className="grid grid-cols-4 gap-4 text-center">
                 <div>
                   <p className="text-2xl font-bold text-white">{importResult.total}</p>
-                  <p className="text-xs text-slate-500">Total</p>
+                  <p className="text-xs text-charcoal-500">Total</p>
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-emerald-400">{importResult.success}</p>
-                  <p className="text-xs text-slate-500">Berhasil</p>
+                  <p className="text-xs text-charcoal-500">Berhasil</p>
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-amber-400">{importResult.skipped}</p>
-                  <p className="text-xs text-slate-500">Dilewati</p>
+                  <p className="text-xs text-charcoal-500">Dilewati</p>
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-red-400">{importResult.failed}</p>
-                  <p className="text-xs text-slate-500">Gagal</p>
+                  <p className="text-xs text-charcoal-500">Gagal</p>
                 </div>
               </div>
             </div>
@@ -500,7 +500,7 @@ export function ScraperPanel() {
           actions={
             <button
               onClick={() => setShowHistory(!showHistory)}
-              className="flex items-center gap-1 text-xs text-slate-400 hover:text-desert-400"
+              className="flex items-center gap-1 text-xs text-charcoal-400 hover:text-desert-400"
             >
               {showHistory ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
               {showHistory ? "Sembunyikan" : "Tampilkan"}
@@ -518,12 +518,12 @@ export function ScraperPanel() {
                     <StatusBadge success={item.status === "PUBLISHED" || item.status === "DRAFT"} />
                     <div>
                       <p className="text-sm font-medium text-white line-clamp-1">{item.title}</p>
-                      <p className="text-xs text-slate-500">/{item.slug}</p>
+                      <p className="text-xs text-charcoal-500">/{item.slug}</p>
                     </div>
                   </div>
                   <a
                     href={`/admin/contents?search=${encodeURIComponent(item.title)}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition hover:border-desert-400/30 hover:text-desert-400"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 text-charcoal-400 transition hover:border-desert-400/30 hover:text-desert-400"
                   >
                     <Edit3 size={12} />
                   </a>
@@ -535,8 +535,8 @@ export function ScraperPanel() {
       )}
 
       {/* Tips */}
-      <Panel title="Tips Penggunaan" className="bg-slate-900/50">
-        <ul className="space-y-2 text-sm text-slate-400">
+      <Panel title="Tips Penggunaan" className="bg-charcoal-900/50">
+        <ul className="space-y-2 text-sm text-charcoal-400">
           <li className="flex items-start gap-2">
             <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-emerald-400" />
             Gunakan URL artikel langsung, bukan halaman utama website

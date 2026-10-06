@@ -89,15 +89,15 @@ function StatsCardSkeleton({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const heights = { sm: "h-28", md: "h-36", lg: "h-44" };
 
   return (
-    <div className={clsx("rounded-2xl bg-white/90 dark:bg-slate-800/90 border border-slate-200/50 dark:border-slate-700/50 p-5 animate-pulse", heights[size])}>
+    <div className={clsx("rounded-2xl bg-charcoal-800 border border-charcoal-600 p-5 animate-pulse", heights[size])}>
       <div className="flex items-start justify-between mb-3">
-        <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-700" />
-        <div className="w-14 h-6 rounded-full bg-slate-200 dark:bg-slate-700" />
+        <div className="w-10 h-10 rounded-xl bg-charcoal-700" />
+        <div className="w-14 h-6 rounded-full bg-charcoal-700" />
       </div>
       <div className="space-y-2">
-        <div className="h-3 w-20 bg-slate-200 dark:bg-slate-700 rounded" />
-        <div className={clsx("h-6 w-24 bg-slate-200 dark:bg-slate-700 rounded", size === "lg" && "h-8 w-32")} />
-        <div className="h-3 w-16 bg-slate-200 dark:bg-slate-700 rounded" />
+        <div className="h-3 w-20 bg-charcoal-700 rounded" />
+        <div className={clsx("h-6 w-24 bg-charcoal-700 rounded", size === "lg" && "h-8 w-32")} />
+        <div className="h-3 w-16 bg-charcoal-700 rounded" />
       </div>
     </div>
   );
@@ -172,18 +172,18 @@ export const ClientStatsCard = forwardRef<HTMLDivElement, StatsCardProps>(
             : undefined
         }
         className={clsx(
-          "group relative overflow-hidden rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200/50 dark:border-slate-700/50 shadow-sm transition-all duration-300",
+          "group relative overflow-hidden rounded-2xl bg-charcoal-800 backdrop-blur-sm border border-charcoal-600 shadow-sm transition-all duration-300",
           sizeStyles[size].padding,
           isInteractive && [
-            "cursor-pointer hover:shadow-xl hover:shadow-blue-500/10 hover:border-blue-200/50 dark:hover:border-blue-700/50",
+            "cursor-pointer hover:shadow-xl hover:shadow-charcoal-500/10 hover:border-desert-400/50",
             "hover:-translate-y-1 active:translate-y-0",
-            "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900",
+            "focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900",
           ],
           className
         )}
       >
         {/* Background decoration */}
-        <div className="absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-blue-500/5 to-indigo-500/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+        <div className="absolute -top-12 -right-12 w-32 h-32 bg-gradient-to-br from-desert-400/5 to-desert-300/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
         <div className="relative">
           {/* Header */}
@@ -208,19 +208,19 @@ export const ClientStatsCard = forwardRef<HTMLDivElement, StatsCardProps>(
 
           {/* Content */}
           <div>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <p className="text-sm font-medium text-slate-400 mb-1">
               {label}
             </p>
             <p
               className={clsx(
-                "font-bold text-slate-900 dark:text-white tracking-tight truncate",
+                "font-bold text-white tracking-tight truncate",
                 sizeStyles[size].valueSize
               )}
             >
               {value}
             </p>
             {description && (
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 mt-1">
                 {description}
               </p>
             )}

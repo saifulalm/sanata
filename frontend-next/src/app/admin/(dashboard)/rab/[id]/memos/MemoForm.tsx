@@ -203,7 +203,7 @@ export function MemoForm({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-[0.14em] text-charcoal-400">{label}</span>
       {children}
     </label>
   );

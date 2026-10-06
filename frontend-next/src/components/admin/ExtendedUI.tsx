@@ -12,7 +12,7 @@ export function TableRow({ children, className }: { children: ReactNode; classNa
   return <tr className={cn("transition hover:bg-white/[0.03]", className)}>{children}</tr>;
 }
 export function TableCell({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cn("border-b border-white/5 px-4 py-3 align-middle text-slate-200", className)}>{children}</td>;
+  return <td className={cn("border-b border-white/5 px-4 py-3 align-middle text-charcoal-200", className)}>{children}</td>;
 }
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -20,8 +20,8 @@ type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "border-desert-400/30 bg-desert-400/12 text-desert-200 hover:bg-desert-400/20 hover:border-desert-400/45",
-  secondary: "border-white/12 bg-white/[0.05] text-slate-100 hover:bg-white/[0.09]",
-  ghost: "border-transparent bg-transparent text-slate-400 hover:bg-white/[0.05] hover:text-white",
+  secondary: "border-white/12 bg-white/[0.05] text-charcoal-100 hover:bg-white/[0.09]",
+  ghost: "border-transparent bg-transparent text-charcoal-400 hover:bg-white/[0.05] hover:text-white",
   danger: "border-red-400/25 bg-red-500/10 text-red-200 hover:bg-red-500/18",
 };
 
@@ -88,7 +88,7 @@ export function Dialog({ open, onClose, title, description, children, footer }: 
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-white">{title}</h2>
-          {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
+          {description && <p className="mt-1 text-sm text-charcoal-400">{description}</p>}
         </div>
         {children}
         {footer && <div className="mt-6 border-t border-white/10 pt-4">{footer}</div>}
@@ -107,13 +107,13 @@ export function Input({ label, error, className, ...props }: InputProps) {
   return (
     <div>
       {label && (
-        <label className="mb-1.5 block text-xs font-medium text-slate-400">
+        <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
           {label}
         </label>
       )}
       <input
         className={cn(
-          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
+          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
           error && "border-rose-500/40",
           className
         )}
@@ -135,7 +135,7 @@ export function Select({ label, error, options, className, ...props }: SelectPro
   return (
     <div>
       {label && (
-        <label className="mb-1.5 block text-xs font-medium text-slate-400">
+        <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
           {label}
         </label>
       )}
@@ -168,13 +168,13 @@ export function Textarea({ label, error, className, ...props }: TextareaProps) {
   return (
     <div>
       {label && (
-        <label className="mb-1.5 block text-xs font-medium text-slate-400">
+        <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
           {label}
         </label>
       )}
       <textarea
         className={cn(
-          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-slate-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
+          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-charcoal-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
           error && "border-rose-500/40",
           className
         )}
@@ -230,7 +230,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
       <button
         onClick={() => onPageChange(page - 1)}
         disabled={page <= 1}
-        className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40"
       >
         Previous
       </button>
@@ -242,7 +242,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
             "rounded-lg border px-3 py-2 text-sm transition",
             p === page
               ? "border-desert-400/30 bg-desert-400/10 text-desert-300"
-              : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]"
+              : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
           )}
         >
           {p}
@@ -251,7 +251,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
       <button
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
-        className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40"
       >
         Next
       </button>
@@ -283,7 +283,7 @@ export function Tabs({ tabs, activeTab, onTabChange }: TabsProps) {
             "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition",
             activeTab === tab.id
               ? "bg-desert-500/15 text-desert-300 border border-desert-400/20"
-              : "text-slate-400 hover:text-slate-200"
+              : "text-charcoal-400 hover:text-charcoal-200"
           )}
         >
           {tab.label}

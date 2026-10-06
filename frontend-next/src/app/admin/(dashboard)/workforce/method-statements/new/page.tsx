@@ -84,7 +84,7 @@ export default function NewMethodStatementPage() {
   };
 
   const inputClass = (field: string) =>
-    `w-full rounded-xl border ${errors[field] ? "border-rose-500" : "border-white/10"} bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-600 focus:border-desert-400/40 focus:outline-none`;
+    `w-full rounded-xl border ${errors[field] ? "border-rose-500" : "border-white/10"} bg-white/5 px-4 py-3 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none`;
 
   return (
     <div className="space-y-6">
@@ -92,13 +92,13 @@ export default function NewMethodStatementPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/workforce/method-statements"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition-colors hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
         >
           <ArrowLeft size={20} />
         </Link>
         <div>
           <h1 className="text-xl font-bold text-white">Method Statement Baru</h1>
-          <p className="text-sm text-slate-400">Tambah method statement baru untuk standar pekerjaan</p>
+          <p className="text-sm text-charcoal-400">Tambah method statement baru untuk standar pekerjaan</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ export default function NewMethodStatementPage() {
           <h3 className="mb-4 text-lg font-semibold text-white">Informasi Dasar</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Method Code *
               </label>
               <input
@@ -122,7 +122,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">WBS Stage *</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">WBS Stage *</label>
               <select
                 value={form.wbsStage}
                 onChange={(e) => setForm({ ...form, wbsStage: e.target.value as WbsStage })}
@@ -135,7 +135,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Work Item *
               </label>
               <input
@@ -149,7 +149,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Scope</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Scope</label>
               <textarea
                 value={form.scope}
                 onChange={(e) => setForm({ ...form, scope: e.target.value })}
@@ -160,7 +160,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Reference</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Reference</label>
               <input
                 type="text"
                 value={form.reference}
@@ -177,7 +177,7 @@ export default function NewMethodStatementPage() {
           <h3 className="mb-4 text-lg font-semibold text-white">Tools & Materials</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Tools (pisah dengan koma)
               </label>
               <input
@@ -190,7 +190,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Materials (pisah dengan koma)
               </label>
               <input
@@ -209,7 +209,7 @@ export default function NewMethodStatementPage() {
           <h3 className="mb-4 text-lg font-semibold text-white">Quality & Safety</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Acceptance Criteria *
               </label>
               <textarea
@@ -223,7 +223,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Tolerance</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Tolerance</label>
               <input
                 type="text"
                 value={form.tolerance}
@@ -234,7 +234,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Critical Points</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Critical Points</label>
               <input
                 type="text"
                 value={form.criticalPoints}
@@ -245,7 +245,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Safety</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Safety</label>
               <textarea
                 value={form.safety}
                 onChange={(e) => setForm({ ...form, safety: e.target.value })}
@@ -256,7 +256,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Evidence Requirement (pisah dengan koma)
               </label>
               <input
@@ -289,7 +289,7 @@ export default function NewMethodStatementPage() {
           <h3 className="mb-4 text-lg font-semibold text-white">Informasi Tambahan</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Precondition
               </label>
               <textarea
@@ -302,7 +302,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Rework Procedure</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Rework Procedure</label>
               <textarea
                 value={form.reworkProcedure}
                 onChange={(e) => setForm({ ...form, reworkProcedure: e.target.value })}
@@ -313,7 +313,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">
                 Responsible Roles (pisah dengan koma)
               </label>
               <input
@@ -326,7 +326,7 @@ export default function NewMethodStatementPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">Lesson Learned</label>
+              <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Lesson Learned</label>
               <textarea
                 value={form.lessonLearned}
                 onChange={(e) => setForm({ ...form, lessonLearned: e.target.value })}
@@ -342,7 +342,7 @@ export default function NewMethodStatementPage() {
         <div className="flex justify-end gap-3">
           <Link
             href="/admin/workforce/method-statements"
-            className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-medium text-slate-400 transition-colors hover:border-white/20 hover:text-white"
+            className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-medium text-charcoal-400 transition-colors hover:border-white/20 hover:text-white"
           >
             Batal
           </Link>

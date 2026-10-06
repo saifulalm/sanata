@@ -181,21 +181,21 @@ function MemoCard({
           </p>
         )}
 
-        <p className="whitespace-pre-line text-sm leading-relaxed text-slate-200">{memo.body}</p>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-charcoal-200">{memo.body}</p>
 
         {memo.parent && (
-          <p className="text-xs text-slate-400">
-            Menjawab <span className="font-mono text-slate-300">{memo.parent.number}</span> — {memo.parent.subject}
+          <p className="text-xs text-charcoal-400">
+            Menjawab <span className="font-mono text-charcoal-300">{memo.parent.number}</span> — {memo.parent.subject}
           </p>
         )}
 
         {memo.replies.length > 0 && (
           <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Balasan</p>
-            <ul className="space-y-1 text-xs text-slate-300">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">Balasan</p>
+            <ul className="space-y-1 text-xs text-charcoal-300">
               {memo.replies.map((reply) => (
                 <li key={reply.id}>
-                  <span className="font-mono text-slate-400">{reply.number}</span> · {formatDate(reply.letterDate)} ·{" "}
+                  <span className="font-mono text-charcoal-400">{reply.number}</span> · {formatDate(reply.letterDate)} ·{" "}
                   {reply.subject}
                 </li>
               ))}
@@ -211,7 +211,7 @@ function MemoCard({
                 href={file.url}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-slate-300 hover:text-white"
+                className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs text-charcoal-300 hover:text-white"
               >
                 {file.name}
               </a>
@@ -226,7 +226,7 @@ function MemoCard({
           <button type="button" onClick={onEdit} className={btn("secondary", "sm")}>
             Sunting
           </button>
-          <label className="flex items-center gap-2 text-xs text-slate-400">
+          <label className="flex items-center gap-2 text-xs text-charcoal-400">
             Status
             <select
               value={memo.status}

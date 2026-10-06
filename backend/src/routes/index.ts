@@ -26,6 +26,7 @@ import santraRoutes from "@/routes/santra.routes";
 import geoRoutes from "@/routes/geo.routes";
 import clientRoutes from "@/routes/client.routes";
 import marketingRoutes from "@/routes/marketing.routes";
+import conversationRoutes from "@/routes/conversation.routes";
 
 const router = Router();
 
@@ -64,6 +65,12 @@ router.use("/geo", geoRoutes);
 
 // Client Portal Routes
 router.use("/client", clientRoutes);
+
+// Conversation Routes (client + admin)
+router.use("/client", conversationRoutes);
+
+// Admin Conversation Routes
+router.use("/admin/conversations", conversationRoutes);
 
 // Marketing Routes (Admin)
 router.use("/admin/marketing", marketingRoutes);

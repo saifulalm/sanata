@@ -58,18 +58,18 @@ function PasswordStrengthIndicator({ password }: PasswordStrengthProps) {
   return (
     <div className="mt-2 space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs text-slate-500">Kekuatan password:</span>
+        <span className="text-xs text-charcoal-400">Kekuatan password:</span>
         <span className={clsx(
           "text-xs font-medium",
-          strength.score <= 1 ? "text-red-500" :
+          strength.score <= 1 ? "text-red-400" :
           strength.score <= 2 ? "text-red-400" :
-          strength.score <= 3 ? "text-amber-500" :
-          strength.score <= 4 ? "text-blue-500" : "text-emerald-500"
+          strength.score <= 3 ? "text-desert-400" :
+          strength.score <= 4 ? "text-desert-400" : "text-desert-400"
         )}>
           {strength.label}
         </span>
       </div>
-      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+      <div className="h-1.5 bg-charcoal-700 rounded-full overflow-hidden">
         <div
           className={clsx("h-full rounded-full transition-all duration-300", strength.color)}
           style={{ width: `${(strength.score / 5) * 100}%` }}
@@ -79,11 +79,11 @@ function PasswordStrengthIndicator({ password }: PasswordStrengthProps) {
         {strength.requirements.map((req, index) => (
           <div key={index} className="flex items-center gap-2">
             {req.met ? (
-              <Check className="w-3 h-3 text-emerald-500" />
+              <Check className="w-3 h-3 text-desert-400" />
             ) : (
-              <div className="w-3 h-3 rounded-full border border-slate-300" />
+              <div className="w-3 h-3 rounded-full border border-charcoal-500" />
             )}
-            <span className={clsx("text-xs", req.met ? "text-emerald-600" : "text-slate-400")}>
+            <span className={clsx("text-xs", req.met ? "text-charcoal-300" : "text-charcoal-500")}>
               {req.text}
             </span>
           </div>
@@ -165,8 +165,8 @@ function ResetPasswordInner() {
   // Loading state while checking token
   if (token === undefined) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      <div className="min-h-screen flex items-center justify-center bg-charcoal-600">
+        <Loader2 className="w-8 h-8 animate-spin text-desert-400" />
       </div>
     );
   }
@@ -177,8 +177,8 @@ function ResetPasswordInner() {
       window.location.href = "/client/login";
     }
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      <div className="min-h-screen flex items-center justify-center bg-charcoal-600">
+        <Loader2 className="w-8 h-8 animate-spin text-desert-400" />
       </div>
     );
   }
@@ -186,24 +186,24 @@ function ResetPasswordInner() {
   // Success state
   if (success) {
     return (
-      <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950">
+      <div className="min-h-screen flex flex-col bg-charcoal-600">
         <div className="flex-1 flex items-center justify-center px-4 py-12">
           <div className="w-full max-w-md text-center">
             <div className="relative">
-              <div className="absolute -inset-1 bg-gradient-to-r from-emerald-500/20 to-green-500/20 rounded-3xl blur-xl opacity-70" />
-              <div className="relative bg-white/90 backdrop-blur-xl border border-white/50 rounded-3xl shadow-2xl p-8">
-                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-emerald-100 flex items-center justify-center">
-                  <Check className="w-10 h-10 text-emerald-600" />
+              <div className="absolute -inset-1 bg-gradient-to-r from-charcoal-700/20 to-desert-400/20 rounded-3xl blur-xl opacity-70" />
+              <div className="relative bg-charcoal-800/90 backdrop-blur-xl border border-desert-400/20 rounded-3xl shadow-2xl p-8">
+                <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-charcoal-700 flex items-center justify-center border border-desert-400/30">
+                  <Check className="w-10 h-10 text-desert-400" />
                 </div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+                <h1 className="text-2xl font-bold text-white mb-2">
                   Password Berhasil Diubah!
                 </h1>
-                <p className="text-slate-500 dark:text-slate-400 mb-6">
+                <p className="text-charcoal-400 mb-6">
                   Password Anda telah berhasil diubah. Silakan login dengan password baru.
                 </p>
                 <Link
                   href="/client/login"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-indigo-700 transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-charcoal-700 to-charcoal-600 text-desert-400 font-semibold rounded-2xl shadow-lg border border-desert-400/20 hover:from-charcoal-600 hover:to-charcoal-500 transition-all"
                 >
                   <span>Masuk</span>
                   <ArrowRight className="w-4 h-4" />
@@ -218,15 +218,28 @@ function ResetPasswordInner() {
 
   // Main form
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950">
+    <div className="min-h-screen flex flex-col bg-charcoal-600">
       {/* Header */}
       <header className="p-6">
         <div className="max-w-md mx-auto text-center">
           <Link href="/" className="inline-flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
-              <KeyRound className="w-7 h-7 text-white" />
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-charcoal-700 to-charcoal-600 flex items-center justify-center shadow-lg">
+              <svg width="28" height="28" viewBox="0 0 40 40" aria-label="SANATA logo">
+                <circle cx="16" cy="20" r="8" fill="#C9AD82" opacity="0.3" />
+                <circle cx="16" cy="20" r="8" fill="none" stroke="#C9AD82" strokeWidth="2" />
+                <circle cx="26" cy="16" r="6" fill="#C9AD82" opacity="0.3" />
+                <circle cx="26" cy="16" r="6" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
+                <circle cx="22" cy="26" r="5" fill="#C9AD82" opacity="0.3" />
+                <circle cx="22" cy="26" r="5" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
+                <line x1="16" y1="20" x2="26" y2="16" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+                <line x1="16" y1="20" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+                <line x1="26" y1="16" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
+              </svg>
             </div>
-            <span className="font-bold text-xl text-slate-900 dark:text-white">SANTRA</span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-xl text-white">SANATA</span>
+              <span className="px-2 py-0.5 text-[10px] font-semibold bg-charcoal-700 text-desert-400 rounded-full uppercase tracking-wider">Group</span>
+            </div>
           </Link>
         </div>
       </header>
@@ -235,36 +248,36 @@ function ResetPasswordInner() {
       <main className="flex-1 flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md">
           <div className="relative">
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-500/20 via-indigo-500/20 to-cyan-500/20 rounded-3xl blur-xl opacity-70" />
-            <div className="relative bg-white/90 backdrop-blur-xl border border-white/50 rounded-3xl shadow-2xl overflow-hidden">
-              <div className="h-1.5 bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-500" />
+            <div className="absolute -inset-1 bg-gradient-to-r from-charcoal-700/20 to-desert-400/20 rounded-3xl blur-xl opacity-70" />
+            <div className="relative bg-charcoal-800/90 backdrop-blur-xl border border-desert-400/20 rounded-3xl shadow-2xl overflow-hidden">
+              <div className="h-1.5 bg-gradient-to-r from-charcoal-700 to-desert-400" />
               <div className="p-8">
                 <div className="text-center mb-6">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
-                    <Lock className="w-8 h-8 text-white" />
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-charcoal-700 to-charcoal-600 flex items-center justify-center shadow-lg border border-desert-400/30">
+                    <Lock className="w-8 h-8 text-desert-400" />
                   </div>
-                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
+                  <h1 className="text-2xl font-bold text-white mb-2">
                     Atur Ulang Password
                   </h1>
-                  <p className="text-slate-500 dark:text-slate-400 text-sm">
+                  <p className="text-charcoal-400 text-sm">
                     Masukkan password baru untuk akun Anda
                   </p>
                 </div>
 
                 {error && (
-                  <div className="mb-5 p-4 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/30 rounded-2xl flex items-start gap-3">
-                    <AlertCircle className="w-5 h-5 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm font-medium text-red-700 dark:text-red-300">{error}</p>
+                  <div className="mb-5 p-4 bg-red-500/10 border border-red-400/20 rounded-2xl flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm font-medium text-red-300">{error}</p>
                   </div>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    <label className="block text-sm font-medium text-charcoal-300">
                       Password Baru
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-charcoal-400" />
                       <input
                         type={showPassword ? "text" : "password"}
                         value={password}
@@ -272,28 +285,28 @@ function ResetPasswordInner() {
                         placeholder="Minimal 6 karakter"
                         required
                         className={clsx(
-                          "w-full pl-12 pr-12 py-3.5 bg-slate-50/50 dark:bg-slate-800/50 border rounded-2xl placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all",
-                          passwordError ? "border-red-300 dark:border-red-700" : "border-slate-200 dark:border-slate-700"
+                          "w-full pl-12 pr-12 py-3.5 bg-charcoal-900/50 border rounded-2xl placeholder:text-charcoal-500 focus:ring-2 focus:ring-desert-400 focus:border-desert-400 outline-none transition-all",
+                          passwordError ? "border-red-400/50" : "border-desert-400/20"
                         )}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-0 pr-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        className="absolute right-0 pr-4 top-1/2 -translate-y-1/2 text-charcoal-400 hover:text-desert-400"
                       >
                         {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </button>
                     </div>
-                    {passwordError && <p className="text-xs text-red-500">{passwordError}</p>}
+                    {passwordError && <p className="text-xs text-red-400">{passwordError}</p>}
                     {password && <PasswordStrengthIndicator password={password} />}
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    <label className="block text-sm font-medium text-charcoal-300">
                       Konfirmasi Password
                     </label>
                     <div className="relative">
-                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-charcoal-400" />
                       <input
                         type={showConfirm ? "text" : "password"}
                         value={confirmPassword}
@@ -301,21 +314,21 @@ function ResetPasswordInner() {
                         placeholder="Ulangi password baru"
                         required
                         className={clsx(
-                          "w-full pl-12 pr-12 py-3.5 bg-slate-50/50 dark:bg-slate-800/50 border rounded-2xl placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all",
-                          confirmError ? "border-red-300 dark:border-red-700" : "border-slate-200 dark:border-slate-700"
+                          "w-full pl-12 pr-12 py-3.5 bg-charcoal-900/50 border rounded-2xl placeholder:text-charcoal-500 focus:ring-2 focus:ring-desert-400 focus:border-desert-400 outline-none transition-all",
+                          confirmError ? "border-red-400/50" : "border-desert-400/20"
                         )}
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirm(!showConfirm)}
-                        className="absolute right-0 pr-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        className="absolute right-0 pr-4 top-1/2 -translate-y-1/2 text-charcoal-400 hover:text-desert-400"
                       >
                         {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </button>
                     </div>
-                    {confirmError && <p className="text-xs text-red-500">{confirmError}</p>}
+                    {confirmError && <p className="text-xs text-red-400">{confirmError}</p>}
                     {confirmPassword && password === confirmPassword && (
-                      <div className="flex items-center gap-1 text-xs text-emerald-600">
+                      <div className="flex items-center gap-1 text-xs text-desert-400">
                         <Check className="w-3 h-3" />
                         <span>Password cocok</span>
                       </div>
@@ -325,7 +338,7 @@ function ResetPasswordInner() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-60 text-white font-semibold rounded-2xl shadow-lg shadow-blue-500/30 flex items-center justify-center gap-2 transition-all"
+                    className="w-full py-4 bg-gradient-to-r from-charcoal-700 to-charcoal-600 hover:from-charcoal-600 hover:to-charcoal-500 disabled:opacity-60 text-desert-400 font-semibold rounded-2xl shadow-lg border border-desert-400/20 flex items-center justify-center gap-2 transition-all"
                   >
                     {loading ? (
                       <>
@@ -344,7 +357,7 @@ function ResetPasswordInner() {
                 <div className="mt-6 text-center">
                   <Link
                     href="/client/login"
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-sm text-desert-400 hover:text-desert-300 hover:underline"
                   >
                     Kembali ke halaman login
                   </Link>
@@ -356,7 +369,7 @@ function ResetPasswordInner() {
       </main>
 
       <footer className="p-6 text-center">
-        <p className="text-xs text-slate-400">© {new Date().getFullYear()} PT Sanata Bhakti Utama</p>
+        <p className="text-xs text-charcoal-500">© {new Date().getFullYear()} SANATA Group. Hak cipta dilindungi.</p>
       </footer>
     </div>
   );
@@ -369,8 +382,8 @@ function ResetPasswordInner() {
 export default function ResetPasswordPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+      <div className="min-h-screen flex items-center justify-center bg-charcoal-600">
+        <Loader2 className="w-8 h-8 animate-spin text-desert-400" />
       </div>
     }>
       <ResetPasswordInner />

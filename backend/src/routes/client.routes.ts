@@ -36,6 +36,7 @@ router.get("/projects/:rabId/qc", requireClientAuth, clientController.getQCRecor
 
 // Documents
 router.get("/projects/:rabId/documents", requireClientAuth, clientController.getDocuments);
+router.get("/projects/:rabId/documents/:documentId/download", requireClientAuth, clientController.downloadDocument);
 
 // Notifications
 router.get("/notifications", requireClientAuth, clientController.getNotifications);

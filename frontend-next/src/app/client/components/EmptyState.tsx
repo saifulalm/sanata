@@ -105,13 +105,13 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
     const getButtonClasses = (variant: "primary" | "secondary" | "outline" = "primary") => {
       switch (variant) {
         case "primary":
-          return "bg-blue-600 text-white hover:bg-blue-700 shadow-sm";
+          return "bg-desert-400 text-charcoal-900 hover:bg-desert-300 shadow-sm";
         case "secondary":
-          return "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600";
+          return "bg-charcoal-700 text-slate-300 hover:bg-charcoal-600";
         case "outline":
-          return "border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800";
+          return "border border-charcoal-600 text-slate-300 hover:bg-charcoal-700";
         default:
-          return "bg-blue-600 text-white hover:bg-blue-700";
+          return "bg-desert-400 text-charcoal-900 hover:bg-desert-300";
       }
     };
 
@@ -133,13 +133,13 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
           ) : (
             <div
               className={clsx(
-                "rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center",
+                "rounded-2xl bg-charcoal-700 flex items-center justify-center",
                 config.iconWrapper
               )}
             >
               <Icon
                 className={clsx(
-                  "text-slate-400 dark:text-slate-500",
+                  "text-slate-400",
                   config.icon
                 )}
                 aria-hidden="true"
@@ -149,13 +149,13 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
         </div>
 
         {/* Title */}
-        <h3 className={clsx("font-semibold text-slate-900 dark:text-white", config.title)}>
+        <h3 className={clsx("font-semibold text-white", config.title)}>
           {title}
         </h3>
 
         {/* Description */}
         {description && (
-          <p className={clsx("text-slate-500 dark:text-slate-400 max-w-sm", config.description)}>
+          <p className={clsx("text-slate-400 max-w-sm", config.description)}>
             {description}
           </p>
         )}
@@ -191,7 +191,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
             {secondaryAction && (
               <button
                 onClick={secondaryAction.onClick}
-                className="text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                className="text-sm text-slate-400 hover:text-white transition-colors"
               >
                 {secondaryAction.label}
               </button>

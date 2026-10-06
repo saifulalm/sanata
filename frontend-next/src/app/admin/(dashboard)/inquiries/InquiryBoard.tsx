@@ -78,7 +78,7 @@ export function InquiryBoard({
         title="Kotak Masuk"
         description="Pesan dan pertanyaan dari prospek yang masuk melalui website, WhatsApp, dan email."
         actions={
-          <span className="text-xs text-slate-400">{meta.total} pesan</span>
+          <span className="text-xs text-charcoal-400">{meta.total} pesan</span>
         }
       />
 
@@ -93,13 +93,13 @@ export function InquiryBoard({
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
           <input
             type="search"
             value={searchVal}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau pesan..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </div>
         <div className="ml-auto flex flex-wrap gap-1">
@@ -107,7 +107,7 @@ export function InquiryBoard({
             const active = status === tab.value;
             const toneClass = active
               ? "border-desert-400/30 bg-desert-400/10 text-desert-400"
-              : "border-white/10 bg-white/[0.04] text-slate-400 hover:border-white/18 hover:bg-white/[0.07]";
+              : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]";
             return (
               <button
                 key={tab.value}
@@ -148,32 +148,32 @@ export function InquiryBoard({
                 return (
                   <tr key={inquiry.id} className={`transition-colors hover:bg-white/[0.02] ${inquiry.status === "NEW" ? "bg-desert-400/[0.02]" : ""}`}>
                     <Td>
-                      <p className="text-sm font-medium text-slate-200">{inquiry.name}</p>
-                      <p className="text-xs text-slate-500">{inquiry.email ?? inquiry.phone ?? "—"}</p>
+                      <p className="text-sm font-medium text-charcoal-200">{inquiry.name}</p>
+                      <p className="text-xs text-charcoal-500">{inquiry.email ?? inquiry.phone ?? "—"}</p>
                     </Td>
                     <Td>
-                      <p className="text-sm text-slate-300 line-clamp-2">{inquiry.message}</p>
+                      <p className="text-sm text-charcoal-300 line-clamp-2">{inquiry.message}</p>
                     </Td>
                     <Td>
                       {inquiry.service ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-300">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-charcoal-300">
                           {inquiry.service}
                         </span>
                       ) : (
-                        <span className="text-xs text-slate-600">—</span>
+                        <span className="text-xs text-charcoal-600">—</span>
                       )}
                     </Td>
                     <Td>
                       <Badge tone={meta2.tone}>{meta2.label}</Badge>
                     </Td>
                     <Td>
-                      <span className="text-xs text-slate-400">{formatDate(inquiry.createdAt)}</span>
+                      <span className="text-xs text-charcoal-400">{formatDate(inquiry.createdAt)}</span>
                     </Td>
                     <Td className="text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Link
                           href={`/admin/inquiries/${inquiry.id}`}
-                          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-charcoal-300 transition-all hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                         >
                           <Eye size={13} /> Lihat
                         </Link>

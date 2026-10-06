@@ -54,8 +54,8 @@ export function Progress({
     <div className={className}>
       {showLabel && (
         <div className="flex justify-between text-sm mb-1">
-          <span className="text-slate-500">Progress</span>
-          <span className="font-medium text-slate-900">{clampedValue.toFixed(1)}%</span>
+          <span className="text-slate-400">Progress</span>
+          <span className="font-medium text-white">{clampedValue.toFixed(1)}%</span>
         </div>
       )}
       <div className={`cp-progress ${sizeClasses[autoSize]} ${animated ? "cp-progress-animated" : ""}`}>
@@ -81,20 +81,20 @@ interface ProgressBarProps {
 export function ProgressBar({ value, planned, className = "" }: ProgressBarProps) {
   return (
     <div className={className}>
-      <div className="flex justify-between text-xs text-slate-500 mb-1">
+      <div className="flex justify-between text-xs text-slate-400 mb-1">
         <span>Progress</span>
         <span>{value.toFixed(1)}%</span>
       </div>
-      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+      <div className="h-2 bg-charcoal-700 rounded-full overflow-hidden">
         <div
           className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-500"
           style={{ width: `${value}%` }}
         />
       </div>
       {planned !== undefined && (
-        <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
+        <div className="flex items-center gap-2 mt-1 text-xs text-slate-500">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 bg-blue-200 rounded" />
+            <span className="w-2 h-2 bg-desert-400/50 rounded" />
             Rencana
           </span>
           <span className="flex items-center gap-1">

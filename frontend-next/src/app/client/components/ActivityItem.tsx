@@ -177,14 +177,14 @@ export const ActivityItem = forwardRef<HTMLDivElement, ActivityItemProps>(
           aria-label="Loading activity"
         >
           <div className="flex flex-col items-center">
-            <div className="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-full animate-pulse" />
+            <div className="w-10 h-10 bg-charcoal-700 rounded-full animate-pulse" />
             {showConnector && !isLast && (
-              <div className="w-px h-full bg-slate-200 dark:bg-slate-700 mt-2" />
+              <div className="w-px h-full bg-charcoal-700 mt-2" />
             )}
           </div>
           <div className="flex-1 pb-6 space-y-2">
-            <div className="h-4 w-3/4 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
-            <div className="h-3 w-1/2 bg-slate-200 dark:bg-slate-700 rounded animate-pulse" />
+            <div className="h-4 w-3/4 bg-charcoal-700 rounded animate-pulse" />
+            <div className="h-3 w-1/2 bg-charcoal-700 rounded animate-pulse" />
           </div>
         </div>
       );
@@ -194,7 +194,7 @@ export const ActivityItem = forwardRef<HTMLDivElement, ActivityItemProps>(
       <>
         {/* Timeline connector */}
         {showConnector && !isLast && (
-          <div className="absolute left-5 top-12 bottom-0 w-px bg-slate-200 dark:bg-slate-700" />
+          <div className="absolute left-5 top-12 bottom-0 w-px bg-charcoal-700" />
         )}
 
         <div className="flex gap-4">
@@ -214,20 +214,20 @@ export const ActivityItem = forwardRef<HTMLDivElement, ActivityItemProps>(
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 {/* Title */}
-                <h4 className="font-medium text-slate-900 dark:text-white text-sm">
+                <h4 className="font-medium text-slate-100 text-sm">
                   {title}
                 </h4>
 
                 {/* Description */}
                 {description && (
-                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
+                  <p className="text-sm text-slate-400 mt-0.5">
                     {description}
                   </p>
                 )}
 
                 {/* User info */}
                 {user && (
-                  <p className="text-xs text-slate-500 dark:text-slate-500 mt-1">
+                  <p className="text-xs text-slate-500 mt-1">
                     oleh {user.name}
                   </p>
                 )}
@@ -239,7 +239,7 @@ export const ActivityItem = forwardRef<HTMLDivElement, ActivityItemProps>(
               </div>
 
               {/* Timestamp */}
-              <span className="text-xs text-slate-400 dark:text-slate-500 shrink-0">
+              <span className="text-xs text-slate-500 shrink-0">
                 {time}
               </span>
             </div>
@@ -255,8 +255,8 @@ export const ActivityItem = forwardRef<HTMLDivElement, ActivityItemProps>(
           <a
             href={href}
             className={clsx(
-              "block transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 -m-2 p-2 rounded-lg",
-              "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+              "block transition-colors hover:bg-charcoal-700/50 -m-2 p-2 rounded-lg",
+              "focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900"
             )}
           >
             <span className="sr-only">View details for {title}</span>
@@ -270,8 +270,8 @@ export const ActivityItem = forwardRef<HTMLDivElement, ActivityItemProps>(
           <button
             onClick={onClick}
             className={clsx(
-              "w-full text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50 -m-2 p-2 rounded-lg",
-              "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+              "w-full text-left transition-colors hover:bg-charcoal-700/50 -m-2 p-2 rounded-lg",
+              "focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900"
             )}
           >
             {children}

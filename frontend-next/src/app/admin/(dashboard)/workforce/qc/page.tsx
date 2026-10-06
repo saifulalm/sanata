@@ -24,7 +24,7 @@ async function QcStatsCards() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.total}</p>
-              <p className="text-xs text-slate-500">Total QC</p>
+              <p className="text-xs text-charcoal-500">Total QC</p>
             </div>
           </div>
         </Card>
@@ -36,7 +36,7 @@ async function QcStatsCards() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.pass}</p>
-              <p className="text-xs text-slate-500">Pass ({passRate}%)</p>
+              <p className="text-xs text-charcoal-500">Pass ({passRate}%)</p>
             </div>
           </div>
         </Card>
@@ -48,7 +48,7 @@ async function QcStatsCards() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.rework}</p>
-              <p className="text-xs text-slate-500">Rework</p>
+              <p className="text-xs text-charcoal-500">Rework</p>
             </div>
           </div>
         </Card>
@@ -60,7 +60,7 @@ async function QcStatsCards() {
             </div>
             <div>
               <p className="text-2xl font-bold text-white">{stats.fail}</p>
-              <p className="text-xs text-slate-500">Fail</p>
+              <p className="text-xs text-charcoal-500">Fail</p>
             </div>
           </div>
         </Card>
@@ -101,7 +101,7 @@ export default async function QcPage() {
         <QcStatsCards />
       </Suspense>
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <QcList initialRecords={records} initialMeta={meta} />
       </Suspense>
     </div>

@@ -6,12 +6,12 @@ export default function AdminNotFound() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
       <div className="max-w-md rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 text-center backdrop-blur-xl">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.05] text-slate-400">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/[0.05] text-charcoal-400">
           <FileQuestion size={22} />
         </div>
 
         <h1 className="mt-5 font-display text-lg font-semibold text-white">Halaman tidak ditemukan</h1>
-        <p className="mt-2 text-sm leading-relaxed text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-charcoal-400">
           Data yang Anda cari sudah dihapus atau alamatnya keliru.
         </p>
 

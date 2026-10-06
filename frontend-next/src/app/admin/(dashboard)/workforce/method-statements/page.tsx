@@ -17,12 +17,12 @@ async function MethodStatementsPage({ searchParams }: Props) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white">Method Statements</h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-charcoal-400 mt-1">
           Master metode pekerjaan per WBS stage — standar perusahaan
         </p>
       </div>
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <MethodStatementsList
           initialData={initial.data as MethodStatement[]}
           initialMeta={initial.meta}

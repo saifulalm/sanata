@@ -65,11 +65,11 @@ export default async function AdminSeoPage() {
         actions={
           <div className="flex items-center gap-3">
             <a href="/sitemap.xml" target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
               sitemap.xml <ExternalLink size={12} />
             </a>
             <a href="/robots.txt" target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
               robots.txt <ExternalLink size={12} />
             </a>
           </div>
@@ -100,10 +100,10 @@ export default async function AdminSeoPage() {
             : <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-400" />
           }
           <div>
-            <p className="font-medium text-slate-100">
+            <p className="font-medium text-charcoal-100">
               {indexingAllowed ? "Situs terbuka untuk mesin pencari" : "Indexing dimatikan"}
             </p>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-charcoal-400">
               {indexingAllowed
                 ? "robots.txt mengizinkan crawl dan sitemap.xml diterbitkan."
                 : "robots.txt memblokir seluruh crawler dan sitemap dikosongkan. Untuk staging saja."}
@@ -116,10 +116,10 @@ export default async function AdminSeoPage() {
             : <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-400" />
           }
           <div>
-            <p className="font-medium text-slate-100">
+            <p className="font-medium text-charcoal-100">
               {verified ? "Google Search Console terhubung" : "Belum ada kode verifikasi Google"}
             </p>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-charcoal-400">
               {verified
                 ? "Tag verifikasi dipasang otomatis di semua halaman."
                 : "Isi kode verifikasi di bawah agar performa pencarian bisa dipantau."}
@@ -170,18 +170,18 @@ export default async function AdminSeoPage() {
                         </div>
                       </Td>
                       <Td>
-                        <Link href={`/admin/contents?search=${encodeURIComponent(row.title)}`} className="font-medium text-slate-200 hover:text-desert-400">
+                        <Link href={`/admin/contents?search=${encodeURIComponent(row.title)}`} className="font-medium text-charcoal-200 hover:text-desert-400">
                           {row.title}
                         </Link>
-                        <p className="mt-0.5 font-mono text-[11px] text-slate-600">/{row.slug}</p>
+                        <p className="mt-0.5 font-mono text-[11px] text-charcoal-600">/{row.slug}</p>
                       </Td>
                       <Td>
                         {row.focusKeyword ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-slate-300">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-xs text-charcoal-300">
                             {row.focusKeyword}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-600">belum diisi</span>
+                          <span className="text-xs text-charcoal-600">belum diisi</span>
                         )}
                       </Td>
                       <Td>
@@ -198,11 +198,11 @@ export default async function AdminSeoPage() {
                         {row.issues > 0 ? (
                           <span className="font-semibold tabular-nums text-amber-400">{row.issues}</span>
                         ) : (
-                          <span className="text-slate-600">—</span>
+                          <span className="text-charcoal-600">—</span>
                         )}
                       </Td>
                       <Td>
-                        <span className="whitespace-nowrap text-xs text-slate-500">{formatDate(row.updatedAt)}</span>
+                        <span className="whitespace-nowrap text-xs text-charcoal-500">{formatDate(row.updatedAt)}</span>
                       </Td>
                     </tr>
                   );

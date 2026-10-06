@@ -28,9 +28,9 @@ export function PhotoGallery({ photos, toolName, onDelete, onSetPrimary, editabl
       <div className="flex h-48 w-full items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/5">
         <div className="text-center">
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/5">
-            <ZoomIn size={20} className="text-slate-500" />
+            <ZoomIn size={20} className="text-charcoal-500" />
           </div>
-          <p className="text-sm text-slate-500">Belum ada foto</p>
+          <p className="text-sm text-charcoal-500">Belum ada foto</p>
         </div>
       </div>
     );
@@ -162,7 +162,7 @@ export function PhotoGallery({ photos, toolName, onDelete, onSetPrimary, editabl
 
           {/* Thumbnails */}
           {photos.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+            <div className="absolute bottom-4 left-1/2 flex -trancharcoal-x-1/2 gap-2">
               {photos.map((photo, index) => (
                 <button
                   key={photo.id}

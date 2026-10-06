@@ -21,12 +21,12 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
         </div>
 
               <h1 className="mt-5 font-display text-lg font-semibold text-white">Gagal memuat halaman</h1>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              <p className="mt-2 text-sm leading-relaxed text-charcoal-400">
           Data tidak bisa diambil. Pastikan server API berjalan, lalu coba lagi.
         </p>
 
         {error.digest && (
-                <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-slate-500">
+                <p className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 font-mono text-[11px] text-charcoal-500">
             Kode: {error.digest}
           </p>
         )}
@@ -40,7 +40,7 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
           </button>
           <Link
             href="/admin"
-                  className="flex items-center gap-2 rounded-2xl border border-white/10 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/[0.04]"
+                  className="flex items-center gap-2 rounded-2xl border border-white/10 px-4 py-2 text-sm font-medium text-charcoal-300 hover:bg-white/[0.04]"
           >
             <LayoutDashboard size={15} /> Dashboard
           </Link>

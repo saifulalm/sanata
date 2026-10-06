@@ -125,7 +125,7 @@ function getStatusIcon(status: string) {
     case "bounced":
       return <AlertCircle size={14} className="text-red-400" />;
     default:
-      return <Clock size={14} className="text-slate-400" />;
+      return <Clock size={14} className="text-charcoal-400" />;
   }
 }
 
@@ -149,7 +149,7 @@ export default function CampaignDetailPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/admin/marketing/campaigns"
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft size={18} />
         </Link>
@@ -160,7 +160,7 @@ export default function CampaignDetailPage() {
             </h1>
             <Badge tone="success">Selesai</Badge>
           </div>
-          <div className="mt-1 flex items-center gap-4 text-sm text-slate-400">
+          <div className="mt-1 flex items-center gap-4 text-sm text-charcoal-400">
             <span className="flex items-center gap-1">
               {campaignData.type === "whatsapp" && <MessageSquare size={14} className="text-green-400" />}
               {campaignData.type === "email" && <Mail size={14} className="text-blue-400" />}
@@ -190,45 +190,45 @@ export default function CampaignDetailPage() {
       {/* Stats Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <Send size={16} />
             Terkirim
           </div>
           <div className="text-2xl font-semibold text-white">{stats.sent.toLocaleString()}</div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <CheckCircle size={16} />
             Terkirim
           </div>
           <div className="text-2xl font-semibold text-emerald-400">{stats.delivered.toLocaleString()}</div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-charcoal-500">
             {((stats.delivered / stats.sent) * 100).toFixed(1)}% delivery rate
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <Eye size={16} />
             Dibuka
           </div>
           <div className="text-2xl font-semibold text-desert-400">{stats.opened.toLocaleString()}</div>
-          <div className="mt-1 text-xs text-slate-500">{openRate}% open rate</div>
+          <div className="mt-1 text-xs text-charcoal-500">{openRate}% open rate</div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <MousePointer size={16} />
             Diklik
           </div>
           <div className="text-2xl font-semibold text-amber-400">{stats.clicked.toLocaleString()}</div>
-          <div className="mt-1 text-xs text-slate-500">{clickRate}% click rate</div>
+          <div className="mt-1 text-xs text-charcoal-500">{clickRate}% click rate</div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-          <div className="mb-2 flex items-center gap-2 text-sm text-slate-400">
+          <div className="mb-2 flex items-center gap-2 text-sm text-charcoal-400">
             <Target size={16} />
             Konversi
           </div>
           <div className="text-2xl font-semibold text-emerald-400">{stats.converted}</div>
-          <div className="mt-1 text-xs text-slate-500">{conversionRate}% conversion</div>
+          <div className="mt-1 text-xs text-charcoal-500">{conversionRate}% conversion</div>
         </div>
       </div>
 
@@ -239,7 +239,7 @@ export default function CampaignDetailPage() {
           className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
             activeTab === "report"
               ? "bg-desert-400/20 text-desert-400"
-              : "text-slate-400 hover:text-white"
+              : "text-charcoal-400 hover:text-white"
           }`}
         >
           <BarChart3 size={16} />
@@ -250,7 +250,7 @@ export default function CampaignDetailPage() {
           className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
             activeTab === "preview"
               ? "bg-desert-400/20 text-desert-400"
-              : "text-slate-400 hover:text-white"
+              : "text-charcoal-400 hover:text-white"
           }`}
         >
           <MessageCircle size={16} />
@@ -261,7 +261,7 @@ export default function CampaignDetailPage() {
           className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
             activeTab === "chart"
               ? "bg-desert-400/20 text-desert-400"
-              : "text-slate-400 hover:text-white"
+              : "text-charcoal-400 hover:text-white"
           }`}
         >
           <TrendingUp size={16} />
@@ -278,7 +278,7 @@ export default function CampaignDetailPage() {
               <select
                 value={reportFilter}
                 onChange={(e) => setReportFilter(e.target.value)}
-                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-slate-300"
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-charcoal-300"
               >
                 <option value="all">Semua</option>
                 <option value="delivered">Terkirim</option>
@@ -311,7 +311,7 @@ export default function CampaignDetailPage() {
                     <Td>
                       <div>
                         <p className="font-medium text-white">{row.name}</p>
-                        <p className="text-xs text-slate-500">{row.phone}</p>
+                        <p className="text-xs text-charcoal-500">{row.phone}</p>
                       </div>
                     </Td>
                     <Td>
@@ -320,10 +320,10 @@ export default function CampaignDetailPage() {
                         {getStatusBadge(row.status)}
                       </div>
                     </Td>
-                    <Td className="text-slate-400">
+                    <Td className="text-charcoal-400">
                       {row.openedAt || "-"}
                     </Td>
-                    <Td className="text-slate-400">
+                    <Td className="text-charcoal-400">
                       {row.clickedAt || "-"}
                     </Td>
                     <Td>
@@ -340,16 +340,16 @@ export default function CampaignDetailPage() {
           {/* Summary Footer */}
           <div className="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-4">
             <div className="flex items-center gap-6 text-sm">
-              <span className="text-slate-400">
+              <span className="text-charcoal-400">
                 <span className="text-white">{stats.delivered}</span> terkirim
               </span>
-              <span className="text-slate-400">
+              <span className="text-charcoal-400">
                 <span className="text-desert-400">{stats.opened}</span> dibuka
               </span>
-              <span className="text-slate-400">
+              <span className="text-charcoal-400">
                 <span className="text-amber-300">{stats.clicked}</span> diklik
               </span>
-              <span className="text-slate-400">
+              <span className="text-charcoal-400">
                 <span className="text-red-400">{stats.failed + stats.bounced}</span> gagal
               </span>
             </div>
@@ -387,7 +387,7 @@ export default function CampaignDetailPage() {
                 <h3 className="mb-3 text-sm font-semibold text-white">Detail Pesan</h3>
                 <dl className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Channel</dt>
+                    <dt className="text-charcoal-400">Channel</dt>
                     <dd className="flex items-center gap-1 capitalize text-white">
                       {campaignData.type === "whatsapp" && <MessageSquare size={14} className="text-green-400" />}
                       {campaignData.type === "email" && <Mail size={14} className="text-blue-400" />}
@@ -395,11 +395,11 @@ export default function CampaignDetailPage() {
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Subjek</dt>
+                    <dt className="text-charcoal-400">Subjek</dt>
                     <dd className="text-white">{campaignData.content.subject}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Jumlah Karakter</dt>
+                    <dt className="text-charcoal-400">Jumlah Karakter</dt>
                     <dd className="text-white">{campaignData.content.body.length}</dd>
                   </div>
                 </dl>
@@ -409,15 +409,15 @@ export default function CampaignDetailPage() {
                 <h3 className="mb-3 text-sm font-semibold text-white">Jadwal</h3>
                 <dl className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Dibuat</dt>
+                    <dt className="text-charcoal-400">Dibuat</dt>
                     <dd className="text-white">{campaignData.createdAt}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Dijadwalkan</dt>
+                    <dt className="text-charcoal-400">Dijadwalkan</dt>
                     <dd className="text-white">{campaignData.scheduledAt}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Selesai</dt>
+                    <dt className="text-charcoal-400">Selesai</dt>
                     <dd className="text-white">{campaignData.completedAt}</dd>
                   </div>
                 </dl>
@@ -427,15 +427,15 @@ export default function CampaignDetailPage() {
                 <h3 className="mb-3 text-sm font-semibold text-white">Audience</h3>
                 <dl className="space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Grup</dt>
+                    <dt className="text-charcoal-400">Grup</dt>
                     <dd className="text-white">{campaignData.audience}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Jumlah Penerima</dt>
+                    <dt className="text-charcoal-400">Jumlah Penerima</dt>
                     <dd className="text-white">{campaignData.audienceCount.toLocaleString()}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-slate-400">Dibuat Oleh</dt>
+                    <dt className="text-charcoal-400">Dibuat Oleh</dt>
                     <dd className="text-white">{campaignData.createdBy}</dd>
                   </div>
                 </dl>
@@ -468,7 +468,7 @@ export default function CampaignDetailPage() {
                       title={`Dibuka: ${data.opened}`}
                     />
                   </div>
-                  <span className="text-xs text-slate-500">{data.hour}</span>
+                  <span className="text-xs text-charcoal-500">{data.hour}</span>
                 </div>
               ))}
             </div>
@@ -476,30 +476,30 @@ export default function CampaignDetailPage() {
           <div className="mt-6 flex items-center justify-center gap-6">
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 rounded bg-desert-400/60" />
-              <span className="text-xs text-slate-400">Terkirim</span>
+              <span className="text-xs text-charcoal-400">Terkirim</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 rounded bg-emerald-400/60" />
-              <span className="text-xs text-slate-400">Terkirim</span>
+              <span className="text-xs text-charcoal-400">Terkirim</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="h-3 w-3 rounded bg-amber-400/60" />
-              <span className="text-xs text-slate-400">Dibuka</span>
+              <span className="text-xs text-charcoal-400">Dibuka</span>
             </div>
           </div>
 
           {/* Key Metrics */}
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
-              <p className="text-sm text-slate-400">Waktu Rata-rata Pembukaan</p>
+              <p className="text-sm text-charcoal-400">Waktu Rata-rata Pembukaan</p>
               <p className="mt-2 text-2xl font-semibold text-desert-400">4.2 menit</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
-              <p className="text-sm text-slate-400">Waktu Rata-rata Klik</p>
+              <p className="text-sm text-charcoal-400">Waktu Rata-rata Klik</p>
               <p className="mt-2 text-2xl font-semibold text-amber-300">8.7 menit</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
-              <p className="text-sm text-slate-400">Peak Delivery</p>
+              <p className="text-sm text-charcoal-400">Peak Delivery</p>
               <p className="mt-2 text-2xl font-semibold text-emerald-300">09:30</p>
             </div>
           </div>

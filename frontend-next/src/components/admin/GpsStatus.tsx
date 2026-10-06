@@ -35,7 +35,7 @@ export function GpsStatus({ compact = false, showLabel = true }: GpsStatusProps)
 
   if (isChecking) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+      <span className="inline-flex items-center gap-1.5 text-xs text-charcoal-500">
         <Loader2 size={12} className="animate-spin" />
         {showLabel && "Checking GPS..."}
       </span>
@@ -44,8 +44,8 @@ export function GpsStatus({ compact = false, showLabel = true }: GpsStatusProps)
 
   if (!isGeolocationSupported()) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-        <XCircle size={12} className="text-slate-400" />
+      <span className="inline-flex items-center gap-1.5 text-xs text-charcoal-500">
+        <XCircle size={12} className="text-charcoal-400" />
         {showLabel && "GPS Not Available"}
       </span>
     );
@@ -71,10 +71,10 @@ export function GpsStatus({ compact = false, showLabel = true }: GpsStatusProps)
       bgColor: "bg-amber-500/10 border-amber-500/20",
     },
     unknown: {
-      icon: <MapPin size={12} className="text-slate-400" />,
+      icon: <MapPin size={12} className="text-charcoal-400" />,
       label: "GPS Unknown",
-      textColor: "text-slate-400",
-      bgColor: "bg-slate-500/10 border-slate-500/20",
+      textColor: "text-charcoal-400",
+      bgColor: "bg-charcoal-500/10 border-charcoal-500/20",
     },
   };
 

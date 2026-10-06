@@ -101,17 +101,17 @@ export const StatsCard = forwardRef<HTMLDivElement, StatsCardProps>(
         <div
           ref={ref}
           className={clsx(
-            "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 shadow-sm",
+            "bg-charcoal-800 rounded-xl border border-charcoal-600 p-5 shadow-sm",
             className
           )}
           role="status"
           aria-label={`Loading ${label}`}
         >
           <div className="animate-pulse space-y-3">
-            <div className="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-xl" />
-            <div className="h-3 w-20 bg-slate-200 dark:bg-slate-700 rounded" />
-            <div className="h-6 w-28 bg-slate-200 dark:bg-slate-700 rounded" />
-            <div className="h-3 w-16 bg-slate-200 dark:bg-slate-700 rounded" />
+            <div className="w-10 h-10 bg-charcoal-700 rounded-xl" />
+            <div className="h-3 w-20 bg-charcoal-700 rounded" />
+            <div className="h-6 w-28 bg-charcoal-700 rounded" />
+            <div className="h-3 w-16 bg-charcoal-700 rounded" />
           </div>
         </div>
       );
@@ -134,11 +134,11 @@ export const StatsCard = forwardRef<HTMLDivElement, StatsCardProps>(
             : undefined
         }
         className={clsx(
-          "bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 shadow-sm transition-all duration-200",
+          "bg-charcoal-800 rounded-xl border border-charcoal-600 p-5 shadow-sm transition-all duration-200",
           isInteractive && [
-            "cursor-pointer hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600",
+            "cursor-pointer hover:shadow-md hover:border-desert-400/50",
             "hover:scale-[1.02] active:scale-[0.98]",
-            "focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900",
+            "focus:outline-none focus:ring-2 focus:ring-desert-400 focus:ring-offset-2 focus:ring-offset-charcoal-900",
           ],
           className
         )}
@@ -173,12 +173,12 @@ export const StatsCard = forwardRef<HTMLDivElement, StatsCardProps>(
 
         {/* Content */}
         <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-1">{label}</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white truncate">
+          <p className="text-sm text-slate-400 mb-1">{label}</p>
+          <p className="text-2xl font-bold text-white truncate">
             {value}
           </p>
           {description && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               {description}
             </p>
           )}

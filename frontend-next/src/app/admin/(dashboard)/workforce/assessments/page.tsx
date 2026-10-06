@@ -24,7 +24,7 @@ export default async function AssessmentsPage() {
         description="Catat penilaian skill, interview, dan rekomendasi grade tenaga kerja."
       />
 
-      <Suspense fallback={<div className="text-slate-400">Memuat...</div>}>
+      <Suspense fallback={<div className="text-charcoal-400">Memuat...</div>}>
         <AssessmentsList initialAssessments={assessments} initialMeta={meta} />
       </Suspense>
     </div>

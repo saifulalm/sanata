@@ -52,7 +52,7 @@ function ProductModal({
         <h2 className="text-lg font-semibold text-white">{product ? "Edit Layanan" : "Layanan Baru"}</h2>
         <form action={formAction} className="mt-5 space-y-4">
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Nama Layanan</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Nama Layanan</label>
             <input
               name="name"
               defaultValue={product?.name}
@@ -62,7 +62,7 @@ function ProductModal({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Deskripsi</label>
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Deskripsi</label>
             <textarea
               name="description"
               defaultValue={product?.description}
@@ -73,7 +73,7 @@ function ProductModal({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Harga (Rp)</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Harga (Rp)</label>
               <input
                 name="price"
                 type="number"
@@ -84,7 +84,7 @@ function ProductModal({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Stok</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Stok</label>
               <input
                 name="stock"
                 type="number"
@@ -97,11 +97,11 @@ function ProductModal({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">SKU</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">SKU</label>
               <input name="sku" defaultValue={product?.sku ?? ""} className={inputClass} />
             </div>
             <div>
-              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">Kategori</label>
+              <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Kategori</label>
               <select name="categoryId" defaultValue={product?.category?.id ?? ""} className={selectClass}>
                 <option value="">Tanpa kategori</option>
                 {categories.map((c) => (
@@ -112,13 +112,13 @@ function ProductModal({
               </select>
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-slate-300">
+          <label className="flex items-center gap-2 text-sm text-charcoal-300">
             <input type="checkbox" name="isActive" defaultChecked={product?.isActive ?? true} className="h-4 w-4 rounded border-white/20 bg-transparent" />
             Layanan aktif ditampilkan di katalog
           </label>
           {state.status === "error" && <p className="text-sm text-red-400">{state.message}</p>}
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-slate-200">
+            <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-charcoal-200">
               Batal
             </button>
             <SubmitButton label="Simpan" />
@@ -201,12 +201,12 @@ export function ProductsTable({
 
       <Toolbar>
         <form method="get" className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
+          <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" size={14} />
           <input
             name="search"
             defaultValue={search}
             placeholder="Cari layanan..."
-            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-slate-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </form>
       </Toolbar>
@@ -241,16 +241,16 @@ export function ProductsTable({
               {items.map((p) => (
                 <tr key={p.id} className="transition-colors hover:bg-white/[0.02]">
                   <Td>
-                    <p className="text-sm font-medium text-slate-200">{p.name}</p>
+                    <p className="text-sm font-medium text-charcoal-200">{p.name}</p>
                   </Td>
                   <Td>
-                    <span className="text-sm text-slate-400">{p.category?.name ?? "—"}</span>
+                    <span className="text-sm text-charcoal-400">{p.category?.name ?? "—"}</span>
                   </Td>
                   <Td>
-                    <span className="text-sm font-medium text-slate-100">Rp {Number(p.price).toLocaleString("id-ID")}</span>
+                    <span className="text-sm font-medium text-charcoal-100">Rp {Number(p.price).toLocaleString("id-ID")}</span>
                   </Td>
                   <Td>
-                    <span className="text-sm text-slate-400">{p.stock}</span>
+                    <span className="text-sm text-charcoal-400">{p.stock}</span>
                   </Td>
                   <Td>
                     <Badge tone={p.isActive ? "success" : "neutral"}>
@@ -260,7 +260,7 @@ export function ProductsTable({
                   <Td className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       {canManage && (
-                        <button onClick={() => openEdit(p)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200">
+                        <button onClick={() => openEdit(p)} className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200">
                           <Pencil size={13} />
                         </button>
                       )}
@@ -274,7 +274,7 @@ export function ProductsTable({
                             })
                           }
                           disabled={isPending}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-slate-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-charcoal-400 transition-all hover:border-red-400/30 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -292,19 +292,19 @@ export function ProductsTable({
       {/* Pagination */}
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-slate-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
+          <p className="text-charcoal-500">Halaman {meta.page} dari {meta.totalPages} · {meta.total} data</p>
           <div className="flex gap-2">
             <button
               disabled={meta.page <= 1}
               onClick={() => goToPage(meta.page - 1)}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Sebelumnya
             </button>
             <button
               disabled={meta.page >= meta.totalPages}
               onClick={() => goToPage(meta.page + 1)}
-              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-slate-200 disabled:opacity-40"
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-400 transition hover:border-white/18 hover:bg-white/[0.07] hover:text-charcoal-200 disabled:opacity-40"
             >
               Berikutnya
             </button>

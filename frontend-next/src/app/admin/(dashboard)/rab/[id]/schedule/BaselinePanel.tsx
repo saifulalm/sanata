@@ -108,7 +108,7 @@ export function BaselinePanel({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-white">Baseline</h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-charcoal-500">
             Kunci rencana awal untuk membandingkan progress aktual dengan rencana kontrak.
           </p>
         </div>
@@ -120,7 +120,7 @@ export function BaselinePanel({
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <ShieldCheck size={13} className="text-amber-400" />
-            <span className="text-xs font-medium text-slate-400">Baseline tersimpan</span>
+            <span className="text-xs font-medium text-charcoal-400">Baseline tersimpan</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {baselines.map((b) => (
@@ -129,13 +129,13 @@ export function BaselinePanel({
                 className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs"
               >
                 <Badge tone="warning">{b.name}</Badge>
-                <span className="text-slate-500">
+                <span className="text-charcoal-500">
                   {formatDate(b.capturedAt)} · {b.totalWorkingDays} hari
                 </span>
                 <button
                   onClick={() => handleDelete(b.id)}
                   disabled={isPending}
-                  className="ml-1 text-slate-600 hover:text-red-400 disabled:opacity-40"
+                  className="ml-1 text-charcoal-600 hover:text-red-400 disabled:opacity-40"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -162,7 +162,7 @@ export function BaselinePanel({
           <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl">
             <table className="w-full min-w-[36rem] text-xs">
               <thead>
-                <tr className="border-b border-white/10 text-slate-500">
+                <tr className="border-b border-white/10 text-charcoal-500">
                   <th className="px-4 py-2.5 text-left font-medium">Periode</th>
                   <th className="px-4 py-2.5 text-right font-medium">Rencana (%)</th>
                   <th className="px-4 py-2.5 text-right font-medium">Kumulatif Rencana</th>
@@ -185,9 +185,9 @@ export function BaselinePanel({
                       : "0.0";
                   const gap = (Number(realizedPct) - Number(plannedPct)).toFixed(1);
                   return (
-                    <tr key={b.index} className="text-slate-400">
+                    <tr key={b.index} className="text-charcoal-400">
                       <td className="px-4 py-2.5 text-white">
-                        M{b.index} <span className="text-slate-500">({b.endDate})</span>
+                        M{b.index} <span className="text-charcoal-500">({b.endDate})</span>
                       </td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
                         {Number(b.plannedPct).toFixed(1)}%
@@ -253,13 +253,13 @@ function CaptureButton({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Nama baseline, mis. 'Rencana Kontrak'"
-              className="mb-4 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400/40 focus:outline-none focus:ring-2 focus:ring-amber-300/10"
+              className="mb-4 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-amber-400/40 focus:outline-none focus:ring-2 focus:ring-amber-300/10"
               autoFocus
             />
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setOpen(false)}
-                className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-slate-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
+                className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.07]"
               >
                 Batal
               </button>
