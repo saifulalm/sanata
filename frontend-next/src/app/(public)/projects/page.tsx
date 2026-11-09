@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Building2 } from "lucide-react";
 import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/index";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { EmptyState, FilterPill } from "@/components/ui/Surface";
 import { getCategories, getProducts } from "@/lib/api";

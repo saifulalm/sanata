@@ -3,16 +3,19 @@ import { Mail, MapPin, Phone, Globe, Instagram, Facebook, Linkedin, Twitter, You
 import { Container } from "@/components/ui/Container";
 import { Logo, TAGLINE } from "@/components/ui/Logo";
 import { getSiteContent, setting } from "@/lib/siteContent";
+import { normalizePhone, whatsappLink } from "@/lib/contactLinks";
 
 const linkGroups = [
   {
     title: "Navigasi",
     links: [
-      { href: "/about", label: "Tentang Kami" },
-      { href: "/services", label: "Layanan SANATA" },
-      { href: "/process", label: "Cara Kerja" },
-      { href: "/projects", label: "Proyek Unggulan" },
-      { href: "/career", label: "Karir" },
+      { href: "/", label: "Home" },
+      { href: "/about", label: "About Us" },
+      { href: "/services/sanata", label: "SANATA Services" },
+      { href: "/services/rumamesra", label: "RUMAMESRA Services" },
+      { href: "/projects", label: "Portofolio" },
+      { href: "/journal", label: "News / Journal" },
+      { href: "/contact", label: "Contact Us" },
     ],
   },
   {
@@ -36,7 +39,8 @@ const linkGroups = [
 ];
 
 const socialLinks = [
-  { href: "https://instagram.com/sanata.construction", icon: Instagram, label: "Instagram" },
+  { href: "https://www.instagram.com/sanata.group/", icon: Instagram, label: "Instagram SANATA" },
+  { href: "https://www.instagram.com/rumamesra/", icon: Instagram, label: "Instagram RUMAMESRA" },
   { href: "https://facebook.com/sanata.construction", icon: Facebook, label: "Facebook" },
   { href: "https://linkedin.com/company/sanata", icon: Linkedin, label: "LinkedIn" },
   { href: "https://twitter.com/sanata_build", icon: Twitter, label: "Twitter" },
@@ -46,11 +50,18 @@ const socialLinks = [
 export async function EnhancedFooter() {
   const content = await getSiteContent();
   const companyName = setting(content, "site.company_name", "Sanata Construction");
-  const email = setting(content, "contact.email", "Rumamesra@santarasbc.com");
-  const phone = setting(content, "contact.phone", "+62 8578 888 2662");
+  const email = setting(content, "contact.email", "rumamesra@santarasbc.com");
+  const phone = setting(content, "contact.phone", "+62 857 8888 2662");
   const whatsapp = setting(content, "contact.whatsapp", "6285788882662");
   const website = setting(content, "contact.website", "www.sanata.id");
-  const address = setting(content, "contact.address", "Jalan Puring, Ciputat Timur, Tangerang Selatan");
+  const address = setting(content, "contact.address", "Jl. Puring, Rengas, Ciputat Timur, Tangerang Selatan");
+  // Nomor telepon dan WhatsApp dinormalkan agar tautannya benar-benar bisa
+  // dipakai: `tel:` tanpa "+62" dan `wa.me` tanpa nomor international selalu mati.
+  const phoneHref = normalizePhone(phone);
+  const waHref = whatsappLink(whatsapp);
+  const logoUrl =
+    setting(content, "brand.logo_url", "/brand/sanata-logo-main.png").trim() ||
+    "/brand/sanata-logo-main.png";
 
   return (
     /* SANATA Brand: Desert Charcoal footer */
@@ -72,13 +83,13 @@ export async function EnhancedFooter() {
           {/* Company info */}
           <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 shadow-[0_30px_90px_rgba(0,0,0,0.3)] backdrop-blur-xl sm:p-8">
             {/* Logo */}
-            <Logo />
+            <Logo src={logoUrl} />
 
             {/* Contact info */}
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {[
                 { label: "Email", value: email, icon: Mail, href: `mailto:${email}` },
-                { label: "Telepon", value: phone, icon: Phone, href: `tel:${phone.replace(/\s/g, "")}` },
+                { label: "Telepon", value: phone, icon: Phone, href: phoneHref ? `tel:${phoneHref}` : undefined },
                 { label: "Website", value: website, icon: Globe, href: `https://${website}` },
                 { label: "Lokasi", value: address, icon: MapPin },
               ].map((item) => (
@@ -103,9 +114,10 @@ export async function EnhancedFooter() {
             </div>
 
             {/* WhatsApp CTA - SANATA Brand: Desert accent */}
+            {waHref && (
             <div className="mt-6">
               <a
-                href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
+                href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-3 rounded-2xl border border-desert-400/30 bg-desert-400/10 p-4 text-sm font-medium text-desert-200 transition hover:bg-desert-400/20"
@@ -116,11 +128,12 @@ export async function EnhancedFooter() {
                 Chat WhatsApp Sekarang
               </a>
             </div>
+            )}
 
             {/* Social links - SANATA Brand: Desert accent */}
             <div className="mt-6">
               <p className="mb-3 text-[10px] uppercase tracking-[0.2em] text-charcoal-500">Ikuti Kami</p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 {socialLinks.map((social) => {
                   const Icon = social.icon;
                   return (
@@ -130,9 +143,10 @@ export async function EnhancedFooter() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={social.label}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-400 transition hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
+                      className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-charcoal-400 transition hover:border-desert-400/30 hover:bg-desert-400/10 hover:text-desert-400"
                     >
-                      <Icon size={18} />
+                      <Icon size={16} className="text-desert-400" />
+                      <span className="text-[11px] uppercase tracking-[0.14em]">{social.label}</span>
                     </a>
                   );
                 })}

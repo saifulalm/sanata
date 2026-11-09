@@ -80,9 +80,12 @@ export type WhatsAppConnectResult = {
 /**
  * Jalur cepat: buat akun WhatsApp Baileys hanya dari nama perangkat, lalu
  * langsung kembalikan session (biasanya sudah berisi QR) untuk dipindai.
+ *
+ * Tidak ada URL gateway atau API key — socket Baileys berjalan di dalam
+ * proses backend.
  */
 export async function quickConnectWhatsAppAction(
-  input: { label: string; senderIdentity?: string; gatewayUrl?: string; apiKey?: string; isPrimary?: boolean }
+  input: { label: string; senderIdentity?: string; isPrimary?: boolean }
 ): Promise<WhatsAppConnectResult> {
   try {
     const result = await adminFetch<{
@@ -92,8 +95,6 @@ export async function quickConnectWhatsAppAction(
       body: JSON.stringify({
         label: input.label,
         senderIdentity: input.senderIdentity?.trim() || null,
-        gatewayUrl: input.gatewayUrl?.trim() || null,
-        apiKey: input.apiKey?.trim() || null,
         isPrimary: input.isPrimary ?? false,
       }),
     });
@@ -270,8 +271,76 @@ export async function disconnectBroadcastConnectionSessionAction(
   }
 }
 
+/**
+ * Template pesan WhatsApp — dipakai bersama oleh seluruh perangkat tertaut.
+ * Placeholder ditulis `{{nama}}`; bila daftar variabel dikosongkan, server
+ * mendeteksinya sendiri.
+ *
+ * Satu action menangani create dan update. Pembedaan dilakukan lewat field
+ * tersembunyi `id`: form action harus berupa referensi server action langsung
+ * — membungkusnya dalam fungsi inline membuat React tidak pernah mengirim
+ * request ke server.
+ */
+export async function saveWhatsappTemplateAction(
+  _prev: BroadcastActionState,
+  formData: FormData
+): Promise<BroadcastActionState> {
+  try {
+    const id = String(formData.get("id") ?? "").trim();
+    const variables = String(formData.get("variables") ?? "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    const payload = {
+      name: String(formData.get("name") ?? "").trim(),
+      category: String(formData.get("category") ?? "").trim() || null,
+      content: String(formData.get("content") ?? "").trim(),
+      ...(variables.length > 0 ? { variables } : {}),
+      isActive: formData.get("isActive") === "on",
+    };
+
+    if (id) {
+      await adminFetch(`/whatsapp-templates/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+      revalidatePath("/admin/broadcasts");
+      return { status: "success", message: "Template WhatsApp diperbarui" };
+    }
+
+    await adminFetch("/whatsapp-templates", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    revalidatePath("/admin/broadcasts");
+    return { status: "success", message: "Template WhatsApp disimpan" };
+  } catch (error) {
+    return {
+      status: "error",
+      message: error instanceof AdminApiError ? error.message : "Gagal menyimpan template WhatsApp",
+    };
+  }
+}
+
+export async function deleteWhatsappTemplateAction(
+  id: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await adminFetch(`/whatsapp-templates/${id}`, { method: "DELETE" });
+    revalidatePath("/admin/broadcasts");
+    return { ok: true, message: "Template dihapus" };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof AdminApiError ? error.message : "Gagal menghapus template",
+    };
+  }
+}
+
 function readCampaignForm(formData: FormData) {
   const connectionId = String(formData.get("connectionId") ?? "").trim();
+  const templateId = String(formData.get("templateId") ?? "").trim();
   return {
     title: String(formData.get("title") ?? "").trim(),
     channel: String(formData.get("channel") ?? "").trim(),
@@ -283,6 +352,7 @@ function readCampaignForm(formData: FormData) {
       .filter(Boolean),
     subject: String(formData.get("subject") ?? "").trim() || null,
     message: String(formData.get("message") ?? "").trim(),
+    templateId: templateId || null,
   };
 }
 

@@ -31,6 +31,14 @@ export const inquiryLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+export const aiChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Terlalu banyak permintaan chat. Silakan tunggu beberapa saat lagi." },
+});
+
 export const writeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 120,

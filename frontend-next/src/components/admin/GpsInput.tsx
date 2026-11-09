@@ -263,7 +263,7 @@ export function GpsInput({
           {required && <span className="ml-1 text-rose-400">*</span>}
         </label>
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" />
           <input
             type="text"
             value={searchQuery}
@@ -274,7 +274,7 @@ export function GpsInput({
             className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none disabled:opacity-50"
           />
           {isSearching && (
-            <Loader2 size={16} className="absolute right-3 top-1/2 -trancharcoal-y-1/2 animate-spin text-charcoal-500" />
+            <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-charcoal-500" />
           )}
           {searchQuery && !isSearching && (
             <button
@@ -284,7 +284,7 @@ export function GpsInput({
                 setSearchResults([]);
                 setShowResults(false);
               }}
-              className="absolute right-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500 hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoal-500 hover:text-white"
             >
               <X size={16} />
             </button>

@@ -40,7 +40,8 @@ interface SocketContextValue {
   isConnecting: boolean;
   joinProject: (rabId: string) => void;
   leaveProject: (rabId: string) => void;
-  emitMessage: (data: {
+  /** Kirim pesan lewat socket (realtime). Fallback REST ada di pemanggil. */
+  sendMessage: (data: {
     convId: string;
     content: string;
     messageType?: string;
@@ -61,7 +62,7 @@ const SocketContext = createContext<SocketContextValue>({
   isConnecting: false,
   joinProject: () => {},
   leaveProject: () => {},
-  emitMessage: () => {},
+  sendMessage: () => {},
   markRead: () => {},
   markAllRead: () => {},
   startTyping: () => {},
@@ -257,7 +258,7 @@ export function SocketProvider({ children }: SocketProviderProps) {
         isConnecting,
         joinProject,
         leaveProject,
-        emitMessage,
+        sendMessage,
         markRead,
         markAllRead,
         startTyping,

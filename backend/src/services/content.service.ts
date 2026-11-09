@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { parsePagination, buildMeta } from "@/utils/pagination";
 import { withCache, bumpCacheVersion } from "@/lib/cache";
-import { analyzeSeo } from "@/services/seo.service";
+import { analyzeSeo, analyzeProductSeo } from "@/services/seo.service";
 import type { ContentInput, ContentUpdateInput } from "@/validators/content.validator";
 
 type ListQuery = {
@@ -141,11 +141,95 @@ export async function getSeoOverview() {
   };
 }
 
+/**
+ * Ringkasan skor SEO entri katalog (layanan/proyek).
+ *
+ * Dipisah dari `getSeoOverview` karena sumber datanya berbeda: katalog memakai
+ * model Product, bukan Content. Admin menyatukan keduanya di menu SEO dengan
+ * label jenis (`artikel` / `layanan`) supaya editor tahu asal skornya.
+ */
+export async function getProductSeoOverview() {
+  const products = await prisma.product.findMany({
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      isActive: true,
+      metaTitle: true,
+      metaDescription: true,
+      ogImage: true,
+      focusKeyword: true,
+      noIndex: true,
+      updatedAt: true,
+      category: { select: { name: true } },
+      images: { select: { url: true }, take: 1 },
+    },
+  });
+
+  const items = products.map((p) => {
+    const seo = analyzeProductSeo({
+      name: p.name,
+      slug: p.slug,
+      description: p.description,
+      metaTitle: p.metaTitle,
+      metaDescription: p.metaDescription,
+      ogImage: p.ogImage,
+      coverImage: p.images[0]?.url ?? null,
+      focusKeyword: p.focusKeyword,
+      categoryName: p.category?.name ?? null,
+    });
+    return {
+      id: p.id,
+      title: p.name,
+      slug: p.slug,
+      status: p.isActive ? "PUBLISHED" : "DRAFT",
+      focusKeyword: p.focusKeyword,
+      noIndex: p.noIndex,
+      updatedAt: p.updatedAt,
+      score: seo.score,
+      grade: seo.grade,
+      issues: seo.checks.filter((x) => x.status !== "good").length,
+    };
+  });
+
+  const scored = items.filter((i) => i.status === "PUBLISHED");
+  return {
+    items,
+    summary: {
+      total: items.length,
+      indexable: items.filter((i) => i.status === "PUBLISHED" && !i.noIndex).length,
+      noIndex: items.filter((i) => i.noIndex).length,
+      averageScore: scored.length ? Math.round(scored.reduce((s, i) => s + i.score, 0) / scored.length) : 0,
+      needsWork: items.filter((i) => i.score < 50).length,
+    },
+  };
+}
+
 export async function listIndexableContents() {
   return prisma.content.findMany({
-    where: { status: "PUBLISHED", noIndex: false },
+    // Hanya POST yang punya halaman publik: /journal/[slug]. Konten bertipe PAGE
+    // tidak punya rute publik, sehingga menu把它 ke sitemap hanya menghasilkan
+    // URL 404 di hasil pencarian.
+    where: { status: "PUBLISHED", noIndex: false, type: "POST" },
     select: { slug: true, type: true, updatedAt: true, publishedAt: true },
     orderBy: { publishedAt: "desc" },
+  });
+}
+
+/**
+ * Entri katalog terindeks untuk sitemap.
+ *
+ * Dipakai untuk halaman /services/[slug] dan /projects/[slug]. `noIndex`
+ * dan status aktif ikut disaring di sini supaya sitemap tidak pernah memuat
+ * halaman yang sengaja disembunyikan.
+ */
+export async function listIndexableProducts() {
+  return prisma.product.findMany({
+    where: { isActive: true, noIndex: false },
+    select: { slug: true, updatedAt: true },
+    orderBy: { updatedAt: "desc" },
   });
 }
 

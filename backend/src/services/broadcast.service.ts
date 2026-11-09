@@ -6,11 +6,15 @@ import {
   BroadcastProvider,
   Prisma,
 } from "@prisma/client";
-import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
-import { env } from "@/config/env";
 import { ApiError } from "@/utils/ApiError";
+import { logger } from "@/lib/logger";
 import { isMailEnabled, sendMail, verifyMailConnection } from "@/lib/mailer";
+import { env } from "@/config/env";
+import * as whatsappService from "@/services/whatsapp.service";
+import * as socialService from "@/services/social.service";
+import { decryptJson, decryptSecret } from "@/lib/secretCrypto";
+import { renderTemplate } from "@/services/whatsappTemplate.service";
 import type {
   BroadcastCampaignInput,
   BroadcastCampaignUpdateInput,
@@ -41,6 +45,8 @@ type DeliveryAttempt = {
 type ContactCandidate = {
   contactId: string;
   recipient: string;
+  /** Nama kontak — dipakai untuk mengisi placeholder template seperti {{nama}}. */
+  name: string;
 };
 
 type ConnectionPoolItem = {
@@ -57,6 +63,8 @@ type ConnectionPoolItem = {
   hourlyLimit: number | null;
   config: JsonRecord;
   lastUsedAt: Date | null;
+  /** Akun media sosial opensource yang ditautkan ke koneksi ini. */
+  socialAccountId?: string | null;
 };
 
 type PlannedSend = {
@@ -79,23 +87,7 @@ type BroadcastConnectionSessionState =
   | "ERROR"
   | "UNKNOWN";
 
-type BroadcastConnectionSession = {
-  connectionId: string;
-  provider: BroadcastProvider;
-  sessionKey: string;
-  state: BroadcastConnectionSessionState;
-  qrCodeDataUrl: string | null;
-  qrCodeText: string | null;
-  /** Kode 8 karakter untuk "Tautkan dengan nomor telepon" — alternatif QR. */
-  pairingCode: string | null;
-  phoneNumber: string | null;
-  displayName: string | null;
-  message: string | null;
-  canScanQr: boolean;
-  /** Perkiraan kedaluwarsa QR, dipakai UI untuk hitung mundur & auto-refresh. */
-  qrExpiresAt: string | null;
-  lastSyncedAt: string;
-};
+type BroadcastConnectionSession = whatsappService.WhatsappSession;
 
 const MAX_CONTACTS = 500;
 
@@ -105,14 +97,20 @@ const MAX_CONTACTS = 500;
  */
 const QR_TTL_SECONDS = 45;
 
+/**
+ * Peta provider ke channel.
+ *
+ * WhatsApp hanya punya satu provider: `WHATSAPP_BAILEYS`. Semua pengiriman
+ * WhatsApp berjalan lewat socket Baileys lokal yang dipasangkan dengan QR
+ * atau kode 8 karakter.
+ */
 const PROVIDER_CHANNEL_MAP: Record<BroadcastProvider, BroadcastChannel> = {
   EMAIL_SMTP: BroadcastChannel.EMAIL,
   TELEGRAM_BOT: BroadcastChannel.TELEGRAM,
   WHATSAPP_BAILEYS: BroadcastChannel.WHATSAPP,
-  WHATSAPP_OFFICIAL: BroadcastChannel.WHATSAPP,
-  WHATSAPP_WAHA: BroadcastChannel.WHATSAPP,
-  WHATSAPP_EVOLUTION: BroadcastChannel.WHATSAPP,
   INSTAGRAM_META: BroadcastChannel.INSTAGRAM,
+  INSTAGRAM_PRIVATE_API: BroadcastChannel.INSTAGRAM,
+  THREADS_API: BroadcastChannel.THREADS,
   FACEBOOK_META: BroadcastChannel.FACEBOOK,
 };
 
@@ -128,11 +126,6 @@ function cleanString(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
-}
-
-function cleanUrl(value: unknown): string | null {
-  const url = cleanString(value);
-  return url ? url.replace(/\/+$/, "") : null;
 }
 
 function cleanPhone(value: string | null | undefined): string | null {
@@ -168,6 +161,7 @@ function getRecipient(
     phone: string | null;
     telegramChatId: string | null;
     instagramHandle: string | null;
+    threadsHandle: string | null;
     facebookPageScopedId: string | null;
   },
   channel: BroadcastChannel
@@ -181,6 +175,8 @@ function getRecipient(
       return cleanPhone(contact.phone);
     case "INSTAGRAM":
       return cleanString(contact.instagramHandle);
+    case "THREADS":
+      return cleanString(contact.threadsHandle);
     case "FACEBOOK":
       return cleanString(contact.facebookPageScopedId);
   }
@@ -195,6 +191,12 @@ async function readJsonOrText(response: Response) {
   }
 }
 
+/**
+ * Permintaan HTTP JSON dengan timeout.
+ *
+ * Dipakai hanya untuk kanal non-WhatsApp (Telegram, Meta). WhatsApp tidak
+ * pernah lewat HTTP — semuanya memakai socket Baileys lokal.
+ */
 async function requestJson(url: string, init: RequestInit = {}, timeoutMs = 15000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -218,135 +220,6 @@ async function requestJson(url: string, init: RequestInit = {}, timeoutMs = 1500
   } finally {
     clearTimeout(timeout);
   }
-}
-
-function collectStringValues(value: unknown, bucket: string[] = []) {
-  if (typeof value === "string") {
-    bucket.push(value);
-    return bucket;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) collectStringValues(item, bucket);
-    return bucket;
-  }
-  if (isRecord(value)) {
-    for (const item of Object.values(value)) collectStringValues(item, bucket);
-  }
-  return bucket;
-}
-
-function findValueByKeys(value: unknown, keys: string[]): unknown {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = findValueByKeys(item, keys);
-      if (found !== undefined) return found;
-    }
-    return undefined;
-  }
-
-  if (!isRecord(value)) return undefined;
-
-  for (const [entryKey, entryValue] of Object.entries(value)) {
-    if (keys.includes(entryKey.toLowerCase())) {
-      return entryValue;
-    }
-  }
-
-  for (const item of Object.values(value)) {
-    const found = findValueByKeys(item, keys);
-    if (found !== undefined) return found;
-  }
-
-  return undefined;
-}
-
-function extractFirstString(value: unknown, keys: string[]) {
-  const found = findValueByKeys(value, keys);
-  if (typeof found === "string") return cleanString(found);
-  if (typeof found === "number") return String(found);
-  return null;
-}
-
-function normalizeQrDataUrl(raw: string | null) {
-  if (!raw) return null;
-  if (raw.startsWith("data:image")) return raw;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (raw.startsWith("iVBOR")) return `data:image/png;base64,${raw}`;
-  return null;
-}
-
-function matchSessionState(value: string): BroadcastConnectionSessionState | null {
-  if (/(pair|scan|pending|waiting|qr)/.test(value)) return "PAIRING";
-  if (/(connected|authenticated|open|online|paired)/.test(value)) return "CONNECTED";
-  if (/(error|failed|invalid|exception)/.test(value)) return "ERROR";
-  if (/(disconnect|closed|logout|not found|missing|idle|offline|stopped)/.test(value)) {
-    return "DISCONNECTED";
-  }
-  return null;
-}
-
-function inferSessionState(payload: unknown, qrCodeText: string | null, qrCodeDataUrl: string | null) {
-  if (qrCodeText || qrCodeDataUrl) {
-    return "QR_READY" as const;
-  }
-
-  // Field status eksplisit selalu menang. Pemindaian menyeluruh di bawah bisa
-  // salah baca nilai lain — misalnya nama session "wa-scan-kantor" yang memuat
-  // kata "scan" padahal akun sudah tersambung.
-  const explicit = extractFirstString(payload, [
-    "status",
-    "state",
-    "connection",
-    "connectionstatus",
-    "sessionstatus",
-  ]);
-  const explicitState = explicit ? matchSessionState(explicit.toLowerCase()) : null;
-  if (explicitState) return explicitState;
-
-  const values = collectStringValues(payload)
-    .map((item) => item.toLowerCase())
-    .slice(0, 100);
-  if (values.some((item) => /(pair|scan|pending|waiting|qr)/.test(item))) {
-    return "PAIRING" as const;
-  }
-  if (values.some((item) => /(connected|authenticated|open|online|paired)/.test(item))) {
-    return "CONNECTED" as const;
-  }
-  if (values.some((item) => /(error|failed|invalid|exception)/.test(item))) {
-    return "ERROR" as const;
-  }
-  if (values.some((item) => /(disconnect|closed|logout|not found|missing|idle|offline|stopped)/.test(item))) {
-    return "DISCONNECTED" as const;
-  }
-  return "UNKNOWN" as const;
-}
-
-async function buildQrCodeDataUrl(qrCodeText: string | null, qrCodeDataUrl: string | null) {
-  if (qrCodeDataUrl) return qrCodeDataUrl;
-  if (!qrCodeText) return null;
-  return QRCode.toDataURL(qrCodeText, { margin: 1, width: 320 });
-}
-
-function buildGatewayHeaders(apiKey: string | null, extraHeaders?: Record<string, string>) {
-  return {
-    Accept: "application/json",
-    ...(apiKey ? { "X-Api-Key": apiKey, Authorization: `Bearer ${apiKey}` } : {}),
-    ...extraHeaders,
-  };
-}
-
-async function callGatewayCandidates(candidates: GatewayRequestCandidate[]) {
-  let lastError = "Gateway tidak merespons.";
-
-  for (const candidate of candidates) {
-    try {
-      return await requestJson(candidate.url, candidate.init ?? {});
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-    }
-  }
-
-  throw new Error(lastError);
 }
 
 async function runInBatches<T, R>(
@@ -380,87 +253,26 @@ async function testTelegram(config: JsonRecord) {
   return username ? `Bot Telegram @${username} siap digunakan.` : "Bot Telegram siap digunakan.";
 }
 
-async function testWhatsAppGateway(config: JsonRecord, provider: "waha" | "evolution") {
-  const baseUrl = cleanUrl(config.baseUrl);
-  const session = cleanString(config.session) ?? "default";
-  const apiKey = cleanString(config.apiKey);
-  if (!baseUrl) throw new Error("baseUrl WhatsApp gateway belum diisi.");
-
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    ...(apiKey ? { "X-Api-Key": apiKey, Authorization: `Bearer ${apiKey}` } : {}),
-  };
-
-  const candidates =
-    provider === "evolution"
-      ? [
-          `${baseUrl}/instance/connectionState/${session}`,
-          `${baseUrl}/instance/fetchInstances`,
-        ]
-      : [
-          `${baseUrl}/api/sessions/${session}`,
-          `${baseUrl}/api/sessions`,
-          `${baseUrl}/sessions/${session}`,
-        ];
-
-  let lastError = "Gateway WhatsApp tidak merespons.";
-  for (const url of candidates) {
-    try {
-      await requestJson(url, { headers });
-      return `Gateway WhatsApp (${provider}) merespons untuk sesi ${session}.`;
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-    }
+/**
+ * Test koneksi WhatsApp Baileys.
+ *
+ * Cukup memastikan socket-nya hidup dan bisa dijangkau — tidak ada lagi
+ * layanan eksternal yang perlu dijawab.
+ */
+async function testBaileysGateway(sessionKey: string) {
+  const session = await whatsappService.readSession(sessionKey);
+  if (session.state === "CONNECTED") {
+    return `Perangkat WhatsApp ${session.phoneNumber ?? ""} tersambung dan siap mengirim.`.trim();
   }
-
-  throw new Error(lastError);
-}
-
-async function testBaileysGateway(config: JsonRecord) {
-  const baseUrl = cleanUrl(config.baseUrl);
-  const session = cleanString(config.session) ?? "default";
-  const apiKey = cleanString(config.apiKey);
-  if (!baseUrl) throw new Error("baseUrl Baileys gateway belum diisi.");
-
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-    ...(apiKey ? { "X-Api-Key": apiKey, Authorization: `Bearer ${apiKey}` } : {}),
-  };
-  const candidates = [
-    `${baseUrl}/health`,
-    `${baseUrl}/sessions/${session}`,
-    `${baseUrl}/session/${session}`,
-    `${baseUrl}/status/${session}`,
-  ];
-
-  let lastError = "Gateway Baileys tidak merespons.";
-  for (const url of candidates) {
-    try {
-      await requestJson(url, { headers });
-      return `Gateway Baileys merespons untuk sesi ${session}.`;
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
-    }
+  if (session.state === "QR_READY") {
+    return "QR siap dipindai dari aplikasi WhatsApp.";
   }
-
-  throw new Error(lastError);
-}
-
-async function testWhatsAppOfficial(config: JsonRecord) {
-  const accessToken = cleanString(config.accessToken);
-  const phoneNumberId = cleanString(config.phoneNumberId);
-  const apiVersion = cleanString(config.apiVersion) ?? "v21.0";
-  if (!accessToken || !phoneNumberId) {
-    throw new Error("WhatsApp Official membutuhkan phoneNumberId dan accessToken.");
+  if (session.state === "PAIRING") {
+    return "Menunggu kode pairing 8 karakter di WhatsApp.";
   }
-
-  const result = await requestJson(
-    `https://graph.facebook.com/${apiVersion}/${phoneNumberId}?fields=display_phone_number,verified_name&access_token=${encodeURIComponent(accessToken)}`
+  throw new Error(
+    session.message ?? "Belum ada sesi WhatsApp aktif. Mulai sesi lalu pindai QR."
   );
-  const info = result as JsonRecord;
-  const displayPhone = cleanString(info.display_phone_number);
-  const verifiedName = cleanString(info.verified_name);
-  return `WhatsApp Official aktif${verifiedName ? ` untuk ${verifiedName}` : ""}${displayPhone ? ` (${displayPhone})` : ""}.`;
 }
 
 async function testMetaConnection(config: JsonRecord, channel: "INSTAGRAM" | "FACEBOOK") {
@@ -494,102 +306,18 @@ async function sendTelegramMessage(config: JsonRecord, recipient: string, campai
   return String((((payload as JsonRecord).result as JsonRecord | undefined)?.message_id ?? ""));
 }
 
-async function sendWhatsAppGatewayMessage(
-  config: JsonRecord,
+/**
+ * Mengirim pesan WhatsApp lewat perangkat Baileys yang tertaut.
+ *
+ * `sessionKey` adalah accountKey koneksi — itulah yang jadi nama session di
+ * gateway, jadi tidak perlu konfigurasi baseUrl/apiKey lagi.
+ */
+async function sendBaileysMessage(
+  sessionKey: string,
   recipient: string,
-  campaign: SendableCampaign,
-  provider: "waha" | "evolution"
+  campaign: SendableCampaign
 ) {
-  const baseUrl = cleanUrl(config.baseUrl);
-  const session = cleanString(config.session) ?? "default";
-  const apiKey = cleanString(config.apiKey);
-  const endpointOverride = cleanString(config.endpoint);
-  if (!baseUrl) throw new Error("baseUrl WhatsApp gateway belum diisi.");
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(apiKey ? { "X-Api-Key": apiKey, Authorization: `Bearer ${apiKey}` } : {}),
-  };
-
-  const endpoint =
-    endpointOverride ??
-    (provider === "evolution"
-      ? `${baseUrl}/message/sendText/${session}`
-      : `${baseUrl}/api/sendText`);
-
-  const payload =
-    provider === "evolution"
-      ? { number: recipient, textMessage: { text: campaign.message } }
-      : { session, chatId: `${recipient}@c.us`, text: campaign.message };
-
-  const result = await requestJson(endpoint, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
-
-  return String(
-    (result as JsonRecord).id ??
-      ((result as JsonRecord).message as JsonRecord | undefined)?.id ??
-      ((result as JsonRecord).key as JsonRecord | undefined)?.id ??
-      ""
-  );
-}
-
-async function sendBaileysMessage(config: JsonRecord, recipient: string, campaign: SendableCampaign) {
-  const baseUrl = cleanUrl(config.baseUrl);
-  const session = cleanString(config.session) ?? "default";
-  const apiKey = cleanString(config.apiKey);
-  const endpoint = cleanString(config.endpoint) ?? `${baseUrl}/messages/send-text`;
-  if (!baseUrl) throw new Error("baseUrl Baileys gateway belum diisi.");
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(apiKey ? { "X-Api-Key": apiKey, Authorization: `Bearer ${apiKey}` } : {}),
-  };
-
-  const result = await requestJson(endpoint, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      session,
-      to: recipient,
-      text: campaign.message,
-    }),
-  });
-
-  return String(
-    (result as JsonRecord).id ??
-      ((result as JsonRecord).data as JsonRecord | undefined)?.id ??
-      ((result as JsonRecord).key as JsonRecord | undefined)?.id ??
-      ""
-  );
-}
-
-async function sendWhatsAppOfficialMessage(config: JsonRecord, recipient: string, campaign: SendableCampaign) {
-  const accessToken = cleanString(config.accessToken);
-  const phoneNumberId = cleanString(config.phoneNumberId);
-  const apiVersion = cleanString(config.apiVersion) ?? "v21.0";
-  if (!accessToken || !phoneNumberId) {
-    throw new Error("WhatsApp Official membutuhkan phoneNumberId dan accessToken.");
-  }
-
-  const result = await requestJson(
-    `https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages?access_token=${encodeURIComponent(accessToken)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: recipient,
-        type: "text",
-        text: { preview_url: false, body: campaign.message },
-      }),
-    }
-  );
-
-  return String((((result as JsonRecord).messages as Array<JsonRecord> | undefined)?.[0]?.id ?? ""));
+  return whatsappService.sendText(sessionKey, recipient, campaign.message);
 }
 
 async function sendMetaMessage(
@@ -623,151 +351,54 @@ async function sendMetaMessage(
   return String((result as JsonRecord).message_id ?? (result as JsonRecord).recipient_id ?? "");
 }
 
-function getBaileysGatewayConfig(connection: {
+/**
+ * Mempublikasikan post lewat modul media sosial opensource.
+ *
+ * Catatan penting soal kapabilitas: Instagram dan Threads **tidak**
+ * mengizinkan broadcast DM massal ke kontak acak (Meta memblokirnya). Yang
+ * realistis dengan modul opensource adalah mempublikasikan post ke feed akun
+ * sendiri, lalu распроarkannya lewat kanal lain (WhatsApp/email).
+ *
+ * Karena itu, koneksi provider opensource memakai akun yang tertaut
+ * (`socialAccountId`) dan `recipient` dipakai sebagai penyebut (@handle)
+ * bila tersedia.
+ */
+async function sendOpenSourcePost(
+  platform: "INSTAGRAM" | "THREADS",
+  accountId: string,
+  recipient: string,
+  campaign: SendableCampaign
+) {
+  const account = await prisma.socialAccount.findUnique({ where: { id: accountId } });
+  if (!account) {
+    throw new Error("Akun media sosial belum ditautkan pada koneksi ini.");
+  }
+
+  const mention = recipient ? `@${recipient} ` : "";
+  const text = mention ? `${mention}${campaign.message}` : campaign.message;
+
+  const result = await socialService.publishPost(accountId, { text });
+  return result.externalId;
+}
+
+/**
+ * Account key koneksi = nama session di gateway Baileys.
+ * Satu-satunya sumber kebenaran, jadi tidak ada lagi baseUrl/apiKey/endpoint
+ * yang perlu dikelola.
+ */
+function getBaileysSessionKey(connection: {
   id: string;
   provider: BroadcastProvider;
   accountKey: string;
   config: Prisma.JsonValue | null;
 }) {
   if (connection.provider !== "WHATSAPP_BAILEYS") {
-    throw ApiError.badRequest("QR session hanya tersedia untuk akun WhatsApp Baileys.");
+    throw ApiError.badRequest("Sesi QR hanya tersedia untuk akun WhatsApp Baileys.");
   }
-
-  const config = asConfig(connection.config);
-  const baseUrl = cleanUrl(config.baseUrl);
-  if (!baseUrl) {
-    throw ApiError.badRequest("baseUrl Baileys gateway belum diisi pada konfigurasi akun.");
-  }
-
-  return {
-    baseUrl,
-    sessionKey: cleanString(config.session) ?? connection.accountKey,
-    apiKey: cleanString(config.apiKey),
-    initEndpoint: cleanString(config.sessionInitEndpoint),
-    statusEndpoint: cleanString(config.sessionStatusEndpoint),
-    qrEndpoint: cleanString(config.sessionQrEndpoint),
-    refreshEndpoint: cleanString(config.sessionRefreshEndpoint),
-    disconnectEndpoint: cleanString(config.sessionDisconnectEndpoint),
-  };
+  return connection.accountKey;
 }
 
-/** Kode pairing WhatsApp: 8 karakter alfanumerik, kadang dikirim "ABCD-EFGH". */
-function normalizePairingCode(raw: string | null) {
-  if (!raw) return null;
-  const compact = raw.replace(/[^A-Z0-9]/gi, "").toUpperCase();
-  return compact.length === 8 ? compact : null;
-}
-
-function extractPairingCode(payload: unknown) {
-  return normalizePairingCode(
-    extractFirstString(payload, ["paircode", "pairingcode", "pairing_code", "linkcode", "code"])
-  );
-}
-
-async function parseBaileysSessionPayload(
-  connection: { id: string; provider: BroadcastProvider },
-  sessionKey: string,
-  statusPayload: unknown,
-  qrPayload?: unknown
-): Promise<BroadcastConnectionSession> {
-  const qrCodeText =
-    extractFirstString(qrPayload ?? statusPayload, ["qr", "qrcode", "qrcodevalue", "qrtext"]) ??
-    extractFirstString(qrPayload ?? statusPayload, ["code"]);
-  const qrCodeDataUrl =
-    normalizeQrDataUrl(
-      extractFirstString(qrPayload ?? statusPayload, ["qrimagedataurl", "qrcodeimage", "qrimage", "dataurl", "image"])
-    ) ?? (await buildQrCodeDataUrl(qrCodeText, normalizeQrDataUrl(extractFirstString(qrPayload ?? statusPayload, ["base64"]))));
-  const state = inferSessionState(statusPayload ?? qrPayload, qrCodeText, qrCodeDataUrl);
-  const message =
-    extractFirstString(statusPayload, ["message", "detail", "description", "statusmessage"]) ??
-    (state === "QR_READY"
-      ? "QR siap dipindai dari WhatsApp akun ini."
-      : state === "CONNECTED"
-        ? "Akun WhatsApp sudah terhubung."
-        : null);
-
-  const pairingCode = extractPairingCode(qrPayload) ?? extractPairingCode(statusPayload);
-
-  return {
-    connectionId: connection.id,
-    provider: connection.provider,
-    sessionKey,
-    state,
-    qrCodeDataUrl,
-    qrCodeText,
-    pairingCode,
-    phoneNumber:
-      extractFirstString(statusPayload, ["phone", "phonenumber", "user", "wid"]) ??
-      extractFirstString(statusPayload, ["id"]),
-    displayName: extractFirstString(statusPayload, ["name", "pushname", "displayname", "verifiedname"]),
-    message,
-    canScanQr: state === "QR_READY" && Boolean(qrCodeDataUrl),
-    qrExpiresAt: qrCodeDataUrl
-      ? new Date(Date.now() + QR_TTL_SECONDS * 1000).toISOString()
-      : null,
-    lastSyncedAt: new Date().toISOString(),
-  };
-}
-
-async function readBaileysSessionState(connection: {
-  id: string;
-  provider: BroadcastProvider;
-  accountKey: string;
-  config: Prisma.JsonValue | null;
-}) {
-  const gateway = getBaileysGatewayConfig(connection);
-  const statusPayload = await callGatewayCandidates([
-    ...(gateway.statusEndpoint
-      ? [{ url: gateway.statusEndpoint, init: { headers: buildGatewayHeaders(gateway.apiKey) } }]
-      : []),
-    {
-      url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}`,
-      init: { headers: buildGatewayHeaders(gateway.apiKey) },
-    },
-    {
-      url: `${gateway.baseUrl}/session/${gateway.sessionKey}`,
-      init: { headers: buildGatewayHeaders(gateway.apiKey) },
-    },
-    {
-      url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/status`,
-      init: { headers: buildGatewayHeaders(gateway.apiKey) },
-    },
-    {
-      url: `${gateway.baseUrl}/status/${gateway.sessionKey}`,
-      init: { headers: buildGatewayHeaders(gateway.apiKey) },
-    },
-    {
-      url: `${gateway.baseUrl}/health`,
-      init: { headers: buildGatewayHeaders(gateway.apiKey) },
-    },
-  ]);
-
-  let qrPayload: unknown = null;
-  try {
-    qrPayload = await callGatewayCandidates([
-      ...(gateway.qrEndpoint
-        ? [{ url: gateway.qrEndpoint, init: { headers: buildGatewayHeaders(gateway.apiKey) } }]
-        : []),
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/qr`,
-        init: { headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/session/${gateway.sessionKey}/qr`,
-        init: { headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/qr/${gateway.sessionKey}`,
-        init: { headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-    ]);
-  } catch {
-    qrPayload = null;
-  }
-
-  return parseBaileysSessionPayload(connection, gateway.sessionKey, statusPayload, qrPayload);
-}
-
+/** Memperbarui status koneksi di DB mengikuti state session gateway. */
 async function syncConnectionSessionStatus(
   connectionId: string,
   session: BroadcastConnectionSession,
@@ -790,144 +421,74 @@ async function syncConnectionSessionStatus(
   });
 }
 
-async function startBaileysSession(connection: {
+/** Memulai sesi WhatsApp (socket Baileys) untuk sebuah koneksi. */
+async function startBaileysSession(
+  connection: {
+    id: string;
+    provider: BroadcastProvider;
+    accountKey: string;
+    config: Prisma.JsonValue | null;
+  },
+  phoneNumber?: string | null
+) {
+  const sessionKey = getBaileysSessionKey(connection);
+  return whatsappService.startSession(sessionKey, phoneNumber);
+}
+
+/** Membaca status session terkini tanpa memulai ulang socket. */
+async function readBaileysSessionState(connection: {
   id: string;
   provider: BroadcastProvider;
   accountKey: string;
   config: Prisma.JsonValue | null;
 }) {
-  const gateway = getBaileysGatewayConfig(connection);
-  const body = JSON.stringify({
-    session: gateway.sessionKey,
-    sessionId: gateway.sessionKey,
-    name: gateway.sessionKey,
-    accountKey: connection.accountKey,
-  });
-
-  try {
-    await callGatewayCandidates([
-      ...(gateway.initEndpoint
-        ? [
-            {
-              url: gateway.initEndpoint,
-              init: {
-                method: "POST",
-                headers: buildGatewayHeaders(gateway.apiKey, { "Content-Type": "application/json" }),
-                body,
-              },
-            },
-          ]
-        : []),
-      {
-        url: `${gateway.baseUrl}/sessions`,
-        init: {
-          method: "POST",
-          headers: buildGatewayHeaders(gateway.apiKey, { "Content-Type": "application/json" }),
-          body,
-        },
-      },
-      {
-        url: `${gateway.baseUrl}/session`,
-        init: {
-          method: "POST",
-          headers: buildGatewayHeaders(gateway.apiKey, { "Content-Type": "application/json" }),
-          body,
-        },
-      },
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/init`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/session/${gateway.sessionKey}/init`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-    ]);
-  } catch {
-    // Beberapa gateway membuat session secara lazy. Lanjutkan membaca state terbaru.
-  }
-
-  return readBaileysSessionState(connection);
+  const sessionKey = getBaileysSessionKey(connection);
+  return whatsappService.readSession(sessionKey);
 }
 
+/** Meminta QR baru. */
 async function refreshBaileysSessionQr(connection: {
   id: string;
   provider: BroadcastProvider;
   accountKey: string;
   config: Prisma.JsonValue | null;
 }) {
-  const gateway = getBaileysGatewayConfig(connection);
-
-  try {
-    await callGatewayCandidates([
-      ...(gateway.refreshEndpoint
-        ? [{ url: gateway.refreshEndpoint, init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) } }]
-        : []),
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/qr/refresh`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/session/${gateway.sessionKey}/qr/refresh`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/reconnect`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/session/${gateway.sessionKey}/reconnect`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-    ]);
-  } catch {
-    // Beberapa gateway cukup membaca ulang endpoint QR tanpa refresh eksplisit.
-  }
-
-  return readBaileysSessionState(connection);
+  const sessionKey = getBaileysSessionKey(connection);
+  return whatsappService.refreshSession(sessionKey);
 }
 
+/**
+ * Membungkus kegagalan gateway menjadi ApiError yang jelas.
+ *
+ * Tanpa ini, error gateway jatuh ke errorHandler dan dibalas 500 dengan
+ * pesan "Internal server error" — admin tidak tahu apa yang salah.
+ */
+function toGatewayApiError(error: unknown, fallbackMessage: string): ApiError {
+  const message = error instanceof Error ? error.message : fallbackMessage;
+  logger.error(`[Broadcast] ${fallbackMessage}:`, error);
+  return ApiError.serviceUnavailable(message);
+}
+
+/** Memutus session di gateway. */
 async function disconnectBaileysSession(connection: {
   id: string;
   provider: BroadcastProvider;
   accountKey: string;
   config: Prisma.JsonValue | null;
 }) {
-  const gateway = getBaileysGatewayConfig(connection);
-  let message = "Session Baileys diputus.";
+  const sessionKey = getBaileysSessionKey(connection);
+  let message = "Sesi WhatsApp diputus.";
   let state: BroadcastConnectionSessionState = "DISCONNECTED";
 
   try {
-    await callGatewayCandidates([
-      ...(gateway.disconnectEndpoint
-        ? [{ url: gateway.disconnectEndpoint, init: { method: "DELETE", headers: buildGatewayHeaders(gateway.apiKey) } }]
-        : []),
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}`,
-        init: { method: "DELETE", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/session/${gateway.sessionKey}`,
-        init: { method: "DELETE", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/logout`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-      {
-        url: `${gateway.baseUrl}/session/${gateway.sessionKey}/logout`,
-        init: { method: "POST", headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-    ]);
+    await whatsappService.disconnectSession(sessionKey);
   } catch (error) {
-    message = error instanceof Error ? error.message : "Gateway Baileys gagal memutus session.";
+    message = error instanceof Error ? error.message : "Gateway gagal memutus session.";
     state = "ERROR";
   }
 
   const session: BroadcastConnectionSession = {
-    connectionId: connection.id,
-    provider: connection.provider,
-    sessionKey: gateway.sessionKey,
+    sessionKey,
     state,
     qrCodeDataUrl: null,
     qrCodeText: null,
@@ -958,58 +519,29 @@ async function requestBaileysPairingCode(
   },
   phoneNumber: string
 ) {
-  const gateway = getBaileysGatewayConfig(connection);
+  const sessionKey = getBaileysSessionKey(connection);
   const digits = cleanPhone(phoneNumber);
   if (!digits) {
     throw ApiError.badRequest("Nomor WhatsApp tidak valid. Gunakan format 62812xxxxxxx.");
   }
 
-  const body = JSON.stringify({
-    session: gateway.sessionKey,
-    sessionId: gateway.sessionKey,
-    phoneNumber: digits,
-    phone: digits,
-    number: digits,
-  });
-  const headers = buildGatewayHeaders(gateway.apiKey, { "Content-Type": "application/json" });
-
-  let payload: unknown = null;
   try {
-    payload = await callGatewayCandidates([
-      { url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/pair`, init: { method: "POST", headers, body } },
-      { url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/pairing-code`, init: { method: "POST", headers, body } },
-      { url: `${gateway.baseUrl}/session/${gateway.sessionKey}/pair`, init: { method: "POST", headers, body } },
-      {
-        url: `${gateway.baseUrl}/sessions/${gateway.sessionKey}/pair?phone=${digits}`,
-        init: { headers: buildGatewayHeaders(gateway.apiKey) },
-      },
-    ]);
+    return await whatsappService.requestPairingCode(sessionKey, digits);
   } catch (error) {
     throw ApiError.badRequest(
       error instanceof Error
-        ? `Gateway tidak mendukung pairing code: ${error.message}`
-        : "Gateway tidak mendukung pairing code."
+        ? `Gagal membuat kode pairing: ${error.message}`
+        : "Gagal membuat kode pairing."
     );
   }
-
-  const pairingCode = extractPairingCode(payload);
-  if (!pairingCode) {
-    throw ApiError.badRequest("Gateway tidak mengembalikan kode pairing 8 karakter.");
-  }
-
-  const session = await readBaileysSessionState(connection);
-  return {
-    ...session,
-    pairingCode,
-    phoneNumber: session.phoneNumber ?? digits,
-    message: `Masukkan kode ${pairingCode} di WhatsApp › Perangkat Tertaut › Tautkan dengan nomor telepon.`,
-  } satisfies BroadcastConnectionSession;
 }
 
 async function testConnectionProvider(connection: {
   channel: BroadcastChannel;
   provider: BroadcastProvider;
   config: Prisma.JsonValue | null;
+  accountKey: string;
+  socialAccountId?: string | null;
 }) {
   const config = asConfig(connection.config);
 
@@ -1021,18 +553,44 @@ async function testConnectionProvider(connection: {
     case "TELEGRAM_BOT":
       return testTelegram(config);
     case "WHATSAPP_BAILEYS":
-      return testBaileysGateway(config);
-    case "WHATSAPP_WAHA":
-      return testWhatsAppGateway(config, "waha");
-    case "WHATSAPP_EVOLUTION":
-      return testWhatsAppGateway(config, "evolution");
-    case "WHATSAPP_OFFICIAL":
-      return testWhatsAppOfficial(config);
+      return testBaileysGateway(connection.accountKey);
     case "INSTAGRAM_META":
       return testMetaConnection(config, "INSTAGRAM");
+    case "INSTAGRAM_PRIVATE_API":
+      return testOpenSourceConnection("INSTAGRAM", connection.socialAccountId ?? null);
+    case "THREADS_API":
+      return testOpenSourceConnection("THREADS", connection.socialAccountId ?? null);
     case "FACEBOOK_META":
       return testMetaConnection(config, "FACEBOOK");
   }
+}
+
+/**
+ * Menguji koneksi provider media sosial opensource.
+ *
+ * Koneksi dianggap aktif bila akun tertaut punya sesi login berstatus
+ * CONNECTED. Bila akun belum ditautkan, pesan error yang jelas dikembalikan
+ * supaya admin tahu apa yang harus dilakukan.
+ */
+async function testOpenSourceConnection(
+  platform: "INSTAGRAM" | "THREADS",
+  socialAccountId: string | null
+) {
+  if (!socialAccountId) {
+    throw new Error(
+      `Koneksi ${platform} opensource harus ditautkan ke akun media sosial (menu Media Sosial).`
+    );
+  }
+
+  const account = await prisma.socialAccount.findUnique({ where: { id: socialAccountId } });
+  if (!account) throw new Error("Akun media sosial yang ditautkan tidak ditemukan.");
+  if (account.sessionStatus !== "CONNECTED") {
+    throw new Error(
+      `Sesi akun ${account.username} belum aktif. Login dulu lewat menu Media Sosial.`
+    );
+  }
+
+  return `Sesi ${platform} aktif untuk akun @${account.username}.`;
 }
 
 async function sendThroughConnection(
@@ -1052,15 +610,23 @@ async function sendThroughConnection(
     case "TELEGRAM_BOT":
       return sendTelegramMessage(connection.config, recipient, campaign);
     case "WHATSAPP_BAILEYS":
-      return sendBaileysMessage(connection.config, recipient, campaign);
-    case "WHATSAPP_WAHA":
-      return sendWhatsAppGatewayMessage(connection.config, recipient, campaign, "waha");
-    case "WHATSAPP_EVOLUTION":
-      return sendWhatsAppGatewayMessage(connection.config, recipient, campaign, "evolution");
-    case "WHATSAPP_OFFICIAL":
-      return sendWhatsAppOfficialMessage(connection.config, recipient, campaign);
+      return sendBaileysMessage(connection.accountKey, recipient, campaign);
     case "INSTAGRAM_META":
       return sendMetaMessage(connection.config, recipient, campaign, "INSTAGRAM");
+    case "INSTAGRAM_PRIVATE_API":
+      return sendOpenSourcePost(
+        "INSTAGRAM",
+        connection.socialAccountId ?? "",
+        recipient,
+        campaign
+      );
+    case "THREADS_API":
+      return sendOpenSourcePost(
+        "THREADS",
+        connection.socialAccountId ?? "",
+        recipient,
+        campaign
+      );
     case "FACEBOOK_META":
       return sendMetaMessage(connection.config, recipient, campaign, "FACEBOOK");
   }
@@ -1084,16 +650,25 @@ function mapCampaign(row: Awaited<ReturnType<typeof listCampaigns>>[number]) {
   return row;
 }
 
-function mapConnectionMetrics<T extends { config: Prisma.JsonValue | null; _count: { campaigns: number; deliveries: number } }>(
-  row: T
-) {
+/**
+ * Menyeragamkan bentuk koneksi yang dikirim ke API.
+ *
+ * `_count` opsional karena beberapa jalur (mis. `update`) tidak menyertakan
+ * relasi terhitung — metriknya diambil dari data yang sudah ada.
+ */
+function mapConnectionMetrics<
+  T extends {
+    config: Prisma.JsonValue | null;
+    _count?: { campaigns: number; deliveries: number };
+  }
+>(row: T) {
   const { _count, ...rest } = row;
   return {
     ...rest,
     config: asConfig(row.config),
     metrics: {
-      campaigns: _count.campaigns,
-      deliveries: _count.deliveries,
+      campaigns: _count?.campaigns ?? 0,
+      deliveries: _count?.deliveries ?? 0,
     },
   };
 }
@@ -1149,6 +724,7 @@ async function listEligibleConnections(channel: BroadcastChannel, pinnedConnecti
     hourlyLimit: row.hourlyLimit,
     config: asConfig(row.config),
     lastUsedAt: row.lastUsedAt,
+    socialAccountId: row.socialAccountId,
   })) satisfies ConnectionPoolItem[];
 }
 
@@ -1279,6 +855,7 @@ async function resolveContactsForCampaign(campaign: {
     .map((contact) => ({
       contactId: contact.id,
       recipient: getRecipient(contact, campaign.channel),
+      name: contact.name,
     }))
     .filter((contact): contact is ContactCandidate => Boolean(contact.recipient));
 }
@@ -1367,6 +944,8 @@ export async function createConnection(input: BroadcastConnectionCreateInput) {
           normalizeConnectionConfig(input.config) !== undefined
             ? normalizeConnectionConfig(input.config)!
             : Prisma.DbNull,
+        // Akun media sosial opensource yang dipakai koneksi ini.
+        socialAccountId: cleanString(input.socialAccountId),
       },
       include: {
         _count: {
@@ -1416,6 +995,9 @@ export async function updateConnection(id: string, input: BroadcastConnectionUpd
           : {}),
         ...(input.config !== undefined
           ? { config: normalizeConnectionConfig(input.config)! }
+          : {}),
+        ...(input.socialAccountId !== undefined
+          ? { socialAccountId: cleanString(input.socialAccountId) }
           : {}),
         ...(input.isEnabled === false
           ? {
@@ -1471,24 +1053,16 @@ async function nextAvailableAccountKey(channel: BroadcastChannel, base: string) 
 
 /**
  * Jalur cepat "hubungkan WhatsApp": admin cukup memberi nama perangkat.
- * Semua konfigurasi gateway diambil dari env, session langsung dibuat sehingga
- * QR bisa tampil pada respons yang sama.
+ *
+ * Gateway Baileys berjalan di dalam proses backend — jadi TIDAK ada URL
+ * gateway atau API key yang perlu diisi. Form cukup minta nama perangkat,
+ * lalu QR (atau kode pairing) langsung terbit.
  */
 export async function quickConnectWhatsApp(input: {
   label: string;
   senderIdentity?: string | null;
-  gatewayUrl?: string | null;
-  apiKey?: string | null;
   isPrimary?: boolean;
 }) {
-  const baseUrl = cleanUrl(input.gatewayUrl) ?? (env.baileys.gatewayUrl || null);
-  if (!baseUrl) {
-    throw ApiError.badRequest(
-      "Gateway Baileys belum dikonfigurasi. Isi BAILEYS_GATEWAY_URL di server atau masukkan URL gateway pada form."
-    );
-  }
-
-  const apiKey = cleanString(input.apiKey) ?? (env.baileys.apiKey || null);
   const accountKey = await nextAvailableAccountKey(
     BroadcastChannel.WHATSAPP,
     slugifyAccountKey(input.label)
@@ -1507,11 +1081,8 @@ export async function quickConnectWhatsApp(input: {
         isPrimary: input.isPrimary ?? false,
         status: BroadcastConnectionStatus.DISCONNECTED,
         statusMessage: "Menunggu pemindaian QR.",
-        config: {
-          baseUrl,
-          session: accountKey,
-          ...(apiKey ? { apiKey } : {}),
-        } as Prisma.InputJsonValue,
+        // Gateway bersifat lokal — hanya nama session yang perlu disimpan.
+        config: { session: accountKey } as Prisma.InputJsonValue,
       },
       include: { _count: { select: { campaigns: true, deliveries: true } } },
     });
@@ -1556,6 +1127,15 @@ export async function deleteConnection(id: string) {
       await disconnectBaileysSession(connection);
     } catch {
       // Gateway mati bukan alasan untuk menahan penghapusan akun lokal.
+    }
+
+    // Berkas kredensial juga dihapus. Tanpa ini, perangkat baru dengan
+    // accountKey sama akan mewarisi kredensial setengah jadi — WhatsApp
+    // membalas 401 dan akun ikut ter-logout di ponsel.
+    try {
+      await whatsappService.purgeSession(connection.accountKey);
+    } catch (error) {
+      logger.error("[Broadcast] Gagal membersihkan berkas session:", error);
     }
   }
 
@@ -1606,23 +1186,38 @@ export async function getConnectionSession(id: string) {
 
 export async function startConnectionSession(id: string) {
   const connection = await requireBaileysConnection(id);
-  const session = await startBaileysSession(connection);
-  await syncConnectionSessionStatus(connection.id, session);
-  return session;
+
+  try {
+    const session = await startBaileysSession(connection);
+    await syncConnectionSessionStatus(connection.id, session);
+    return session;
+  } catch (error) {
+    throw toGatewayApiError(error, "Gagal memulai session WhatsApp.");
+  }
 }
 
 export async function refreshConnectionSessionQr(id: string) {
   const connection = await requireBaileysConnection(id);
-  const session = await refreshBaileysSessionQr(connection);
-  await syncConnectionSessionStatus(connection.id, session);
-  return session;
+
+  try {
+    const session = await refreshBaileysSessionQr(connection);
+    await syncConnectionSessionStatus(connection.id, session);
+    return session;
+  } catch (error) {
+    throw toGatewayApiError(error, "Gagal memperbarui QR WhatsApp.");
+  }
 }
 
 export async function requestConnectionPairingCode(id: string, phoneNumber: string) {
   const connection = await requireBaileysConnection(id);
-  const session = await requestBaileysPairingCode(connection, phoneNumber);
-  await syncConnectionSessionStatus(connection.id, session);
-  return session;
+
+  try {
+    const session = await requestBaileysPairingCode(connection, phoneNumber);
+    await syncConnectionSessionStatus(connection.id, session);
+    return session;
+  } catch (error) {
+    throw toGatewayApiError(error, "Gagal membuat kode pairing WhatsApp.");
+  }
 }
 
 export async function disconnectConnectionSession(id: string) {
@@ -1658,6 +1253,7 @@ export async function createContact(input: BroadcastContactInput) {
       phone,
       telegramChatId: cleanString(input.telegramChatId),
       instagramHandle: cleanString(input.instagramHandle),
+      threadsHandle: cleanString(input.threadsHandle),
       facebookPageScopedId: cleanString(input.facebookPageScopedId),
       preferredChannel: input.preferredChannel ?? null,
       consent: input.consent ?? false,
@@ -1684,6 +1280,9 @@ export async function updateContact(id: string, input: BroadcastContactUpdateInp
         : {}),
       ...(input.instagramHandle !== undefined
         ? { instagramHandle: cleanString(input.instagramHandle) }
+        : {}),
+      ...(input.threadsHandle !== undefined
+        ? { threadsHandle: cleanString(input.threadsHandle) }
         : {}),
       ...(input.facebookPageScopedId !== undefined
         ? { facebookPageScopedId: cleanString(input.facebookPageScopedId) }
@@ -1740,6 +1339,7 @@ export async function listCampaigns() {
       connection: true,
       createdBy: { select: { id: true, name: true, email: true } },
       deliveries: { select: { status: true } },
+      template: { select: { id: true, name: true, category: true } },
     },
   });
 
@@ -1753,8 +1353,37 @@ export async function listCampaigns() {
   }));
 }
 
+/**
+ * Mengganti placeholder pesan dengan data penerima.
+ *
+ * Placeholder yang tidak punya data dibiarkan apa adanya supaya admin melihat
+ * kesalahan dengan jelas, bukan pesan yang diam-diam kehilangan bagian penting.
+ *
+ * Implementasi ini identik dengan `renderTemplate` di modul template WhatsApp —
+ * dipakai satu helper yang sama supaya perilaku placeholder di dua tempat
+ * tidak pernah berbeda.
+ */
+function renderTemplateVariables(content: string, variables: Record<string, string>) {
+  return renderTemplate(content, variables);
+}
+
+/**
+ * Mengambil template WhatsApp yang dirujuk.
+ *
+ * Template yang tidak ada tidak boleh menggagalkan pembuatan kampanye — admin
+ * tetap bisa menulis pesan sendiri. Penghitung pemakaian naik saat template
+ * benar-benar dipakai untuk mengirim.
+ */
+async function resolveTemplate(templateId: string | null | undefined) {
+  if (!templateId) return null;
+  const template = await prisma.whatsAppTemplate.findUnique({ where: { id: templateId } });
+  if (!template) throw ApiError.badRequest("Template WhatsApp tidak ditemukan.");
+  return template;
+}
+
 export async function createCampaign(userId: string, input: BroadcastCampaignInput) {
   const connection = await validateSelectedConnection(input.channel, input.connectionId);
+  const template = await resolveTemplate(input.templateId);
 
   return prisma.broadcastCampaign.create({
     data: {
@@ -1766,7 +1395,10 @@ export async function createCampaign(userId: string, input: BroadcastCampaignInp
         ? ({ tags: input.tags } as Prisma.InputJsonValue)
         : Prisma.DbNull,
       subject: input.subject ?? null,
-      message: input.message,
+      // Isi pesan disimpan penuh supaya riwayat kampanye tidak berubah saat
+      // template diedit di kemudian hari.
+      message: input.message || template?.content || "",
+      templateId: template?.id ?? null,
       createdById: userId,
     },
   });
@@ -1844,6 +1476,10 @@ export async function sendCampaign(id: string, force = false) {
     message: campaign.message,
   };
 
+  // Nama kontak ikut dibawa ke rencana pengiriman supaya placeholder
+  // template bisa diganti per-penerima.
+  const contactNameById = new Map(contacts.map((contact) => [contact.contactId, contact.name]));
+
   await prisma.broadcastCampaign.update({
     where: { id },
     data: {
@@ -1868,7 +1504,14 @@ export async function sendCampaign(id: string, force = false) {
         if (!connection) continue;
 
         try {
-          const externalId = await sendThroughConnection(connection, planned.recipient, sendableCampaign);
+          // Placeholder template diganti per-penerima (mis. {{nama}}).
+          const personalized = {
+            ...sendableCampaign,
+            message: renderTemplateVariables(sendableCampaign.message, {
+              nama: contactNameById.get(planned.contactId) ?? "",
+            }),
+          };
+          const externalId = await sendThroughConnection(connection, planned.recipient, personalized);
           return {
             contactId: planned.contactId,
             recipient: planned.recipient,
@@ -1938,6 +1581,19 @@ export async function sendCampaign(id: string, force = false) {
   const dominantConnectionId =
     attempts.find((attempt) => attempt.status === BroadcastDeliveryStatus.SENT)?.connectionId ??
     campaign.connectionId;
+
+  // Template yang dipakai naik satu kali per kampanye (bukan per penerima),
+  // supaya angka pemakaian tetap masuk akal.
+  if (campaign.templateId && sentCount > 0) {
+    await prisma.whatsAppTemplate
+      .update({
+        where: { id: campaign.templateId },
+        data: { usageCount: { increment: 1 } },
+      })
+      .catch(() => {
+        // Template yang terhapus tidak boleh menggagalkan hasil pengiriman.
+      });
+  }
 
   const nextStatus =
     sentCount > 0 && failedCount === 0

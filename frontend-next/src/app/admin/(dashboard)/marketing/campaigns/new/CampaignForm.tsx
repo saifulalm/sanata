@@ -1,0 +1,259 @@
+"use client";
+
+import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Check, Loader2, Send, Save, Users } from "lucide-react";
+import Link from "next/link";
+import {
+  createMarketingCampaignAction,
+  type MarketingActionState,
+} from "../../actions";
+
+/**
+ * Formulir pembuatan kampanye.
+ *
+ * Kanal menentukan field mana yang relevan: kampanye email memerlukan
+ * subjek, sedangkan WhatsApp/Instagram/SMS tidak. Formulir hanya menampilkan
+ * input yang memang dipakai backend supaya tidak ada data yang diam-diam
+ * terkirim ke kolom yang keliru.
+ */
+
+const CHANNELS = [
+  { value: "WHATSAPP", label: "WhatsApp", hint: "Kirim lewat perangkat yang tertaut" },
+  { value: "EMAIL", label: "Email", hint: "Memerlukan subjek" },
+  { value: "INSTAGRAM", label: "Instagram", hint: "Via Instagram Messaging" },
+  { value: "FACEBOOK", label: "Facebook", hint: "Via Facebook Messenger" },
+  { value: "SMS", label: "SMS", hint: "Melalui gateway SMS" },
+] as const;
+
+const AUDIENCES = [
+  { value: "ALL_CONTACTS", label: "Semua kontak" },
+  { value: "SUBSCRIBERS", label: "Kontak subscribed" },
+  { value: "TAGGED", label: "Kontak bertag" },
+] as const;
+
+const initialState: MarketingActionState = { status: "idle" };
+
+export function NewCampaignForm({
+  templates,
+}: {
+  templates: Array<{ id: string; name: string; type: string }>;
+}) {
+  const [state, formAction, pending] = useActionState(
+    createMarketingCampaignAction,
+    initialState
+  );
+  const router = useRouter();
+
+  return (
+    <form action={formAction} className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
+            <h2 className="text-sm font-semibold text-charcoal-50">Detail Kampanye</h2>
+            <p className="mt-0.5 text-xs text-charcoal-400">
+              Nama kampanye muncul di daftar dan laporaninternal.
+            </p>
+
+            <div className="mt-4 space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Nama Kampanye <span className="text-red-300">*</span>
+                </span>
+                <input
+                  name="title"
+                  required
+                  minLength={3}
+                  maxLength={160}
+                  placeholder="Contoh: Promo Renovasi Kantor"
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm text-charcoal-100 placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Deskripsi Internal
+                </span>
+                <textarea
+                  name="description"
+                  rows={2}
+                  maxLength={1000}
+                  placeholder="Catatan untuk tim — tidak dikirim ke penerima."
+                  className="w-full min-h-[72px] rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm leading-relaxed text-charcoal-100 placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Subjek <span className="text-charcoal-500">(opsional, untuk email)</span>
+                </span>
+                <input
+                  name="subject"
+                  maxLength={200}
+                  placeholder="Penawaran khususnya untuk Anda"
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm text-charcoal-100 placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Isi Pesan <span className="text-red-300">*</span>
+                </span>
+                <textarea
+                  name="content"
+                  required
+                  minLength={5}
+                  rows={7}
+                  placeholder="Tulis isi pesan. Variabel {{name}}, {{email}}, {{phone}}, {{date}}, {{time}} akan diisi otomatis."
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm leading-relaxed text-charcoal-100 placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+                />
+                <span className="mt-1.5 block text-[11px] text-charcoal-500">
+                  Placeholder yang tersedia: {"{{name}}"}, {"{{email}}"}, {"{{phone}}"},{" "}
+                  {"{{date}}"}, {"{{time}}"}
+                </span>
+              </label>
+
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Template
+                </span>
+                <select
+                  name="templateId"
+                  defaultValue=""
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
+                >
+                  <option value="">Tanpa template</option>
+                  {templates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name} ({template.type.toLowerCase()})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <div className="space-y-6">
+          <section className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
+            <h2 className="text-sm font-semibold text-charcoal-50">Kanal</h2>
+            <div className="mt-3 space-y-2">
+              {CHANNELS.map((channel) => (
+                <label
+                  key={channel.value}
+                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3 transition hover:border-desert-400/30 has-[:checked]:border-desert-400/40 has-[:checked]:bg-desert-400/10"
+                >
+                  <input
+                    type="radio"
+                    name="channel"
+                    value={channel.value}
+                    defaultChecked={channel.value === "WHATSAPP"}
+                    className="mt-1 accent-[#C9AD82]"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-charcoal-100">
+                      {channel.label}
+                    </span>
+                    <span className="block text-xs text-charcoal-500">
+                      {channel.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
+            <h2 className="text-sm font-semibold text-charcoal-50">Audiens</h2>
+            <div className="mt-3 space-y-3">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Target Kontak
+                </span>
+                <select
+                  name="audienceType"
+                  defaultValue="ALL_CONTACTS"
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
+                >
+                  {AUDIENCES.map((audience) => (
+                    <option key={audience.value} value={audience.value}>
+                      {audience.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-charcoal-900/50 p-3 text-xs leading-5 text-charcoal-400">
+                <Users size={14} className="mt-0.5 shrink-0 text-desert-400" />
+                Hanya kontak berstatus aktif yang boleh subscribed dan menyetujui
+                pemasaran akan menerima pesan.
+              </p>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
+            <h2 className="text-sm font-semibold text-charcoal-50">Pengiriman</h2>
+            <div className="mt-3 space-y-3">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Status Awal
+                </span>
+                <select
+                  name="status"
+                  defaultValue="DRAFT"
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
+                >
+                  <option value="DRAFT">Draf — simpan dulu</option>
+                  <option value="SCHEDULED">Terjadwal</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-charcoal-300">
+                  Jadwal Kirim (opsional)
+                </span>
+                <input
+                  type="datetime-local"
+                  name="scheduledAt"
+                  className="w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
+                />
+              </label>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {state.status === "error" && state.message && (
+        <p className="rounded-xl border border-red-400/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          {state.message}
+        </p>
+      )}
+      {state.status === "success" && (
+        <p className="rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          {state.message}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/admin/marketing/campaigns"
+          className="inline-flex items-center gap-2 text-sm text-charcoal-400 transition hover:text-charcoal-100"
+        >
+          <ArrowLeft size={16} /> Kembali ke daftar kampanye
+        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex items-center gap-2 rounded-full border border-desert-400/30 bg-desert-400/15 px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.14em] text-desert-200 transition hover:bg-desert-400/25 disabled:opacity-55"
+          >
+            {pending ? (
+              <Loader2 size={15} className="animate-spin" />
+            ) : (
+              <Save size={15} />
+            )}
+            Simpan Kampanye
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

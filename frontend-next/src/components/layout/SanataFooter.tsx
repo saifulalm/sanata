@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MapPin, Phone, Mail, Instagram, Linkedin, Facebook } from "lucide-react";
+import { normalizePhone } from "@/lib/contactLinks";
 
 const footerLinks = {
   perusahaan: [
@@ -14,8 +15,13 @@ const footerLinks = {
     { href: "/#services", label: "Supervisi & QC" },
     { href: "/#services", label: "Desain Interior" },
   ],
+  /**
+   * Kontak di bawah adalah data contoh yang tidak lagi dipakai situs —
+   * nomor telepon dan email asli_now dibaca dari CMS di footer aktif.
+   * Nomor telepon dinormalkan agar tautan `tel:` bisa benar-benar dialing.
+   */
   kontak: [
-    { href: "tel:+62", label: "(021) 1234-5678", icon: Phone },
+    { href: `tel:${normalizePhone("+62 21 1234 5678")}`, label: "(021) 1234-5678", icon: Phone },
     { href: "mailto:info@sanata.co.id", label: "info@sanata.co.id", icon: Mail },
     { href: "#", label: "Jl. Sudirman No. 123, Jakarta", icon: MapPin },
   ],

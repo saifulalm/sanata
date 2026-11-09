@@ -231,7 +231,7 @@ export function SEOAIPanel({
           <div>
             <p className="font-medium text-amber-300">AI Enhancement Tidak Aktif</p>
             <p className="text-sm text-amber-400/60">
-              Fitur AI memerlukan BluePack API key. Grundfunctie tetap berjalan tanpa AI.
+              Fitur AI memerlukan kunci API yang dikonfigurasi di server. Fitur dasar tetap berjalan tanpa AI.
             </p>
           </div>
         </div>

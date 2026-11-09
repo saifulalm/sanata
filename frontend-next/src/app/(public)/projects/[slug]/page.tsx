@@ -5,13 +5,14 @@ import { notFound } from "next/navigation";
 import { Building2, MapPin, CalendarDays, Home } from "lucide-react";
 import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/index";
+import { Button } from "@/components/ui/index";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { GlassPanel } from "@/components/ui/Surface";
 import { getProductBySlug, getProducts } from "@/lib/api";
 import {
   getSeoConfig,
+  buildProductMetadata,
   projectJsonLd,
   breadcrumbsJsonLd,
 } from "@/lib/seo";
@@ -21,21 +22,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   try {
     const [project, seo] = await Promise.all([getProductBySlug(slug), getSeoConfig()]);
-    const url = `${seo.siteUrl}/projects/${slug}`;
-    const image = project.images?.[0]?.url ?? seo.ogImage ?? undefined;
-
-    return {
-      title: project.name,
-      description: project.description,
-      alternates: { canonical: url },
-      openGraph: {
-        title: project.name,
+    // Sama seperti halaman layanan: kolom SEO produk dipakai bila diisi,
+    // dengan jatuh-balik ke nama & deskripsi proyek.
+    return buildProductMetadata(
+      {
+        name: project.name,
+        metaTitle: project.metaTitle,
+        metaDescription: project.metaDescription,
         description: project.description,
-        url,
-        type: "article",
-        ...(image ? { images: [{ url: image.startsWith("http") ? image : `${seo.siteUrl}${image}` }] } : {}),
+        ogImage: project.ogImage,
+        coverImage: project.images?.[0]?.url,
+        canonicalUrl: project.canonicalUrl,
+        noIndex: project.noIndex,
       },
-    };
+      `/projects/${project.slug}`,
+      seo.siteUrl
+    );
   } catch {
     return { title: "Proyek" };
   }
@@ -43,7 +45,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProjectDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [project, content] = await Promise.all([getProductBySlug(slug).catch(() => null), getSiteContent()]);
+  const [project, content, seo] = await Promise.all([
+    getProductBySlug(slug).catch(() => null),
+    getSiteContent(),
+    getSeoConfig(),
+  ]);
   if (!project) notFound();
 
   const related = project.category
@@ -71,6 +77,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               slug: project.slug,
               image: project.images?.[0]?.url,
               category: project.category?.name,
+              canonicalUrl: project.canonicalUrl,
+              siteUrl: seo.siteUrl,
+              locale: seo.locale,
             })
           ),
         }}
@@ -78,7 +87,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       {/* Breadcrumbs Schema */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd(breadcrumbItems)) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbsJsonLd(breadcrumbItems, { siteUrl: seo.siteUrl })),
+        }}
       />
       <PageHero eyebrow={project.category?.name ?? "Proyek"} title={project.name} />
 

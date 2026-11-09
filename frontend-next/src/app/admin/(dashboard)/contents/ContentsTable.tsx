@@ -58,7 +58,7 @@ function ContentModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-charcoal-800 p-6 shadow-2xl">
         <h2 className="text-lg font-semibold text-white">{content ? "Edit Konten" : "Konten Baru"}</h2>
         <form action={formAction} className="mt-5 space-y-4">
           <div>
@@ -89,7 +89,7 @@ function ContentModal({
               <select
                 name="type"
                 defaultValue={content?.type ?? "POST"}
-                className="w-full rounded-xl border border-white/10 bg-[#0a1626] px-3.5 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-charcoal-800 px-3.5 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
               >
                 <option value="POST">Post</option>
                 <option value="PAGE">Page</option>
@@ -100,7 +100,7 @@ function ContentModal({
               <select
                 name="status"
                 defaultValue={content?.status ?? "DRAFT"}
-                className="w-full rounded-xl border border-white/10 bg-[#0a1626] px-3.5 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-charcoal-800 px-3.5 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
               >
                 <option value="DRAFT">Draft</option>
                 <option value="PUBLISHED">Published</option>
@@ -112,7 +112,7 @@ function ContentModal({
               <select
                 name="categoryId"
                 defaultValue={content?.category?.id ?? ""}
-                className="w-full rounded-xl border border-white/10 bg-[#0a1626] px-3.5 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-charcoal-800 px-3.5 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
               >
                 <option value="">Tanpa kategori</option>
                 {categories.map((c) => (
@@ -191,9 +191,9 @@ function ContentModal({
 }
 
 function statusTone(status: string) {
-  if (status === "PUBLISHED") return "bg-emerald-100 text-emerald-700";
-  if (status === "DRAFT") return "bg-amber-100 text-amber-700";
-  return "bg-red-100 text-red-700";
+  if (status === "PUBLISHED") return "bg-emerald-500/15 text-emerald-200";
+  if (status === "DRAFT") return "bg-amber-500/15 text-amber-200";
+  return "bg-red-500/15 text-red-200";
 }
 
 export function ContentsTable({
@@ -269,7 +269,7 @@ export function ContentsTable({
       <Toolbar>
         <form method="get" className="flex flex-col gap-2 sm:flex-row sm:flex-1">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" size={14} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" size={14} />
             <input
               name="search"
               defaultValue={search}

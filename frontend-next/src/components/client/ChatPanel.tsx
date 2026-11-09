@@ -38,7 +38,7 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { emitMessage as useSocket } from "@/contexts/SocketContext";
+import { useSocket } from "@/contexts/SocketContext";
 import {
   getOrCreateConversation,
   getMessages,
@@ -240,7 +240,7 @@ function TypingIndicator({ userName }: { userName: string }) {
 // ============================================================================
 
 export default function ChatPanel({ projectId, onClose, isEmbedded = false }: ChatPanelProps) {
-  const { socket, isConnected, sendMessage, markRead, markAllRead, startTyping, stopTyping, typingUsers } = useSocket();
+  const { socket, isConnected, sendMessage: sendSocketMessage, markRead, markAllRead, startTyping, stopTyping, typingUsers } = useSocket();
 
   // State
   const [conversation, setConversation] = useState<ConversationWithProject | null>(null);
@@ -407,9 +407,9 @@ export default function ChatPanel({ projectId, onClose, isEmbedded = false }: Ch
 
     setIsSending(true);
 
-    // Try Socket.IO first (real-time)
+    // Coba Socket.IO dulu (realtime). Balasan kembali lewat event "message:new".
     if (isConnected && socket) {
-      socket.emit("message:send", {
+      sendSocketMessage({
         convId: conversation.conversation.id,
         content: text,
         messageType: "TEXT",
@@ -427,7 +427,7 @@ export default function ChatPanel({ projectId, onClose, isEmbedded = false }: Ch
       return;
     }
 
-    // Fallback to REST API
+    // Fallback ke REST API bila socket belum siap.
     try {
       const result = await sendMessage(conversation.conversation.id, {
         content: text,
@@ -445,7 +445,7 @@ export default function ChatPanel({ projectId, onClose, isEmbedded = false }: Ch
       setIsSending(false);
     }
     setReplyTo(null);
-  }, [inputText, conversation, isSending, isConnected, socket, replyTo, stopTyping, sendMessage]);
+  }, [inputText, conversation, isSending, isConnected, socket, replyTo, stopTyping, sendMessage, sendSocketMessage]);
 
   // Handle key press
   const handleKeyPress = (e: React.KeyboardEvent) => {

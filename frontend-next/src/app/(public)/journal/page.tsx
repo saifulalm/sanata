@@ -69,7 +69,7 @@ export default async function JournalPage({
 
             <form method="get" className="relative w-full sm:w-64">
               {activeCategory && <input type="hidden" name="category" value={activeCategory.slug} />}
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-300" size={16} />
               <input
                 type="text"
                 name="q"
@@ -108,7 +108,7 @@ export default async function JournalPage({
                       )}
                       <p className="mt-2 font-display text-lg font-semibold text-white">{a.title}</p>
                       <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-charcoal-300">{a.excerpt}</p>
-                      <p className="mt-4 text-xs uppercase tracking-[0.16em] text-slate-500">
+                      <p className="mt-4 text-xs uppercase tracking-[0.16em] text-charcoal-300">
                         {new Date(a.publishedAt ?? a.createdAt).toLocaleDateString("id-ID", { year: "numeric", month: "long", day: "numeric" })}
                       </p>
                     </div>

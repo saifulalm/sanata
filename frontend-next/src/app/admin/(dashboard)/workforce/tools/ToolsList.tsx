@@ -187,7 +187,7 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
       {/* Search and Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" size={16} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-400" size={16} />
           <input
             className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
             placeholder="Cari alat, kode, merek, model..."

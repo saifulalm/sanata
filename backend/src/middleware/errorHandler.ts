@@ -10,6 +10,12 @@ export function notFoundHandler(req: Request, res: Response) {
 }
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
+  // Body JSON tidak valid dari client adalah kesalahan klien (400),
+  // bukan kegagalan server — jangan dilaporkan sebagai 500.
+  if (err instanceof SyntaxError && "body" in err) {
+    return res.status(400).json({ success: false, message: "Body JSON tidak valid" });
+  }
+
   if (err instanceof ZodError) {
     return res.status(422).json({
       success: false,

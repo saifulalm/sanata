@@ -324,7 +324,7 @@ export const SITE_SETTING_DEFAULTS: {
   value: string;
   group: string;
   label: string;
-  type: "text" | "textarea";
+  type: "text" | "textarea" | "image";
   order: number;
 }[] = [
   { key: "home.hero.headline", value: "Your|Building Partner.|Let's Build|Something Meaningful|Together.", group: "Beranda", label: "Headline Hero (pisahkan baris dengan |)", type: "textarea", order: 1 },
@@ -343,9 +343,11 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "site.tagline", value: "Your Building Partner.", group: "Umum", label: "Tagline Perusahaan", type: "text", order: 2 },
   { key: "site.since_year", value: "2010", group: "Umum", label: "Tahun Berdiri", type: "text", order: 3 },
   // --- Brand Settings ---
-  { key: "brand.logo_url", value: "/logo.svg", group: "Brand", label: "Logo URL (Horizontal)", type: "text", order: 1 },
-  { key: "brand.logo_icon_url", value: "/logo-icon.svg", group: "Brand", label: "Logo Icon URL (Square)", type: "text", order: 2 },
-  { key: "brand.favicon_url", value: "/favicon.svg", group: "Brand", label: "Favicon URL", type: "text", order: 3 },
+  // Tipe "image" dirender admin sebagai pemilih berkas (unggah ke Pustaka
+  // Media), bukan kolom teks URL mentah — admin cukup klik untuk mengganti.
+  { key: "brand.logo_url", value: "/brand/sanata-logo-main.png", group: "Brand", label: "Logo Utama (Horizontal)", type: "image", order: 1 },
+  { key: "brand.logo_icon_url", value: "/brand/sanata-logo-icon.png", group: "Brand", label: "Logo Ikon (Persegi)", type: "image", order: 2 },
+  { key: "brand.favicon_url", value: "/favicon.svg", group: "Brand", label: "Favicon", type: "image", order: 3 },
   { key: "brand.primary_color", value: "#C9AD82", group: "Brand", label: "Primary Color (Desert)", type: "text", order: 4 },
   { key: "brand.secondary_color", value: "#20282C", group: "Brand", label: "Secondary Color (Charcoal)", type: "text", order: 5 },
   { key: "brand.font_display", value: "Avenir", group: "Brand", label: "Display Font Family", type: "text", order: 6 },
@@ -364,6 +366,7 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "seo.bing_site_verification", value: "", group: "SEO", label: "Kode Verifikasi Bing Webmaster", type: "text", order: 9 },
   { key: "seo.organization_type", value: "GeneralContractor", group: "SEO", label: "Tipe Organisasi Schema.org", type: "text", order: 10 },
   { key: "seo.area_served", value: "Jabodetabek", group: "SEO", label: "Area Layanan (Schema.org)", type: "text", order: 11 },
+  { key: "seo.locale", value: "id-ID", group: "SEO", label: "Kode Bahasa/Loci (mis. id-ID) — dipakai pada properti inLanguage JSON-LD", type: "text", order: 12 },
       { key: "about.hero.eyebrow", value: "Tentang Kami", group: "Halaman Tentang", label: "Eyebrow Hero", type: "text", order: 1 },
       { key: "about.hero.title", value: "Your Building Partner", group: "Halaman Tentang", label: "Judul Hero", type: "textarea", order: 2 },
       { key: "about.hero.description", value: "SANATA GROUP adalah perusahaan konstruksi dan built-environment professional yang menyediakan solusi one-stop terstruktur, transparan, dan human-centered. Melalui sistem terintegrasi, kami menangani structural construction (SANATA) dan interior design & finishing (RUMAMESRA).", group: "Halaman Tentang", label: "Deskripsi Hero", type: "textarea", order: 3 },

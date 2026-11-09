@@ -32,6 +32,7 @@ import {
   testBroadcastConnectionAction,
 } from "./actions";
 import { WhatsAppQrDialog, type WhatsAppDialogTarget } from "./WhatsAppQrDialog";
+import { WhatsAppTemplatePanel } from "./WhatsAppTemplatePanel";
 import { btn, inputClass, selectClass } from "@/components/admin/ui";
 import type {
   BroadcastCampaignRow,
@@ -42,6 +43,7 @@ import type {
   BroadcastConnectionMode,
   BroadcastOverview,
   BroadcastProvider,
+  WhatsappTemplate,
 } from "@/lib/adminResources";
 
 const initialState: BroadcastActionState = { status: "idle" };
@@ -57,12 +59,7 @@ const channelIcons = {
 const providerOptions: Record<BroadcastChannel, Array<{ value: BroadcastProvider; label: string }>> = {
   EMAIL: [{ value: "EMAIL_SMTP", label: "SMTP" }],
   TELEGRAM: [{ value: "TELEGRAM_BOT", label: "Telegram Bot" }],
-  WHATSAPP: [
-    { value: "WHATSAPP_BAILEYS", label: "Baileys Gateway" },
-    { value: "WHATSAPP_OFFICIAL", label: "WhatsApp Official" },
-    { value: "WHATSAPP_WAHA", label: "WAHA" },
-    { value: "WHATSAPP_EVOLUTION", label: "Evolution API" },
-  ],
+  WHATSAPP: [{ value: "WHATSAPP_BAILEYS", label: "Baileys (opensource)" }],
   INSTAGRAM: [{ value: "INSTAGRAM_META", label: "Meta Instagram" }],
   FACEBOOK: [{ value: "FACEBOOK_META", label: "Meta Messenger" }],
 };
@@ -70,10 +67,7 @@ const providerOptions: Record<BroadcastChannel, Array<{ value: BroadcastProvider
 const providerHints: Record<BroadcastProvider, string> = {
   EMAIL_SMTP: "Menggunakan SMTP backend. JSON bisa dibiarkan minimal.",
   TELEGRAM_BOT: "Isi botToken dan opsional parseMode.",
-  WHATSAPP_BAILEYS: "Gunakan gateway internal berbasis Baileys dengan baseUrl, session, apiKey, dan endpoint bila perlu.",
-  WHATSAPP_OFFICIAL: "Isi phoneNumberId, accessToken, dan apiVersion Meta.",
-  WHATSAPP_WAHA: "Isi baseUrl, session, dan apiKey untuk gateway WAHA.",
-  WHATSAPP_EVOLUTION: "Isi baseUrl, session, dan apiKey Evolution API.",
+  WHATSAPP_BAILEYS: "Perangkat opensource — tautkan lewat QR, tidak perlu konfigurasi JSON.",
   INSTAGRAM_META: "Isi pageId, accessToken, dan apiVersion.",
   FACEBOOK_META: "Isi pageId, accessToken, apiVersion, dan tag opsional.",
 };
@@ -202,7 +196,7 @@ function ConnectionCard({
               <input
                 name="senderIdentity"
                 defaultValue={connection.senderIdentity ?? ""}
-                placeholder="nomor, username, atau phoneNumberId"
+                placeholder="nomor WhatsApp pengirim"
                 className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white focus:border-desert-400/40 focus:outline-none"
               />
             </label>
@@ -967,10 +961,28 @@ function WhatsAppDeviceHub({
   );
 }
 
-export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
+export function BroadcastCenter({
+  overview,
+  templates,
+}: {
+  overview: BroadcastOverview;
+  templates: WhatsappTemplate[];
+}) {
   const [campaignState, campaignAction] = useActionState(createBroadcastCampaignAction, initialState);
   const [selectedChannel, setSelectedChannel] = useState<BroadcastChannel>("EMAIL");
   const [whatsappDialog, setWhatsappDialog] = useState<WhatsAppDialogTarget | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [messageBody, setMessageBody] = useState("");
+
+  const activeTemplates = useMemo(
+    () => templates.filter((template) => template.isActive),
+    [templates]
+  );
+
+  const selectedTemplate = useMemo(
+    () => activeTemplates.find((template) => template.id === selectedTemplateId) ?? null,
+    [activeTemplates, selectedTemplateId]
+  );
 
   const whatsappDevices = useMemo(
     () => overview.connections.filter((connection) => connection.provider === "WHATSAPP_BAILEYS"),
@@ -1007,7 +1019,7 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
       <div>
         <h1 className="text-2xl font-semibold text-white">Broadcast Center</h1>
         <p className="text-sm text-charcoal-400">
-          Multi-account broadcast untuk Email, Telegram, WhatsApp Baileys, WhatsApp Official, Instagram, dan Facebook.
+          Multi-account broadcast untuk Email, Telegram, WhatsApp Baileys, Instagram, dan Facebook.
         </p>
       </div>
 
@@ -1134,6 +1146,40 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
               </label>
             </div>
 
+            {selectedChannel === "WHATSAPP" && activeTemplates.length > 0 && (
+              <label className="block">
+                <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
+                  Template Pesan
+                </span>
+                <select
+                  name="templateId"
+                  value={selectedTemplateId}
+                  onChange={(event) => {
+                    const nextId = event.target.value;
+                    setSelectedTemplateId(nextId);
+                    // Memilih template langsung mengisi isi pesan supaya admin
+                    // tetap bisa menyunting sebelum menyimpan draft.
+                    const next = activeTemplates.find((item) => item.id === nextId);
+                    if (next) setMessageBody(next.content);
+                  }}
+                  className="w-full rounded-2xl border border-white/10 bg-[#07111e] px-4 py-3 text-sm text-white focus:border-desert-400/40 focus:outline-none"
+                >
+                  <option value="">Tanpa template (tulis manual)</option>
+                  {activeTemplates.map((template) => (
+                    <option key={template.id} value={template.id}>
+                      {template.name}
+                      {template.category ? ` (${template.category})` : ""}
+                    </option>
+                  ))}
+                </select>
+                {selectedTemplate && (
+                  <p className="mt-2 text-xs text-charcoal-500">
+                    Variabel: {selectedTemplate.variables.join(", ") || "tidak ada"}
+                  </p>
+                )}
+              </label>
+            )}
+
             <label className="block">
               <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">Tag Filter</span>
               <input
@@ -1158,6 +1204,9 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
                 name="message"
                 rows={8}
                 required
+                value={messageBody}
+                onChange={(event) => setMessageBody(event.target.value)}
+                placeholder="Tulis pesan, atau pilih template di atas."
                 className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white focus:border-desert-400/40 focus:outline-none"
               />
             </label>
@@ -1203,6 +1252,22 @@ export function BroadcastCenter({ overview }: { overview: BroadcastOverview }) {
               </div>
             )}
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-[1.8rem] border border-white/10 bg-[#07111e]/80 p-6">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Template Pesan WhatsApp</h2>
+            <p className="text-sm text-charcoal-400">
+              Satu template dipakai bersama oleh seluruh perangkat yang tertaut, jadi cukup
+              mengelola sekali di sini.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <WhatsAppTemplatePanel templates={templates} />
         </div>
       </section>
 

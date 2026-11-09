@@ -166,7 +166,7 @@ export function UsersBoard({
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" />
           <input
             type="search"
             value={searchVal}

@@ -58,6 +58,20 @@ export function isAccessTokenValid(token: string | undefined, skewSeconds = 10):
 }
 
 /**
+ * Ambil access token admin dari cookie (client-side).
+ *
+ * Cookie `admin_access` sengaja dibuat `httpOnly: false` saat login agar
+ * request dari komponen client bisa memakai header Authorization. Fungsi ini
+ * dipakai untuk request non-JSON (mis. unduh file) yang tidak bisa lewat
+ * `adminFetch`.
+ */
+export function getAccessToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(ACCESS_COOKIE + "=([^;]+)"));
+  return match ? match[1] : null;
+}
+
+/**
  * Extract cookie value from set-cookie header(s)
  * Handles both single and multiple set-cookie headers
  */

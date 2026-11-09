@@ -65,7 +65,7 @@ export function MultiScheduleSelector({ availableRabs, selectedIds }: MultiSched
         <div className="relative flex-1 min-w-[200px]">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500"
           />
           <input
             type="text"

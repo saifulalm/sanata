@@ -1,8 +1,10 @@
 import { Prisma } from "@prisma/client";
+import type { DiscountType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { logger } from "@/lib/logger";
 import { isMailEnabled, sendMail } from "@/lib/mailer";
+import * as whatsappService from "@/services/whatsapp.service";
 import type {
   MarketingChannel,
   MarketingCampaignInput,
@@ -75,35 +77,14 @@ async function requestJson(url: string, init: RequestInit = {}, timeoutMs = 1500
   }
 }
 
-async function sendWhatsAppMessage(config: Record<string, unknown>, recipient: string, message: string) {
-  const baseUrl = cleanString(config.baseUrl as string);
-  const session = cleanString(config.session as string) ?? "default";
-  const apiKey = cleanString(config.apiKey as string);
-  const endpoint = cleanString(config.endpoint as string) ?? (baseUrl + "/api/sendText");
-  if (!baseUrl) throw new Error("WhatsApp gateway baseUrl belum diisi.");
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(apiKey ? { "X-Api-Key": apiKey, Authorization: "Bearer " + apiKey } : {}),
-  };
-  const payload = { session, chatId: recipient + "@c.us", text: message };
-  const result = await requestJson(endpoint, { method: "POST", headers, body: JSON.stringify(payload) });
-  return String((result as Record<string, unknown>).id ?? "");
-}
-
-async function sendWhatsAppOfficialMessage(config: Record<string, unknown>, recipient: string, message: string) {
-  const accessToken = cleanString(config.accessToken as string);
-  const phoneNumberId = cleanString(config.phoneNumberId as string);
-  const apiVersion = cleanString(config.apiVersion as string) ?? "v21.0";
-  if (!accessToken || !phoneNumberId) throw new Error("WhatsApp Official membutuhkan phoneNumberId dan accessToken.");
-  const result = await requestJson(
-    "https://graph.facebook.com/" + apiVersion + "/" + phoneNumberId + "/messages?access_token=" + encodeURIComponent(accessToken),
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: recipient, type: "text", text: { preview_url: false, body: message } }),
-    }
-  );
-  return String(((result as Record<string, unknown>).messages as Array<Record<string, unknown>> | undefined)?.[0]?.id ?? "");
+/**
+ * Mengirim pesan WhatsApp lewat perangkat Baileys yang tertaut.
+ *
+ * `sessionKey` adalah accountKey koneksi — itulah yang jadi nama session di
+ * gateway, jadi tidak perlu konfigurasi baseUrl/apiKey lagi.
+ */
+async function sendWhatsAppMessage(sessionKey: string, recipient: string, message: string) {
+  return whatsappService.sendText(sessionKey, recipient, message);
 }
 
 async function sendInstagramMessage(config: Record<string, unknown>, recipient: string, message: string) {
@@ -136,10 +117,14 @@ async function sendEmailMessage(recipient: string, subject: string, html: string
   return "email_" + Date.now();
 }
 
-async function sendThroughChannel(channel: MarketingChannel, config: Record<string, unknown>, recipient: string, content: string, subject?: string | null) {
+async function sendThroughChannel(channel: MarketingChannel, config: Record<string, unknown>, recipient: string, content: string, subject?: string | null, whatsappSessionKey?: string | null) {
   switch (channel) {
     case "EMAIL": return sendEmailMessage(recipient, subject ?? "Marketing Message", content.replace(/\n/g, "<br />"));
-    case "WHATSAPP": return config.phoneNumberId ? sendWhatsAppOfficialMessage(config, recipient, content) : sendWhatsAppMessage(config, recipient, content);
+    case "WHATSAPP":
+      if (!whatsappSessionKey) {
+        throw new Error("Belum ada perangkat WhatsApp tertaut. Hubungkan WhatsApp lewat menu Broadcast terlebih dahulu.");
+      }
+      return sendWhatsAppMessage(whatsappSessionKey, recipient, content);
     case "INSTAGRAM": return sendInstagramMessage(config, recipient, content);
     case "SMS": return sendSmsMessage(config, recipient, content);
     case "FACEBOOK": return sendInstagramMessage(config, recipient, content);
@@ -169,6 +154,25 @@ function computeCampaignStats(deliveries: Array<{ status: string }>) {
   }, { total: 0, sent: 0, failed: 0, clicked: 0, pending: 0 });
 }
 
+/**
+ * Mengambil perangkat WhatsApp aktif untuk pengiriman kampanye.
+ *
+ * Hanya provider `WHATSAPP_BAILEYS` yang dipakai — Meta Cloud API, WAHA, dan
+ * Evolution API sudah dihapus. `accountKey` koneksi langsung dipakai sebagai
+ * nama session di gateway Baileys.
+ */
+async function getWhatsAppSessionKey() {
+  const connection = await prisma.broadcastChannelConnection.findFirst({
+    where: { channel: "WHATSAPP", provider: "WHATSAPP_BAILEYS", isEnabled: true },
+    orderBy: [{ isPrimary: "desc" }, { priority: "asc" }],
+  });
+  return connection?.accountKey ?? null;
+}
+
+/**
+ * Konfigurasi kanal non-WhatsApp (Meta Instagram/Facebook).
+ * WhatsApp tidak lagi memakai config JSON apa pun.
+ */
 async function getConnectionConfig() {
   const connection = await prisma.broadcastChannelConnection.findFirst({
     where: { channel: "WHATSAPP", isEnabled: true },
@@ -292,6 +296,11 @@ export async function sendCampaign(id: string, force = false) {
   if (contacts.length === 0) throw ApiError.badRequest("Belum ada kontak yang cocok untuk kampanye ini.");
 
   const config = await getConnectionConfig();
+  // Session key hanya dibutuhkan untuk kanal WhatsApp (gateway Baileys).
+  const whatsappSessionKey = campaign.type === "WHATSAPP" ? await getWhatsAppSessionKey() : null;
+  if (campaign.type === "WHATSAPP" && !whatsappSessionKey) {
+    throw ApiError.badRequest("Belum ada perangkat WhatsApp tertaut. Hubungkan WhatsApp lewat menu Broadcast terlebih dahulu.");
+  }
   let content = campaign.content ?? campaign.template?.content ?? "";
   if (campaign.subject) content = content;
 
@@ -315,7 +324,7 @@ export async function sendCampaign(id: string, force = false) {
       if (!recipient) { recipients.push({ campaignId: id, contactId: contact.id, status: "FAILED", sentAt: null, error: "No recipient" }); failedCount++; continue; }
 
       const personalizedContent = substituteVariables(content, { name: contact.name, email: contact.email ?? "", phone: contact.phone ?? "" });
-      await sendThroughChannel(campaign.type as MarketingChannel, config, recipient, personalizedContent, campaign.subject ?? undefined);
+      await sendThroughChannel(campaign.type as MarketingChannel, config, recipient, personalizedContent, campaign.subject ?? undefined, whatsappSessionKey);
 
       recipients.push({ campaignId: id, contactId: contact.id, status: "SENT", sentAt: new Date(), error: null });
       sentCount++;
@@ -532,17 +541,39 @@ export async function getOffer(id: string) {
 }
 
 export async function createOffer(input: MarketingOfferInput) {
+  // Enum DiscountType di skema hanya punya PERCENTAGE, FIXED_AMOUNT,
+  // FREE_SERVICE, dan BUNDLE. Nilai "FREE_ITEM" dari validator harus dipetakan
+  // ke tipe yang benar agar Prisma tidak ditolak saat insert.
+  const discountTypeMap: Record<string, DiscountType> = {
+    PERCENTAGE: "PERCENTAGE",
+    FIXED_AMOUNT: "FIXED_AMOUNT",
+    FREE_ITEM: "FREE_SERVICE",
+    FREE_SERVICE: "FREE_SERVICE",
+    BUNDLE: "BUNDLE",
+  };
+  const now = new Date();
   return prisma.offer.create({
     data: {
-      title: input.title, description: input.description ?? "",
-      discountType: (input.discountType ?? "PERCENTAGE") as any,
+      title: input.title,
+      description: input.description ?? "",
+      discountType: discountTypeMap[input.discountType ?? "PERCENTAGE"] ?? "PERCENTAGE",
       discountValue: input.discountValue ?? 0,
       minimumOrder: input.minPurchase ?? null,
-      validFrom: parseDate(input.startDate ?? null) ?? new Date(),
-      validUntil: parseDate(input.endDate ?? null) ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      offerCode: cleanString(input.code), usageLimit: input.usageLimit ?? null,
-      terms: cleanString(input.terms), targetAudience: (input.audienceTags ?? []) as any,
-      status: input.status as any, imageUrl: cleanString(input.imageUrl),
+      validFrom: parseDate(input.startDate ?? null) ?? now,
+      validUntil:
+        parseDate(input.endDate ?? null) ??
+        new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
+      offerCode: cleanString(input.code),
+      usageLimit: input.usageLimit ?? null,
+      terms: cleanString(input.terms),
+      targetAudience: (input.audienceTags ?? []) as any,
+      // Status Offer hanya DRAFT, ACTIVE, EXPIRED, PAUSED — nilai "SCHEDULED"
+      // dari validator perlu dipetakan ke DRAFT.
+      status:
+        input.status === "ACTIVE" || input.status === "EXPIRED" || input.status === "PAUSED"
+          ? input.status
+          : "DRAFT",
+      imageUrl: cleanString(input.imageUrl),
     },
   });
 }
@@ -551,12 +582,28 @@ export async function updateOffer(id: string, input: MarketingOfferUpdateInput) 
   const existing = await prisma.offer.findUnique({ where: { id } });
   if (!existing) throw ApiError.notFound("Offer not found");
 
+  const discountTypeMap: Record<string, DiscountType> = {
+    PERCENTAGE: "PERCENTAGE",
+    FIXED_AMOUNT: "FIXED_AMOUNT",
+    FREE_ITEM: "FREE_SERVICE",
+    FREE_SERVICE: "FREE_SERVICE",
+    BUNDLE: "BUNDLE",
+  };
+
   const updateData: any = {};
   if (input.title !== undefined) updateData.title = input.title;
   if (input.description !== undefined) updateData.description = input.description ?? "";
-  if (input.status !== undefined) updateData.status = input.status as any;
+  if (input.status !== undefined) {
+    updateData.status =
+      input.status === "ACTIVE" || input.status === "EXPIRED" || input.status === "PAUSED"
+        ? input.status
+        : "DRAFT";
+  }
   if (input.code !== undefined) updateData.offerCode = cleanString(input.code);
-  if (input.discountType !== undefined) updateData.discountType = input.discountType as any;
+  if (input.discountType !== undefined) {
+    updateData.discountType =
+      discountTypeMap[input.discountType] ?? "PERCENTAGE";
+  }
   if (input.discountValue !== undefined) updateData.discountValue = input.discountValue != null ? String(input.discountValue) : null;
   if (input.minPurchase !== undefined) updateData.minimumOrder = input.minPurchase;
   if (input.startDate !== undefined) updateData.validFrom = parseDate(input.startDate ?? null);
@@ -652,7 +699,14 @@ export async function getAnalytics(query: MarketingAnalyticsQuery) {
   if (query.campaignId) whereClause.campaignId = query.campaignId;
 
   const [recipients, campaigns, newContacts] = await Promise.all([
-    prisma.campaignRecipient.findMany({ where: whereClause, orderBy: { sentAt: "desc" } }),
+    prisma.campaignRecipient.findMany({
+      where: whereClause,
+      orderBy: { sentAt: "desc" },
+      // Kanal pengiriman tidak tersimpan di penerima, jadi harus ikut diambil
+      // lewat relasi kampanye. Tanpa ini seluruh statistik per kanal akan
+      // terkelompok ke satu kanal saja.
+      include: { campaign: { select: { type: true } } },
+    }),
     prisma.marketingCampaign.findMany({ where: { createdAt: { gte: startDate, lte: endDate } } }),
     prisma.marketingContact.findMany({ where: { createdAt: { gte: startDate, lte: endDate } } }),
   ]);
@@ -670,12 +724,13 @@ export async function getAnalytics(query: MarketingAnalyticsQuery) {
 
   const byChannel: Record<string, any> = {};
   for (const r of recipients) {
-    // Get channel type from the campaign or default to UNKNOWN
-    const channel = "EMAIL"; // Default - in production would join with campaign
-    if (!byChannel[channel]) byChannel[channel] = { sent: 0, failed: 0, total: 0 };
+    // Kanal diambil dari kampanye induk penerima, bukan nilai tetap.
+    const channel = r.campaign?.type ?? "UNKNOWN";
+    if (!byChannel[channel]) byChannel[channel] = { sent: 0, failed: 0, clicked: 0, total: 0 };
     byChannel[channel].total++;
     if (r.status === "SENT" || r.status === "DELIVERED") byChannel[channel].sent++;
     if (r.status === "FAILED") byChannel[channel].failed++;
+    if (r.status === "CLICKED") byChannel[channel].clicked++;
   }
 
   return {

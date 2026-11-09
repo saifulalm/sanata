@@ -12,6 +12,15 @@ import { Badge, EmptyState, PageHeader, Panel, Toolbar, TableWrap, Th, Td, input
 
 const initialState: ProductActionState = { status: "idle" };
 
+/**
+ * Kelas input untuk blok SEO.
+ *
+ * Sama dengan yang dipakai editor konten supaya tampilan field SEO di kedua
+ * menu konsisten.
+ */
+const seoInputClass =
+  "w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all";
+
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
@@ -48,7 +57,7 @@ function ProductModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-charcoal-800 p-6 shadow-2xl">
         <h2 className="text-lg font-semibold text-white">{product ? "Edit Layanan" : "Layanan Baru"}</h2>
         <form action={formAction} className="mt-5 space-y-4">
           <div>
@@ -116,6 +125,65 @@ function ProductModal({
             <input type="checkbox" name="isActive" defaultChecked={product?.isActive ?? true} className="h-4 w-4 rounded border-white/20 bg-transparent" />
             Layanan aktif ditampilkan di katalog
           </label>
+
+          {/* --- SEO --- */}
+          <details className="rounded-xl border border-white/10" open={Boolean(product?.focusKeyword)}>
+            <summary className="cursor-pointer select-none rounded-xl px-4 py-3 text-sm font-medium text-charcoal-200">
+              Pengaturan SEO
+              <span className="ml-2 text-xs font-normal text-charcoal-500">
+                judul &amp; deskripsi pencarian, kata kunci, indeks
+              </span>
+            </summary>
+            <div className="space-y-4 border-t border-white/[0.07] p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                    Judul SEO <span className="normal-case tracking-normal text-charcoal-600">(kosong = pakai nama)</span>
+                  </label>
+                  <input name="metaTitle" defaultValue={product?.metaTitle ?? ""} maxLength={200} className={seoInputClass} />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                    Kata Kunci Utama
+                  </label>
+                  <input
+                    name="focusKeyword"
+                    defaultValue={product?.focusKeyword ?? ""}
+                    placeholder="jasa bangun rumah"
+                    className={seoInputClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                  Meta Deskripsi <span className="normal-case tracking-normal text-charcoal-600">(ideal 70–160 karakter)</span>
+                </label>
+                <textarea name="metaDescription" defaultValue={product?.metaDescription ?? ""} rows={2} maxLength={500} className={seoInputClass} />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                    Gambar Sosial <span className="normal-case tracking-normal text-charcoal-600">(kosong = pakai foto layanan)</span>
+                  </label>
+                  <input name="ogImage" defaultValue={product?.ogImage ?? ""} placeholder="/uploads/..." className={seoInputClass} />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                    URL Kanonik <span className="normal-case tracking-normal text-charcoal-600">(sindikasi)</span>
+                  </label>
+                  <input name="canonicalUrl" defaultValue={product?.canonicalUrl ?? ""} placeholder="https://..." className={seoInputClass} />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-charcoal-300">
+                <input type="checkbox" name="noIndex" defaultChecked={product?.noIndex ?? false} className="h-4 w-4 rounded border-white/20 bg-transparent" />
+                Sembunyikan dari mesin pencari (noindex)
+              </label>
+            </div>
+          </details>
+
           {state.status === "error" && <p className="text-sm text-red-400">{state.message}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose} className="rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-sm font-medium text-charcoal-400 transition-all hover:border-white/18 hover:bg-white/[0.08] hover:text-charcoal-200">
@@ -201,7 +269,7 @@ export function ProductsTable({
 
       <Toolbar>
         <form method="get" className="relative flex-1 min-w-[220px]">
-          <Search className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" size={14} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" size={14} />
           <input
             name="search"
             defaultValue={search}

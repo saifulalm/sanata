@@ -20,6 +20,7 @@ import {
   ShoppingBag,
   ArrowRight,
   Layers,
+  Share2,
   Activity,
   Eye,
   type LucideIcon,
@@ -263,7 +264,7 @@ export function NotificationPanel({
               >
                 {/* Unread indicator */}
                 {!notification.read && (
-                  <div className="absolute left-1 top-1/2 h-2 w-2 -trancharcoal-y-1/2 rounded-full bg-desert-400" />
+                  <div className="absolute left-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-desert-400" />
                 )}
 
                 {/* Icon */}
@@ -341,6 +342,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   MessageSquare,
   ShoppingBag,
   Send,
+  Share2,
   Settings,
   Plus,
   Bell,

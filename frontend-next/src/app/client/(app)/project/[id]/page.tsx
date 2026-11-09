@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   MapPin,
   Calendar,
+  Bell,
   DollarSign,
   Clock,
   Share2,
@@ -83,7 +84,7 @@ import {
 // Types
 // ============================================================================
 
-type TabId = "overview" | "progress" | "documents" | "team" | "chat" | "photos";
+type TabId = "overview" | "progress" | "documents" | "team" | "chat" | "photos" | "updates";
 
 interface ProjectWithDates {
   id: string;
@@ -1742,17 +1743,32 @@ export default function ProjectDetail() {
         getProgress(id).catch(() => null),
         getDailyReports(id, { limit: 20 }).catch(() => ({ reports: [] })),
         getProjectTeam(id).catch(() => ({ projectManager: null, members: [] })),
-        getProjectMilestones(id).catch(() => []),
-        getProjectPhotos(id, 50).catch(() => []),
-        getSCurveData(id).catch(() => []),
+        // Bentuk kembalian tiap service adalah union `{ data, isEmpty }`.
+        // Kegagalan dinormalkan ke bentuk yang sama agar tipe tetap seragam.
+        getProjectMilestones(id).catch(() => ({
+          milestones: [] as Milestone[],
+          isEmpty: true as const,
+          message: "Tidak dapat memuat milestone proyek.",
+        })),
+        getProjectPhotos(id, 50).catch(() => ({
+          photos: [] as Photo[],
+          isEmpty: true as const,
+          message: "Tidak dapat memuat foto proyek.",
+        })),
+        getSCurveData(id).catch(() => ({
+          data: [] as SCurveDataPoint[],
+          isEmpty: true as const,
+          message: "Tidak dapat memuat kurva S.",
+          currentProgress: 0,
+        })),
       ]);
       setProject(proj);
       setProgress(prog);
       setReports(reps.reports || []);
       setTeam(teamData);
-      setMilestones(milestoneData);
-      setPhotos(photoData);
-      setSCurveData(sCurve);
+      setMilestones(milestoneData.milestones);
+      setPhotos(photoData.photos);
+      setSCurveData(sCurve.data);
     } catch {
       setError("Gagal memuat data proyek");
     } finally {
@@ -1794,6 +1810,7 @@ export default function ProjectDetail() {
     { id: "documents", label: "Dokumen", icon: FileText },
     { id: "team", label: "Tim", icon: Users, badge: team.members.length > 0 ? team.members.length + 1 : undefined },
     { id: "photos", label: "Foto", icon: Camera, badge: photos.length > 0 ? photos.length : undefined },
+    { id: "updates", label: "Updates", icon: Bell },
     { id: "chat", label: "Chat", icon: MessageSquare },
   ];
 
@@ -1932,6 +1949,12 @@ export default function ProjectDetail() {
 
         {tab === "updates" && (
           <UpdatesTab updates={mockUpdates} reports={reports} />
+        )}
+
+        {tab === "chat" && (
+          <div className="rounded-2xl border border-charcoal-700 bg-charcoal-800/60 p-4">
+            <ChatPanel projectId={id} isEmbedded />
+          </div>
         )}
       </div>
     </div>

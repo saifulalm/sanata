@@ -7,6 +7,1982 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Jabatan yang aktif untuk dipilih di laporan harian.
+/// Admin bisa mengaktifkan/menonaktifkan agar daftar tidak terlalu panjang.
+model WorkforceRole {
+  id        String      @id @default(cuid())
+  role      ProjectRole @unique
+  /// label tampilan, mis. "Tukang Batu"
+  label     String
+  isActive  Boolean     @default(true)
+  order     Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+/// Master daftar penanda tangan resmi untuk surat penawaran dan surat proyek.
+/// Nama serta jabatan dibaca dari sini agar tidak perlu ketik ulang setiap kali.
+/// Jabatan menggunakan enum ProjectRole yang sama dengan laporan harian.
+model Signatory {
+  id         String          @id @default(cuid())
+  name       String
+  title      String
+  role       ProjectRole?
+  department String?
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  letters    ProjectLetter[]
+  quotations Quotation[]
+
+  @@index([isActive])
+}
+
+model User {
+  id                   String                @id @default(cuid())
+  name                 String
+  email                String                @unique
+  passwordHash         String
+  role                 Role                  @default(USER)
+  avatarUrl            String?
+  isActive             Boolean               @default(true)
+  lastLoginAt          DateTime?
+  twoFactorSecret      String?
+  twoFactorEnabled     Boolean               @default(false)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  auditLogs            AuditLog[]
+  broadcastCampaigns   BroadcastCampaign[]
+  contents             Content[]
+  dailyReports         DailyReport[]
+  logbookEntries       LogbookEntry[]
+  products             Product[]
+  billings             ProgressBilling[]
+  projectLetters       ProjectLetter[]
+  submissionsRequested ProjectSubmission[]   @relation("SubmissionRequester")
+  submissionsReviewed  ProjectSubmission[]   @relation("SubmissionReviewer")
+  quotations           Quotation[]
+  rabs                 Rab[]
+  approvedProgress     RabProgress[]         @relation("ProgressApprover")
+  rabProgress          RabProgress[]
+  baselines            RabScheduleBaseline[]
+  refreshTokens        RefreshToken[]
+  siteMemos            SiteMemo[]
+
+  @@index([role])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  contents  Content[]
+  products  Product[]
+}
+
+model Content {
+  id              String        @id @default(cuid())
+  title           String
+  slug            String        @unique
+  excerpt         String?
+  body            String
+  type            ContentType   @default(POST)
+  status          ContentStatus @default(DRAFT)
+  coverImage      String?
+  views           Int           @default(0)
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  /// Judul untuk mesin pencari; jatuh balik ke `title` bila kosong.
+  metaTitle       String?
+  /// Deskripsi hasil pencarian; jatuh balik ke `excerpt` bila kosong.
+  metaDescription String?
+  /// Gambar Open Graph; jatuh balik ke `coverImage`.
+  ogImage         String?
+  /// URL kanonik bila artikel ini duplikat/sindikasi dari sumber lain.
+  canonicalUrl    String?
+  /// Kata kunci utama — dasar analisis skor SEO.
+  focusKeyword    String?
+  /// Kecualikan dari sitemap dan beri tag noindex.
+  noIndex         Boolean       @default(false)
+  authorId        String
+  categoryId      String?
+  author          User          @relation(fields: [authorId], references: [id])
+  category        Category?     @relation(fields: [categoryId], references: [id])
+
+  @@index([status])
+  @@index([type])
+  @@index([categoryId])
+}
+
+model Product {
+  id             String    @id @default(cuid())
+  name           String
+  slug           String    @unique
+  description    String
+  price          Decimal   @db.Decimal(12, 2)
+  compareAtPrice Decimal?  @db.Decimal(12, 2)
+  sku            String?   @unique
+  stock          Int       @default(0)
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  categoryId     String?
+  createdById    String
+  images         Media[]
+  category       Category? @relation(fields: [categoryId], references: [id])
+  createdBy      User      @relation(fields: [createdById], references: [id])
+
+  // --- SEO per layanan/proyek ---
+  // dippedakai halaman /services/[slug] dan /projects/[slug]. Tanpa kolom ini
+  // kedua halaman itu hanya punya judul produk, sehingga meta description dan
+  // gambar sosial selalu sama untuk semua entri katalog.
+  /// Judul untuk mesin pencari; jatuh balik ke `name` bila kosong.
+  metaTitle       String?
+  /// Deskripsi hasil pencarian; jatuh balik ke `description` bila kosong.
+  metaDescription String?
+  /// Gambar Open Graph; jatuh balik ke gambar pertama produk.
+  ogImage         String?
+  /// URL kanonik bila entri ini diduplikasi dari sumber lain.
+  canonicalUrl    String?
+  /// Kata kunci utama — dasar analisis skor SEO.
+  focusKeyword    String?
+  /// Kecualikan dari sitemap dan beri tag noindex.
+  noIndex         Boolean  @default(false)
+
+  @@index([isActive])
+  @@index([categoryId])
+}
+
+model Media {
+  id         String   @id @default(cuid())
+  url        String
+  /// Kunci di penyimpanan (nama berkas lokal atau object key S3) — dipakai saat menghapus.
+  storageKey String?
+  filename   String
+  mimeType   String
+  size       Int
+  createdAt  DateTime @default(now())
+  productId  String?
+  product    Product? @relation(fields: [productId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  meta      String?
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([entity])
+  @@index([userId])
+}
+
+model Inquiry {
+  id               String            @id @default(cuid())
+  name             String
+  email            String
+  phone            String?
+  service          String?
+  message          String
+  status           InquiryStatus     @default(NEW)
+  marketingConsent Boolean           @default(false)
+  preferredChannel BroadcastChannel?
+  createdAt        DateTime          @default(now())
+  broadcastContact BroadcastContact?
+  marketingContact MarketingContact?
+
+  @@index([status])
+}
+
+model BroadcastContact {
+  id                   String              @id @default(cuid())
+  name                 String
+  email                String?
+  phone                String?
+  telegramChatId       String?
+  instagramHandle      String?
+  facebookPageScopedId String?
+  preferredChannel     BroadcastChannel?
+  consent              Boolean             @default(false)
+  consentSource        String?
+  tags                 Json?
+  notes                String?
+  isActive             Boolean             @default(true)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  inquiryId            String?             @unique
+  /// Handle Threads tanpa simbol "@", contoh "sanata.construction".
+  threadsHandle        String?
+  inquiry              Inquiry?            @relation(fields: [inquiryId], references: [id])
+  deliveries           BroadcastDelivery[]
+
+  @@index([isActive])
+  @@index([preferredChannel])
+}
+
+model BroadcastChannelConnection {
+  id              String                    @id @default(cuid())
+  channel         BroadcastChannel
+  provider        BroadcastProvider
+  mode            BroadcastConnectionMode   @default(PRODUCTION)
+  accountKey      String
+  label           String
+  senderIdentity  String?
+  isEnabled       Boolean                   @default(false)
+  isPrimary       Boolean                   @default(false)
+  priority        Int                       @default(100)
+  weight          Int                       @default(1)
+  dailyLimit      Int?
+  hourlyLimit     Int?
+  status          BroadcastConnectionStatus @default(DISCONNECTED)
+  statusMessage   String?
+  config          Json?
+  cooldownUntil   DateTime?
+  lastCheckedAt   DateTime?
+  lastUsedAt      DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  /// Akun media sosial opensource yang dipakai koneksi ini (opsional).
+  socialAccountId String?
+  campaigns       BroadcastCampaign[]
+  socialAccount   SocialAccount?            @relation(fields: [socialAccountId], references: [id])
+  deliveries      BroadcastDelivery[]
+
+  @@unique([channel, accountKey])
+  @@index([channel, isEnabled])
+  @@index([channel, provider])
+  @@index([channel, isPrimary, priority])
+  @@index([socialAccountId])
+}
+
+model BroadcastCampaign {
+  id              String                      @id @default(cuid())
+  title           String
+  channel         BroadcastChannel
+  status          BroadcastCampaignStatus     @default(DRAFT)
+  audienceType    String                      @default("ALL_CONTACTS")
+  audienceFilter  Json?
+  subject         String?
+  message         String
+  sentAt          DateTime?
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+  createdById     String
+  connectionId    String?
+  /// Template teks WhatsApp yang dipakai. Isi pesan tetap disimpan penuh di
+  /// `message` supaya riwayat kampanye tidak berubah saat template diedit.
+  templateId      String?
+  /// Akun media sosial yang dipakai kampanye ini (untuk kanal opensource).
+  socialAccountId String?
+  connection      BroadcastChannelConnection? @relation(fields: [connectionId], references: [id])
+  createdBy       User                        @relation(fields: [createdById], references: [id])
+  socialAccount   SocialAccount?              @relation(fields: [socialAccountId], references: [id])
+  template        WhatsAppTemplate?           @relation(fields: [templateId], references: [id])
+  deliveries      BroadcastDelivery[]
+
+  @@index([channel])
+  @@index([status])
+  @@index([createdById])
+  @@index([templateId])
+}
+
+/// Template pesan WhatsApp (opensource via Baileys).
+///
+/// Dipisah dari `MarketingTemplate` karena template ini khusus kanal WhatsApp
+/// dan dipakai bersama oleh seluruh perangkat yang tertaut.
+model WhatsAppTemplate {
+  id         String              @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name       String
+  category   String?
+  content    String
+  /// Placeholder yang tersedia, contoh: ["{{nama}}", "{{proyek}}"].
+  variables  Json?
+  isActive   Boolean             @default(true)
+  usageCount Int                 @default(0)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @default(now()) @updatedAt
+  campaigns  BroadcastCampaign[]
+
+  @@index([isActive])
+  @@index([category])
+}
+
+model BroadcastDelivery {
+  id           String                      @id @default(cuid())
+  channel      BroadcastChannel
+  recipient    String
+  status       BroadcastDeliveryStatus     @default(PENDING)
+  externalId   String?
+  errorMessage String?
+  sentAt       DateTime?
+  createdAt    DateTime                    @default(now())
+  updatedAt    DateTime                    @updatedAt
+  campaignId   String
+  contactId    String?
+  connectionId String?
+  campaign     BroadcastCampaign           @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  connection   BroadcastChannelConnection? @relation(fields: [connectionId], references: [id])
+  contact      BroadcastContact?           @relation(fields: [contactId], references: [id])
+
+  @@index([campaignId, status])
+  @@index([contactId])
+  @@index([connectionId])
+}
+
+/// Akun media sosial untuk broadcast dan konten.
+///
+/// Kredensial disimpan di `credentials` (JSON terenkripsi) sehingga kredensial
+/// mentah tidak pernah ditulis ke log. `sessionState` menyimpan cookies/token
+/// hasil login supaya admin cukup login sekali.
+model SocialAccount {
+  id             String                       @id @default(cuid())
+  platform       SocialPlatform
+  /// Handle tanpa "@", contoh "sanata.construction".
+  username       String
+  /// User id numerik dari Meta — dipakai sebagai penerima pesan.
+  externalUserId String?
+  displayName    String?
+  avatarUrl      String?
+  /// Kredensial terenkripsi (password / token / cookies).
+  credentials    String?
+  /// State sesi hasil login (JSON terenkripsi).
+  sessionState   String?
+  sessionStatus  SocialSessionStatus          @default(DISCONNECTED)
+  statusMessage  String?
+  isEnabled      Boolean                      @default(false)
+  lastSyncedAt   DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @updatedAt
+  campaigns      BroadcastCampaign[]
+  connections    BroadcastChannelConnection[]
+  posts          SocialPost[]
+
+  @@unique([platform, username])
+  @@index([platform, sessionStatus])
+  @@index([isEnabled])
+}
+
+/// Postingan media sosial yang terambil dari scraper opensource.
+model SocialPost {
+  id           String         @id @default(cuid())
+  platform     SocialPlatform
+  /// Id post dari Meta — contoh "4024588638696309702" atau shortcode IG.
+  externalId   String
+  /// URL kanonik post.
+  url          String
+  authorHandle String?
+  authorName   String?
+  /// Isi teks post (bisa kosong untuk post pure-media).
+  caption      String?
+  mediaUrl     String?
+  thumbnailUrl String?
+  likeCount    Int?
+  commentCount Int?
+  repostCount  Int?
+  viewCount    Int?
+  /// Tanggal unggah menurut sumber.
+  postedAt     DateTime?
+  /// Payload mentah dari API — berguna saat-debug atau re-parse.
+  raw          Json?
+  publishedAt  DateTime       @default(now())
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  accountId    String?
+  account      SocialAccount? @relation(fields: [accountId], references: [id])
+
+  @@unique([platform, externalId])
+  @@index([platform, publishedAt])
+  @@index([accountId])
+  @@index([authorHandle])
+}
+
+/// Nilai tunggal (headline, nomor telepon, alamat) yang diacu lewat key.
+model SiteSetting {
+  key       String   @id
+  value     String
+  group     String
+  label     String
+  type      String   @default("text")
+  order     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([group, order])
+}
+
+/// Satu baris dari daftar berulang (layanan, testimoni, FAQ, nilai perusahaan, ...).
+/// Satu tabel dipakai semua daftar; `collection` menentukan daftar mana, dan
+/// `meta` menampung field tambahan yang khas per daftar.
+model SiteCollectionItem {
+  id         String   @id @default(cuid())
+  collection String
+  title      String
+  subtitle   String?
+  body       String?
+  icon       String?
+  imageUrl   String?
+  href       String?
+  meta       Json?
+  order      Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([collection, title])
+  @@index([collection, order])
+  @@index([isActive])
+}
+
+/// Harga Satuan Dasar — master harga upah, bahan, dan alat.
+model PriceItem {
+  id           String          @id @default(cuid())
+  code         String          @unique
+  name         String
+  type         ResourceType
+  unit         String
+  unitPrice    Decimal         @db.Decimal(15, 2)
+  region       String?
+  isActive     Boolean         @default(true)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  lastUpdated  DateTime?
+  /// "manual", "excel", "scrape"
+  updateSource String?
+  components   AhspComponent[]
+
+  @@index([type])
+  @@index([isActive])
+  @@index([region])
+}
+
+/// Master daerah/wilayah untuk harga referensi
+model Region {
+  id              String           @id @default(cuid())
+  /// "JKT", "SBY", "BDG"
+  code            String           @unique
+  /// "Jakarta", "Surabaya", "Bandung"
+  name            String
+  province        String?
+  /// "Jawa", "Sumatra", dll
+  island          String?
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  hargaReferensis HargaReferensi[]
+
+  @@index([isActive])
+}
+
+/// Master sumber harga untuk scraping
+model HargaSource {
+  id              String           @id @default(cuid())
+  /// "SNI Jakarta", "Wikipedia Material"
+  name            String
+  sourceType      SourceType
+  /// Base URL untuk scraping
+  baseUrl         String?
+  /// JSON selectors config
+  selectors       String?
+  isActive        Boolean          @default(true)
+  lastScrapedAt   DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  hargaReferensis HargaReferensi[]
+
+  @@index([sourceType])
+}
+
+/// Harga referensi per item, per daerah, per sumber
+model HargaReferensi {
+  id            String       @id @default(cuid())
+  /// Nama item (e.g., "Semen Portland")
+  itemName      String
+  /// Kode item opsional
+  itemCode      String?
+  /// "kg", "m3", "m2"
+  unit          String
+  price         Decimal      @db.Decimal(15, 2)
+  /// Nama sumber data
+  source        String?
+  /// URL sumber (jika dari web)
+  sourceUrl     String?
+  scrapedAt     DateTime?
+  regionId      String
+  hargaSourceId String?
+  /// Metadata
+  currency      String       @default("IDR")
+  validFrom     DateTime?
+  validUntil    DateTime?
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  hargaSource   HargaSource? @relation(fields: [hargaSourceId], references: [id])
+  region        Region       @relation(fields: [regionId], references: [id])
+
+  @@unique([itemName, regionId, source])
+  @@index([regionId])
+  @@index([itemName])
+  @@index([source])
+}
+
+/// Analisa Harga Satuan Pekerjaan — resep koefisien untuk satu satuan pekerjaan.
+model Ahsp {
+  id          String          @id @default(cuid())
+  code        String          @unique
+  name        String
+  unit        String
+  category    String?
+  /// Overhead & profit dalam persen, ditambahkan di atas biaya langsung.
+  overheadPct Decimal         @default(10) @db.Decimal(5, 2)
+  notes       String?
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  components  AhspComponent[]
+  rabItems    RabItem[]
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model AhspComponent {
+  id          String    @id @default(cuid())
+  ahspId      String
+  priceItemId String
+  /// Koefisien pemakaian per satuan pekerjaan (mis. 0.2500 OH per m2).
+  coefficient Decimal   @db.Decimal(12, 4)
+  order       Int       @default(0)
+  ahsp        Ahsp      @relation(fields: [ahspId], references: [id], onDelete: Cascade)
+  priceItem   PriceItem @relation(fields: [priceItemId], references: [id])
+
+  @@index([ahspId])
+  @@index([priceItemId])
+}
+
+/// Rencana Anggaran Biaya untuk satu proyek/penawaran.
+model Rab {
+  id             String                @id @default(cuid())
+  number         String                @unique
+  title          String
+  clientName     String?
+  location       String?
+  projectDate    DateTime?
+  status         RabStatus             @default(DRAFT)
+  /// Tanggal mulai pelaksanaan — titik nol jadwal 4D.
+  ///
+  /// Jadwal tiap item disimpan sebagai offset hari dari tanggal ini, bukan
+  /// tanggal absolut, supaya proyek yang mundur cukup diubah di satu tempat.
+  scheduleStart  DateTime?
+  /// Hari libur mingguan: 0 = Minggu … 6 = Sabtu. Kosongkan untuk memakai
+  /// hari kalender penuh (perilaku lama tetap terjaga).
+  restDays       Int[]                 @default([0])
+  /// PPN dalam persen (default 11).
+  taxPct         Decimal               @default(11) @db.Decimal(5, 2)
+  discountPct    Decimal               @default(0) @db.Decimal(5, 2)
+  notes          String?
+  subtotal       Decimal               @default(0) @db.Decimal(18, 2)
+  discountAmount Decimal               @default(0) @db.Decimal(18, 2)
+  taxAmount      Decimal               @default(0) @db.Decimal(18, 2)
+  total          Decimal               @default(0) @db.Decimal(18, 2)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  createdById    String
+  clientAccess   ClientProjectAccess[]
+  conversations  Conversation?
+  dailyReports   DailyReport[]
+  jobAssignments JobAssignment[]
+  logbook        LogbookEntry[]
+  billings       ProgressBilling[]
+  letters        ProjectLetter[]
+  submissions    ProjectSubmission[]
+  quotations     Quotation[]
+  createdBy      User                  @relation(fields: [createdById], references: [id])
+  holidays       RabHoliday[]
+  baselines      RabScheduleBaseline[]
+  sections       RabSection[]
+  memos          SiteMemo[]
+
+  @@index([status])
+  @@index([createdById])
+}
+
+/// Client account for project monitoring portal
+/// Clients can register and link their accounts to RAB projects
+model Client {
+  id                  String                     @id @default(cuid())
+  email               String                     @unique
+  passwordHash        String
+  name                String
+  phone               String?
+  companyName         String?
+  avatarUrl           String?
+  isActive            Boolean                    @default(true)
+  emailVerified       Boolean                    @default(false)
+  preferredLanguage   String?                    @default("id")
+  notifyProgress      Boolean                    @default(true)
+  notifyDocuments     Boolean                    @default(true)
+  notifyMessages      Boolean                    @default(true)
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  lastLoginAt         DateTime?
+  notifications       ClientNotification[]
+  passwordResetTokens ClientPasswordResetToken[]
+  projects            ClientProjectAccess[]
+  refreshTokens       ClientRefreshToken[]
+
+  @@index([email])
+  @@index([isActive])
+}
+
+/// Client's refresh tokens for authentication
+model ClientRefreshToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  clientId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+}
+
+/// Client password reset tokens for "forgot password" flow
+model ClientPasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  tokenHash String    @unique
+  clientId  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([tokenHash])
+}
+
+/// Link between clients and their accessible projects
+/// Controls which RAB projects a client can view
+model ClientProjectAccess {
+  id                  String             @id @default(cuid())
+  clientId            String
+  rabId               String
+  status              ClientAccessStatus @default(PENDING)
+  accessLevel         String             @default("VIEW")
+  canViewProgress     Boolean            @default(true)
+  canViewDailyReports Boolean            @default(true)
+  canViewPhotos       Boolean            @default(true)
+  canViewQC           Boolean            @default(true)
+  canViewDocuments    Boolean            @default(true)
+  canViewFinancials   Boolean            @default(false)
+  grantedById         String?
+  grantedAt           DateTime           @default(now())
+  expiresAt           DateTime?
+  notes               String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  client              Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  rab                 Rab                @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, rabId])
+  @@index([rabId])
+  @@index([status])
+}
+
+/// Client notifications for project updates
+model ClientNotification {
+  id        String    @id @default(cuid())
+  clientId  String
+  type      String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean   @default(false)
+  readAt    DateTime?
+  rabId     String?
+  createdAt DateTime  @default(now())
+  client    Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, isRead])
+  @@index([createdAt])
+}
+
+/// Hari libur khusus proyek (Lebaran, cuti bersama, force majeure).
+///
+/// Disimpan per RAB, bukan global: dua proyek di kota berbeda bisa punya
+/// hari libur daerah yang tidak sama.
+model RabHoliday {
+  id    String   @id @default(cuid())
+  rabId String
+  date  DateTime
+  name  String
+  rab   Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  @@unique([rabId, date])
+  @@index([rabId])
+}
+
+/// Foto rencana yang dibekukan supaya replan bisa dibandingkan dengan rencana awal.
+///
+/// Tanpa ini, mengubah jadwal akan menimpa kurva rencana dan proyek kehilangan
+/// pembanding — padahal justru selisih terhadap rencana awal itulah yang
+/// ditanyakan pemilik proyek.
+model RabScheduleBaseline {
+  id           String   @id @default(cuid())
+  rabId        String
+  name         String
+  capturedAt   DateTime @default(now())
+  capturedById String?
+  /// Kurva rencana + jadwal tiap item pada saat baseline diambil.
+  snapshot     Json
+  capturedBy   User?    @relation(fields: [capturedById], references: [id])
+  rab          Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  @@index([rabId])
+}
+
+model RabSection {
+  id    String    @id @default(cuid())
+  rabId String
+  name  String
+  order Int       @default(0)
+  items RabItem[]
+  rab   Rab       @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  @@index([rabId])
+}
+
+/// Surat Penawaran Harga yang dibuat dari sebuah RAB.
+///
+/// Nilai penawaran DIBEKUKAN saat dibuat: rincian dan total disalin ke `snapshot`.
+/// Tanpa ini, mengubah RAB setelah surat terkirim akan diam-diam mengubah angka
+/// pada penawaran yang sudah diterima klien.
+model Quotation {
+  id             String          @id @default(cuid())
+  number         String          @unique
+  status         QuotationStatus @default(DRAFT)
+  rabId          String?
+  clientName     String
+  clientCompany  String?
+  clientAddress  String?
+  attentionTo    String?
+  subject        String
+  /// Paragraf pembuka dan penutup surat, bisa disunting per penawaran.
+  openingNote    String?
+  closingNote    String?
+  /// Syarat & ketentuan, satu baris per poin.
+  terms          String?
+  /// Termin pembayaran: [{ label, percent }] — disimpan JSON agar jumlah termin bebas.
+  paymentTerms   Json?
+  issuedAt       DateTime        @default(now())
+  validUntil     DateTime
+  sentAt         DateTime?
+  decidedAt      DateTime?
+  signerName     String
+  signerTitle    String
+  signatoryId    String?
+  snapshot       Json
+  subtotal       Decimal         @db.Decimal(18, 2)
+  discountAmount Decimal         @db.Decimal(18, 2)
+  taxAmount      Decimal         @db.Decimal(18, 2)
+  total          Decimal         @db.Decimal(18, 2)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  createdById    String
+  letters        ProjectLetter[]
+  createdBy      User            @relation(fields: [createdById], references: [id])
+  rab            Rab?            @relation(fields: [rabId], references: [id])
+  signatory      Signatory?      @relation(fields: [signatoryId], references: [id])
+
+  @@index([status])
+  @@index([rabId])
+  @@index([createdById])
+}
+
+model RabItem {
+  id              String        @id @default(cuid())
+  sectionId       String
+  /// Opsional: item yang bersumber dari AHSP tersimpan referensinya.
+  ahspId          String?
+  description     String
+  unit            String
+  volume          Decimal       @db.Decimal(15, 3)
+  unitPrice       Decimal       @db.Decimal(15, 2)
+  /// volume * unitPrice, dihitung server-side.
+  amount          Decimal       @db.Decimal(18, 2)
+  order           Int           @default(0)
+  /// Hari ke berapa pekerjaan ini mulai, dihitung dari `Rab.scheduleStart`.
+  startOffsetDays Int           @default(0)
+  /// Lama pekerjaan dalam hari. 0 berarti belum dijadwalkan dan item
+  /// dikeluarkan dari kurva rencana (bobotnya tetap dihitung di penyebut).
+  durationDays    Int           @default(0)
+  ahsp            Ahsp?         @relation(fields: [ahspId], references: [id])
+  section         RabSection    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress        RabProgress[]
+
+  @@index([sectionId])
+  @@index([ahspId])
+}
+
+/// Realisasi pekerjaan di lapangan, dicatat per tanggal opname.
+///
+/// Nilainya kumulatif (bukan tambahan) karena itulah yang dilaporkan pengawas:
+/// "pekerjaan ini sudah 40% per tanggal sekian". Kurva realisasi memakai
+/// catatan terakhir pada atau sebelum akhir tiap periode.
+model RabProgress {
+  id           String             @id @default(cuid())
+  itemId       String
+  date         DateTime
+  /// Persentase kumulatif 0–100.
+  percent      Decimal            @db.Decimal(5, 2)
+  note         String?
+  /// Hanya opname berstatus APPROVED yang masuk kurva realisasi dan jadi dasar
+  /// tagihan termin. Angka yang belum diperiksa pengawas tidak boleh diam-diam
+  /// menaikkan nilai tagihan.
+  status       ProgressStatus     @default(PENDING)
+  approvedById String?
+  approvedAt   DateTime?
+  rejectReason String?
+  createdAt    DateTime           @default(now())
+  createdById  String?
+  approvedBy   User?              @relation("ProgressApprover", fields: [approvedById], references: [id])
+  createdBy    User?              @relation(fields: [createdById], references: [id])
+  item         RabItem            @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  photos       RabProgressPhoto[]
+
+  @@index([itemId, date])
+  @@index([status])
+}
+
+/// Bukti visual opname. Tanpa foto, persentase hanyalah klaim.
+model RabProgressPhoto {
+  id         String      @id @default(cuid())
+  progressId String
+  url        String
+  caption    String?
+  order      Int         @default(0)
+  progress   RabProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
+
+  @@index([progressId])
+}
+
+/// Laporan harian lapangan — catatan pelaksanaan per tanggal.
+///
+/// Nilainya kumulatif (bukan tambahan) karena itulah yang dilaporkan pengawas:
+/// "pekerjaan ini sudah 40% per tanggal sekian". Kurva realisasi memakai
+/// catatan terakhir pada atau sebelum akhir tiap periode.
+model DailyReport {
+  id               String                 @id @default(cuid())
+  rabId            String
+  date             DateTime
+  weatherMorning   Weather?
+  weatherAfternoon Weather?
+  /// Log cuaca per jam [08:00 - 03:00].
+  /// Struktur: [{ hour: "08:00", weather: "CERAH" }, ...]
+  weatherLog       Json?
+  /// Jumlah tenaga kerja per jabatan, mis. { "Tukang batu": 4, "Pekerja": 10 }.
+  /// Bentuk bebas karena susunan tim berbeda tiap proyek dan tiap tahap.
+  workforce        Json?
+  equipment        String?
+  materials        String?
+  /// Aktivitas per bangunan.
+  /// Struktur: [{ building: "Bangunan Rumah 1", activities: ["Pekerjaan 1", "Pekerjaan 2"] }, ...]
+  workActivities   Json?
+  /// Catatan aktivitas tunggal (legacy - untuk backward compatibility).
+  activities       String
+  /// Hasil pengujian/inspection yang dilakukan hari itu.
+  testPerformed    String?
+  obstacles        String?
+  notes            String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  createdById      String?
+  createdBy        User?                  @relation(fields: [createdById], references: [id])
+  rab              Rab                    @relation(fields: [rabId], references: [id], onDelete: Cascade)
+  photos           DailyReportPhoto[]
+  workforceEntries DailyReportWorkforce[]
+  executionLogs    ExecutionLog[]
+
+  @@unique([rabId, date])
+  @@index([rabId, date])
+}
+
+model DailyReportPhoto {
+  id          String      @id @default(cuid())
+  reportId    String
+  url         String
+  caption     String?
+  /// Lokasi/bagian pekerjaan yang difoto, mis. "Kolom K1 lantai 2".
+  location    String?
+  takenAt     DateTime?
+  order       Int         @default(0)
+  /// Data annotasi gambar (garis, panah, kotak, teks) dalam format JSON.
+  annotations Json?
+  /// URL gambar asli sebelum di-annotate (jika annotations terisi).
+  originalUrl String?
+  report      DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+}
+
+/// Entri tenaga kerja per laporan harian — referensi terstruktur ke WorkforceRole.
+model DailyReportWorkforce {
+  id       String      @id @default(cuid())
+  reportId String
+  role     ProjectRole
+  count    Int
+  order    Int         @default(0)
+  report   DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+}
+
+/// Tagihan termin berbasis progres (progress billing).
+///
+/// Nilainya dibekukan saat terbit, sama seperti Surat Penawaran: opname yang
+/// berubah setelah berita acara ditandatangani tidak boleh mengubah angka
+/// tagihan yang sudah dikirim.
+model ProgressBilling {
+  id              String          @id @default(cuid())
+  rabId           String
+  number          String          @unique
+  status          BillingStatus   @default(DRAFT)
+  /// Batas akhir periode opname yang ditagih.
+  periodEnd       DateTime
+  /// Nilai kumulatif terpasang s/d periode ini.
+  cumulativeValue Decimal         @db.Decimal(18, 2)
+  /// Nilai yang sudah ditagih pada termin-termin sebelumnya.
+  previousValue   Decimal         @db.Decimal(18, 2)
+  /// cumulativeValue - previousValue.
+  currentValue    Decimal         @db.Decimal(18, 2)
+  /// Retensi/jaminan pemeliharaan yang ditahan, umumnya 5%.
+  retentionPct    Decimal         @default(5) @db.Decimal(5, 2)
+  retentionAmount Decimal         @db.Decimal(18, 2)
+  taxPct          Decimal         @default(11) @db.Decimal(5, 2)
+  taxAmount       Decimal         @db.Decimal(18, 2)
+  /// Yang benar-benar dibayarkan: currentValue - retensi + PPN.
+  netAmount       Decimal         @db.Decimal(18, 2)
+  notes           String?
+  /// Rincian per item saat terbit — pembekuan nilai.
+  snapshot        Json
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  createdById     String?
+  createdBy       User?           @relation(fields: [createdById], references: [id])
+  rab             Rab             @relation(fields: [rabId], references: [id], onDelete: Cascade)
+  letters         ProjectLetter[]
+
+  @@index([rabId])
+  @@index([status])
+}
+
+/// Pencatat nomor urut dokumen, satu baris per (rangkaian, tahun).
+///
+/// Nomor surat tidak boleh kembar, dan cara lama â€” membaca nomor terbesar lalu
+/// menambah satu â€” bisa memberi angka yang sama kepada dua orang yang menyimpan
+/// bersamaan. Baris counter memindahkan penjaminan itu ke basis data: satu
+/// UPDATE yang mengunci barisnya, sehingga urutan tetap rapat tanpa bergantung
+/// pada waktu.
+model DocumentCounter {
+  id        String   @id @default(cuid())
+  /// Kode rangkaian, mis. "SPK", "INV", "KW", "BAPP", "BAST", "AJU", "MEMO".
+  series    String
+  /// Tahun kalender Jakarta saat nomor dialokasikan.
+  year      Int
+  lastSeq   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([series, year])
+}
+
+model ProjectSubmission {
+  id              String                  @id @default(cuid())
+  number          String                  @unique
+  rabId           String
+  type            SubmissionType
+  status          SubmissionStatus        @default(DRAFT)
+  title           String
+  /// Alasan pengajuan â€” bagian yang dibaca atasan sebelum memutuskan.
+  reason          String?
+  /// Kapan barang atau keputusan dibutuhkan di lapangan.
+  neededDate      DateTime?
+  /// Khusus ajuan waktu: berapa hari tambahan yang diminta dan target barunya.
+  requestedDays   Int?
+  newTargetDate   DateTime?
+  /// Perkiraan biaya seluruh item â€” dasar pertimbangan atasan.
+  estimatedCost   Decimal                 @default(0) @db.Decimal(18, 2)
+  /// Lampiran sebagai daftar { url, name }. Dokumen pengajuan hanya menampilkan
+  /// berkasnya apa adanya, tidak pernah menyaring atau mengurutkannya, jadi
+  /// tabel tersendiri tidak memberi apa pun selain sambungan tambahan.
+  attachments     Json?
+  requestedById   String
+  submittedAt     DateTime?
+  reviewedById    String?
+  reviewedAt      DateTime?
+  reviewNote      String?
+  forwardedAt     DateTime?
+  /// Keputusan pemilik proyek. Klien berada di luar sistem, jadi namanya teks bebas.
+  clientDecidedAt DateTime?
+  clientDecidedBy String?
+  clientNote      String?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  rab             Rab                     @relation(fields: [rabId], references: [id], onDelete: Cascade)
+  requestedBy     User                    @relation("SubmissionRequester", fields: [requestedById], references: [id])
+  reviewedBy      User?                   @relation("SubmissionReviewer", fields: [reviewedById], references: [id])
+  items           ProjectSubmissionItem[]
+
+  @@index([rabId, type])
+  @@index([status])
+}
+
+/// Rincian alat/bahan yang diminta. Ajuan waktu umumnya tidak punya rincian.
+model ProjectSubmissionItem {
+  id           String            @id @default(cuid())
+  submissionId String
+  name         String
+  /// Spesifikasi teknis â€” "besi ulir D13 SNI" berbeda dari sekadar "besi D13".
+  spec         String?
+  unit         String
+  quantity     Decimal           @db.Decimal(15, 3)
+  unitPrice    Decimal           @default(0) @db.Decimal(15, 2)
+  amount       Decimal           @default(0) @db.Decimal(18, 2)
+  note         String?
+  order        Int               @default(0)
+  submission   ProjectSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
+}
+
+/// Buku kejadian lapangan.
+///
+/// Berbeda dari laporan harian, yang mencatat apa yang direncanakan dan
+/// dikerjakan. Logbook mencatat apa yang tidak direncanakan: klien datang
+/// mendadak, baut terpasang salah, ada gangguan dari luar. Saat terjadi klaim
+/// keterlambatan, catatan inilah yang menjelaskan sebabnya.
+model LogbookEntry {
+  id            String          @id @default(cuid())
+  rabId         String
+  date          DateTime
+  /// Jam kejadian sebagai teks "HH:MM" â€” kejadian lapangan dicatat menurut jam
+  /// dinding di lokasi, dan menyimpannya sebagai penanda waktu justru memaksa
+  /// menebak zona waktu yang tidak pernah ditanyakan ke siapa pun.
+  timeOfDay     String?
+  category      LogbookCategory
+  severity      LogbookSeverity @default(INFO)
+  title         String
+  description   String
+  /// Pihak yang terlibat: nama tamu, subkontraktor, instansi.
+  involvedParty String?
+  actionTaken   String?
+  followUp      String?
+  isResolved    Boolean         @default(false)
+  resolvedAt    DateTime?
+  attachments   Json?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  createdById   String?
+  createdBy     User?           @relation(fields: [createdById], references: [id])
+  rab           Rab             @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  @@index([rabId, date])
+  @@index([category])
+}
+
+/// Site memo â€” surat masuk dan surat keluar dalam satu tabel dan satu utas.
+///
+/// Sengaja tidak dipisah menjadi dua tabel: setiap balasan menunjuk surat yang
+/// dijawabnya, dan pertanyaan yang paling sering diajukan pemilik proyek â€”
+/// "komplain tanggal sekian sudah dijawab belum?" â€” hanya bisa dijawab murah
+/// bila keduanya berada di tabel yang sama.
+model SiteMemo {
+  id          String        @id @default(cuid())
+  number      String        @unique
+  rabId       String
+  direction   MemoDirection
+  category    MemoCategory  @default(LAINNYA)
+  status      MemoStatus    @default(OPEN)
+  subject     String
+  body        String
+  fromParty   String
+  toParty     String
+  /// Tanggal yang tertera di surat, bukan tanggal input.
+  letterDate  DateTime
+  /// Kapan surat benar-benar diterima (masuk) atau dikirim (keluar).
+  handledAt   DateTime?
+  /// Batas waktu menjawab surat masuk. Tunggakan dihitung dari sini.
+  dueDate     DateTime?
+  closedAt    DateTime?
+  parentId    String?
+  attachments Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  createdBy   User?         @relation(fields: [createdById], references: [id])
+  parent      SiteMemo?     @relation("MemoThread", fields: [parentId], references: [id])
+  replies     SiteMemo[]    @relation("MemoThread")
+  rab         Rab           @relation(fields: [rabId], references: [id], onDelete: Cascade)
+
+  @@index([rabId, direction])
+  @@index([status])
+  @@index([parentId])
+}
+
+/// Surat resmi proyek: SPK, invoice, kwitansi, BAPP, dan BAST.
+///
+/// Kelimanya ditampung satu tabel karena secara struktur identik â€” nomor unik,
+/// dua pihak, tanggal, penanda tangan, dan sebuah isi â€” sedangkan yang berbeda
+/// hanya bagian isinya, yang disimpan di `body`. Memecahnya menjadi lima tabel
+/// akan menyalin kolom yang sama lima kali dan membuat "semua surat proyek ini,
+/// terbaru dulu" menjadi lima kueri yang digabung.
+///
+/// Nilai uang dibekukan saat surat terbit, mengikuti aturan yang sama dengan
+/// Surat Penawaran dan termin: opname yang direvisi setelah invoice terkirim
+/// tidak boleh diam-diam mengubah angka yang sudah dipegang pemilik proyek.
+model ProjectLetter {
+  id                 String           @id @default(cuid())
+  number             String           @unique
+  rabId              String
+  type               LetterType
+  status             LetterStatus     @default(DRAFT)
+  subject            String
+  /// Tanggal yang tercetak di surat.
+  letterDate         DateTime
+  issuedAt           DateTime?
+  signedAt           DateTime?
+  paidAt             DateTime?
+  /// Jatuh tempo pembayaran invoice.
+  dueDate            DateTime?
+  recipientName      String
+  recipientCompany   String?
+  recipientAddress   String?
+  attentionTo        String?
+  signerName         String
+  signerTitle        String
+  signatoryId        String?
+  /// Pihak kedua pada SPK dan berita acara — dokumen dua tanda tangan.
+  counterSignerName  String?
+  counterSignerTitle String?
+  /// Nilai pokok. Nol untuk BAPP dan BAST yang memang tidak membawa angka.
+  amount             Decimal          @default(0) @db.Decimal(18, 2)
+  retentionAmount    Decimal          @default(0) @db.Decimal(18, 2)
+  taxPct             Decimal          @default(0) @db.Decimal(5, 2)
+  taxAmount          Decimal          @default(0) @db.Decimal(18, 2)
+  totalAmount        Decimal          @default(0) @db.Decimal(18, 2)
+  /// Terbilang, dibekukan bersama nilainya supaya huruf dan angka tak pernah
+  /// berselisih setelah surat terbit.
+  amountInWords      String?
+  /// Isi khas tiap jenis: pasal SPK, rincian tagihan, daftar pekerjaan BAPP.
+  body               Json
+  /// Salinan angka sumber pada saat terbit.
+  snapshot           Json?
+  billingId          String?
+  /// SPK lahir dari penawaran yang diterima klien.
+  quotationId        String?
+  /// Kwitansi menunjuk invoicenya, BAST menunjuk BAPP-nya.
+  parentLetterId     String?
+  notes              String?
+  attachments        Json?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  createdById        String?
+  billing            ProgressBilling? @relation(fields: [billingId], references: [id])
+  createdBy          User?            @relation(fields: [createdById], references: [id])
+  parentLetter       ProjectLetter?   @relation("LetterChain", fields: [parentLetterId], references: [id])
+  childLetters       ProjectLetter[]  @relation("LetterChain")
+  quotation          Quotation?       @relation(fields: [quotationId], references: [id])
+  rab                Rab              @relation(fields: [rabId], references: [id], onDelete: Cascade)
+  signatory          Signatory?       @relation(fields: [signatoryId], references: [id])
+
+  @@index([rabId, type])
+  @@index([status])
+  @@index([billingId])
+}
+
+/// Database tenaga kerja dengan profil lengkap
+/// Sinkron dengan WorkforceRole di master role
+model Worker {
+  id                String             @id @default(cuid())
+  workerCode        String             @unique
+  name              String
+  role              ProjectRole
+  ktpNumber         String?            @unique
+  ktpPhotoUrl       String?
+  facePhotoUrl      String?
+  phone             String?
+  address           String?
+  status            WorkerStatus       @default(ACTIVE)
+  joinDate          DateTime?
+  grade             WorkerGrade?
+  rate              Decimal?           @db.Decimal(12, 2)
+  skills            String[]
+  experienceYears   Int?               @default(0)
+  certificates      String[]
+  skillNotes        String?
+  personalTools     String[]
+  ktpVerified       Boolean            @default(false)
+  profileComplete   Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  executions        ExecutionLog[]
+  mandorAssignments JobAssignment[]    @relation("ResponsibleMandor")
+  assignments       JobAssignment[]    @relation("ResponsiblePerson")
+  kpis              KpiRecord[]
+  toolOwnerships    MasterTool[]       @relation("PersonalToolsOwner")
+  qcRecords         QcRecord[]
+  toolLoans         ToolLoan[]
+  assessments       WorkerAssessment[]
+
+  @@index([workerCode])
+  @@index([role])
+  @@index([status])
+  @@index([grade])
+}
+
+/// Penilaian skill per tenaga kerja
+model WorkerAssessment {
+  id             String       @id @default(cuid())
+  assessmentCode String       @unique
+  workerId       String
+  assessmentDate DateTime     @default(now())
+  interviewer    String?
+  technicalScore Int?
+  interviewScore Int?
+  teamworkScore  Int?
+  safetyScore    Int?
+  overallScore   Int?
+  grade          WorkerGrade?
+  recommendation String?
+  notes          String?
+  evidenceUrl    String?
+  createdAt      DateTime     @default(now())
+  worker         Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@index([workerId])
+  @@index([assessmentDate])
+}
+
+/// Penugasan pekerjaan berbasis WBS
+/// Terhubung ke RAB untuk integrasi dengan laporan harian
+model JobAssignment {
+  id                  String           @id @default(cuid())
+  assignmentCode      String           @unique
+  rabId               String?
+  wbsCode             String?
+  wbsStage            WbsStage?
+  workItem            String
+  methodRef           String?
+  methodCode          String?
+  methodStatementId   String?
+  acceptanceCriteria  String?
+  tolerance           String?
+  evidenceRequirement String[]
+  responsiblePersonId String?
+  responsibleMandorId String?
+  status              AssignmentStatus @default(PENDING)
+  priority            Int              @default(5)
+  plannedStart        DateTime?
+  plannedEnd          DateTime?
+  actualStart         DateTime?
+  actualEnd           DateTime?
+  scopeDescription    String?
+  materials           String?
+  toolsNeeded         String[]
+  progressPct         Int              @default(0)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  executions          ExecutionLog[]
+  methodStatement     MethodStatement? @relation(fields: [methodStatementId], references: [id])
+  rab                 Rab?             @relation(fields: [rabId], references: [id])
+  responsibleMandor   Worker?          @relation("ResponsibleMandor", fields: [responsibleMandorId], references: [id])
+  responsiblePerson   Worker?          @relation("ResponsiblePerson", fields: [responsiblePersonId], references: [id])
+  qcRecords           QcRecord[]
+
+  @@index([rabId])
+  @@index([responsiblePersonId])
+  @@index([responsibleMandorId])
+  @@index([status])
+  @@index([wbsCode])
+  @@index([methodStatementId])
+}
+
+/// Dokumentasi harian pekerjaan dengan foto
+model ExecutionLog {
+  id            String           @id @default(cuid())
+  logCode       String           @unique
+  assignmentId  String
+  workerId      String
+  logDate       DateTime         @default(now())
+  description   String?
+  latitude      Decimal?         @db.Decimal(10, 7)
+  longitude     Decimal?         @db.Decimal(10, 7)
+  locationName  String?
+  progressPct   Int?             @default(0)
+  dailyReportId String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  assignment    JobAssignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  dailyReport   DailyReport?     @relation(fields: [dailyReportId], references: [id])
+  worker        Worker           @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  photos        ExecutionPhoto[]
+
+  @@index([assignmentId])
+  @@index([workerId])
+  @@index([logDate])
+  @@index([dailyReportId])
+}
+
+model ExecutionPhoto {
+  id        String       @id @default(cuid())
+  logId     String
+  url       String
+  caption   String?
+  location  String?
+  takenAt   DateTime?
+  order     Int          @default(0)
+  createdAt DateTime     @default(now())
+  log       ExecutionLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  @@index([logId])
+}
+
+/// Record QC per item pekerjaan
+/// Extended with WBS stage, Method Statement reference, and Traceable data (GPS, Weather)
+model QcRecord {
+  id              String           @id @default(cuid())
+  qcCode          String           @unique
+  assignmentId    String
+  workerId        String
+  wbsStage        WbsStage?
+  methodCode      String?
+  checkType       CheckType        @default(POST_CHECK)
+  templateId      String?
+  checkDate       DateTime         @default(now())
+  itemDesc        String?
+  criteria        String?
+  measurement     String?
+  tolerance       String?
+  result          QcResult
+  defectDesc      String?
+  defectPhotoUrl  String?
+  isRework        Boolean          @default(false)
+  reworkOfId      String?
+  holdPoint       Boolean          @default(false)
+  isReleased      Boolean          @default(false)
+  releasedById    String?
+  releasedAt      DateTime?
+  latitude        Decimal?         @db.Decimal(10, 7)
+  longitude       Decimal?         @db.Decimal(10, 7)
+  weather         String?
+  temperature     Decimal?         @db.Decimal(5, 2)
+  photosCount     Int              @default(0)
+  notes           String?
+  approvedById    String?
+  approvedAt      DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  lessonLearned   LessonLearned[]
+  approvalLogs    QcApprovalLog[]
+  photos          QcPhoto[]
+  assignment      JobAssignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  methodStatement MethodStatement? @relation(fields: [methodCode], references: [methodCode])
+  reworkOf        QcRecord?        @relation("ReworkChain", fields: [reworkOfId], references: [id])
+  reworkChain     QcRecord[]       @relation("ReworkChain")
+  template        QcTemplate?      @relation(fields: [templateId], references: [id])
+  worker          Worker           @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId])
+  @@index([workerId])
+  @@index([result])
+  @@index([checkDate])
+  @@index([wbsStage])
+  @@index([methodCode])
+  @@index([checkType])
+  @@index([holdPoint])
+  @@index([isReleased])
+  @@index([weather])
+}
+
+model QcPhoto {
+  id        String   @id @default(cuid())
+  qcId      String
+  url       String
+  caption   String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  qc        QcRecord @relation(fields: [qcId], references: [id], onDelete: Cascade)
+
+  @@index([qcId])
+}
+
+model QcApprovalLog {
+  id           String   @id @default(cuid())
+  qcId         String
+  approverId   String
+  approverName String?
+  approverRole String?
+  status       String   @default("PENDING")
+  note         String?
+  createdAt    DateTime @default(now())
+  qc           QcRecord @relation(fields: [qcId], references: [id], onDelete: Cascade)
+
+  @@index([qcId])
+  @@index([approverId])
+}
+
+model LessonLearned {
+  id               String     @id @default(cuid())
+  wbsStage         WbsStage?
+  qcRecordId       String?
+  title            String
+  description      String
+  rootCause        String?
+  correctiveAction String?
+  preventiveAction String?
+  severity         QcSeverity @default(MEDIUM)
+  occurredAt       DateTime?
+  createdById      String?
+  isResolved       Boolean    @default(false)
+  resolvedAt       DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  qcRecord         QcRecord?  @relation(fields: [qcRecordId], references: [id])
+
+  @@index([wbsStage])
+  @@index([qcRecordId])
+  @@index([severity])
+  @@index([isResolved])
+}
+
+model MethodStatement {
+  id                  String          @id @default(cuid())
+  methodCode          String          @unique
+  wbsStage            WbsStage
+  workItem            String
+  scope               String?
+  reference           String?
+  tools               String[]
+  materials           String[]
+  precondition        String?
+  sequence            Json?
+  criticalPoints      String?
+  acceptanceCriteria  String
+  tolerance           String?
+  holdPoint           Boolean         @default(false)
+  safety              String?
+  evidenceRequirement String[]
+  reworkProcedure     String?
+  responsibleRoles    String[]
+  revision            Int             @default(1)
+  lessonLearned       String?
+  isActive            Boolean         @default(true)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  jobAssignments      JobAssignment[]
+  qcRecords           QcRecord[]
+  templates           QcTemplate[]
+
+  @@index([wbsStage])
+  @@index([methodCode])
+  @@index([isActive])
+}
+
+model QcTemplate {
+  id              String           @id @default(cuid())
+  wbsStage        WbsStage
+  methodCode      String?
+  name            String
+  description     String?
+  items           Json
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  qcRecords       QcRecord[]
+  methodStatement MethodStatement? @relation(fields: [methodCode], references: [methodCode])
+
+  @@index([wbsStage])
+  @@index([isActive])
+}
+
+/// Key Performance Indicator per tenaga kerja per periode
+model KpiRecord {
+  id                String    @id @default(cuid())
+  kpiCode           String    @unique
+  workerId          String
+  period            String
+  periodStart       DateTime
+  periodEnd         DateTime
+  qualityScore      Int?
+  productivityScore Int?
+  attendanceScore   Int?
+  safetyScore       Int?
+  reworkCount       Int       @default(0)
+  defectCount       Int       @default(0)
+  completedTasks    Int       @default(0)
+  lateDays          Int       @default(0)
+  overallScore      Int?
+  rank              Int?
+  approvedById      String?
+  approvedAt        DateTime?
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  worker            Worker    @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@unique([workerId, period])
+  @@index([workerId])
+  @@index([period])
+}
+
+model ToolMaintenance {
+  id              String          @id @default(cuid())
+  maintenanceCode String          @unique
+  toolId          String
+  type            MaintenanceType @default(PREVENTIVE)
+  description     String
+  performedById   String?
+  scheduledDate   DateTime?
+  performedDate   DateTime?
+  cost            Decimal?        @db.Decimal(12, 2)
+  vendor          String?
+  conditionAfter  ToolCondition?
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  tool            MasterTool      @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@index([toolId])
+  @@index([scheduledDate])
+  @@index([performedDate])
+}
+
+model ToolActivity {
+  id            String         @id @default(cuid())
+  toolId        String
+  type          String
+  description   String
+  performedById String?
+  loanId        String?
+  workerId      String?
+  condition     ToolCondition?
+  metadata      Json?
+  createdAt     DateTime       @default(now())
+  tool          MasterTool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@index([toolId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+/// Master tools database
+model MasterTool {
+  id                      String            @id @default(cuid())
+  toolCode                String            @unique
+  name                    String
+  category                String
+  trade                   String?
+  minQuantity             Int               @default(1)
+  unit                    String            @default("pcs")
+  brand                   String?
+  model                   String?
+  serialNumber            String?
+  purchaseDate            DateTime?
+  warrantyExpiry          DateTime?
+  purchasePrice           Decimal?          @db.Decimal(12, 2)
+  currentCondition        ToolCondition     @default(GOOD)
+  owner                   ToolOwner         @default(COMPANY)
+  personalOwnerId         String?
+  isActive                Boolean           @default(true)
+  isAvailable             Boolean           @default(true)
+  notes                   String?
+  imageUrl                String?
+  needsMaintenance        Boolean           @default(false)
+  maintenanceIntervalDays Int?
+  lastMaintenanceDate     DateTime?
+  nextMaintenanceDate     DateTime?
+  currentLocation         String?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  personalOwner           Worker?           @relation("PersonalToolsOwner", fields: [personalOwnerId], references: [id])
+  activities              ToolActivity[]
+  loans                   ToolLoan[]
+  maintenanceLogs         ToolMaintenance[]
+  photos                  ToolPhoto[]
+
+  @@index([category])
+  @@index([isActive])
+  @@index([currentCondition])
+}
+
+/// Tool photo gallery - multiple photos per tool
+model ToolPhoto {
+  id        String     @id @default(cuid())
+  toolId    String
+  url       String
+  caption   String?
+  isPrimary Boolean    @default(false)
+  order     Int        @default(0)
+  createdAt DateTime   @default(now())
+  tool      MasterTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@index([toolId])
+}
+
+/// Tool loan/borrow tracking
+model ToolLoan {
+  id                String         @id @default(cuid())
+  loanCode          String         @unique
+  toolId            String
+  workerId          String
+  issuedById        String
+  issuedAt          DateTime       @default(now())
+  returnedAt        DateTime?
+  returnedCondition ToolCondition?
+  status            LoanStatus     @default(OPEN)
+  issuedPhotoUrl    String?
+  returnedPhotoUrl  String?
+  issuedLocation    String?
+  returnLocation    String?
+  notes             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  tool              MasterTool     @relation(fields: [toolId], references: [id], onDelete: Cascade)
+  worker            Worker         @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@index([toolId])
+  @@index([workerId])
+  @@index([status])
+  @@index([issuedAt])
+}
+
+/// Contact database for marketing campaigns
+/// Can be synced from inquiries or added manually
+model MarketingContact {
+  id                 String                 @id @default(cuid())
+  name               String
+  email              String?
+  phone              String?
+  instagramHandle    String?
+  telegramChatId     String?
+  /// How this contact was acquired
+  source             String?
+  /// Tags for segmentation and filtering
+  tags               Json?
+  /// Lead scoring for prioritization (0-100)
+  leadScore          Int                    @default(0)
+  status             MarketingContactStatus @default(ACTIVE)
+  /// Preferences
+  preferredChannel   MarketingCampaignType?
+  consentMarketing   Boolean                @default(false)
+  consentDate        DateTime?
+  /// Tracking
+  lastContactedAt    DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  /// Link to original inquiry if imported
+  inquiryId          String?                @unique
+  campaignRecipients CampaignRecipient[]
+  inquiry            Inquiry?               @relation(fields: [inquiryId], references: [id])
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([source])
+  @@index([leadScore])
+}
+
+/// Reusable message templates for campaigns
+model MarketingTemplate {
+  id          String                @id @default(cuid())
+  name        String
+  type        MarketingCampaignType
+  /// For email templates
+  subject     String?
+  content     String
+  /// Variable placeholders for personalization
+  /// Format: ["{{name}}", "{{company}}", "{{offer_link}}"]
+  variables   Json?
+  /// Template categorization
+  category    String?
+  description String?
+  isActive    Boolean               @default(true)
+  usageCount  Int                   @default(0)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  campaigns   MarketingCampaign[]
+
+  @@index([type])
+  @@index([category])
+  @@index([isActive])
+}
+
+/// Marketing campaign with multi-channel support
+model MarketingCampaign {
+  id                String                  @id @default(cuid())
+  name              String
+  type              MarketingCampaignType
+  status            MarketingCampaignStatus @default(DRAFT)
+  /// Target audience definition
+  targetAudience    Json?
+  /// Campaign content
+  content           String?
+  /// For email campaigns
+  subject           String?
+  /// [{ type: "image", url: "..." }]
+  media             Json?
+  templateId        String?
+  /// Scheduling
+  scheduledAt       DateTime?
+  sentAt            DateTime?
+  pausedAt          DateTime?
+  /// Campaign statistics
+  statsSent         Int                     @default(0)
+  statsDelivered    Int                     @default(0)
+  statsFailed       Int                     @default(0)
+  statsClicked      Int                     @default(0)
+  statsConverted    Int                     @default(0)
+  statsUnsubscribed Int                     @default(0)
+  /// Budget tracking
+  budget            Decimal?                @db.Decimal(12, 2)
+  costSpent         Decimal?                @db.Decimal(12, 2)
+  /// Notes
+  notes             String?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  recipients        CampaignRecipient[]
+  template          MarketingTemplate?      @relation(fields: [templateId], references: [id])
+  broadcastLists    BroadcastList[]         @relation("BroadcastListToMarketingCampaign")
+
+  @@index([type])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+/// Individual recipient tracking per campaign
+model CampaignRecipient {
+  id           String                  @id @default(cuid())
+  campaignId   String
+  contactId    String
+  /// Status tracking
+  status       CampaignRecipientStatus @default(PENDING)
+  sentAt       DateTime?
+  deliveredAt  DateTime?
+  clickedAt    DateTime?
+  convertedAt  DateTime?
+  /// Error tracking
+  error        String?
+  retryCount   Int                     @default(0)
+  /// Click tracking
+  clickUrl     String?
+  /// Personalization data (cached at send time)
+  personalData Json?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  campaign     MarketingCampaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contact      MarketingContact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId, status])
+  @@index([contactId])
+  @@index([status])
+}
+
+/// Named groups of contacts for campaigns
+model BroadcastList {
+  id           String              @id @default(cuid())
+  name         String
+  description  String?
+  /// Array of MarketingContact IDs
+  contactIds   Json
+  /// Statistics
+  contactCount Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  campaigns    MarketingCampaign[] @relation("BroadcastListToMarketingCampaign")
+
+  @@index([name])
+}
+
+/// Promotional offers and deals
+model Offer {
+  id             String       @id @default(cuid())
+  title          String
+  description    String
+  /// Media
+  imageUrl       String?
+  /// Additional images or videos
+  media          Json?
+  /// Discount configuration
+  discountType   DiscountType
+  discountValue  Decimal      @db.Decimal(12, 2)
+  minimumOrder   Decimal?     @db.Decimal(12, 2)
+  /// Validity
+  validFrom      DateTime
+  validUntil     DateTime
+  /// Terms and conditions
+  terms          String?
+  /// Target audience for this offer
+  targetAudience Json?
+  /// Offer code for redemption
+  offerCode      String?      @unique
+  /// Usage tracking
+  usageLimit     Int?
+  usageCount     Int          @default(0)
+  status         OfferStatus  @default(DRAFT)
+  /// 关联项目
+  projectId      String?
+  projectName    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status])
+  @@index([validUntil])
+  @@index([offerCode])
+}
+
+/// Conversation per proyek — 1 conversation per RAB project.
+/// Ini adalah "chat room" utama antara client dan Project Manager.
+model Conversation {
+  id                String    @id @default(cuid())
+  /// 1 conversation per project
+  rabId             String    @unique
+  /// Judul chat, default: judul proyek
+  title             String    @default("")
+  /// ACTIVE = masih berjalan, ARCHIVED = sudah ditutup
+  status            String    @default("ACTIVE")
+  /// Unread count per party — di-cached di sini untuk query cepat
+  unreadClientCount Int       @default(0)
+  unreadPMCount     Int       @default(0)
+  /// Info PM yang assign ke proyek ini
+  pmUserId          String?
+  pmUserName        String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  rab               Rab       @relation(fields: [rabId], references: [id], onDelete: Cascade)
+  messages          Message[]
+
+  @@index([rabId])
+  @@index([status])
+}
+
+/// Pesan individual dalam conversation.
+/// Supports text, images, files, and system messages.
+model Message {
+  id           String       @id @default(cuid())
+  convId       String
+  /// Author identification — denormalized untuk query cepat
+  /// client.id atau user.id
+  senderId     String
+  /// "CLIENT" | "PROJECT_MANAGER" | "ADMIN"
+  senderType   String
+  /// nama denormalized
+  senderName   String
+  /// avatar URL jika ada
+  senderAvatar String?
+  /// Isi pesan
+  content      String
+  /// TEXT | IMAGE | FILE | SYSTEM
+  messageType  String       @default("TEXT")
+  /// Lampiran — untuk IMAGE dan FILE type
+  /// [{ url, filename, size, mimeType, thumbnailUrl }]
+  attachments  Json?
+  /// Read status — target audience bergantung pada senderType
+  /// Jika sender=CLIENT, isReadClient=true berarti client sudah baca
+  /// Jika sender=PM/ADMIN, isReadPM=true berarti PM/Admin sudah baca
+  isReadClient Boolean      @default(false)
+  isReadPM     Boolean      @default(false)
+  readAtClient DateTime?
+  readAtPM     DateTime?
+  /// Timestamps
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  /// Reply thread (WhatsApp-style)
+  replyToId    String?
+  /// Isi pesan ini termasuk "dihapus" oleh pengirim?
+  isDeleted    Boolean      @default(false)
+  deletedAt    DateTime?
+  conv         Conversation @relation(fields: [convId], references: [id], onDelete: Cascade)
+  replyTo      Message?     @relation("ReplyThread", fields: [replyToId], references: [id])
+  replies      Message[]    @relation("ReplyThread")
+
+  @@index([convId, createdAt])
+  @@index([senderId])
+  @@index([convId, senderType])
+  @@index([replyToId])
+}
+
+/// Penyedia layanan pihak ketiga yang kredensialnya dikelola admin.
+///
+/// Enum dipakai supaya halaman admin bisa menampilkan ikon dan label yang
+/// tepat tanpa harus menebak dari isi `label` yang bebas.
+enum ApiCredentialProvider {
+  /// Layanan AI untuk asisten virtual (OpenAI-compatible).
+  AI
+  /// Gateway WhatsApp berbasis Baileys.
+  WHATSAPP_GATEWAY
+  /// Pengiriman email (SMTP / transactional mail).
+  EMAIL
+  /// Placeholder untuk integrator lain, mis. pemetaan atau analitik.
+  OTHER
+}
+
+/// Kredensial API yang disimpan terenkripsi.
+///
+/// Sengaja dipisah dari `SiteSetting`: nilai `SiteSetting` ikut terkirim ke
+/// endpoint publik `GET /api/site-content/public`, jadi tidak boleh dipakai
+/// untuk menyimpan rahasia. Kolom `secret` memakai AES-256-GCM (lihat
+/// `backend/src/lib/secretCrypto.ts`) dan tidak pernah dikembalikan apa adanya
+/// ke klien — hanya bentuk tersamar.
+model ApiCredential {
+  id        String                @id @default(cuid())
+  provider  ApiCredentialProvider
+  /// Nama tampilan, mis. "Asisten AI Utama".
+  label     String
+  /// Rahasia terenkripsi (API key, token, password).
+  secret    String
+  /// Base URL endpoint bila penyedia memakai OpenAI-compatible API.
+  baseUrl   String?
+  /// Model yang dipakai untuk layanan AI.
+  model     String?
+  /// Catataninternal, mis. "Dipakai untuk halaman pricing".
+  notes     String?
+  isEnabled Boolean               @default(true)
+  lastUsedAt DateTime?
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@index([provider])
+  @@index([isEnabled])
+}
+
+/// Counter untuk kode SANTRA (worker, assignment, log, QC, KPI, tool)
+model SantraCounter {
+  id        String   @id @default(cuid())
+  prefix    String   @unique
+  lastSeq   Int      @default(0)
+  year      Int?
+  updatedAt DateTime @updatedAt
+}
+
 enum Role {
   ADMIN
   EDITOR
@@ -25,6 +2001,7 @@ enum BroadcastChannel {
   WHATSAPP
   INSTAGRAM
   FACEBOOK
+  THREADS
 }
 
 enum BroadcastConnectionStatus {
@@ -37,11 +2014,12 @@ enum BroadcastProvider {
   EMAIL_SMTP
   TELEGRAM_BOT
   WHATSAPP_BAILEYS
-  WHATSAPP_OFFICIAL
-  WHATSAPP_WAHA
-  WHATSAPP_EVOLUTION
   INSTAGRAM_META
   FACEBOOK_META
+  /// Instagram lewat modul opensource `instagram-private-api` (login sesi lokal).
+  INSTAGRAM_PRIVATE_API
+  /// Threads lewat modul opensource `threads-api` (login sesi lokal).
+  THREADS_API
 }
 
 enum BroadcastConnectionMode {
@@ -63,6 +2041,20 @@ enum BroadcastDeliveryStatus {
   SENT
   FAILED
   SKIPPED
+}
+
+/// Platform media sosial yang dipakai modul opensource.
+enum SocialPlatform {
+  INSTAGRAM
+  THREADS
+  FACEBOOK
+}
+
+/// Status sesi login untuk modul opensource (Instagram/Threads/Facebook).
+enum SocialSessionStatus {
+  DISCONNECTED
+  CONNECTED
+  ERROR
 }
 
 enum ContentStatus {
@@ -95,357 +2087,11 @@ enum ProjectRole {
   LAINNYA
 }
 
-/// Jabatan yang aktif untuk dipilih di laporan harian.
-/// Admin bisa mengaktifkan/menonaktifkan agar daftar tidak terlalu panjang.
-model WorkforceRole {
-  id        String      @id @default(cuid())
-  role      ProjectRole @unique
-  label     String      /// label tampilan, mis. "Tukang Batu"
-  isActive  Boolean     @default(true)
-  order     Int         @default(0)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-}
-
-/// Master daftar penanda tangan resmi untuk surat penawaran dan surat proyek.
-/// Nama serta jabatan dibaca dari sini agar tidak perlu ketik ulang setiap kali.
-/// Jabatan menggunakan enum ProjectRole yang sama dengan laporan harian.
-model Signatory {
-  id         String        @id @default(cuid())
-  name       String
-  title      String
-  role       ProjectRole?
-  department String?
-  isActive   Boolean       @default(true)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-
-  quotations Quotation[]
-  letters    ProjectLetter[]
-
-  @@index([isActive])
-}
-
-model User {
-  id               String    @id @default(cuid())
-  name             String
-  email            String    @unique
-  passwordHash     String
-  role             Role      @default(USER)
-  avatarUrl        String?
-  isActive         Boolean   @default(true)
-  lastLoginAt      DateTime?
-  twoFactorSecret  String?
-  twoFactorEnabled Boolean   @default(false)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-
-  contents      Content[]
-  products      Product[]
-  auditLogs     AuditLog[]
-  refreshTokens RefreshToken[]
-  rabs             Rab[]
-  quotations       Quotation[]
-  rabProgress      RabProgress[]
-  approvedProgress RabProgress[]         @relation("ProgressApprover")
-  baselines        RabScheduleBaseline[]
-  dailyReports     DailyReport[]
-  billings         ProgressBilling[]
-  broadcastCampaigns BroadcastCampaign[]
-
-  submissionsRequested ProjectSubmission[] @relation("SubmissionRequester")
-  submissionsReviewed  ProjectSubmission[] @relation("SubmissionReviewer")
-  logbookEntries       LogbookEntry[]
-  siteMemos            SiteMemo[]
-  projectLetters       ProjectLetter[]
-
-  @@index([role])
-}
-
-model RefreshToken {
-  id        String    @id @default(cuid())
-  tokenHash String    @unique
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime  @default(now())
-
-  @@index([userId])
-}
-
-model Category {
-  id        String   @id @default(cuid())
-  name      String
-  slug      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  contents Content[]
-  products Product[]
-}
-
-model Content {
-  id          String        @id @default(cuid())
-  title       String
-  slug        String        @unique
-  excerpt     String?       @db.Text
-  body        String        @db.Text
-  type        ContentType   @default(POST)
-  status      ContentStatus @default(DRAFT)
-  coverImage  String?
-  views       Int           @default(0)
-  publishedAt DateTime?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-
-  // --- SEO ---
-  /// Judul untuk mesin pencari; jatuh balik ke `title` bila kosong.
-  metaTitle       String?
-  /// Deskripsi hasil pencarian; jatuh balik ke `excerpt` bila kosong.
-  metaDescription String? @db.Text
-  /// Gambar Open Graph; jatuh balik ke `coverImage`.
-  ogImage         String?
-  /// URL kanonik bila artikel ini duplikat/sindikasi dari sumber lain.
-  canonicalUrl    String?
-  /// Kata kunci utama — dasar analisis skor SEO.
-  focusKeyword    String?
-  /// Kecualikan dari sitemap dan beri tag noindex.
-  noIndex         Boolean @default(false)
-
-  authorId   String
-  author     User      @relation(fields: [authorId], references: [id])
-  categoryId String?
-  category   Category? @relation(fields: [categoryId], references: [id])
-
-  @@index([status])
-  @@index([type])
-  @@index([categoryId])
-}
-
-model Product {
-  id             String   @id @default(cuid())
-  name           String
-  slug           String   @unique
-  description    String   @db.Text
-  price          Decimal  @db.Decimal(12, 2)
-  compareAtPrice Decimal? @db.Decimal(12, 2)
-  sku            String?  @unique
-  stock          Int      @default(0)
-  isActive       Boolean  @default(true)
-  images         Media[]
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  categoryId  String?
-  category    Category? @relation(fields: [categoryId], references: [id])
-  createdById String
-  createdBy   User      @relation(fields: [createdById], references: [id])
-
-  @@index([isActive])
-  @@index([categoryId])
-}
-
-model Media {
-  id         String   @id @default(cuid())
-  url        String
-  /// Kunci di penyimpanan (nama berkas lokal atau object key S3) — dipakai saat menghapus.
-  storageKey String?
-  filename   String
-  mimeType   String
-  size       Int
-  createdAt  DateTime @default(now())
-
-  productId String?
-  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-}
-
-model AuditLog {
-  id        String   @id @default(cuid())
-  action    String
-  entity    String
-  entityId  String?
-  meta      String?  @db.Text
-  createdAt DateTime @default(now())
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
-
-  @@index([entity])
-  @@index([userId])
-}
-
-model Inquiry {
-  id                String           @id @default(cuid())
-  name              String
-  email             String
-  phone             String?
-  service           String?
-  message           String           @db.Text
-  status            InquiryStatus    @default(NEW)
-  marketingConsent  Boolean          @default(false)
-  preferredChannel  BroadcastChannel?
-  createdAt         DateTime         @default(now())
-
-  broadcastContact BroadcastContact?
-  marketingContact MarketingContact?
-
-  @@index([status])
-}
-
-model BroadcastContact {
-  id                    String            @id @default(cuid())
-  name                  String
-  email                 String?
-  phone                 String?
-  telegramChatId        String?
-  instagramHandle       String?
-  facebookPageScopedId  String?
-  preferredChannel      BroadcastChannel?
-  consent               Boolean           @default(false)
-  consentSource         String?
-  tags                  Json?
-  notes                 String?           @db.Text
-  isActive              Boolean           @default(true)
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
-
-  inquiryId   String?   @unique
-  inquiry     Inquiry?  @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
-  deliveries  BroadcastDelivery[]
-
-  @@index([isActive])
-  @@index([preferredChannel])
-}
-
-model BroadcastChannelConnection {
-  id            String                    @id @default(cuid())
-  channel       BroadcastChannel
-  provider      BroadcastProvider
-  mode          BroadcastConnectionMode   @default(PRODUCTION)
-  accountKey    String
-  label         String
-  senderIdentity String?
-  isEnabled     Boolean                   @default(false)
-  isPrimary     Boolean                   @default(false)
-  priority      Int                       @default(100)
-  weight        Int                       @default(1)
-  dailyLimit    Int?
-  hourlyLimit   Int?
-  status        BroadcastConnectionStatus @default(DISCONNECTED)
-  statusMessage String?                   @db.Text
-  config        Json?
-  cooldownUntil DateTime?
-  lastCheckedAt DateTime?
-  lastUsedAt    DateTime?
-  createdAt     DateTime                  @default(now())
-  updatedAt     DateTime                  @updatedAt
-
-  campaigns  BroadcastCampaign[]
-  deliveries BroadcastDelivery[]
-
-  @@unique([channel, accountKey])
-  @@index([channel, isEnabled])
-  @@index([channel, provider])
-  @@index([channel, isPrimary, priority])
-}
-
-model BroadcastCampaign {
-  id             String                  @id @default(cuid())
-  title          String
-  channel        BroadcastChannel
-  status         BroadcastCampaignStatus @default(DRAFT)
-  audienceType   String                  @default("ALL_CONTACTS")
-  audienceFilter Json?
-  subject        String?
-  message        String                  @db.Text
-  sentAt         DateTime?
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @updatedAt
-
-  createdById  String
-  createdBy    User                      @relation(fields: [createdById], references: [id])
-  connectionId String?
-  connection   BroadcastChannelConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
-  deliveries   BroadcastDelivery[]
-
-  @@index([channel])
-  @@index([status])
-  @@index([createdById])
-}
-
-model BroadcastDelivery {
-  id            String                  @id @default(cuid())
-  channel       BroadcastChannel
-  recipient     String
-  status        BroadcastDeliveryStatus @default(PENDING)
-  externalId    String?
-  errorMessage  String?                 @db.Text
-  sentAt        DateTime?
-  createdAt     DateTime                @default(now())
-  updatedAt     DateTime                @updatedAt
-
-  campaignId   String
-  campaign     BroadcastCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  contactId    String?
-  contact      BroadcastContact?        @relation(fields: [contactId], references: [id], onDelete: SetNull)
-  connectionId String?
-  connection   BroadcastChannelConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
-
-  @@index([campaignId, status])
-  @@index([contactId])
-  @@index([connectionId])
-}
-
-// ---------------------------------------------------------------------------
-// CMS konten situs — membuat blok di homepage & halaman lain bisa diedit admin
-// ---------------------------------------------------------------------------
-
-/// Nilai tunggal (headline, nomor telepon, alamat) yang diacu lewat key.
-model SiteSetting {
-  key       String   @id
-  value     String   @db.Text
-  group     String
-  label     String
-  type      String   @default("text")
-  order     Int      @default(0)
-  updatedAt DateTime @updatedAt
-
-  @@index([group, order])
-}
-
-/// Satu baris dari daftar berulang (layanan, testimoni, FAQ, nilai perusahaan, ...).
-/// Satu tabel dipakai semua daftar; `collection` menentukan daftar mana, dan
-/// `meta` menampung field tambahan yang khas per daftar.
-model SiteCollectionItem {
-  id         String   @id @default(cuid())
-  collection String
-  title      String   // wajib: dipakai sebagai unique key per koleksi
-  subtitle   String?
-  body       String?  @db.Text
-  icon       String?
-  imageUrl   String?
-  href       String?
-  meta       Json?
-  order      Int      @default(0)
-  isActive   Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@unique([collection, title])
-  @@index([collection, order])
-  @@index([isActive])
-}
-
-// ---------------------------------------------------------------------------
-// Estimasi biaya konstruksi: Harga Satuan Dasar -> AHSP -> RAB
-// ---------------------------------------------------------------------------
-
 /// Kelompok sumber daya pada AHSP (Permen PUPR 28/2016).
 enum ResourceType {
-  LABOR // upah / tenaga kerja
-  MATERIAL // bahan
-  EQUIPMENT // peralatan
+  LABOR
+  MATERIAL
+  EQUIPMENT
 }
 
 enum RabStatus {
@@ -456,121 +2102,15 @@ enum RabStatus {
   ARCHIVED
 }
 
-/// Harga Satuan Dasar — master harga upah, bahan, dan alat.
-model PriceItem {
-  id        String       @id @default(cuid())
-  code      String       @unique
-  name      String
-  type      ResourceType
-  unit      String
-  unitPrice Decimal      @db.Decimal(15, 2)
-  region    String?
-  isActive  Boolean      @default(true)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-
-  components AhspComponent[]
-
-  @@index([type])
-  @@index([isActive])
+/// Enum untuk tipe sumber harga
+enum SourceType {
+  /// Entry manual oleh user
+  MANUAL
+  /// Dari upload Excel
+  EXCEL_IMPORT
+  /// Dari web scraping
+  SCRAPED
 }
-
-/// Analisa Harga Satuan Pekerjaan — resep koefisien untuk satu satuan pekerjaan.
-model Ahsp {
-  id          String   @id @default(cuid())
-  code        String   @unique
-  name        String
-  unit        String
-  category    String?
-  /// Overhead & profit dalam persen, ditambahkan di atas biaya langsung.
-  overheadPct Decimal  @default(10) @db.Decimal(5, 2)
-  notes       String?  @db.Text
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  components AhspComponent[]
-  rabItems   RabItem[]
-
-  @@index([category])
-  @@index([isActive])
-}
-
-model AhspComponent {
-  id          String    @id @default(cuid())
-  ahspId      String
-  ahsp        Ahsp      @relation(fields: [ahspId], references: [id], onDelete: Cascade)
-  priceItemId String
-  priceItem   PriceItem @relation(fields: [priceItemId], references: [id])
-  /// Koefisien pemakaian per satuan pekerjaan (mis. 0.2500 OH per m2).
-  coefficient Decimal   @db.Decimal(12, 4)
-  order       Int       @default(0)
-
-  @@index([ahspId])
-  @@index([priceItemId])
-}
-
-/// Rencana Anggaran Biaya untuk satu proyek/penawaran.
-model Rab {
-  id          String    @id @default(cuid())
-  number      String    @unique
-  title       String
-  clientName  String?
-  location    String?
-  projectDate DateTime?
-  status      RabStatus @default(DRAFT)
-  /// Tanggal mulai pelaksanaan — titik nol jadwal 4D.
-  ///
-  /// Jadwal tiap item disimpan sebagai offset hari dari tanggal ini, bukan
-  /// tanggal absolut, supaya proyek yang mundur cukup diubah di satu tempat.
-  scheduleStart DateTime?
-  /// Hari libur mingguan: 0 = Minggu … 6 = Sabtu. Kosongkan untuk memakai
-  /// hari kalender penuh (perilaku lama tetap terjaga).
-  restDays      Int[]     @default([0])
-  /// PPN dalam persen (default 11).
-  taxPct      Decimal   @default(11) @db.Decimal(5, 2)
-  discountPct Decimal   @default(0) @db.Decimal(5, 2)
-  notes       String?   @db.Text
-
-  // Total tersimpan, selalu dihitung ulang server-side saat menulis.
-  subtotal       Decimal @default(0) @db.Decimal(18, 2)
-  discountAmount Decimal @default(0) @db.Decimal(18, 2)
-  taxAmount      Decimal @default(0) @db.Decimal(18, 2)
-  total          Decimal @default(0) @db.Decimal(18, 2)
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
-
-  sections     RabSection[]
-  quotations   Quotation[]
-  holidays     RabHoliday[]
-  baselines    RabScheduleBaseline[]
-  dailyReports DailyReport[]
-  billings     ProgressBilling[]
-
-  submissions  ProjectSubmission[]
-  logbook      LogbookEntry[]
-  memos        SiteMemo[]
-  letters      ProjectLetter[]
-
-  // SANTRA relations
-  jobAssignments JobAssignment[]
-
-  // Client Portal relations
-  clientAccess ClientProjectAccess[]
-
-  // Conversation system (WhatsApp-style chat)
-  conversations Conversation[]
-
-  @@index([status])
-  @@index([createdById])
-}
-
-// ============================================================================
-// CLIENT PORTAL - Customer Monitoring System
-// ============================================================================
 
 /// Enum for client access status
 enum ClientAccessStatus {
@@ -578,177 +2118,6 @@ enum ClientAccessStatus {
   ACTIVE
   SUSPENDED
   REVOKED
-}
-
-/// Client account for project monitoring portal
-/// Clients can register and link their accounts to RAB projects
-model Client {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String
-
-  // Contact info
-  phone        String?
-  companyName  String?
-
-  // Profile
-  avatarUrl    String?
-  isActive    Boolean  @default(true)
-  emailVerified Boolean @default(false)
-
-  // Preferences
-  preferredLanguage String?  @default("id")
-  notifyProgress  Boolean @default(true)
-  notifyDocuments Boolean @default(true)
-  notifyMessages  Boolean @default(true)
-
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  lastLoginAt DateTime?
-
-  // Relations
-  refreshTokens ClientRefreshToken[]
-  passwordResetTokens ClientPasswordResetToken[]
-  projects     ClientProjectAccess[]
-  notifications ClientNotification[]
-
-  @@index([email])
-  @@index([isActive])
-}
-
-/// Client's refresh tokens for authentication
-model ClientRefreshToken {
-  id         String   @id @default(cuid())
-  tokenHash  String   @unique
-  clientId  String
-  client    Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  revokedAt DateTime?
-  createdAt DateTime @default(now())
-
-  @@index([clientId])
-}
-
-/// Client password reset tokens for "forgot password" flow
-model ClientPasswordResetToken {
-  id         String   @id @default(cuid())
-  token     String   @unique
-  tokenHash String   @unique
-  clientId  String
-  client    Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime @default(now())
-
-  @@index([clientId])
-  @@index([tokenHash])
-}
-
-/// Link between clients and their accessible projects
-/// Controls which RAB projects a client can view
-model ClientProjectAccess {
-  id          String           @id @default(cuid())
-  clientId   String
-  client     Client           @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  rabId      String
-  rab        Rab             @relation(fields: [rabId], references: [id], onDelete: Cascade)
-
-  // Access control
-  status     ClientAccessStatus @default(PENDING)
-  accessLevel String           @default("VIEW")  // VIEW, COMMENT, APPROVE
-
-  // Which data can be accessed
-  canViewProgress     Boolean @default(true)
-  canViewDailyReports Boolean @default(true)
-  canViewPhotos      Boolean @default(true)
-  canViewQC         Boolean @default(true)
-  canViewDocuments   Boolean @default(true)
-  canViewFinancials  Boolean @default(false)  // Invoice amounts - opt-in
-
-  // Metadata
-  grantedById String?
-  grantedAt   DateTime @default(now())
-  expiresAt  DateTime?
-  notes      String?
-
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@unique([clientId, rabId])
-  @@index([rabId])
-  @@index([status])
-}
-
-/// Client notifications for project updates
-model ClientNotification {
-  id        String   @id @default(cuid())
-  clientId  String
-  client    Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
-
-  // Notification content
-  type      String   // PROGRESS_UPDATE, NEW_REPORT, QC_ALERT, DOCUMENT_ADDED, MESSAGE
-  title     String
-  message   String   @db.Text
-  link      String?  // URL to relevant page
-
-  // Status
-  isRead    Boolean @default(false)
-  readAt    DateTime?
-
-  // Related entity (optional)
-  rabId     String?
-
-  createdAt DateTime @default(now())
-
-  @@index([clientId, isRead])
-  @@index([createdAt])
-}
-
-/// Hari libur khusus proyek (Lebaran, cuti bersama, force majeure).
-///
-/// Disimpan per RAB, bukan global: dua proyek di kota berbeda bisa punya
-/// hari libur daerah yang tidak sama.
-model RabHoliday {
-  id    String   @id @default(cuid())
-  rabId String
-  rab   Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  date  DateTime
-  name  String
-
-  @@unique([rabId, date])
-  @@index([rabId])
-}
-
-/// Foto rencana yang dibekukan supaya replan bisa dibandingkan dengan rencana awal.
-///
-/// Tanpa ini, mengubah jadwal akan menimpa kurva rencana dan proyek kehilangan
-/// pembanding — padahal justru selisih terhadap rencana awal itulah yang
-/// ditanyakan pemilik proyek.
-model RabScheduleBaseline {
-  id           String   @id @default(cuid())
-  rabId        String
-  rab          Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  name         String
-  capturedAt   DateTime @default(now())
-  capturedById String?
-  capturedBy   User?    @relation(fields: [capturedById], references: [id], onDelete: SetNull)
-  /// Kurva rencana + jadwal tiap item pada saat baseline diambil.
-  snapshot     Json
-
-  @@index([rabId])
-}
-
-model RabSection {
-  id    String @id @default(cuid())
-  rabId String
-  rab   Rab    @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  name  String
-  order Int    @default(0)
-
-  items RabItem[]
-
-  @@index([rabId])
 }
 
 enum QuotationStatus {
@@ -759,199 +2128,10 @@ enum QuotationStatus {
   CANCELLED
 }
 
-/// Surat Penawaran Harga yang dibuat dari sebuah RAB.
-///
-/// Nilai penawaran DIBEKUKAN saat dibuat: rincian dan total disalin ke `snapshot`.
-/// Tanpa ini, mengubah RAB setelah surat terkirim akan diam-diam mengubah angka
-/// pada penawaran yang sudah diterima klien.
-model Quotation {
-  id     String          @id @default(cuid())
-  number String          @unique
-  status QuotationStatus @default(DRAFT)
-
-  rabId String?
-  rab   Rab?    @relation(fields: [rabId], references: [id], onDelete: SetNull)
-
-  // Tujuan surat
-  clientName    String
-  clientCompany String?
-  clientAddress String? @db.Text
-  attentionTo   String?
-
-  subject      String
-  /// Paragraf pembuka dan penutup surat, bisa disunting per penawaran.
-  openingNote  String? @db.Text
-  closingNote  String? @db.Text
-  /// Syarat & ketentuan, satu baris per poin.
-  terms        String? @db.Text
-  /// Termin pembayaran: [{ label, percent }] — disimpan JSON agar jumlah termin bebas.
-  paymentTerms Json?
-
-  issuedAt   DateTime  @default(now())
-  validUntil DateTime
-  sentAt     DateTime?
-  decidedAt  DateTime?
-
-  // Penanda tangan
-  signerName  String
-  signerTitle String
-
-  signatoryId String?
-  signatory   Signatory? @relation(fields: [signatoryId], references: [id])
-
-  // Nilai beku pada saat surat dibuat
-  snapshot       Json
-  subtotal       Decimal @db.Decimal(18, 2)
-  discountAmount Decimal @db.Decimal(18, 2)
-  taxAmount      Decimal @db.Decimal(18, 2)
-  total          Decimal @db.Decimal(18, 2)
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String
-  createdBy   User     @relation(fields: [createdById], references: [id])
-
-  /// SPK yang lahir dari penawaran ini setelah diterima klien.
-  letters ProjectLetter[]
-
-  @@index([status])
-  @@index([rabId])
-  @@index([createdById])
-}
-
-model RabItem {
-  id          String     @id @default(cuid())
-  sectionId   String
-  section     RabSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  /// Opsional: item yang bersumber dari AHSP tersimpan referensinya.
-  ahspId      String?
-  ahsp        Ahsp?      @relation(fields: [ahspId], references: [id], onDelete: SetNull)
-  description String
-  unit        String
-  volume      Decimal    @db.Decimal(15, 3)
-  unitPrice   Decimal    @db.Decimal(15, 2)
-  /// volume * unitPrice, dihitung server-side.
-  amount      Decimal    @db.Decimal(18, 2)
-  order       Int        @default(0)
-
-  /// Hari ke berapa pekerjaan ini mulai, dihitung dari `Rab.scheduleStart`.
-  startOffsetDays Int @default(0)
-  /// Lama pekerjaan dalam hari. 0 berarti belum dijadwalkan dan item
-  /// dikeluarkan dari kurva rencana (bobotnya tetap dihitung di penyebut).
-  durationDays    Int @default(0)
-
-  progress RabProgress[]
-
-  @@index([sectionId])
-  @@index([ahspId])
-}
-
-/// Realisasi pekerjaan di lapangan, dicatat per tanggal opname.
-///
-/// Nilainya kumulatif (bukan tambahan) karena itulah yang dilaporkan pengawas:
-/// "pekerjaan ini sudah 40% per tanggal sekian". Kurva realisasi memakai
-/// catatan terakhir pada atau sebelum akhir tiap periode.
-model RabProgress {
-  id      String   @id @default(cuid())
-  itemId  String
-  item    RabItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  date    DateTime
-  /// Persentase kumulatif 0–100.
-  percent Decimal  @db.Decimal(5, 2)
-  note    String?
-
-  /// Hanya opname berstatus APPROVED yang masuk kurva realisasi dan jadi dasar
-  /// tagihan termin. Angka yang belum diperiksa pengawas tidak boleh diam-diam
-  /// menaikkan nilai tagihan.
-  status       ProgressStatus @default(PENDING)
-  approvedById String?
-  approvedBy   User?          @relation("ProgressApprover", fields: [approvedById], references: [id], onDelete: SetNull)
-  approvedAt   DateTime?
-  rejectReason String?
-
-  photos RabProgressPhoto[]
-
-  createdAt   DateTime @default(now())
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-
-  @@index([itemId, date])
-  @@index([status])
-}
-
 enum ProgressStatus {
   PENDING
   APPROVED
   REJECTED
-}
-
-/// Bukti visual opname. Tanpa foto, persentase hanyalah klaim.
-model RabProgressPhoto {
-  id         String      @id @default(cuid())
-  progressId String
-  progress   RabProgress @relation(fields: [progressId], references: [id], onDelete: Cascade)
-  url        String
-  caption    String?
-  order      Int         @default(0)
-
-  @@index([progressId])
-}
-
-/// Laporan harian lapangan — catatan pelaksanaan per tanggal.
-///
-/// Nilainya kumulatif (bukan tambahan) karena itulah yang dilaporkan pengawas:
-/// "pekerjaan ini sudah 40% per tanggal sekian". Kurva realisasi memakai
-/// catatan terakhir pada atau sebelum akhir tiap periode.
-model DailyReport {
-  id    String   @id @default(cuid())
-  rabId String
-  rab   Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  date  DateTime
-
-  weatherMorning   Weather?
-  weatherAfternoon Weather?
-
-  /// Log cuaca per jam [08:00 - 03:00].
-  /// Struktur: [{ hour: "08:00", weather: "CERAH" }, ...]
-  weatherLog Json?
-
-  /// Jumlah tenaga kerja per jabatan, mis. { "Tukang batu": 4, "Pekerja": 10 }.
-  /// Bentuk bebas karena susunan tim berbeda tiap proyek dan tiap tahap.
-  workforce Json?
-
-  /// Entri tenaga kerja terstruktur — referensi ke WorkforceRole.
-  /// Isi dikopi dari WorkforceRole.isActive saat laporan dibuat.
-  workforceEntries DailyReportWorkforce[]
-
-  equipment  String? @db.Text
-  materials  String? @db.Text
-
-  /// Aktivitas per bangunan.
-  /// Struktur: [{ building: "Bangunan Rumah 1", activities: ["Pekerjaan 1", "Pekerjaan 2"] }, ...]
-  workActivities Json?
-
-  /// Catatan aktivitas tunggal (legacy - untuk backward compatibility).
-  activities String  @db.Text
-
-  /// Hasil pengujian/inspection yang dilakukan hari itu.
-  testPerformed String? @db.Text
-
-  obstacles  String? @db.Text
-  notes      String? @db.Text
-
-  photos DailyReportPhoto[]
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-
-  // SANTRA relations
-  executionLogs ExecutionLog[]
-
-  /// Satu laporan per proyek per hari.
-  @@unique([rabId, date])
-  @@index([rabId, date])
 }
 
 enum Weather {
@@ -962,36 +2142,6 @@ enum Weather {
   HUJAN_LEBAT
 }
 
-model DailyReportPhoto {
-  id       String      @id @default(cuid())
-  reportId String
-  report   DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  url      String
-  caption  String?
-  /// Lokasi/bagian pekerjaan yang difoto, mis. "Kolom K1 lantai 2".
-  location String?
-  takenAt  DateTime?
-  order    Int         @default(0)
-  /// Data annotasi gambar (garis, panah, kotak, teks) dalam format JSON.
-  annotations Json?
-  /// URL gambar asli sebelum di-annotate (jika annotations terisi).
-  originalUrl String?
-
-  @@index([reportId])
-}
-
-/// Entri tenaga kerja per laporan harian — referensi terstruktur ke WorkforceRole.
-model DailyReportWorkforce {
-  id        String      @id @default(cuid())
-  reportId  String
-  report    DailyReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  role      ProjectRole
-  count     Int
-  order     Int         @default(0)
-
-  @@index([reportId])
-}
-
 enum BillingStatus {
   DRAFT
   ISSUED
@@ -999,93 +2149,11 @@ enum BillingStatus {
   CANCELLED
 }
 
-/// Tagihan termin berbasis progres (progress billing).
-///
-/// Nilainya dibekukan saat terbit, sama seperti Surat Penawaran: opname yang
-/// berubah setelah berita acara ditandatangani tidak boleh mengubah angka
-/// tagihan yang sudah dikirim.
-model ProgressBilling {
-  id     String        @id @default(cuid())
-  rabId  String
-  rab    Rab           @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  number String        @unique
-  status BillingStatus @default(DRAFT)
-  /// Batas akhir periode opname yang ditagih.
-  periodEnd DateTime
-
-  /// Nilai kumulatif terpasang s/d periode ini.
-  cumulativeValue Decimal @db.Decimal(18, 2)
-  /// Nilai yang sudah ditagih pada termin-termin sebelumnya.
-  previousValue   Decimal @db.Decimal(18, 2)
-  /// cumulativeValue - previousValue.
-  currentValue    Decimal @db.Decimal(18, 2)
-
-  /// Retensi/jaminan pemeliharaan yang ditahan, umumnya 5%.
-  retentionPct    Decimal @default(5) @db.Decimal(5, 2)
-  retentionAmount Decimal @db.Decimal(18, 2)
-  taxPct          Decimal @default(11) @db.Decimal(5, 2)
-  taxAmount       Decimal @db.Decimal(18, 2)
-  /// Yang benar-benar dibayarkan: currentValue - retensi + PPN.
-  netAmount       Decimal @db.Decimal(18, 2)
-
-  notes String? @db.Text
-  /// Rincian per item saat terbit — pembekuan nilai.
-  snapshot Json
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-
-  /// Invoice dan kwitansi yang terbit dari termin ini.
-  letters ProjectLetter[]
-
-  @@index([rabId])
-  @@index([status])
-}
-
-// ============================================================================
-// Dokumen & pelaporan proyek
-//
-// Empat keluarga dokumen yang dipakai kontraktor sehari-hari, semuanya melekat
-// pada satu RAB â€” di sistem ini RAB adalah proyeknya, bukan sekadar berkas
-// anggaran:
-//
-//   Pengajuan      alat, material, dan waktu yang diminta lapangan ke atasan
-//   Pelaporan      harian (sudah ada), mingguan & bulanan (turunan), logbook
-//   Site memo      surat masuk dari klien dan balasan kontraktor
-//   Surat-menyurat SPK, invoice, kwitansi, BAPP, BAST
-//
-// Laporan mingguan dan bulanan sengaja tidak punya tabel: keduanya rekap murni
-// dari laporan harian dan opname yang sudah disetujui, jadi menyimpannya hanya
-// menciptakan salinan yang bisa basi terhadap sumbernya.
-// ============================================================================
-
-/// Pencatat nomor urut dokumen, satu baris per (rangkaian, tahun).
-///
-/// Nomor surat tidak boleh kembar, dan cara lama â€” membaca nomor terbesar lalu
-/// menambah satu â€” bisa memberi angka yang sama kepada dua orang yang menyimpan
-/// bersamaan. Baris counter memindahkan penjaminan itu ke basis data: satu
-/// UPDATE yang mengunci barisnya, sehingga urutan tetap rapat tanpa bergantung
-/// pada waktu.
-model DocumentCounter {
-  id      String @id @default(cuid())
-  /// Kode rangkaian, mis. "SPK", "INV", "KW", "BAPP", "BAST", "AJU", "MEMO".
-  series  String
-  /// Tahun kalender Jakarta saat nomor dialokasikan.
-  year    Int
-  lastSeq Int    @default(0)
-
-  updatedAt DateTime @updatedAt
-
-  @@unique([series, year])
-}
-
 enum SubmissionType {
-  ALAT // ajuan peralatan
-  MATERIAL // ajuan bahan
-  WAKTU // ajuan perpanjangan waktu
-  RENCANA_WAKTU // rencana waktu pelaksanaan yang diajukan
+  ALAT
+  MATERIAL
+  WAKTU
+  RENCANA_WAKTU
 }
 
 /// Alur pengajuan mengikuti rantai wewenang di proyek.
@@ -1096,81 +2164,12 @@ enum SubmissionType {
 /// terpisah, bukan satu status "disetujui" yang kabur.
 enum SubmissionStatus {
   DRAFT
-  SUBMITTED // menunggu pemeriksaan atasan
-  APPROVED_INTERNAL // disetujui atasan
-  FORWARDED_CLIENT // diteruskan ke pemilik proyek
-  APPROVED_CLIENT // disetujui pemilik proyek
+  SUBMITTED
+  APPROVED_INTERNAL
+  FORWARDED_CLIENT
+  APPROVED_CLIENT
   REJECTED
   CANCELLED
-}
-
-model ProjectSubmission {
-  id     String           @id @default(cuid())
-  number String           @unique
-  rabId  String
-  rab    Rab              @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  type   SubmissionType
-  status SubmissionStatus @default(DRAFT)
-
-  title String
-  /// Alasan pengajuan â€” bagian yang dibaca atasan sebelum memutuskan.
-  reason String? @db.Text
-  /// Kapan barang atau keputusan dibutuhkan di lapangan.
-  neededDate DateTime?
-
-  /// Khusus ajuan waktu: berapa hari tambahan yang diminta dan target barunya.
-  requestedDays Int?
-  newTargetDate DateTime?
-
-  /// Perkiraan biaya seluruh item â€” dasar pertimbangan atasan.
-  estimatedCost Decimal @default(0) @db.Decimal(18, 2)
-
-  /// Lampiran sebagai daftar { url, name }. Dokumen pengajuan hanya menampilkan
-  /// berkasnya apa adanya, tidak pernah menyaring atau mengurutkannya, jadi
-  /// tabel tersendiri tidak memberi apa pun selain sambungan tambahan.
-  attachments Json?
-
-  requestedById String
-  requestedBy   User      @relation("SubmissionRequester", fields: [requestedById], references: [id])
-  submittedAt   DateTime?
-
-  reviewedById String?
-  reviewedBy   User?     @relation("SubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  reviewedAt   DateTime?
-  reviewNote   String?   @db.Text
-
-  forwardedAt DateTime?
-  /// Keputusan pemilik proyek. Klien berada di luar sistem, jadi namanya teks bebas.
-  clientDecidedAt DateTime?
-  clientDecidedBy String?
-  clientNote      String?   @db.Text
-
-  items ProjectSubmissionItem[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([rabId, type])
-  @@index([status])
-}
-
-/// Rincian alat/bahan yang diminta. Ajuan waktu umumnya tidak punya rincian.
-model ProjectSubmissionItem {
-  id           String            @id @default(cuid())
-  submissionId String
-  submission   ProjectSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-
-  name String
-  /// Spesifikasi teknis â€” "besi ulir D13 SNI" berbeda dari sekadar "besi D13".
-  spec      String?
-  unit      String
-  quantity  Decimal @db.Decimal(15, 3)
-  unitPrice Decimal @default(0) @db.Decimal(15, 2)
-  amount    Decimal @default(0) @db.Decimal(18, 2)
-  note      String?
-  order     Int     @default(0)
-
-  @@index([submissionId])
 }
 
 enum LogbookCategory {
@@ -1194,50 +2193,9 @@ enum LogbookSeverity {
   KRITIS
 }
 
-/// Buku kejadian lapangan.
-///
-/// Berbeda dari laporan harian, yang mencatat apa yang direncanakan dan
-/// dikerjakan. Logbook mencatat apa yang tidak direncanakan: klien datang
-/// mendadak, baut terpasang salah, ada gangguan dari luar. Saat terjadi klaim
-/// keterlambatan, catatan inilah yang menjelaskan sebabnya.
-model LogbookEntry {
-  id    String @id @default(cuid())
-  rabId String
-  rab   Rab    @relation(fields: [rabId], references: [id], onDelete: Cascade)
-
-  date DateTime
-  /// Jam kejadian sebagai teks "HH:MM" â€” kejadian lapangan dicatat menurut jam
-  /// dinding di lokasi, dan menyimpannya sebagai penanda waktu justru memaksa
-  /// menebak zona waktu yang tidak pernah ditanyakan ke siapa pun.
-  timeOfDay String?
-
-  category LogbookCategory
-  severity LogbookSeverity @default(INFO)
-
-  title       String
-  description String  @db.Text
-  /// Pihak yang terlibat: nama tamu, subkontraktor, instansi.
-  involvedParty String?
-  actionTaken   String? @db.Text
-  followUp      String? @db.Text
-
-  isResolved Boolean   @default(false)
-  resolvedAt DateTime?
-
-  attachments Json?
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-
-  @@index([rabId, date])
-  @@index([category])
-}
-
 enum MemoDirection {
-  INCOMING // surat masuk â€” umumnya komplain atau instruksi klien
-  OUTGOING // surat keluar â€” balasan kontraktor
+  INCOMING
+  OUTGOING
 }
 
 enum MemoCategory {
@@ -1252,168 +2210,27 @@ enum MemoCategory {
 }
 
 enum MemoStatus {
-  OPEN // masuk, belum ditangani
+  OPEN
   IN_PROGRESS
-  ANSWERED // sudah dibalas surat keluar
+  ANSWERED
   CLOSED
 }
 
-/// Site memo â€” surat masuk dan surat keluar dalam satu tabel dan satu utas.
-///
-/// Sengaja tidak dipisah menjadi dua tabel: setiap balasan menunjuk surat yang
-/// dijawabnya, dan pertanyaan yang paling sering diajukan pemilik proyek â€”
-/// "komplain tanggal sekian sudah dijawab belum?" â€” hanya bisa dijawab murah
-/// bila keduanya berada di tabel yang sama.
-model SiteMemo {
-  id     String @id @default(cuid())
-  number String @unique
-  rabId  String
-  rab    Rab    @relation(fields: [rabId], references: [id], onDelete: Cascade)
-
-  direction MemoDirection
-  category  MemoCategory  @default(LAINNYA)
-  status    MemoStatus    @default(OPEN)
-
-  subject String
-  body    String @db.Text
-
-  fromParty String
-  toParty   String
-
-  /// Tanggal yang tertera di surat, bukan tanggal input.
-  letterDate DateTime
-  /// Kapan surat benar-benar diterima (masuk) atau dikirim (keluar).
-  handledAt DateTime?
-  /// Batas waktu menjawab surat masuk. Tunggakan dihitung dari sini.
-  dueDate  DateTime?
-  closedAt DateTime?
-
-  parentId String?
-  parent   SiteMemo?  @relation("MemoThread", fields: [parentId], references: [id], onDelete: SetNull)
-  replies  SiteMemo[] @relation("MemoThread")
-
-  attachments Json?
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-
-  @@index([rabId, direction])
-  @@index([status])
-  @@index([parentId])
-}
-
 enum LetterType {
-  SPK // Surat Perjanjian Kerja
+  SPK
   INVOICE
   KWITANSI
-  BAPP // Berita Acara Penyelesaian Pekerjaan
-  BAST // Berita Acara Serah Terima
+  BAPP
+  BAST
 }
 
 enum LetterStatus {
   DRAFT
-  ISSUED // sudah terbit dan bernomor pasti
-  SIGNED // sudah ditandatangani kedua pihak
-  PAID // khusus invoice dan kwitansi
+  ISSUED
+  SIGNED
+  PAID
   CANCELLED
 }
-
-/// Surat resmi proyek: SPK, invoice, kwitansi, BAPP, dan BAST.
-///
-/// Kelimanya ditampung satu tabel karena secara struktur identik â€” nomor unik,
-/// dua pihak, tanggal, penanda tangan, dan sebuah isi â€” sedangkan yang berbeda
-/// hanya bagian isinya, yang disimpan di `body`. Memecahnya menjadi lima tabel
-/// akan menyalin kolom yang sama lima kali dan membuat "semua surat proyek ini,
-/// terbaru dulu" menjadi lima kueri yang digabung.
-///
-/// Nilai uang dibekukan saat surat terbit, mengikuti aturan yang sama dengan
-/// Surat Penawaran dan termin: opname yang direvisi setelah invoice terkirim
-/// tidak boleh diam-diam mengubah angka yang sudah dipegang pemilik proyek.
-model ProjectLetter {
-  id     String       @id @default(cuid())
-  number String       @unique
-  rabId  String
-  rab    Rab          @relation(fields: [rabId], references: [id], onDelete: Cascade)
-  type   LetterType
-  status LetterStatus @default(DRAFT)
-
-  subject String
-  /// Tanggal yang tercetak di surat.
-  letterDate DateTime
-  issuedAt   DateTime?
-  signedAt   DateTime?
-  paidAt     DateTime?
-  /// Jatuh tempo pembayaran invoice.
-  dueDate DateTime?
-
-  recipientName    String
-  recipientCompany String?
-  recipientAddress String? @db.Text
-  attentionTo      String?
-
-  signerName  String
-  signerTitle String
-
-  signatoryId String?
-  signatory   Signatory? @relation(fields: [signatoryId], references: [id])
-  /// Pihak kedua pada SPK dan berita acara — dokumen dua tanda tangan.
-  counterSignerName  String?
-  counterSignerTitle String?
-
-  /// Nilai pokok. Nol untuk BAPP dan BAST yang memang tidak membawa angka.
-  amount          Decimal @default(0) @db.Decimal(18, 2)
-  retentionAmount Decimal @default(0) @db.Decimal(18, 2)
-  taxPct          Decimal @default(0) @db.Decimal(5, 2)
-  taxAmount       Decimal @default(0) @db.Decimal(18, 2)
-  totalAmount     Decimal @default(0) @db.Decimal(18, 2)
-  /// Terbilang, dibekukan bersama nilainya supaya huruf dan angka tak pernah
-  /// berselisih setelah surat terbit.
-  amountInWords String?
-
-  /// Isi khas tiap jenis: pasal SPK, rincian tagihan, daftar pekerjaan BAPP.
-  body Json
-  /// Salinan angka sumber pada saat terbit.
-  snapshot Json?
-
-  billingId String?
-  billing   ProgressBilling? @relation(fields: [billingId], references: [id], onDelete: SetNull)
-  /// SPK lahir dari penawaran yang diterima klien.
-  quotationId String?
-  quotation   Quotation? @relation(fields: [quotationId], references: [id], onDelete: SetNull)
-  /// Kwitansi menunjuk invoicenya, BAST menunjuk BAPP-nya.
-  parentLetterId String?
-  parentLetter   ProjectLetter?  @relation("LetterChain", fields: [parentLetterId], references: [id], onDelete: SetNull)
-  childLetters   ProjectLetter[] @relation("LetterChain")
-
-  notes       String? @db.Text
-  attachments Json?
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  createdById String?
-  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-
-  @@index([rabId, type])
-  @@index([status])
-  @@index([billingId])
-}
-
-// ============================================================================
-// SANTRA — DIGITAL WORKFORCE, QC & LOGISTICS SYSTEM
-//
-// Modul ini mengelola:
-// - Database tenaga kerja dengan skill matrix
-// - Assessment dan grading kompetensi
-// - Penugasan pekerjaan berbasis WBS
-// - Dokumentasi harian dengan foto & GPS
-// - Quality Control dengan evidence
-// - KPI tracking per tenaga kerja
-// - Tools inventory dan loan management
-// ============================================================================
-
-// --- ENUMS ---
 
 enum WorkerStatus {
   ACTIVE
@@ -1462,38 +2279,33 @@ enum LoanStatus {
   LOST
 }
 
-// ============================================================
-// SANTARA QC ENHANCEMENT - WBS & Method Statement
-// Following Santara Digital QC Flow PDF specifications
-// ============================================================
-
 /// 18 WBS stages from QC Flow PDF Page 2
 enum WbsStage {
-  PRE_CONSTRUCTION    // 01: Pre-Construction - GEN-001
-  SITE_PREPARATION    // 02: Site Preparation - CIV-001
-  EARTHWORK           // 03: Earthwork - CIV-002
-  FOUNDATION          // 04: Foundation - STR-001
-  STRUCTURE           // 05: Structure - STR-002
-  MASONRY             // 06: Masonry - ARC-001
-  ROOF                // 07: Roof - ARC-002
-  MEP                 // 08: MEP - MEP-001
-  WATERPROOFING       // 09: Waterproofing - ARC-003
-  PLASTER_SCREED      // 10: Plaster & Screed - ARC-004
-  FLOOR_WALL_FINISH   // 11: Floor & Wall Finish - FIN-001
-  CEILING             // 12: Ceiling - FIN-002
-  DOORS_WINDOWS       // 13: Doors & Windows - FIN-003
-  PAINTING            // 14: Painting - FIN-004
-  EXTERNAL_WORKS      // 15: External Works - EXT-001
-  TESTING_COMMISSIONING // 16: Testing & Commissioning - T&C-001
-  SNAGGING            // 17: Snagging - QA-001
-  HANDOVER            // 18: Handover - DOC-001
+  PRE_CONSTRUCTION
+  SITE_PREPARATION
+  EARTHWORK
+  FOUNDATION
+  STRUCTURE
+  MASONRY
+  ROOF
+  MEP
+  WATERPROOFING
+  PLASTER_SCREED
+  FLOOR_WALL_FINISH
+  CEILING
+  DOORS_WINDOWS
+  PAINTING
+  EXTERNAL_WORKS
+  TESTING_COMMISSIONING
+  SNAGGING
+  HANDOVER
 }
 
 /// Check type for QC inspection
 enum CheckType {
-  PRE_CHECK    // Pre-inspection before work
-  POST_CHECK   // Post-inspection after work
-  FINAL_CHECK  // Final inspection before handover
+  PRE_CHECK
+  POST_CHECK
+  FINAL_CHECK
 }
 
 /// Severity level for QC issues
@@ -1504,656 +2316,11 @@ enum QcSeverity {
   CRITICAL
 }
 
-// --- WORKER / TENAGA KERJA ---
-
-/// Database tenaga kerja dengan profil lengkap
-/// Sinkron dengan WorkforceRole di master role
-model Worker {
-  id              String        @id @default(cuid())
-  workerCode      String        @unique  // M-0001, T-0001, K-0001 based on role
-  name            String
-  role            ProjectRole
-
-  // Identity & Photos
-  ktpNumber       String?       @unique
-  ktpPhotoUrl     String?
-  facePhotoUrl    String?
-
-  // Contact
-  phone           String?
-  address         String?
-
-  // Employment
-  status          WorkerStatus  @default(ACTIVE)
-  joinDate        DateTime?
-
-  // Skills & Competency
-  grade           WorkerGrade?
-  rate            Decimal?      @db.Decimal(12, 2)
-  skills          String[]       // ["masonry", "carpentry", "welding"]
-  experienceYears Int?        @default(0)
-  certificates    String[]      // Array of cert names/urls
-  skillNotes     String?       @db.Text
-
-  // Tools owned
-  personalTools  String[]       // Array of tool codes this person owns
-
-  // Status flags
-  ktpVerified    Boolean      @default(false)
-  profileComplete Boolean      @default(false)
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  // Relations
-  assessments      WorkerAssessment[]
-  assignments      JobAssignment[]      @relation("ResponsiblePerson")
-  mandorAssignments JobAssignment[] @relation("ResponsibleMandor")
-  executions       ExecutionLog[]
-  qcRecords       QcRecord[]
-  kpis             KpiRecord[]
-  toolLoans        ToolLoan[]
-  toolOwnerships   MasterTool[]   @relation("PersonalToolsOwner")
-
-  @@index([workerCode])
-  @@index([role])
-  @@index([status])
-  @@index([grade])
-}
-
-// --- SKILL ASSESSMENT ---
-
-/// Penilaian skill per tenaga kerja
-model WorkerAssessment {
-  id              String        @id @default(cuid())
-  assessmentCode  String        @unique
-
-  workerId        String
-  worker          Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
-
-  assessmentDate   DateTime      @default(now())
-  interviewer     String?       // Name of interviewer/assessor
-
-  // Scores (0-100)
-  technicalScore   Int?
-  interviewScore  Int?
-  teamworkScore   Int?
-  safetyScore     Int?
-  overallScore    Int?
-
-  // Grade & Recommendation
-  grade           WorkerGrade?
-  recommendation String?       @db.Text
-  notes           String?       @db.Text
-
-  // Evidence
-  evidenceUrl     String?
-
-  createdAt       DateTime      @default(now())
-
-  @@index([workerId])
-  @@index([assessmentDate])
-}
-
-// --- JOB ASSIGNMENT (WBS-based) ---
-
-/// Penugasan pekerjaan berbasis WBS
-/// Terhubung ke RAB untuk integrasi dengan laporan harian
-model JobAssignment {
-  id              String          @id @default(cuid())
-  assignmentCode  String          @unique
-
-  // Project Reference
-  rabId           String?
-  rab             Rab?            @relation(fields: [rabId], references: [id], onDelete: SetNull)
-
-  // WBS Reference
-  wbsCode         String?         // e.g., "WBS-001"
-  wbsStage        WbsStage?       // Link to WBS stage enum
-  workItem        String          @db.Text
-  methodRef       String?         // Shop drawing/method reference
-  methodCode      String?         // Denormalized for easy access
-
-  // Method Statement Reference (NEW)
-  methodStatementId String?
-  methodStatement   MethodStatement? @relation(fields: [methodStatementId], references: [id], onDelete: SetNull)
-  acceptanceCriteria String?       @db.Text
-  tolerance         String?
-  evidenceRequirement String[]
-
-  // Responsible Persons
-  responsiblePersonId String?
-  responsiblePerson   Worker?       @relation("ResponsiblePerson", fields: [responsiblePersonId], references: [id], onDelete: SetNull)
-
-  responsibleMandorId String?
-  responsibleMandor  Worker?        @relation("ResponsibleMandor", fields: [responsibleMandorId], references: [id], onDelete: SetNull)
-
-  // Status & Timeline
-  status          AssignmentStatus @default(PENDING)
-  priority        Int             @default(5)  // 1-10, 1=highest
-  plannedStart    DateTime?
-  plannedEnd      DateTime?
-  actualStart    DateTime?
-  actualEnd      DateTime?
-
-  // Work Scope
-  scopeDescription String?       @db.Text
-  materials        String?         @db.Text
-  toolsNeeded      String[]        // Tool codes needed
-
-  // Progress
-  progressPct     Int             @default(0)
-
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-
-  // Relations
-  executions      ExecutionLog[]
-  qcRecords       QcRecord[]
-
-  @@index([rabId])
-  @@index([responsiblePersonId])
-  @@index([responsibleMandorId])
-  @@index([status])
-  @@index([wbsCode])
-  @@index([methodStatementId])
-}
-
-// --- EXECUTION LOG ---
-
-/// Dokumentasi harian pekerjaan dengan foto
-model ExecutionLog {
-  id              String        @id @default(cuid())
-  logCode        String        @unique
-
-  // References
-  assignmentId    String
-  assignment      JobAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-
-  workerId       String
-  worker          Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
-
-  // Timestamp & Location
-  logDate         DateTime      @default(now())
-  description     String?       @db.Text
-
-  // GPS Location
-  latitude        Decimal?      @db.Decimal(10, 7)
-  longitude       Decimal?      @db.Decimal(10, 7)
-  locationName    String?       // "Pabrikasi Lantai 2"
-
-  // Progress
-  progressPct     Int?          @default(0)
-
-  // Daily Report Link
-  dailyReportId   String?
-  dailyReport    DailyReport?  @relation(fields: [dailyReportId], references: [id], onDelete: SetNull)
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  // Relations
-  photos          ExecutionPhoto[]
-
-  @@index([assignmentId])
-  @@index([workerId])
-  @@index([logDate])
-  @@index([dailyReportId])
-}
-
-model ExecutionPhoto {
-  id              String        @id @default(cuid())
-  logId           String
-  log             ExecutionLog @relation(fields: [logId], references: [id], onDelete: Cascade)
-
-  url             String
-  caption         String?
-  location        String?
-  takenAt        DateTime?
-  order           Int          @default(0)
-
-  createdAt       DateTime      @default(now())
-
-  @@index([logId])
-}
-
-// --- QUALITY CONTROL ---
-
-/// Record QC per item pekerjaan
-/// Extended with WBS stage, Method Statement reference, and Traceable data (GPS, Weather)
-model QcRecord {
-  id              String        @id @default(cuid())
-  qcCode          String        @unique
-
-  // References
-  assignmentId    String
-  assignment      JobAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-
-  workerId        String
-  worker          Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
-
-  // WBS & Method Reference (NEW)
-  wbsStage        WbsStage?
-  methodCode      String?
-  methodStatement  MethodStatement? @relation(fields: [methodCode], references: [methodCode], onDelete: SetNull)
-  checkType       CheckType    @default(POST_CHECK)
-  templateId      String?
-  template        QcTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
-
-  // QC Details
-  checkDate       DateTime      @default(now())
-  itemDesc        String?       @db.Text
-  criteria        String?       @db.Text
-  measurement     String?       // Actual measurement result
-  tolerance       String?       // Tolerance from method statement
-  result          QcResult
-
-  // Defect info if FAIL
-  defectDesc      String?       @db.Text
-  defectPhotoUrl  String?
-
-  // Rework tracking
-  isRework        Boolean       @default(false)
-  reworkOfId      String?
-  reworkOf        QcRecord?    @relation("ReworkChain", fields: [reworkOfId], references: [id], onDelete: SetNull)
-  reworkChain     QcRecord[]   @relation("ReworkChain")
-
-  // Hold Point System (NEW)
-  holdPoint       Boolean       @default(false)
-  isReleased      Boolean       @default(false)
-  releasedById    String?
-  releasedAt      DateTime?
-
-  // Traceable Data (NEW) - Following PDF TRACEABLE principle
-  latitude        Decimal?      @db.Decimal(10, 7)
-  longitude       Decimal?      @db.Decimal(10, 7)
-  weather         String?       // CERAH, BERAWAN, GERIMIS, HUJAN, HUJAN_LEBAT
-  temperature     Decimal?      @db.Decimal(5, 2)
-  photosCount     Int           @default(0)
-  notes           String?       @db.Text
-
-  // Approval
-  approvedById    String?
-  approvedAt      DateTime?
-
-  // Evidence
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  // Relations
-  photos          QcPhoto[]
-  approvalLogs    QcApprovalLog[]
-  lessonLearned   LessonLearned[]
-
-  @@index([assignmentId])
-  @@index([workerId])
-  @@index([result])
-  @@index([checkDate])
-  @@index([wbsStage])
-  @@index([methodCode])
-  @@index([checkType])
-  @@index([holdPoint])
-  @@index([isReleased])
-  @@index([weather])
-}
-
-model QcPhoto {
-  id              String        @id @default(cuid())
-  qcId            String
-  qc              QcRecord     @relation(fields: [qcId], references: [id], onDelete: Cascade)
-
-  url             String
-  caption         String?
-  order           Int          @default(0)
-
-  createdAt       DateTime      @default(now())
-
-  @@index([qcId])
-}
-
-// Multi-level Approval Log (NEW)
-model QcApprovalLog {
-  id              String        @id @default(cuid())
-  qcId            String
-  qc              QcRecord     @relation(fields: [qcId], references: [id], onDelete: Cascade)
-
-  approverId      String
-  approverName    String?
-  approverRole    String?
-  status          String        @default("PENDING") // PENDING, APPROVED, REJECTED, REQUESTED_INFO
-  note            String?
-
-  createdAt       DateTime      @default(now())
-
-  @@index([qcId])
-  @@index([approverId])
-}
-
-// Lesson Learned for Continuous Improvement (NEW)
-model LessonLearned {
-  id              String        @id @default(cuid())
-  wbsStage        WbsStage?
-  qcRecordId      String?
-  qcRecord        QcRecord?    @relation(fields: [qcRecordId], references: [id], onDelete: SetNull)
-
-  title           String
-  description     String        @db.Text
-  rootCause       String?       @db.Text
-  correctiveAction String?      @db.Text
-  preventiveAction String?      @db.Text
-  severity        QcSeverity   @default(MEDIUM)
-  occurredAt      DateTime?
-
-  createdById     String?
-  isResolved      Boolean       @default(false)
-  resolvedAt      DateTime?
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  @@index([wbsStage])
-  @@index([qcRecordId])
-  @@index([severity])
-  @@index([isResolved])
-}
-
-// Method Statement Master (NEW)
-model MethodStatement {
-  id              String        @id @default(cuid())
-  methodCode      String        @unique
-
-  wbsStage        WbsStage
-  workItem        String
-  scope           String?       @db.Text
-  reference       String?
-
-  tools           String[]
-  materials       String[]
-  precondition    String?       @db.Text
-  sequence        Json?         // Array of steps
-  criticalPoints  String?       @db.Text
-
-  acceptanceCriteria String      @db.Text
-  tolerance       String?
-  holdPoint       Boolean       @default(false)
-  safety          String?       @db.Text
-  evidenceRequirement String[]
-
-  reworkProcedure String?       @db.Text
-  responsibleRoles String[]
-  revision        Int           @default(1)
-  lessonLearned   String?       @db.Text
-
-  isActive        Boolean       @default(true)
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  // Relations
-  templates       QcTemplate[]
-  jobAssignments  JobAssignment[]
-  qcRecords      QcRecord[]
-
-  @@index([wbsStage])
-  @@index([methodCode])
-  @@index([isActive])
-}
-
-// QC Checklist Template (NEW)
-model QcTemplate {
-  id              String        @id @default(cuid())
-  wbsStage        WbsStage
-  methodCode      String?
-  methodStatement MethodStatement? @relation(fields: [methodCode], references: [methodCode], onDelete: SetNull)
-
-  name            String
-  description     String?       @db.Text
-  items           Json          // Array of checklist items
-  // Item structure: [{itemDesc, criteria, tolerance, isMandatory, order}]
-
-  isActive        Boolean       @default(true)
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  // Relations
-  qcRecords       QcRecord[]
-
-  @@index([wbsStage])
-  @@index([isActive])
-}
-
-// --- KPI TRACKING ---
-
-/// Key Performance Indicator per tenaga kerja per periode
-model KpiRecord {
-  id              String        @id @default(cuid())
-  kpiCode        String        @unique
-
-  workerId        String
-  worker          Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
-
-  // Period (ISO week or month format)
-  period          String        // "2026-W01", "2026-01"
-  periodStart    DateTime
-  periodEnd      DateTime
-
-  // Scores (0-100)
-  qualityScore       Int?
-  productivityScore   Int?
-  attendanceScore    Int?
-  safetyScore        Int?
-
-  // Metrics
-  reworkCount      Int          @default(0)
-  defectCount     Int          @default(0)
-  completedTasks   Int         @default(0)
-  lateDays        Int          @default(0)
-
-  // Overall
-  overallScore   Int?
-  rank            Int?          // Ranking this period
-
-  // Approval
-  approvedById    String?
-  approvedAt      DateTime?
-  notes           String?       @db.Text
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  @@unique([workerId, period])
-  @@index([workerId])
-  @@index([period])
-}
-
-// --- TOOLS / LOGISTICS ---
-
-// Maintenance status for tools
 enum MaintenanceType {
-  PREVENTIVE    // Pemeliharaan rutin
-  CORRECTIVE    // Perbaikan akibat kerusakan
-  INSPECTION    // Inspeksi/pemeriksaan
+  PREVENTIVE
+  CORRECTIVE
+  INSPECTION
 }
-
-// Tool maintenance log
-model ToolMaintenance {
-  id            String          @id @default(cuid())
-  maintenanceCode String          @unique
-
-  toolId        String
-  tool          MasterTool      @relation(fields: [toolId], references: [id], onDelete: Cascade)
-
-  type          MaintenanceType @default(PREVENTIVE)
-  description   String         @db.Text
-  performedById  String?
-
-  // Schedule vs actual
-  scheduledDate DateTime?
-  performedDate DateTime?
-
-  // Cost
-  cost          Decimal?       @db.Decimal(12, 2)
-  vendor        String?
-
-  // Result
-  conditionAfter ToolCondition?
-  notes         String?        @db.Text
-
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-
-  @@index([toolId])
-  @@index([scheduledDate])
-  @@index([performedDate])
-}
-
-// Tool activity log for complete history
-model ToolActivity {
-  id            String        @id @default(cuid())
-  toolId        String
-  tool          MasterTool    @relation(fields: [toolId], references: [id], onDelete: Cascade)
-
-  // Activity type
-  type          String        // CREATED, CONDITION_UPDATE, LOAN_ISSUED, LOAN_RETURNED, MAINTENANCE, TRANSFER, STOCK_UPDATE
-
-  // Details
-  description   String        @db.Text
-  performedById  String?
-
-  // Related entities
-  loanId        String?
-  workerId      String?        // Worker involved
-  condition     ToolCondition? // Condition after this activity
-  metadata      Json?         // Additional data (before/after values, etc.)
-
-  createdAt     DateTime      @default(now())
-
-  @@index([toolId])
-  @@index([type])
-  @@index([createdAt])
-}
-
-/// Master tools database
-model MasterTool {
-  id              String        @id @default(cuid())
-  toolCode       String        @unique
-
-  name            String
-  category        String        // "measurement", "safety", "electrical", "general"
-  trade           String?       // Trade/skill requirement
-
-  // Specifications
-  minQuantity     Int          @default(1)
-  unit           String        @default("pcs")
-  brand           String?       // Merek alat
-  model           String?       // Model/type alat
-  serialNumber    String?       // Nomor seri alat
-  purchaseDate    DateTime?     // Tanggal pembelian
-  warrantyExpiry  DateTime?     // Masa garansi habis
-  purchasePrice   Decimal?      @db.Decimal(12, 2) // Harga beli
-
-  // Condition tracking
-  currentCondition ToolCondition @default(GOOD)
-
-  // Ownership
-  owner           ToolOwner     @default(COMPANY)
-
-  // Personal tools owner
-  personalOwnerId  String?
-  personalOwner   Worker?      @relation("PersonalToolsOwner", fields: [personalOwnerId], references: [id], onDelete: SetNull)
-
-  // Status
-  isActive        Boolean       @default(true)
-  isAvailable     Boolean       @default(true) // Available for loan
-  notes           String?       @db.Text
-  imageUrl        String?
-
-  // Maintenance settings
-  needsMaintenance Boolean       @default(false) // Butuh maintenance rutin
-  maintenanceIntervalDays Int?    // Hari interval maintenance
-  lastMaintenanceDate DateTime?
-  nextMaintenanceDate DateTime?
-
-  // Location tracking
-  currentLocation String?       // Lokasi alat saat ini
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  // Relations
-  loans           ToolLoan[]
-  maintenanceLogs ToolMaintenance[]
-  activities      ToolActivity[]
-  photos          ToolPhoto[]
-
-  @@index([category])
-  @@index([isActive])
-  @@index([currentCondition])
-}
-
-/// Tool photo gallery - multiple photos per tool
-model ToolPhoto {
-  id        String     @id @default(cuid())
-  toolId    String
-  tool      MasterTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
-  url       String
-  caption   String?
-  isPrimary Boolean    @default(false)
-  order     Int        @default(0)
-  createdAt DateTime   @default(now())
-
-  @@index([toolId])
-}
-
-/// Tool loan/borrow tracking
-model ToolLoan {
-  id              String        @id @default(cuid())
-  loanCode       String        @unique
-
-  toolId          String
-  tool            MasterTool    @relation(fields: [toolId], references: [id], onDelete: Cascade)
-
-  workerId        String
-  worker          Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
-
-  // Issuing
-  issuedById      String
-  issuedAt        DateTime      @default(now())
-
-  // Return
-  returnedAt      DateTime?
-  returnedCondition ToolCondition?
-
-  // Status
-  status          LoanStatus   @default(OPEN)
-
-  // Evidence
-  issuedPhotoUrl   String?
-  returnedPhotoUrl String?
-
-  // Location tracking
-  issuedLocation  String?       // Lokasi saat dipinjam
-  returnLocation  String?       // Lokasi saat dikembalikan
-
-  // Notes
-  notes           String?       @db.Text
-
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
-
-  @@index([toolId])
-  @@index([workerId])
-  @@index([status])
-  @@index([issuedAt])
-}
-
-// ============================================================================
-// MARKETING SYSTEM
-// Campaign management, contact database, templates, offers/promotions
-// ============================================================================
-
-// --- ENUMS ---
 
 /// Marketing campaign types
 enum MarketingCampaignType {
@@ -2207,338 +2374,3 @@ enum DiscountType {
   FREE_SERVICE
   BUNDLE
 }
-
-// --- MARKETING CONTACT ---
-
-/// Contact database for marketing campaigns
-/// Can be synced from inquiries or added manually
-model MarketingContact {
-  id               String               @id @default(cuid())
-  name             String
-  email            String?
-  phone            String?
-  instagramHandle  String?
-  telegramChatId   String?
-
-  /// How this contact was acquired
-  source           String?
-  /// Tags for segmentation and filtering
-  tags             Json?
-  /// Lead scoring for prioritization (0-100)
-  leadScore        Int                  @default(0)
-  status           MarketingContactStatus @default(ACTIVE)
-
-  /// Preferences
-  preferredChannel MarketingCampaignType?
-  consentMarketing Boolean              @default(false)
-  consentDate     DateTime?
-
-  /// Tracking
-  lastContactedAt  DateTime?
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
-
-  /// Link to original inquiry if imported
-  inquiryId        String?             @unique
-  inquiry          Inquiry?             @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
-
-  // Relations
-  campaignRecipients CampaignRecipient[]
-
-  @@index([email])
-  @@index([phone])
-  @@index([status])
-  @@index([source])
-  @@index([leadScore])
-}
-
-// --- MARKETING TEMPLATE ---
-
-/// Reusable message templates for campaigns
-model MarketingTemplate {
-  id         String   @id @default(cuid())
-  name       String
-  type       MarketingCampaignType
-  subject    String?  /// For email templates
-  content    String   @db.Text
-
-  /// Variable placeholders for personalization
-  /// Format: ["{{name}}", "{{company}}", "{{offer_link}}"]
-  variables  Json?
-
-  /// Template categorization
-  category   String?
-  description String?
-
-  isActive   Boolean  @default(true)
-  usageCount Int      @default(0)
-
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  /// Reverse relation for campaigns using this template
-  campaigns  MarketingCampaign[]
-
-  @@index([type])
-  @@index([category])
-  @@index([isActive])
-}
-
-// --- MARKETING CAMPAIGN ---
-
-/// Marketing campaign with multi-channel support
-model MarketingCampaign {
-  id             String                    @id @default(cuid())
-  name           String
-  type           MarketingCampaignType
-
-  status         MarketingCampaignStatus  @default(DRAFT)
-
-  /// Target audience definition
-  targetAudience Json?
-  /// JSON array of contact IDs, broadcast list IDs, or filter criteria
-  /// Example: { "contactIds": ["c1", "c2"], "tags": ["leads", "hot"] }
-
-  /// Campaign content
-  content        String?                   @db.Text
-  subject        String?                   /// For email campaigns
-  media          Json?                     /// [{ type: "image", url: "..." }]
-  templateId     String?
-  template       MarketingTemplate?         @relation(fields: [templateId], references: [id])
-
-  /// Scheduling
-  scheduledAt    DateTime?
-  sentAt         DateTime?
-  pausedAt       DateTime?
-
-  /// Campaign statistics
-  statsSent      Int                       @default(0)
-  statsDelivered Int                      @default(0)
-  statsFailed    Int                      @default(0)
-  statsClicked   Int                      @default(0)
-  statsConverted Int                      @default(0)
-  statsUnsubscribed Int                   @default(0)
-
-  /// Budget tracking
-  budget         Decimal?                 @db.Decimal(12, 2)
-  costSpent      Decimal?                 @db.Decimal(12, 2)
-
-  /// Notes
-  notes          String?                   @db.Text
-
-  createdAt      DateTime                 @default(now())
-  updatedAt      DateTime                 @updatedAt
-
-  // Relations
-  recipients     CampaignRecipient[]
-  broadcastLists BroadcastList[]
-
-  @@index([type])
-  @@index([status])
-  @@index([scheduledAt])
-}
-
-// --- CAMPAIGN RECIPIENT ---
-
-/// Individual recipient tracking per campaign
-model CampaignRecipient {
-  id            String                   @id @default(cuid())
-  campaignId    String
-  campaign      MarketingCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-
-  contactId     String
-  contact       MarketingContact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
-
-  /// Status tracking
-  status        CampaignRecipientStatus  @default(PENDING)
-  sentAt        DateTime?
-  deliveredAt   DateTime?
-  clickedAt     DateTime?
-  convertedAt   DateTime?
-
-  /// Error tracking
-  error         String?                   @db.Text
-  retryCount    Int                       @default(0)
-
-  /// Click tracking
-  clickUrl      String?
-
-  /// Personalization data (cached at send time)
-  personalData  Json?
-
-  createdAt     DateTime                 @default(now())
-  updatedAt     DateTime                 @updatedAt
-
-  @@unique([campaignId, contactId])
-  @@index([campaignId, status])
-  @@index([contactId])
-  @@index([status])
-}
-
-// --- BROADCAST LIST ---
-
-/// Named groups of contacts for campaigns
-model BroadcastList {
-  id          String            @id @default(cuid())
-  name        String
-  description String?
-
-  /// Array of MarketingContact IDs
-  contactIds  Json
-
-  /// Statistics
-  contactCount Int               @default(0)
-
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
-
-  // Relations
-  campaigns   MarketingCampaign[]
-
-  @@index([name])
-}
-
-// --- OFFER / PROMOTION ---
-
-/// Promotional offers and deals
-model Offer {
-  id           String        @id @default(cuid())
-  title        String
-  description  String        @db.Text
-
-  /// Media
-  imageUrl     String?
-  media        Json?         /// Additional images or videos
-
-  /// Discount configuration
-  discountType DiscountType
-  discountValue Decimal      @db.Decimal(12, 2)
-  minimumOrder  Decimal?     @db.Decimal(12, 2)
-
-  /// Validity
-  validFrom    DateTime
-  validUntil   DateTime
-
-  /// Terms and conditions
-  terms        String?       @db.Text
-
-  /// Target audience for this offer
-  targetAudience Json?
-
-  /// Offer code for redemption
-  offerCode    String?       @unique
-
-  /// Usage tracking
-  usageLimit   Int?
-  usageCount   Int           @default(0)
-
-  status       OfferStatus   @default(DRAFT)
-
-  ///关联项目
-  projectId    String?
-  projectName  String?
-
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-
-  @@index([status])
-  @@index([validUntil])
-  @@index([offerCode])
-}
-
-// ============================================================================
-// CONVERSATION SYSTEM — WhatsApp-style 2-way chat
-// Setiap proyek punya 1 conversation. Pesan persist di database.
-// Socket.IO broadcast real-time ke semua client & PM yang sedang online.
-// ============================================================================
-
-/// Conversation per proyek — 1 conversation per RAB project.
-/// Ini adalah "chat room" utama antara client dan Project Manager.
-model Conversation {
-  id        String   @id @default(cuid())
-  rabId     String   @unique  /// 1 conversation per project
-  rab       Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
-
-  /// Judul chat, default: judul proyek
-  title     String   @default("")
-
-  /// ACTIVE = masih berjalan, ARCHIVED = sudah ditutup
-  status    String   @default("ACTIVE")
-
-  /// Unread count per party — di-cached di sini untuk query cepat
-  unreadClientCount  Int      @default(0)
-  unreadPMCount     Int      @default(0)
-
-  /// Info PM yang assign ke proyek ini
-  pmUserId    String?
-  pmUserName  String?
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  messages    Message[]
-
-  @@index([rabId])
-  @@index([status])
-}
-
-/// Pesan individual dalam conversation.
-/// Supports text, images, files, and system messages.
-model Message {
-  id        String   @id @default(cuid())
-  convId    String
-  conv      Conversation @relation(fields: [convId], references: [id], onDelete: Cascade)
-
-  /// Author identification — denormalized untuk query cepat
-  senderId    String   /// client.id atau user.id
-  senderType  String   /// "CLIENT" | "PROJECT_MANAGER" | "ADMIN"
-  senderName  String   /// nama denormalized
-  senderAvatar String?  /// avatar URL jika ada
-
-  /// Isi pesan
-  content     String   @db.Text
-  messageType String   @default("TEXT") /// TEXT | IMAGE | FILE | SYSTEM
-
-  /// Lampiran — untuk IMAGE dan FILE type
-  attachments Json?    /// [{ url, filename, size, mimeType, thumbnailUrl }]
-
-  /// Read status — target audience bergantung pada senderType
-  /// Jika sender=CLIENT, isReadClient=true berarti client sudah baca
-  /// Jika sender=PM/ADMIN, isReadPM=true berarti PM/Admin sudah baca
-  isReadClient Boolean @default(false)
-  isReadPM     Boolean @default(false)
-  readAtClient DateTime?
-  readAtPM     DateTime?
-
-  /// Timestamps
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  /// Reply thread (WhatsApp-style)
-  replyToId   String?
-  replyTo     Message?  @relation("ReplyThread", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies     Message[] @relation("ReplyThread")
-
-  /// Isi pesan ini termasuk "dihapus" oleh pengirim?
-  isDeleted   Boolean   @default(false)
-  deletedAt   DateTime?
-
-  @@index([convId, createdAt])
-  @@index([senderId])
-  @@index([convId, senderType])
-  @@index([replyToId])
-}
-
-// ============================================================================
-// SANTRA COUNTER
-// ============================================================================
-
-/// Counter untuk kode SANTRA (worker, assignment, log, QC, KPI, tool)
-model SantraCounter {
-  id              String        @id @default(cuid())
-  prefix          String        @unique  // "WORKER-M", "WORKER-T", "WORKER-K", "JOB", "LOG", "QC", "KPI", "TOOL"
-  lastSeq         Int           @default(0)
-  year            Int?          // For yearly reset
-  updatedAt       DateTime      @updatedAt
-}
-

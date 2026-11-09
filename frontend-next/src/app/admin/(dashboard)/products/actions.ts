@@ -18,6 +18,15 @@ function buildPayload(formData: FormData) {
     sku: String(formData.get("sku") ?? "") || null,
     isActive: formData.get("isActive") === "on",
     categoryId: categoryId || null,
+
+    // SEO — string kosong dikirim sebagai null agar backend memakai nilai
+    // jatuh-balik (nama/deskripsi produk).
+    metaTitle: String(formData.get("metaTitle") ?? "").trim() || null,
+    metaDescription: String(formData.get("metaDescription") ?? "").trim() || null,
+    ogImage: String(formData.get("ogImage") ?? "").trim() || null,
+    canonicalUrl: String(formData.get("canonicalUrl") ?? "").trim() || null,
+    focusKeyword: String(formData.get("focusKeyword") ?? "").trim() || null,
+    noIndex: formData.get("noIndex") === "on",
   };
 }
 
@@ -25,6 +34,7 @@ export async function createProductAction(_prev: ProductActionState, formData: F
   try {
     await adminFetch("/products", { method: "POST", body: JSON.stringify(buildPayload(formData)) });
     revalidatePath("/admin/products");
+    revalidatePath("/admin/seo");
     return { status: "success", message: "Layanan dibuat" };
   } catch (err) {
     return { status: "error", message: err instanceof AdminApiError ? err.message : "Gagal menyimpan layanan" };
@@ -35,6 +45,7 @@ export async function updateProductAction(id: string, _prev: ProductActionState,
   try {
     await adminFetch(`/products/${id}`, { method: "PUT", body: JSON.stringify(buildPayload(formData)) });
     revalidatePath("/admin/products");
+    revalidatePath("/admin/seo");
     return { status: "success", message: "Layanan diperbarui" };
   } catch (err) {
     return { status: "error", message: err instanceof AdminApiError ? err.message : "Gagal menyimpan layanan" };
@@ -45,6 +56,7 @@ export async function deleteProductAction(id: string): Promise<{ ok: boolean; me
   try {
     await adminFetch(`/products/${id}`, { method: "DELETE" });
     revalidatePath("/admin/products");
+    revalidatePath("/admin/seo");
     return { ok: true };
   } catch (err) {
     return { ok: false, message: err instanceof AdminApiError ? err.message : "Gagal menghapus layanan" };

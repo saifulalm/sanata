@@ -16,6 +16,7 @@ import {
   Megaphone,
   Send,
   ScrollText,
+  Share2,
   Calculator,
   Layers,
   Coins,
@@ -36,6 +37,7 @@ import {
   Wrench,
   Lightbulb,
   FileBadge,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions";
@@ -101,6 +103,8 @@ const navGroups: NavGroup[] = [
       { href: "/admin/users", label: "Pengguna", icon: Users, adminOnly: true },
       { href: "/admin/roles", label: "Jabatan & Penanda Tangan", icon: Shield, adminOnly: true },
       { href: "/admin/security", label: "Keamanan", icon: ShieldCheck },
+      // Satu pintu untuk API key, WhatsApp, dan akun media sosial.
+      { href: "/admin/devices", label: "Perangkat Tertaut", icon: Smartphone },
     ],
   },
   {
@@ -108,6 +112,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: "/admin/ahsp", label: "AHSP", icon: Layers },
       { href: "/admin/price-items", label: "Harga Satuan", icon: Coins },
+      { href: "/admin/referensi-harga", label: "Referensi Harga", icon: Coins },
     ],
   },
   {
@@ -130,7 +135,6 @@ const navGroups: NavGroup[] = [
       { href: "/admin/marketing/contacts", label: "Contacts", icon: Users },
       { href: "/admin/marketing/templates", label: "Templates", icon: FileText },
       { href: "/admin/marketing/offers", label: "Offers", icon: Star },
-      { href: "/admin/marketing/broadcast", label: "Broadcast Lists", icon: LayoutList },
       { href: "/admin/marketing/analytics", label: "Analytics", icon: Star },
     ],
   },
@@ -139,6 +143,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: "/admin/inquiries", label: "Pesan Masuk", icon: MessageSquare },
       { href: "/admin/broadcasts", label: "Broadcast", icon: Megaphone },
+      { href: "/admin/social-media", label: "Media Sosial", icon: Share2 },
     ],
   },
 ];

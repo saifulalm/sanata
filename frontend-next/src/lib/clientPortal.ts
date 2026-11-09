@@ -257,7 +257,13 @@ async function fetchJson<T>(url: string, options: RequestInit = {}): Promise<T> 
   return data;
 }
 
-async function authFetch<T>(path: string, options: RequestInit = {}, retryOn401 = true): Promise<T> {
+/**
+ * Permintaan API terotorisasi untuk portal klien.
+ *
+ * Diekspor karena `conversationApi` memakai fungsi yang sama agar token dan
+ * mekanisme refresh 401 hanya dikelola di satu tempat.
+ */
+export async function authFetch<T>(path: string, options: RequestInit = {}, retryOn401 = true): Promise<T> {
   const token = getAccessToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
@@ -438,17 +444,18 @@ export function formatTime(date: string | Date): string {
 }
 
 export function getProgressColor(percent: number): string {
-  if (percent >= 90) return "text-emerald-600";
-  if (percent >= 70) return "text-blue-600";
-  if (percent >= 50) return "text-yellow-600";
-  return "text-gray-500";
+  // Nada Desert sesuai brand guideline (Charcoal + Desert saja)
+  if (percent >= 90) return "text-desert-300";
+  if (percent >= 70) return "text-desert-400";
+  if (percent >= 50) return "text-desert-500";
+  return "text-charcoal-400";
 }
 
 export function getProgressBg(percent: number): string {
-  if (percent >= 90) return "bg-emerald-500";
-  if (percent >= 70) return "bg-blue-500";
-  if (percent >= 50) return "bg-yellow-500";
-  return "bg-gray-400";
+  if (percent >= 90) return "bg-desert-300";
+  if (percent >= 70) return "bg-desert-400";
+  if (percent >= 50) return "bg-desert-500";
+  return "bg-charcoal-400";
 }
 
 export function getStatusBadge(status: string): { bg: string; text: string; label: string } {

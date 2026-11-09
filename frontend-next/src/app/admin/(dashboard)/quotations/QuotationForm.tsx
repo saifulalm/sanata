@@ -204,7 +204,7 @@ export function QuotationForm({
                     onChange={(e) => updateTerm(term.key, { percent: Number(e.target.value) })}
                     className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-1.5 pl-3 pr-6 text-right text-sm tabular-nums text-white placeholder:text-charcoal-600 focus:border-desert-400/40 focus:outline-none"
                   />
-                  <span className="pointer-events-none absolute right-2 top-1/2 -trancharcoal-y-1/2 text-xs text-charcoal-500">%</span>
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-charcoal-500">%</span>
                 </div>
                 <span className="w-32 shrink-0 text-right text-sm tabular-nums text-charcoal-400">
                   Rp {formatRupiah((Number(totalValue) * (Number(term.percent) || 0)) / 100)}

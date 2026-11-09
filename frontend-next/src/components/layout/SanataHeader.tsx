@@ -12,6 +12,17 @@ const navLinks = [
   { href: "/#contact", label: "Kontak" },
 ];
 
+/**
+ * Komponen ini belum dipakai di route mana pun.
+ *
+ * Tombol "Hubungi Kami" sebelumnya menunjuk `https://wa.me/` tanpa nomor,
+ * sehingga tautannya mati. Karena nomor WhatsApp berasal dari CMS (server
+ * component), komponen client ini tidak bisa membacanya langsung — jadi
+ * tombolnya diarahkan ke halaman kontak yang sudah menampilkan tautan
+ * WhatsApp yang dinormalkan.
+ */
+const CONTACT_HREF = "/contact";
+
 export function SanataHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -63,7 +74,7 @@ export function SanataHeader() {
             {/* CTA + Mobile Toggle */}
             <div className="flex items-center gap-4">
               <Link
-                href="https://wa.me/"
+                href={CONTACT_HREF}
                 className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#C9AD82] px-5 py-2.5 text-xs font-bold tracking-[0.15em] uppercase text-[#20282C] transition-all duration-200 hover:bg-[#d4bc96] hover:shadow-lg hover:shadow-[#C9AD82]/20"
               >
                 <Phone size={12} />
@@ -99,7 +110,7 @@ export function SanataHeader() {
             </Link>
           ))}
           <Link
-            href="https://wa.me/"
+            href={CONTACT_HREF}
             onClick={() => setMobileOpen(false)}
             className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#C9AD82] px-6 py-3 text-sm font-bold tracking-[0.15em] uppercase text-[#20282C]"
           >

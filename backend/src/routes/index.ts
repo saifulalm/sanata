@@ -27,6 +27,10 @@ import geoRoutes from "@/routes/geo.routes";
 import clientRoutes from "@/routes/client.routes";
 import marketingRoutes from "@/routes/marketing.routes";
 import conversationRoutes from "@/routes/conversation.routes";
+import hargaReferensiRoutes from "@/routes/hargaReferensi.routes";
+import whatsappTemplateRoutes from "@/routes/whatsappTemplate.routes";
+import socialRoutes from "@/routes/social.routes";
+import apiCredentialRoutes from "@/routes/apiCredential.routes";
 
 const router = Router();
 
@@ -74,5 +78,17 @@ router.use("/admin/conversations", conversationRoutes);
 
 // Marketing Routes (Admin)
 router.use("/admin/marketing", marketingRoutes);
+
+// Harga Referensi Routes (Admin)
+router.use("/harga-referensi", hargaReferensiRoutes);
+
+// Template pesan WhatsApp (Admin) — dipakai semua perangkat yang tertaut.
+router.use("/whatsapp-templates", whatsappTemplateRoutes);
+
+// Media sosial opensource (Instagram / Threads / Facebook) — Admin.
+router.use("/social", socialRoutes);
+
+// Kredensial API terenkripsi (asisten virtual, gateway WhatsApp, email) — Admin.
+router.use("/api-credentials", apiCredentialRoutes);
 
 export default router;

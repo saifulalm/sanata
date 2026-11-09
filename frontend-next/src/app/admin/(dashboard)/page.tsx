@@ -66,7 +66,8 @@ const quickActions = [
   { id: "3", label: "Balas Pesan", iconName: "MessageSquare", href: "/admin/inquiries?status=NEW", color: "text-amber-300 bg-amber-300/10 border-amber-300/20" },
   { id: "4", label: "Tambah Layanan", iconName: "ShoppingBag", href: "/admin/products", color: "text-purple-300 bg-purple-300/10 border-purple-300/20" },
   { id: "5", label: "Kirim Broadcast", iconName: "Send", href: "/admin/broadcasts", color: "text-teal-300 bg-teal-300/10 border-teal-300/20" },
-  { id: "6", label: "Pengaturan", iconName: "Settings", href: "/admin/security", color: "text-charcoal-300 bg-charcoal-300/10 border-charcoal-300/20" },
+  { id: "6", label: "Media Sosial", iconName: "Share2", href: "/admin/social-media", color: "text-pink-300 bg-pink-300/10 border-pink-300/20" },
+  { id: "7", label: "Pengaturan", iconName: "Settings", href: "/admin/security", color: "text-charcoal-300 bg-charcoal-300/10 border-charcoal-300/20" },
 ];
 
 export default async function AdminDashboardPage() {

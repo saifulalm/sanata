@@ -1,11 +1,17 @@
 /**
- * Blueprint Chat Widget Wrapper
- * 
- * IMPORTANT: This widget ONLY shows when:
- * 1. CMS setting "blueprint_chat_enabled" = "true" 
- * 2. Backend has BLUEPACK_API_KEY configured
- * 
- * Without both conditions, this returns null (renders nothing)
+ * Pembungkus Widget Chat AI
+ *
+ * Widget ini HANYA muncul bila dua syarat sekaligus terpenuhi:
+ * 1. CMS setting "blueprint_chat_enabled" = "true"
+ * 2. Layanan AI di backend sudah dikonfigurasi (kunci API terpasang)
+ *
+ * Bila salah satu tidak terpenuhi, komponen ini mengembalikan null sehingga
+ * tidak ada tombol mengambang sama sekali.
+ *
+ * Widget ini juga menerima daftar kontak WhatsApp. Tujuannya: hanya ada
+ * SATU tombol mengambang di pojok kanan bawah. Ketika asisten AI aktif,
+ * tombol WhatsApp tidak berdiri sendiri, melainkan menjadi bagian dari
+ * panel asisten.
  */
 
 "use client";
@@ -22,26 +28,37 @@ const BlueprintChatWidget = dynamic(
   }
 );
 
+/** Kontak WhatsApp yang bisa dihubungi dari panel asisten. */
+export interface BlueprintChatContact {
+  id: string;
+  name: string;
+  role: string | null;
+  phone: string;
+  hours: string | null;
+}
+
 interface BlueprintChatWrapperProps {
   enabled?: boolean;
   accentColor?: string;
   defaultOpen?: boolean;
+  contacts?: BlueprintChatContact[];
 }
 
 /**
  * BlueprintChatWrapper
- * 
+ *
  * Returns null if:
  * - CMS setting is false
- * - BluePack API is not configured
+ * - Layanan AI di backend belum dikonfigurasi
  * - API status check fails
- * 
+ *
  * Returns BlueprintChatWidget only when both conditions are met
  */
 export function BlueprintChatWrapper({
   enabled: cmsEnabled = false,
-  accentColor = "#67e8f9",
+  accentColor = "#C9AD82",
   defaultOpen = false,
+  contacts = [],
 }: BlueprintChatWrapperProps) {
   // Start with null (not rendering anything)
   const [shouldRender, setShouldRender] = useState(false);
@@ -49,25 +66,21 @@ export function BlueprintChatWrapper({
   useEffect(() => {
     // If CMS setting is false, never show
     if (!cmsEnabled) {
-      console.log("[BlueprintChat] CMS disabled, not showing widget");
       setShouldRender(false);
       return;
     }
 
-    // Check if BluePack API is configured
+    // Pastikan layanan AI di backend siap sebelum menampilkan widget
     const checkAPI = async () => {
       try {
         const response = await fetch("/api/ai/status");
         const data = await response.json();
-        
+
         const apiEnabled = data?.data?.enabled === true;
-        
-        console.log("[BlueprintChat] CMS enabled:", cmsEnabled, "| API enabled:", apiEnabled);
-        
+
         // Only show if BOTH are true
         setShouldRender(cmsEnabled && apiEnabled);
-      } catch (error) {
-        console.log("[BlueprintChat] API not available, not showing widget");
+      } catch {
         setShouldRender(false);
       }
     };
@@ -86,6 +99,7 @@ export function BlueprintChatWrapper({
       enabled={true}
       accentColor={accentColor}
       defaultOpen={defaultOpen}
+      contacts={contacts}
     />
   );
 }

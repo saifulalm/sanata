@@ -1,18 +1,35 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ShieldCheck, HardHat, Sparkles, Target, Eye, Award } from "lucide-react";
+import Link from "next/link";
+import type { LucideIcon } from "lucide-react";
+import {
+  ShieldCheck,
+  HardHat,
+  Sparkles,
+  Target,
+  Eye,
+  Award,
+  Phone,
+  FileText,
+  Handshake,
+  Wrench,
+  CheckCircle2,
+  LifeBuoy,
+  ArrowRight,
+} from "lucide-react";
 import { PageHero } from "@/components/layout/PageHero";
+import { BrandPillars } from "@/components/home/BrandPillars";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { GlassPanel, IconTile } from "@/components/ui/Surface";
 import { collection, getSiteContent, resolveIcon, setting } from "@/lib/siteContent";
 import { mediaSrc } from "@/lib/media";
-import { aboutJsonLd } from "@/lib/seo";
+import { aboutJsonLd, getSeoConfig } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Tentang Kami",
-  description: "Profil, visi misi, sejarah, dan nilai-nilai inti Sanata Construction.",
+  description: "Profil, visi & misi, proses kerja, sejarah, dan nilai-nilai inti SANATA Construction.",
 };
 
 const DEFAULT_VALUES = [
@@ -42,8 +59,27 @@ const DEFAULT_LEADERSHIP = [
 
 const DEFAULT_AWARDS = ["ISO 9001:2015", "Sertifikasi K3 Konstruksi", "SBU Jasa Konstruksi", "LPJK Terdaftar", "Anugerah Kontraktor Terbaik 2023"];
 
+interface ProcessTeaserStep {
+  phase: string;
+  title: string;
+  desc: string;
+  icon: LucideIcon;
+}
+
+/** Ringkasan langkah proses — lihat /process untuk detail lengkap. */
+const PROCESS_TEASER_STEPS: ProcessTeaserStep[] = [
+  { phase: "01", title: "Konsultasi", desc: "Kami mendengarkan kebutuhan dan visi proyek Anda sejak awal.", icon: Phone },
+  { phase: "02", title: "Konsep & Anggaran", desc: "Konsep desain awal dan perhitungan anggaran yang detail.", icon: FileText },
+  { phase: "03", title: "Proposal & Kontrak", desc: "Penawaran resmi berisi lingkup kerja, timeline, dan pembayaran transparan.", icon: Handshake },
+  { phase: "04", title: "Pelaksanaan", desc: "Eksekusi konstruksi dengan supervisi ketat dan kontrol kualitas.", icon: Wrench },
+  { phase: "05", title: "Serah Terima", desc: "Serah terima formal dengan dokumentasi lengkap dan panduan pemeliharaan.", icon: CheckCircle2 },
+  { phase: "06", title: "After-sales", desc: "Layanan maintenance dan konsultasi teknis setelah proyek selesai.", icon: LifeBuoy },
+];
+
 export default async function AboutPage() {
-  const content = await getSiteContent();
+  // Config SEO ikut diambil supaya schema halaman memakai domain & bahasa
+  // yang sama dengan metadata di seluruh situs.
+  const [content, seo] = await Promise.all([getSiteContent(), getSeoConfig()]);
 
   const valueItems = collection(content, "about_values");
   const values =
@@ -74,53 +110,109 @@ export default async function AboutPage() {
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(
             aboutJsonLd(
-              leadership.map((l) => ({ name: l.name, role: l.role }))
+              leadership.map((l) => ({ name: l.name, role: l.role })),
+              { siteUrl: seo.siteUrl, locale: seo.locale }
             )
           ),
         }}
       />
       <PageHero
         eyebrow={setting(content, "about.hero.eyebrow", "Tentang Kami")}
-        title={setting(content, "about.hero.title", "Your Building Partner")}
+        title={setting(content, "about.hero.title", "SANATA - Your Building Partner")}
         description={setting(
           content,
           "about.hero.description",
-          "Sanata Construction adalah kontraktor konstruksi, renovasi, dan desain arsitektur kelas enterprise yang telah melayani klien sejak 2010."
+          "SANATA Construction adalah kontraktor konstruksi, renovasi, dan desain arsitektur kelas enterprise sejak 2010 — didukung RUMAMESRA untuk interior fit out dan finishing."
         )}
       />
 
+      {/* 2. Visi & Misi */}
       <section className="py-24">
-        <Container className="grid gap-12 lg:grid-cols-2 lg:items-start">
-          <RevealOnScroll>
-            <SectionHeading eyebrow="Profil Perusahaan" title="Cerita di Balik Sanata" />
-            <p className="mt-6 leading-8 text-charcoal-200">
-              Sanata Construction lahir dari kebiasaan sederhana: membangun sesuatu yang benar-benar dipakai dan
-              bertahan lama. Sejak 2010, kami telah menangani proyek residensial dan komersial dengan tim insinyur
-              dan tukang berpengalaman, memastikan setiap proyek selesai sesuai rencana, anggaran, dan standar
-              kualitas kelas enterprise.
-            </p>
-            <p className="mt-4 leading-8 text-charcoal-300">
-              Kami percaya bahwa konstruksi yang baik adalah kombinasi antara presisi teknis, komunikasi yang
-              transparan, dan komitmen terhadap keselamatan kerja di setiap tahap proyek.
-            </p>
-          </RevealOnScroll>
+        <Container>
+          <SectionHeading
+            eyebrow="Visi & Misi"
+            title="Mitra Bangun yang Tepercaya"
+            align="center"
+            className="mx-auto"
+          />
+          <div className="mt-14 grid gap-6 lg:grid-cols-2">
+            <RevealOnScroll>
+              <GlassPanel className="h-full p-8">
+                <IconTile>
+                  <Eye size={22} />
+                </IconTile>
+                <p className="mt-5 font-display text-xl font-semibold text-white">Visi</p>
+                <p className="mt-3 leading-8 text-charcoal-300">
+                  {setting(
+                    content,
+                    "about.visi",
+                    "Menjadi mitra bangun tepercaya di Indonesia — penyedia solusi structural, civil, dan sport facilities kelas enterprise, sekaligus specialist interior fit out dan finishing melalui RUMAMESRA."
+                  )}
+                </p>
+              </GlassPanel>
+            </RevealOnScroll>
+            <RevealOnScroll delay={0.1}>
+              <GlassPanel className="h-full p-8">
+                <IconTile>
+                  <Target size={22} />
+                </IconTile>
+                <p className="mt-5 font-display text-xl font-semibold text-white">Misi</p>
+                <p className="mt-3 leading-8 text-charcoal-300">
+                  {setting(
+                    content,
+                    "about.misi",
+                    "Menghadirkan solusi konstruksi presisi dengan standar keselamatan dan kualitas tertinggi: melayani kebutuhan structural, civil, dan sport facilities melalui SANATA, serta interior fit out dan finishing melalui RUMAMESRA."
+                  )}
+                </p>
+              </GlassPanel>
+            </RevealOnScroll>
+          </div>
+        </Container>
+      </section>
 
-          <RevealOnScroll delay={0.1} className="grid gap-6 sm:grid-cols-2">
-            <GlassPanel className="p-7">
-              <Target className="text-desert-400" size={26} />
-              <p className="mt-4 font-display text-lg font-semibold text-white">Misi</p>
-              <p className="mt-2 text-sm leading-7 text-charcoal-300">
-                Menghadirkan solusi konstruksi presisi dengan standar keselamatan dan kualitas tertinggi bagi
-                setiap klien.
-              </p>
-            </GlassPanel>
-            <GlassPanel className="p-7">
-              <Eye className="text-amber-300" size={26} />
-              <p className="mt-4 font-display text-lg font-semibold text-white">Visi</p>
-              <p className="mt-2 text-sm leading-7 text-charcoal-300">
-                Menjadi kontraktor konstruksi paling dipercaya di Indonesia untuk proyek residensial dan komersial.
-              </p>
-            </GlassPanel>
+      {/* 3. Brand pillars: SANATA & RUMAMESRA */}
+      <BrandPillars />
+
+      {/* 4. Our Process teaser */}
+      <section className="py-24">
+        <Container>
+          <SectionHeading
+            eyebrow="Proses Kerja"
+            title="Langkah Menuju Proyek Anda"
+            align="center"
+            className="mx-auto"
+          />
+          <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {PROCESS_TEASER_STEPS.map((step, i) => (
+              <RevealOnScroll key={step.phase} delay={i * 0.08}>
+                <Link href="/process" className="group block h-full">
+                  <GlassPanel className="h-full p-7 transition-colors duration-300 hover:border-desert-400/40">
+                    <div className="flex items-start justify-between gap-4">
+                      <IconTile>
+                        <step.icon size={20} />
+                      </IconTile>
+                      <span className="font-display text-2xl font-bold tracking-[0.08em] text-desert-400/40">
+                        {step.phase}
+                      </span>
+                    </div>
+                    <p className="mt-5 font-display text-lg font-semibold text-white">{step.title}</p>
+                    <p className="mt-2 text-sm leading-7 text-charcoal-300">{step.desc}</p>
+                    <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-desert-300 transition group-hover:text-desert-200">
+                      Lihat Detail
+                      <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                    </span>
+                  </GlassPanel>
+                </Link>
+              </RevealOnScroll>
+            ))}
+          </div>
+          <RevealOnScroll className="mt-12 flex justify-center">
+            <Link
+              href="/process"
+              className="inline-flex items-center gap-2 rounded-xl border border-desert-400/40 bg-desert-400/15 px-6 py-3.5 text-sm font-semibold text-desert-200 transition hover:bg-desert-400/25"
+            >
+              Lihat Proses Lengkap <ArrowRight size={16} />
+            </Link>
           </RevealOnScroll>
         </Container>
       </section>

@@ -4,7 +4,7 @@ import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { collection, getSiteContent, setting } from "@/lib/siteContent";
-import { faqJsonLd, FaqItem } from "@/lib/seo";
+import { faqJsonLd, FaqItem, getSeoConfig } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -21,7 +21,7 @@ const DEFAULT_FAQS: FaqItem[] = [
 ];
 
 export default async function FaqPage() {
-  const content = await getSiteContent();
+  const [content, seo] = await Promise.all([getSiteContent(), getSeoConfig()]);
   const items = collection(content, "faq");
   const faqs: FaqItem[] = items.length > 0 ? items.map((i) => ({ question: i.title ?? "", answer: i.body ?? "" })) : DEFAULT_FAQS;
 
@@ -30,7 +30,9 @@ export default async function FaqPage() {
       {/* FAQ Schema untuk Google Rich Results */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(faqs)) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(faqJsonLd(faqs, { siteUrl: seo.siteUrl, locale: seo.locale })),
+        }}
       />
       <PageHero
         eyebrow={setting(content, "faq.hero.eyebrow", "FAQ")}

@@ -1182,7 +1182,7 @@ export function ImageAnnotator({
 
         {/* Text Input Modal */}
         {textPosition && (
-          <div className="absolute left-1/2 top-1/2 -trancharcoal-x-1/2 -trancharcoal-y-1/2 z-10 rounded-xl border border-charcoal-600 bg-charcoal-800 p-3 shadow-xl">
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 rounded-xl border border-charcoal-600 bg-charcoal-800 p-3 shadow-xl">
             <input
               type="text"
               value={textInput}

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { Building2, Search } from "lucide-react";
+import { Building2, Search, Sofa } from "lucide-react";
 import clsx from "clsx";
 import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
-import { EmptyState, FilterPill, inputClass } from "@/components/ui/Surface";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { EmptyState, FilterPill, GlassPanel, inputClass } from "@/components/ui/Surface";
 import { getCategories, getProducts } from "@/lib/api";
 import { getSiteContent, setting } from "@/lib/siteContent";
 import { collectionPageJsonLd } from "@/lib/seo";
@@ -64,6 +65,66 @@ export default async function ServicesPage({
           "Paket jasa konstruksi, renovasi, dan desain yang dapat disesuaikan dengan kebutuhan proyek Anda."
         )}
       />
+
+      {/* Pilih brand layanan */}
+      <section className="py-16">
+        <Container>
+          <RevealOnScroll>
+            <SectionHeading
+              eyebrow={setting(content, "services.brand.eyebrow", "Pilih Brand Kami")}
+              title={setting(content, "services.brand.title", "Choose Your Brand")}
+              description={setting(
+                content,
+                "services.brand.description",
+                "SANATA menangani rekayasa konstruksi dan sipil, sementara RUMAMESRA berfokus pada interior fit out & finishing. Pilih brand sesuai kebutuhan proyek Anda."
+              )}
+              accentLine
+            />
+          </RevealOnScroll>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-2">
+            {[
+              {
+                href: "/services/sanata",
+                icon: Building2,
+                tag: "Construction & Engineering",
+                title: "SANATA",
+                body: "Layanan structural engineering, civil engineering, dan sport facilities yang dikerjakan presisi oleh tim insinyur berpengalaman.",
+                cta: "Lihat Layanan SANATA",
+              },
+              {
+                href: "/services/rumamesra",
+                icon: Sofa,
+                tag: "Interior Fit Out & Finishing",
+                title: "RUMAMESRA",
+                body: "Layanan desain interior, eksekusi fit out, dan finishing styling untuk ruang yang rapi, fungsional, dan berkarakter.",
+                cta: "Lihat Layanan RUMAMESRA",
+              },
+            ].map((b, i) => (
+              <RevealOnScroll key={b.href} delay={i * 0.1}>
+                <Link href={b.href} className="group block h-full">
+                  <GlassPanel className="flex h-full flex-col p-8 transition duration-500 hover:-translate-y-1 hover:border-desert-400/40">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-desert-400/25 bg-desert-400/10 text-desert-300">
+                      <b.icon size={28} />
+                    </span>
+                    <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.22em] text-desert-400">
+                      {b.tag}
+                    </p>
+                    <h2 className="mt-2 font-display text-2xl font-semibold tracking-[0.04em] text-white">
+                      {b.title}
+                    </h2>
+                    <p className="mt-3 flex-1 text-sm leading-7 text-charcoal-300">{b.body}</p>
+                    <span className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-desert-200">
+                      {b.cta}
+                      <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+                    </span>
+                  </GlassPanel>
+                </Link>
+              </RevealOnScroll>
+            ))}
+          </div>
+        </Container>
+      </section>
 
       <section className="py-16">
         <Container>

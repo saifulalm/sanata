@@ -6,26 +6,18 @@ export default function Loading() {
   return (
     <div className="flex items-center justify-center min-h-[60vh]">
       <div className="text-center">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-500/25 animate-pulse">
-          <svg viewBox="0 0 48 48" className="w-10 h-10" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="loadingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="100%" stopColor="#e0e7ff" />
-              </linearGradient>
-            </defs>
-            <path d="M12 10 L28 10 L28 28 L40 28 L40 40 L12 40 Z" fill="url(#loadingGrad)" opacity="0.3" />
-            <path d="M10 10 L26 10 L26 26 L38 26 L38 40 L10 40 Z" fill="none" stroke="url(#loadingGrad)" strokeWidth="2.5" strokeLinejoin="round" />
-          </svg>
+        <div className="mx-auto mb-4 flex h-16 w-24 items-center justify-center rounded-2xl border border-desert-400/30 bg-charcoal-800 animate-pulse">
+          {/* Logo ikon resmi SANATA (Brand Guideline) — cincin saling terhubung, artwork solid */}
+          <img src="/brand/sanata-logo-icon.png" alt="SANATA" className="h-8 w-auto" />
         </div>
-        <div className="flex items-center justify-center gap-2 text-slate-500">
-          <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
+        <div className="flex items-center justify-center gap-2 text-charcoal-300">
+          <Loader2 className="w-5 h-5 animate-spin text-desert-400" />
           <span className="text-sm font-medium">Memuat...</span>
         </div>
         <div className="flex items-center justify-center gap-1.5 mt-4">
-          <span className="w-2 h-2 rounded-full bg-blue-500 animate-bounce" style={{ animationDelay: "0ms" }} />
-          <span className="w-2 h-2 rounded-full bg-blue-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-          <span className="w-2 h-2 rounded-full bg-blue-300 animate-bounce" style={{ animationDelay: "300ms" }} />
+          <span className="w-2 h-2 rounded-full bg-desert-400 animate-bounce" style={{ animationDelay: "0ms" }} />
+          <span className="w-2 h-2 rounded-full bg-desert-500 animate-bounce" style={{ animationDelay: "150ms" }} />
+          <span className="w-2 h-2 rounded-full bg-desert-600 animate-bounce" style={{ animationDelay: "300ms" }} />
         </div>
       </div>
     </div>

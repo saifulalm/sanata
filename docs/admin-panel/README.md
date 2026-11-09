@@ -49,6 +49,7 @@ last_updated: 2026-09-29
 | 36 | [Broadcast](#36-broadcast) | `/admin/broadcasts` | Admin, Editor |
 | 37 | [Pesan Masuk](#37-pesan-masuk) | `/admin/inquiries` | Admin, Editor |
 | 38 | [Login Admin](#38-login-admin) | `/admin/login` | Semua |
+| 39 | [Media Sosial](#39-media-sosial) | `/admin/social-media` | Admin, Editor |
 
 ---
 

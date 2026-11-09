@@ -100,17 +100,19 @@ export const openapiSpec = {
         type: "object",
         properties: {
           id: { type: "string" },
-          channel: { type: "string", enum: ["EMAIL", "TELEGRAM", "WHATSAPP", "INSTAGRAM", "FACEBOOK"] },
+          channel: {
+            type: "string",
+            enum: ["EMAIL", "TELEGRAM", "WHATSAPP", "INSTAGRAM", "THREADS", "FACEBOOK"],
+          },
           provider: {
             type: "string",
             enum: [
               "EMAIL_SMTP",
               "TELEGRAM_BOT",
               "WHATSAPP_BAILEYS",
-              "WHATSAPP_OFFICIAL",
-              "WHATSAPP_WAHA",
-              "WHATSAPP_EVOLUTION",
               "INSTAGRAM_META",
+              "INSTAGRAM_PRIVATE_API",
+              "THREADS_API",
               "FACEBOOK_META",
             ],
           },
@@ -455,7 +457,10 @@ export const openapiSpec = {
                 required: ["title", "channel", "message"],
                 properties: {
                   title: { type: "string" },
-                  channel: { type: "string", enum: ["EMAIL", "TELEGRAM", "WHATSAPP", "INSTAGRAM", "FACEBOOK"] },
+                  channel: {
+                    type: "string",
+                    enum: ["EMAIL", "TELEGRAM", "WHATSAPP", "INSTAGRAM", "THREADS", "FACEBOOK"],
+                  },
                   connectionId: { type: "string", nullable: true },
                   audienceType: { type: "string", enum: ["ALL_CONTACTS", "CONSENTED_ONLY", "TAGGED"] },
                   tags: { type: "array", items: { type: "string" } },
@@ -496,6 +501,165 @@ export const openapiSpec = {
           },
         },
         responses: { "200": { description: "Campaign sent" } },
+      },
+    },
+
+    // --- Media sosial opensource (Instagram / Threads / Facebook) ------------
+    "/social/platforms": {
+      get: {
+        tags: ["Social"],
+        summary: "Daftar platform media sosial opensource dan kapabilitasnya (admin/editor)",
+        responses: { "200": { description: "Platform & kapabilitas" } },
+      },
+    },
+    "/social/accounts": {
+      get: {
+        tags: ["Social"],
+        summary: "List akun media sosial terdaftar (admin/editor)",
+        parameters: [
+          { name: "platform", in: "query", schema: { type: "string", enum: ["INSTAGRAM", "THREADS", "FACEBOOK"] } },
+          { name: "search", in: "query", schema: { type: "string" } },
+          { name: "page", in: "query", schema: { type: "integer" } },
+          { name: "limit", in: "query", schema: { type: "integer" } },
+        ],
+        responses: { "200": { description: "Daftar akun" } },
+      },
+      post: {
+        tags: ["Social"],
+        summary: "Daftarkan akun media sosial baru (admin/editor)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["platform", "username"],
+                properties: {
+                  platform: { type: "string", enum: ["INSTAGRAM", "THREADS", "FACEBOOK"] },
+                  username: { type: "string" },
+                  password: { type: "string", nullable: true },
+                  isEnabled: { type: "boolean" },
+                },
+              },
+            },
+          },
+        },
+        responses: { "201": { description: "Akun dibuat" } },
+      },
+    },
+    "/social/accounts/{id}": {
+      get: {
+        tags: ["Social"],
+        summary: "Detail akun media sosial (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Detail akun" } },
+      },
+      patch: {
+        tags: ["Social"],
+        summary: "Perbarui akun media sosial (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Akun diperbarui" } },
+      },
+      delete: {
+        tags: ["Social"],
+        summary: "Hapus akun media sosial beserta post (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Akun dihapus" } },
+      },
+    },
+    "/social/accounts/{id}/login": {
+      post: {
+        tags: ["Social"],
+        summary: "Jalankan login sesi untuk akun media sosial (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Status sesi" } },
+      },
+    },
+    "/social/accounts/{id}/logout": {
+      post: {
+        tags: ["Social"],
+        summary: "Hapus sesi login akun media sosial (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        responses: { "200": { description: "Sesi dihapus" } },
+      },
+    },
+    "/social/accounts/{id}/sync": {
+      post: {
+        tags: ["Social"],
+        summary: "Tarik post terbaru dari platform dan simpan (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        requestBody: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: { limit: { type: "integer" } },
+              },
+            },
+          },
+        },
+        responses: { "200": { description: "Ringkasan sinkronisasi" } },
+      },
+    },
+    "/social/accounts/{id}/publish": {
+      post: {
+        tags: ["Social"],
+        summary: "Publikasikan post ke akun media sosial (admin/editor)",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["text"],
+                properties: {
+                  text: { type: "string" },
+                  imageUrl: { type: "string", nullable: true },
+                  linkUrl: { type: "string", nullable: true },
+                },
+              },
+            },
+          },
+        },
+        responses: { "201": { description: "Post dipublikasikan" } },
+      },
+    },
+    "/social/posts": {
+      get: {
+        tags: ["Social"],
+        summary: "List post media sosial yang tersimpan (admin/editor)",
+        parameters: [
+          { name: "platform", in: "query", schema: { type: "string", enum: ["INSTAGRAM", "THREADS", "FACEBOOK"] } },
+          { name: "accountId", in: "query", schema: { type: "string" } },
+          { name: "search", in: "query", schema: { type: "string" } },
+          { name: "page", in: "query", schema: { type: "integer" } },
+          { name: "limit", in: "query", schema: { type: "integer" } },
+        ],
+        responses: { "200": { description: "Daftar post" } },
+      },
+    },
+    "/social/scrape": {
+      post: {
+        tags: ["Social"],
+        summary: "Scrape halaman publik media sosial (admin/editor)",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["url"],
+                properties: {
+                  url: { type: "string" },
+                  platform: { type: "string", nullable: true },
+                },
+              },
+            },
+          },
+        },
+        responses: { "200": { description: "Hasil scraping" } },
       },
     },
     "/audit-logs": {

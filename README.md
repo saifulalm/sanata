@@ -57,6 +57,7 @@ sanata/
 │       │   ├── project-letter.controller.ts # Dokumen proyek (SPK/Invoice/Kwitansi/BAPP/BAST)
 │       │   ├── progress-billing.controller.ts # Termin tagihan
 │       │   ├── broadcast.controller.ts   # Broadcast multi-channel
+│       │   ├── social.controller.ts      # Media sosial opensource (IG/Threads/FB)
 │       │   ├── santra.controller.ts     # SANTRA (QC, Worker, Tool, KPI)
 │       │   ├── site-content.controller.ts # CMS collections & settings
 │       │   └── seo.controller.ts        # SEO configuration
@@ -77,6 +78,7 @@ sanata/
 │       │   ├── projectLetter.service.ts
 │       │   ├── progressBilling.service.ts
 │       │   ├── broadcast.service.ts
+│       │   ├── social.service.ts         # Modul medsos opensource (threads-api, IG private API, puppeteer)
 │       │   ├── santra.service.ts
 │       │   ├── siteContent.service.ts
 │       │   └── seo.service.ts
@@ -98,6 +100,7 @@ sanata/
 │       │   ├── project-letter.routes.ts
 │       │   ├── progress-billing.routes.ts
 │       │   ├── broadcast.routes.ts
+│       │   ├── social.routes.ts           # 13 endpoint /api/social
 │       │   ├── santra.routes.ts
 │       │   ├── site-content.routes.ts
 │       │   └── seo.routes.ts
@@ -1806,6 +1809,34 @@ reload tanpa build ulang hanya menghidupkan kembali versi lama.
   Curve percentages follow the same rule — rupiah values are derived from the unrounded ratio, so
   week 1 of a schedule reports exactly the item's amount rather than a few hundred rupiah off.
 
+**Media sosial open source** — `/admin/social-media`
+- Modul medsos tanpa API key berbayar, memakai pustaka komunitas MIT: `threads-api`
+  (baca + tulis Threads), `instagram-private-api` (baca + tulis Instagram), dan
+  `puppeteer` (scraping halaman publik dengan Chromium headless).
+- Tidak ada pendaftaran developer app, tidak ada review, tidak ada tagihan — yang
+  dibutuhkan hanya kredensial akun media sosial Sanata sendiri.
+- Kapabilitas per platform: Threads & Instagram mendukung baca profil, sinkronisasi post, dan
+  publish; Facebook hanya bisa scraping metadata profil karena timeline-nya berada di
+  balik login wall (publish FB tetap lewat Meta Graph API).
+- Akun dikelola di tabel `SocialAccount`: kredensial dan state sesi **terenkripsi**
+  (AES-256-GCM), status sesi `CONNECTED`/`DISCONNECTED`/`ERROR`, saklar
+  aktif/nonaktif, login/logout on-demand, dan hapus akun yang sekaligus membersihkan
+  post terkait.
+- Post hasil sinkronisasi disimpan di `SocialPost` dengan `upsert` pada
+  `(platform, externalId)` sehingga aman dijalankan berulang kali tanpa duplikat;
+  metrik like/komentar/repost/view ikut tersimpan.
+- Panel menyediakan: kartu statistik, filter platform, pencarian caption, form publish
+  (teks + gambar + tautan), dan form scraping on-the-fly yang menampilkan judul,
+  deskripsi, serta daftar tautan post yang ditemukan.
+- Kredensial tidak pernah bocor ke log — `safeErrorMessage()` menyensor `Bearer`,
+  `sessionid`, `ds_user_id`, `password`, dan `token` pada setiap pesan error.
+- Audit trail mencatat CREATE/UPDATE/DELETE akun dan setiap publish.
+- Modul ini juga menjadi **sender** pada koneksi broadcast opensource lewat kolom
+  `socialAccountId`, dan kontak broadcast bisa menyimpan `threadsHandle` untuk
+  mention/balasan.
+- Dokumentasi lengkap (panduan penggunaan, API reference, model database,
+  troubleshooting) ada di [`docs/SOCIAL_MEDIA_MODULE.md`](docs/SOCIAL_MEDIA_MODULE.md).
+
 **Backend**
 - Layered architecture: routes → controllers → services → Prisma.
 - Zod request validation, centralized error handler (Zod/Prisma/ApiError aware), Helmet
@@ -1902,6 +1933,16 @@ moving to the next — see git log for history.
 - Production builds serve `frontend-next` and `backend` separately; put a reverse proxy
   (nginx, Caddy) in front for a single-origin deployment.
 
+## Documentation
+
+| Dokumen | Isi |
+|---------|-----|
+| [`docs/SOCIAL_MEDIA_MODULE.md`](docs/SOCIAL_MEDIA_MODULE.md) | Modul media sosial open source (Instagram/Threads/Facebook) — panduan penggunaan, API reference, model database, troubleshooting |
+| [`docs/admin-panel/`](docs/admin-panel/) | Dokumentasi lengkap 39 menu admin panel |
+| [`docs/RAB-IMPORT-FORMATS.md`](docs/RAB-IMPORT-FORMATS.md) | Format import Excel RAB |
+| [`docs/CLIENT_PORTAL_AUDIT.md`](docs/CLIENT_PORTAL_AUDIT.md) | Audit client portal |
+| [`backend/progress-social-media.md`](backend/progress-social-media.md) | Progress tracker modul media sosial |
+
 ## Tooling notes
 
 This project was built using Claude Code's built-in tools (Bash/git, Read/Write/Edit, the
@@ -1968,7 +2009,8 @@ ADMIN                   → Protected by middleware (needs auth cookie)
   /admin                → Dashboard (needs auth)
   /admin/products, /admin/contents, /admin/site-content, /admin/media,
   /admin/rab, /admin/workforce, /admin/daily-reports, /admin/ahsp,
-  /admin/inquiries, /admin/broadcasts, /admin/categories, /admin/price-items,
+  /admin/inquiries, /admin/broadcasts, /admin/social-media, /admin/categories,
+  /admin/price-items,
   /admin/quotations, /admin/roles, /admin/users, /admin/security,
   /admin/settings, /admin/signatories, /admin/submissions, /admin/audit-log,
   /admin/scraper
@@ -2123,6 +2165,12 @@ Database PostgreSQL berisi **55 tabel** yang dikelompokkan ke dalam domain berik
 | `BroadcastChannelConnection` | Akun pengirim per channel (Email, Telegram, WhatsApp, dll.) |
 | `BroadcastCampaign` | Campaign broadcast dengan audience filter |
 | `BroadcastDelivery` | Status pengiriman per recipient |
+
+### Media Sosial Open Source
+| Table | Description |
+|-------|-------------|
+| `SocialAccount` | Akun Instagram/Threads/Facebook; kredensial & state sesi terenkripsi |
+| `SocialPost` | Post hasil sinkronisasi dari semua platform medsos |
 
 ### Client Portal
 | Table | Description |

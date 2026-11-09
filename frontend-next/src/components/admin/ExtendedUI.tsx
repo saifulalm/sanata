@@ -85,7 +85,7 @@ export function Dialog({ open, onClose, title, description, children, footer }: 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
+      <div className="relative z-10 w-full max-w-md rounded-2xl border border-white/10 bg-charcoal-800 p-6 shadow-2xl">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-white">{title}</h2>
           {description && <p className="mt-1 text-sm text-charcoal-400">{description}</p>}

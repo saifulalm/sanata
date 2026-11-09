@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, EyeOff, TrendingUp, AlertTriangle, ExternalLink, ShieldCheck, ShieldAlert, FileText } from "lucide-react";
 import { requireAdminRole } from "@/lib/adminApi";
-import { getSeoOverview, getSiteSettings, type SeoOverviewRow } from "@/lib/adminResources";
+import { getSeoOverviewAll, getSiteSettings, type SeoOverviewRow } from "@/lib/adminResources";
 import { StatCard } from "@/components/admin/StatCard";
 import { PageHeader, Panel, TableWrap, Th, Td, Badge, EmptyState } from "@/components/admin/ui";
 import { SettingsForm } from "../site-content/SettingsForm";
@@ -15,6 +15,19 @@ const GRADE_META: Record<SeoOverviewRow["grade"], { label: string; tone: "succes
   cukup: { label: "Cukup", tone: "warning" },
   kurang: { label: "Kurang", tone: "danger" },
 };
+
+/**
+ * Tautan edit untuk tiap baris.
+ *
+ * Artikel dan layanan punya editor berbeda, jadi tautan harus menuju menu
+ * yang benar — kalau tidak, admin akan mendarat di halaman yang tidak
+ * memuat baris tersebut.
+ */
+function editHref(row: SeoOverviewRow) {
+  return row.kind === "layanan"
+    ? `/admin/products?search=${encodeURIComponent(row.title)}`
+    : `/admin/contents?search=${encodeURIComponent(row.title)}`;
+}
 
 function ScoreRing({ score }: { score: number }) {
   const tone = score >= 80 ? "text-emerald-400" : score >= 50 ? "text-amber-400" : "text-red-400";
@@ -44,7 +57,12 @@ function ScoreRing({ score }: { score: number }) {
 
 export default async function AdminSeoPage() {
   await requireAdminRole("ADMIN", "EDITOR");
-  const [{ items, summary }, allSettings] = await Promise.all([getSeoOverview(), getSiteSettings()]);
+  // Ringkasan gabungan: artikel + layanan/proyek. Endpoint lama hanya artikel,
+  // sehingga halaman katalog sebelumnya tidak pernah punya skor on-page.
+  const [{ items, summary, breakdown }, allSettings] = await Promise.all([
+    getSeoOverviewAll(),
+    getSiteSettings(),
+  ]);
 
   const sorted = [...items].sort((a, b) => a.score - b.score);
 
@@ -152,6 +170,7 @@ export default async function AdminSeoPage() {
                 <tr>
                   <Th>Skor</Th>
                   <Th>Judul</Th>
+                  <Th>Jenis</Th>
                   <Th>Kata Kunci</Th>
                   <Th>Status</Th>
                   <Th className="text-center">Isu</Th>
@@ -170,10 +189,13 @@ export default async function AdminSeoPage() {
                         </div>
                       </Td>
                       <Td>
-                        <Link href={`/admin/contents?search=${encodeURIComponent(row.title)}`} className="font-medium text-charcoal-200 hover:text-desert-400">
+                        <Link href={editHref(row)} className="font-medium text-charcoal-200 hover:text-desert-400">
                           {row.title}
                         </Link>
                         <p className="mt-0.5 font-mono text-[11px] text-charcoal-600">/{row.slug}</p>
+                      </Td>
+                      <Td>
+                        <Badge tone="neutral">{row.kind === "layanan" ? "Layanan" : "Artikel"}</Badge>
                       </Td>
                       <Td>
                         {row.focusKeyword ? (

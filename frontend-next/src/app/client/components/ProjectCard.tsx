@@ -50,29 +50,37 @@ export interface ProjectCardProps {
 // ============================================================================
 
 function getProgressColor(percent: number): string {
-  if (percent >= 90) return "bg-emerald-500";
-  if (percent >= 70) return "bg-blue-500";
-  if (percent >= 50) return "bg-amber-500";
-  return "bg-slate-400";
+  // Skala nada Desert — makin tinggi progres makin terang (brand guideline:
+  // hanya warna Charcoal + Desert di permukaan brand)
+  if (percent >= 90) return "bg-desert-200";
+  if (percent >= 70) return "bg-desert-400";
+  if (percent >= 50) return "bg-desert-500";
+  return "bg-charcoal-400";
 }
 
 function getDefaultThumbnail(title: string): string {
-  // Generate a gradient based on the title
+  // Thumbnail fallback deterministik dari judul — gradien pasangan warna brand
   const hash = title.split("").reduce((acc, char) => {
     return char.charCodeAt(0) + ((acc << 5) - acc);
   }, 0);
 
-  const hue = Math.abs(hash % 360);
+  const palettes: Array<[string, string]> = [
+    ["#C9AD82", "#7C6343"],
+    ["#3E5F67", "#20282C"],
+    ["#E6CEAF", "#B89A6F"],
+    ["#2C3A40", "#192023"],
+  ];
+  const [from, to] = palettes[Math.abs(hash) % palettes.length];
   return `data:image/svg+xml,${encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" width="400" height="200">
       <defs>
         <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" style="stop-color:hsl(${hue}, 70%, 50%);stop-opacity:0.8" />
-          <stop offset="100%" style="stop-color:hsl(${(hue + 40) % 360}, 70%, 40%);stop-opacity:0.8" />
+          <stop offset="0%" style="stop-color:${from};stop-opacity:0.8" />
+          <stop offset="100%" style="stop-color:${to};stop-opacity:0.8" />
         </linearGradient>
       </defs>
       <rect fill="url(#grad)" width="400" height="200"/>
-      <text x="200" y="100" font-family="system-ui" font-size="48" font-weight="bold" fill="white" text-anchor="middle" opacity="0.3">
+      <text x="200" y="100" font-family="system-ui" font-size="48" font-weight="bold" fill="#F2E6D6" text-anchor="middle" opacity="0.35">
         ${title.charAt(0).toUpperCase()}
       </text>
     </svg>

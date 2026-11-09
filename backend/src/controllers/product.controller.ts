@@ -2,7 +2,38 @@ import { Request, Response } from "express";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { productSchema, productUpdateSchema } from "@/validators/product.validator";
 import * as productService from "@/services/product.service";
+import { analyzeProductSeo, type ProductSeoAnalysisInput } from "@/services/seo.service";
 import { recordAudit } from "@/services/auditLog.service";
+
+/**
+ * Bentuk produk → masukan analyzer SEO.
+ *
+ * Gambar produk pertama dipakai sebagai gambar sosial bawaan bila admin belum
+ * menentukan `ogImage` — tanpa ini, pratinjau berbagi tautan selalu polos.
+ */
+function toSeoInput(product: {
+  name: string;
+  slug: string;
+  description: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  ogImage: string | null;
+  focusKeyword: string | null;
+  images?: { url: string }[];
+  category?: { name: string } | null;
+}): ProductSeoAnalysisInput {
+  return {
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    metaTitle: product.metaTitle,
+    metaDescription: product.metaDescription,
+    ogImage: product.ogImage,
+    coverImage: product.images?.[0]?.url ?? null,
+    focusKeyword: product.focusKeyword,
+    categoryName: product.category?.name ?? null,
+  };
+}
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const result = await productService.listProducts(req.query as never);
@@ -16,7 +47,12 @@ export const getBySlug = asyncHandler(async (req: Request, res: Response) => {
 
 export const getById = asyncHandler(async (req: Request, res: Response) => {
   const product = await productService.getProductById(req.params.id);
-  res.json({ success: true, data: product });
+  // Skor SEO ikut dikembalikan agar editor admin bisa menampilkan hasil
+  // yang sama dengan yang dilihat di menu SEO.
+  res.json({
+    success: true,
+    data: { ...product, seo: analyzeProductSeo(toSeoInput(product)) },
+  });
 });
 
 export const create = asyncHandler(async (req: Request, res: Response) => {

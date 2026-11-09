@@ -9,6 +9,7 @@ import { GlassPanel } from "@/components/ui/Surface";
 import { getArticleBySlug, getArticles } from "@/lib/api";
 import {
   SITE_URL,
+  getSeoConfig,
   buildContentMetadata,
   enhancedArticleJsonLd,
   breadcrumbsJsonLd,
@@ -26,13 +27,16 @@ function readingTime(html: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const article = await getArticleBySlug(slug);
+    // Config SEO diambil bersamaan dengan artikel supaya basis URL kanonik
+    // ikut memakai domain produksi dari CMS.
+    const [article, seo] = await Promise.all([getArticleBySlug(slug), getSeoConfig()]);
     return buildContentMetadata(
       {
         ...article,
         metaDescription: article.metaDescription ?? article.excerpt ?? stripHtml(article.body).slice(0, 160),
       },
-      `/journal/${article.slug}`
+      `/journal/${article.slug}`,
+      seo.siteUrl
     );
   } catch {
     return { title: "Artikel" };
@@ -41,7 +45,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function JournalDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug).catch(() => null);
+  const [article, seo] = await Promise.all([
+    getArticleBySlug(slug).catch(() => null),
+    getSeoConfig(),
+  ]);
   if (!article) notFound();
 
   const related = article.category
@@ -64,12 +71,18 @@ export default async function JournalDetailPage({ params }: { params: Promise<{ 
       {/* Enhanced Article Schema */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(enhancedArticleJsonLd(article)) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            enhancedArticleJsonLd(article, { siteUrl: seo.siteUrl, locale: seo.locale })
+          ),
+        }}
       />
       {/* Breadcrumbs Schema */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd(breadcrumbItems)) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbsJsonLd(breadcrumbItems, { siteUrl: seo.siteUrl })),
+        }}
       />
       <article className="pb-20 pt-36">
         <Container className="max-w-3xl">

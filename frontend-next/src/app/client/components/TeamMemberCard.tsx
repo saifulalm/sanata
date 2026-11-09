@@ -50,14 +50,15 @@ function getInitials(name: string): string {
 
 function generateAvatarColor(name: string): string {
   const colors = [
-    "from-blue-500 to-indigo-600",
-    "from-emerald-500 to-teal-600",
-    "from-amber-500 to-orange-600",
-    "from-pink-500 to-rose-600",
-    "from-purple-500 to-violet-600",
-    "from-cyan-500 to-sky-600",
-    "from-indigo-500 to-purple-600",
-    "from-red-500 to-pink-600",
+    // Palet avatar deterministik — tetap dalam warna brand (Desert + Charcoal)
+    "from-desert-400 to-desert-600",
+    "from-charcoal-400 to-charcoal-600",
+    "from-desert-300 to-desert-500",
+    "from-charcoal-500 to-charcoal-700",
+    "from-desert-500 to-desert-700",
+    "from-charcoal-300 to-charcoal-500",
+    "from-desert-200 to-desert-400",
+    "from-charcoal-400 to-desert-500",
   ];
 
   const hash = name.split("").reduce((acc, char) => {

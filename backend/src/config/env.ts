@@ -38,11 +38,11 @@ export const env = {
     keyPrefix: process.env.S3_KEY_PREFIX ?? "",
   },
   redisUrl: process.env.REDIS_URL ?? "redis://127.0.0.1:6379",
-  // Gateway WhatsApp berbasis Baileys. Diisi sekali di server supaya admin cukup
-  // memberi nama perangkat lalu memindai QR — tanpa menyentuh JSON konfigurasi.
+  // Gateway WhatsApp berbasis Baileys berjalan di dalam proses backend.
+  // Tidak ada URL gateway atau API key — admin cukup memberi nama perangkat
+  // lalu memindai QR. Folder session diatur lewat WHATSAPP_SESSIONS_DIR.
   baileys: {
-    gatewayUrl: (process.env.BAILEYS_GATEWAY_URL ?? "").replace(/\/+$/, ""),
-    apiKey: process.env.BAILEYS_API_KEY ?? "",
+    sessionsDir: process.env.WHATSAPP_SESSIONS_DIR ?? "./whatsapp-sessions",
   },
   // Opsional: bila kosong, notifikasi email dilewati tanpa mengganggu API.
   smtp: {
@@ -53,10 +53,12 @@ export const env = {
     from: process.env.SMTP_FROM ?? "Sanata Construction <no-reply@sanata.id>",
     notifyTo: process.env.INQUIRY_NOTIFY_TO ?? "",
   },
-  // BluePack AI API untuk chatbot widget (OpenAI-compatible)
-  bluepack: {
-    apiUrl: (process.env.BLUEPACK_API_URL ?? "https://ai.bluepack.my.id/v1").replace(/\/+$/, ""),
-    apiKey: process.env.BLUEPACK_API_KEY ?? "",
-    model: process.env.BLUEPACK_MODEL ?? "bluepack-coding",
+  // Layanan AI untuk chatbot widget & bantuan konten (protokol OpenAI-compatible).
+  // Nama variabel AI_* diprioritaskan; BLUEPACK_* dipertahankan untuk kompatibilitas
+  // dengan berkas .env yang sudah berjalan.
+  ai: {
+    apiUrl: (process.env.AI_API_URL ?? process.env.BLUEPACK_API_URL ?? "https://ai.bluepack.my.id/v1").replace(/\/+$/, ""),
+    apiKey: process.env.AI_API_KEY ?? process.env.BLUEPACK_API_KEY ?? "",
+    model: process.env.AI_MODEL ?? process.env.BLUEPACK_MODEL ?? "bluepack-coding",
   },
 };

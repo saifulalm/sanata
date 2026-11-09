@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X, Settings } from "lucide-react";
 import clsx from "clsx";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/index";
 import { Logo } from "@/components/ui/Logo";
 
 /**

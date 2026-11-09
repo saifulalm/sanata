@@ -46,7 +46,75 @@ export interface BlueprintConfig {
   accentColor: string;
 }
 
-export async function WhatsAppFloat() {
+/**
+ * Satu titik kontak WhatsApp untuk pengunjung.
+ *
+ * Dipakai juga oleh widget asisten AI: ketika AI aktif, hanya ada **satu**
+ * tombol mengambang di pojok kanan bawah, dan dari sana pengunjung bisa
+ * tetap تواصل ke tim lewat WhatsApp. Dua tombol yang saling tumpang tindih
+ * membuat pengunjung ragu dan menutup keduanya.
+ */
+export interface WhatsAppContact {
+  id: string;
+  name: string;
+  role: string | null;
+  phone: string;
+  hours: string | null;
+}
+
+/**
+ * Daftar kontak WhatsApp hasil konfigurasi CMS.
+ *
+ * Agen dari CMS lebih diutamakan; nomor tunggal di Pengaturan Kontak menjadi
+ * cadangan supaya situs yang belum mengisi daftar agen tetap punya kontak.
+ */
+export async function getWhatsAppContacts(): Promise<WhatsAppContact[]> {
+  const content = await getSiteContent();
+  const fallbackNumber = setting(content, "contact.whatsapp").replace(/\D/g, "");
+
+  const contacts: WhatsAppContact[] = collection(content, "whatsapp_agents")
+    .map((item, index) => ({
+      id: item.id,
+      name: item.title ?? `Tim ${index + 1}`,
+      role: item.subtitle,
+      phone: (item.meta?.phone ?? "").replace(/\D/g, ""),
+      hours: item.meta?.hours ?? null,
+    }))
+    .filter((contact) => contact.phone.length >= 8);
+
+  if (contacts.length === 0 && fallbackNumber.length >= 8) {
+    contacts.push({
+      id: "default",
+      name: setting(content, "site.company_name", "Sanata Construction"),
+      role: null,
+      phone: fallbackNumber,
+      hours: null,
+    });
+  }
+
+  return contacts;
+}
+
+/**
+ * Data widget WhatsApp yang dibaca dari CMS.
+ *
+ * Dipisah dari komponen supaya `PublicChatWidget` bisa memutuskan sendiri
+ * mana yang tampil (asisten AI atau WhatsApp) tanpa memuat CMS dua kali.
+ */
+export interface WhatsAppWidgetData {
+  agents: WhatsAppAgent[];
+  config: WhatsAppWidgetConfig;
+  knowledge: KnowledgeEntry[];
+}
+
+/**
+ * Baca seluruh data widget WhatsApp dari CMS.
+ *
+ * Mengembalikan `null` bila widget tidak boleh tampil — saklar CMS dimatikan
+ * atau tidak ada satu pun nomor WhatsApp yang sah. Tombol yang membuka
+ * WhatsApp kosong lebih buruk daripada tidak ada tombol.
+ */
+export async function getWhatsAppWidgetData(): Promise<WhatsAppWidgetData | null> {
   const content = await getSiteContent();
 
   const enabled = boolSetting(setting(content, "contact.whatsapp_float", "true"), true);
@@ -82,8 +150,7 @@ export async function WhatsAppFloat() {
     });
   }
 
-  // Tanpa satu pun nomor yang sah, widget tidak ditampilkan sama sekali —
-  // tombol yang membuka WhatsApp kosong lebih buruk daripada tidak ada tombol.
+  // Tanpa satu pun nomor yang sah, widget tidak ditampilkan sama sekali.
   if (agents.length === 0) return null;
 
   const config: WhatsAppWidgetConfig = {
@@ -138,7 +205,20 @@ export async function WhatsAppFloat() {
     .filter((item) => item.title?.trim() && item.body?.trim())
     .map((item) => ({ id: item.id, question: item.title!, answer: item.body! }));
 
-  return <WhatsAppWidget agents={agents} config={config} knowledge={knowledge} />;
+  return { agents, config, knowledge };
+}
+
+export async function WhatsAppFloat() {
+  const data = await getWhatsAppWidgetData();
+  if (!data) return null;
+
+  return (
+    <WhatsAppWidget
+      agents={data.agents}
+      config={data.config}
+      knowledge={data.knowledge}
+    />
+  );
 }
 
 /**

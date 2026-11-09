@@ -7,7 +7,6 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
-  Settings2,
   Smartphone,
   X,
 } from "lucide-react";
@@ -54,7 +53,6 @@ export function WhatsAppQrDialog({
   const [session, setSession] = useState<BroadcastConnectionSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const [pairingPhone, setPairingPhone] = useState("");
   const [isPending, startTransition] = useTransition();
   const [now, setNow] = useState(() => Date.now());
@@ -132,8 +130,6 @@ export function WhatsAppQrDialog({
       const result = await quickConnectWhatsAppAction({
         label,
         senderIdentity: String(formData.get("senderIdentity") ?? ""),
-        gatewayUrl: String(formData.get("gatewayUrl") ?? ""),
-        apiKey: String(formData.get("apiKey") ?? ""),
         isPrimary: formData.get("isPrimary") === "on",
       });
 
@@ -249,37 +245,14 @@ export function WhatsAppQrDialog({
             </label>
 
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((value) => !value)}
-                className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-charcoal-400 hover:text-white"
-              >
-                <Settings2 size={14} />
-                {showAdvanced ? "Sembunyikan" : "Pengaturan gateway (opsional)"}
-              </button>
-              {showAdvanced && (
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
-                      Gateway URL
-                    </span>
-                    <input
-                      name="gatewayUrl"
-                      placeholder="dibiarkan kosong = pakai setelan server"
-                      className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white focus:border-desert-400/40 focus:outline-none"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="mb-1.5 block text-xs uppercase tracking-[0.16em] text-charcoal-500">
-                      API Key
-                    </span>
-                    <input
-                      name="apiKey"
-                      className="w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white focus:border-desert-400/40 focus:outline-none"
-                    />
-                  </label>
-                </div>
-              )}
+              <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">
+                Cara kerja
+              </p>
+              <p className="mt-1.5 text-sm text-charcoal-300">
+                Gateway WhatsApp berjalan di dalam server ini. Tidak ada URL
+                gateway atau API key yang perlu diisi — cukup beri nama
+                perangkat, lalu pindai QR yang muncul.
+              </p>
             </div>
 
             <button
@@ -311,6 +284,7 @@ export function WhatsAppQrDialog({
             <div>
               {session?.qrCodeDataUrl ? (
                 <div className="rounded-[1.5rem] border border-white/10 bg-white p-3">
+                  {/* QR wajib berlatar putih agar modul pemindai bisa membacanya. */}
                   <Image
                     src={session.qrCodeDataUrl}
                     alt="QR pairing WhatsApp"

@@ -45,9 +45,59 @@ export const seoOverview = asyncHandler(async (_req: Request, res: Response) => 
   res.json({ success: true, data: await contentService.getSeoOverview() });
 });
 
+/**
+ * Ringkasan SEO gabungan: artikel (Content) + layanan/proyek (Product).
+ *
+ * Kedua sumber digabung di satu payload supaya menu SEO bisa menampilkan
+ * seluruh halaman yang bisa diindeks dalam satu tabel, lengkap dengan label
+ * jenis. Endpoint lama `/contents/seo/overview` tetap utuh untuk klien yang
+ * sudah memakainya.
+ */
+export const seoOverviewAll = asyncHandler(async (_req: Request, res: Response) => {
+  const [contents, products] = await Promise.all([
+    contentService.getSeoOverview(),
+    contentService.getProductSeoOverview(),
+  ]);
+
+  const items = [
+    ...contents.items.map((c) => ({ ...c, kind: "artikel" as const })),
+    ...products.items.map((p) => ({ ...p, kind: "layanan" as const })),
+  ];
+
+  const scored = items.filter((i) => i.status === "PUBLISHED");
+  res.json({
+    success: true,
+    data: {
+      items,
+      summary: {
+        total: items.length,
+        indexable: items.filter((i) => i.status === "PUBLISHED" && !i.noIndex).length,
+        noIndex: items.filter((i) => i.noIndex).length,
+        averageScore: scored.length ? Math.round(scored.reduce((s, i) => s + i.score, 0) / scored.length) : 0,
+        needsWork: items.filter((i) => i.score < 50).length,
+      },
+      // Ringkasan per jenis supaya admin bisa melihat Contributions tiap sumber.
+      breakdown: {
+        artikel: contents.summary,
+        layanan: products.summary,
+      },
+    },
+  });
+});
+
 /** Data mentah untuk sitemap.xml yang digenerate di sisi Next.js. */
 export const sitemapData = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ success: true, data: await contentService.listIndexableContents() });
+});
+
+/**
+ * Data mentah katalog untuk sitemap.xml.
+ *
+ * Dipisah dari `sitemapData` karena sumbernya model Product, bukan Content,
+ * dan penyaringannya berbeda: hanya produk aktif yang boleh diindeks.
+ */
+export const sitemapProductData = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ success: true, data: await contentService.listIndexableProducts() });
 });
 
 export const create = asyncHandler(async (req: Request, res: Response) => {

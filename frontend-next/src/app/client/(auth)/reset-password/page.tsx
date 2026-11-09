@@ -36,10 +36,10 @@ function getPasswordStrength(password: string): { score: number; label: string; 
 
   const metCount = requirements.filter(r => r.met).length;
   let label = "";
-  let color = "bg-slate-200";
+  let color = "bg-charcoal-600";
 
   if (password.length === 0) {
-    return { score: 0, label: "", color: "bg-slate-200", requirements };
+    return { score: 0, label: "", color: "bg-charcoal-600", requirements };
   }
 
   if (metCount <= 1) { label = "Sangat Lemah"; color = "bg-red-500"; }

@@ -94,6 +94,14 @@ export interface ProductItem {
   isActive?: boolean;
   category: Category | null;
   images: { id: string; url: string }[];
+
+  // --- SEO ---
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  ogImage?: string | null;
+  canonicalUrl?: string | null;
+  focusKeyword?: string | null;
+  noIndex?: boolean;
 }
 
 export async function getFeaturedProjects(): Promise<ProductItem[]> {

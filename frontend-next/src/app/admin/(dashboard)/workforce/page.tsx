@@ -95,7 +95,7 @@ function MenuCard({ title, description, href, icon, accent = "cyan" }: MenuCardP
         <h3 className="text-lg font-semibold text-white group-hover:text-desert-400">{title}</h3>
         <p className="mt-1 text-sm text-charcoal-400">{description}</p>
       </div>
-      <div className="absolute right-4 top-1/2 -trancharcoal-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
         <ArrowRight size={20} className="text-desert-400" />
       </div>
     </Link>

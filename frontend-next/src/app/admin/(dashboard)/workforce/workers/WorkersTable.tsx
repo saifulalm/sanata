@@ -156,7 +156,7 @@ export function WorkersTable({ initialWorkers, initialMeta }: WorkersTableProps)
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={16} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-400" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-400" />
           <input
             type="search"
             value={search}

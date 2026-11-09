@@ -38,10 +38,15 @@
   --color-brand-light: #F2E6D6;
   --color-brand-accent: #C9AD82;
 
-  /* Brand typography */
-  --font-display: "Avenir", ui-sans-serif, system-ui, sans-serif;
-  --font-body:    "Avenir", ui-sans-serif, system-ui, sans-serif;
-  --font-accent:  "Avenir", ui-sans-serif, system-ui, sans-serif;
+  /*
+   * Brand typography — Brand Guideline: font Avenir.
+   * "Avenir" didahulukan (dipakai bila tersedia di perangkat); fallback ke
+   * Nunito Sans (var --font-avenir dari next/font), substitusi gratis
+   * terdekat, lalu system-ui. Bobot: Black 900 headline / Heavy 800 sub / Roman 400 body.
+   */
+  --font-display: "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
+  --font-body:    "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
+  --font-accent:  "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* ── Base Reset ──────────────────────────────────────────────────── */
@@ -58,7 +63,7 @@ html {
 body {
   background-color: #20282C;
   color: #C8CED0;
-  font-family: "Avenir", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
   font-weight: 400;
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
@@ -246,4 +251,18 @@ body {
 
 .animate-float-slow {
   animation: float-slow 8s ease-in-out infinite;
+}
+
+/* ── Proteksi Media Publik (SANATA Brand) ────────────────────────────
+   Cegah simpan/copy foto di situs publik:
+   - larang drag gambar ke luar halaman (Chrome/Edge/Firefox)
+   - larang callout sentuh panjang (iOS Safari)
+   - larang seleksi gambar
+   Peringatan visual saat pelanggaran dikirim komponen MediaProtection. */
+.public-layout img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }

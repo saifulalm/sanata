@@ -147,6 +147,30 @@ export async function listSettings() {
     await bumpCacheVersion(CACHE_NS);
   }
 
+  // Kolom group/label/type/order adalah metadata tampilan yang selalu mengikuti
+  // definisi di kode. Sinkronkan agar perubahan label atau tipe field di
+  // SITE_SETTING_DEFAULTS (mis. "text" → "image" untuk pemilih logo) langsung
+  // berlaku pada baris lama di database — nilai `value`-nya sendiri tidak
+  // disentuh karena itu data milik admin.
+  const byKey = new Map(existing.map((s) => [s.key, s]));
+  const metaUpdates = SITE_SETTING_DEFAULTS.flatMap((d) => {
+    const row = byKey.get(d.key);
+    if (!row) return [];
+    if (row.group === d.group && row.label === d.label && row.type === d.type && row.order === d.order) {
+      return [];
+    }
+    return [
+      prisma.siteSetting.update({
+        where: { key: d.key },
+        data: { group: d.group, label: d.label, type: d.type, order: d.order },
+      }),
+    ];
+  });
+  if (metaUpdates.length > 0) {
+    await prisma.$transaction(metaUpdates);
+    await bumpCacheVersion(CACHE_NS);
+  }
+
   return prisma.siteSetting.findMany({ orderBy: [{ group: "asc" }, { order: "asc" }] });
 }
 

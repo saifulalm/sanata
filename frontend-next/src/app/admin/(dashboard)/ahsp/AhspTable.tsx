@@ -114,7 +114,7 @@ function AhspModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
-      <div className="my-8 w-full max-w-3xl rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
+      <div className="my-8 w-full max-w-3xl rounded-2xl border border-white/10 bg-charcoal-800 p-6 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">{ahsp ? "Edit AHSP" : "AHSP Baru"}</h2>
@@ -483,7 +483,7 @@ export function AhspTable({
 
       <Toolbar>
         <form action={(fd) => setParam("search", String(fd.get("search") ?? ""))} className="relative flex-1 min-w-[220px]">
-          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" />
           <input
             name="search"
             defaultValue={search}

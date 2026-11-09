@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
-import { getIndexableProducts, getSeoConfig, getSitemapEntries } from "@/lib/seo";
+import {
+  getIndexableCatalogEntries,
+  getSeoConfig,
+  getSitemapEntries,
+} from "@/lib/seo";
 
 /** Halaman statis beserta prioritas relatifnya. */
 const STATIC_ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
@@ -36,7 +40,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   // Konten yang ditandai noIndex sudah disaring di backend.
-  const [contents, products] = await Promise.all([getSitemapEntries(), getIndexableProducts()]);
+  const [contents, products] = await Promise.all([
+    getSitemapEntries(),
+    getIndexableCatalogEntries(),
+  ]);
 
   const contentEntries = contents.map((c) => ({
     url: `${config.siteUrl}/journal/${c.slug}`,
@@ -45,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  // Layanan dan proyek memakai sumber data produk yang sama; keduanya punya
+  // Layanan dan proyek memakai sumber data katalog yang sama; keduanya punya
   // halaman detail sendiri sehingga wajib ada di sitemap.
   const productEntries = products.flatMap((product) => {
     const lastModified = new Date(product.updatedAt);

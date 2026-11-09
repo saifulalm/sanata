@@ -84,10 +84,11 @@ function getDaysRemaining(endDate?: string): number | null {
 }
 
 function getProgressBg(percent: number): string {
-  if (percent >= 90) return "bg-gradient-to-r from-emerald-500 to-green-500";
-  if (percent >= 50) return "bg-gradient-to-r from-blue-500 to-indigo-500";
-  if (percent >= 25) return "bg-gradient-to-r from-amber-500 to-orange-500";
-  return "bg-gradient-to-r from-slate-400 to-slate-500";
+  // Nada Desert sesuai brand guideline (dua warna resmi saja)
+  if (percent >= 90) return "bg-gradient-to-r from-desert-300 to-desert-500";
+  if (percent >= 50) return "bg-gradient-to-r from-desert-400 to-desert-600";
+  if (percent >= 25) return "bg-gradient-to-r from-desert-500 to-desert-800";
+  return "bg-gradient-to-r from-charcoal-400 to-charcoal-600";
 }
 
 // ============================================================================
@@ -96,17 +97,8 @@ function getProgressBg(percent: number): string {
 
 function ClientLogo({ className = "w-10 h-10" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} xmlns="http://www.w3.org/2000/svg" aria-label="SANATA logo">
-      <circle cx="16" cy="20" r="8" fill="#C9AD82" opacity="0.3" />
-      <circle cx="16" cy="20" r="8" fill="none" stroke="#C9AD82" strokeWidth="2" />
-      <circle cx="26" cy="16" r="6" fill="#C9AD82" opacity="0.3" />
-      <circle cx="26" cy="16" r="6" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
-      <circle cx="22" cy="26" r="5" fill="#C9AD82" opacity="0.3" />
-      <circle cx="22" cy="26" r="5" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
-      <line x1="16" y1="20" x2="26" y2="16" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
-      <line x1="16" y1="20" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
-      <line x1="26" y1="16" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
-    </svg>
+    // Logo ikon resmi SANATA (Brand Guideline) — cincin saling terhubung, artwork solid
+    <img src="/brand/sanata-logo-icon.png" alt="SANATA" className={className} />
   );
 }
 

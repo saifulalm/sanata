@@ -8,6 +8,15 @@ const nextConfig: NextConfig = {
     root: path.resolve(import.meta.dirname, ".."),
   },
   /**
+   * Host dev yang diizinkan.
+   *
+   * Tanpa daftar ini, Next.js memblokir resource dev dari `127.0.0.1`
+   * sehingga React tidak pernah hydrate — server component tetap tampil, tapi
+   * seluruh interaksi client (server action, tombol, select) diam saja.
+   * Gejalanya sulit dibaca karena tidak ada error di console.
+   */
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
+  /**
    * Proxy API calls to backend during development.
    * This prevents CORS issues and makes local development easier.
    */

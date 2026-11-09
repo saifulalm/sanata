@@ -4,7 +4,7 @@ import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/index";
 import { GlassPanel, IconTile } from "@/components/ui/Surface";
 import { collection, getSiteContent, resolveIcon, setting } from "@/lib/siteContent";
 

@@ -207,18 +207,20 @@ export function WhatsAppWidget({
           aria-modal="false"
           aria-label={config.panelTitle}
           tabIndex={-1}
-          className="fixed bottom-24 right-4 z-50 flex max-h-[min(34rem,calc(100vh-8rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-slate-950/95 shadow-[0_30px_80px_rgba(2,12,27,0.55)] backdrop-blur-xl focus:outline-none md:bottom-28 md:right-8"
+          className="fixed bottom-24 right-4 z-50 flex max-h-[min(34rem,calc(100vh-8rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-charcoal-950/95 shadow-[0_30px_80px_rgba(2,12,27,0.55)] backdrop-blur-xl focus:outline-none md:bottom-28 md:right-8"
         >
-          <header className="flex items-start gap-3 border-b border-white/10 bg-emerald-600/15 px-5 py-4">
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+          <header className="flex items-start gap-3 border-b border-white/10 bg-desert-400/15 px-5 py-4">
+            <span
+              className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-desert-400 text-charcoal-950"
+            >
               <MessageCircle size={20} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{config.panelTitle}</p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-300">
+              <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-charcoal-300">
                 <span
                   aria-hidden="true"
-                  className={clsx("h-1.5 w-1.5 rounded-full", online ? "bg-emerald-400" : "bg-slate-500")}
+                  className={clsx("h-1.5 w-1.5 rounded-full", online ? "bg-desert-400" : "bg-charcoal-500")}
                 />
                 {online ? config.panelSubtitle : "Sedang di luar jam kerja"}
               </p>
@@ -227,14 +229,14 @@ export function WhatsAppWidget({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Tutup panel WhatsApp"
-              className="rounded-full p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+              className="rounded-full p-1.5 text-charcoal-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-300"
             >
               <X size={16} />
             </button>
           </header>
 
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-            <p className="rounded-2xl rounded-tl-sm bg-white/[0.06] px-4 py-3 text-sm leading-6 text-slate-200">
+            <p className="rounded-2xl rounded-tl-sm bg-white/[0.06] px-4 py-3 text-sm leading-6 text-charcoal-200">
               {config.greeting}
             </p>
 
@@ -246,7 +248,7 @@ export function WhatsAppWidget({
 
             {config.quickReplies.length > 0 && (
               <div>
-                <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-slate-500">Pilihan cepat</p>
+                <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-charcoal-500">Pilihan cepat</p>
                 <div className="flex flex-wrap gap-2">
                   {config.quickReplies.map((reply) => (
                     <button
@@ -255,10 +257,10 @@ export function WhatsAppWidget({
                       onClick={() => setDraft(reply)}
                       aria-pressed={draft === reply}
                       className={clsx(
-                        "rounded-full border px-3 py-1.5 text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300",
+                        "rounded-full border px-3 py-1.5 text-xs transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-300",
                         draft === reply
-                          ? "border-emerald-300/50 bg-emerald-400/15 text-emerald-100"
-                          : "border-white/12 text-slate-300 hover:border-emerald-300/35 hover:text-white"
+                          ? "border-desert-300/50 bg-desert-400/15 text-desert-100"
+                          : "border-white/12 text-charcoal-300 hover:border-desert-300/35 hover:text-white"
                       )}
                     >
                       {reply}
@@ -269,7 +271,7 @@ export function WhatsAppWidget({
             )}
 
             <div>
-              <label htmlFor={`${panelId}-draft`} className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-slate-500">
+              <label htmlFor={`${panelId}-draft`} className="mb-1.5 block text-[11px] uppercase tracking-[0.16em] text-charcoal-500">
                 {assistantOn ? "Tanya atau tulis pesan" : "Pesan Anda"}
               </label>
               <textarea
@@ -290,14 +292,14 @@ export function WhatsAppWidget({
                   }
                 }}
                 placeholder={assistantOn ? config.assistantIntro : config.defaultMessage}
-                className="w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300/20"
+                className="w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-300 focus:outline-none focus:ring-2 focus:ring-desert-300/20"
               />
               {assistantOn && (
                 <button
                   type="button"
                   onClick={ask}
                   disabled={draft.trim().length === 0}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-400/20 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-desert-300/30 bg-desert-400/10 px-3 py-2 text-xs font-semibold text-desert-100 transition hover:bg-desert-400/20 disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-300"
                 >
                   <Sparkles size={14} /> Cari Jawaban Cepat
                 </button>
@@ -307,18 +309,18 @@ export function WhatsAppWidget({
             {assistantOn && asked && (
               <div aria-live="polite">
                 {answer ? (
-                  <div className="rounded-2xl rounded-tl-sm border border-emerald-300/20 bg-emerald-500/10 px-4 py-3">
-                    <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+                  <div className="rounded-2xl rounded-tl-sm border border-desert-300/20 bg-desert-500/10 px-4 py-3">
+                    <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-desert-300">
                       <Sparkles size={11} /> Jawaban dari FAQ
                     </p>
                     <p className="mt-1.5 text-xs font-semibold text-white">{answer.entry.question}</p>
-                    <p className="mt-1.5 text-sm leading-6 text-slate-200">{answer.entry.answer}</p>
-                    <p className="mt-2 text-[11px] text-slate-400">
+                    <p className="mt-1.5 text-sm leading-6 text-charcoal-200">{answer.entry.answer}</p>
+                    <p className="mt-2 text-[11px] text-charcoal-400">
                       Belum menjawab pertanyaan Anda? Pilih tim di bawah untuk lanjut ke WhatsApp.
                     </p>
                   </div>
                 ) : (
-                  <p className="rounded-2xl rounded-tl-sm bg-white/[0.06] px-4 py-3 text-sm leading-6 text-slate-300">
+                  <p className="rounded-2xl rounded-tl-sm bg-white/[0.06] px-4 py-3 text-sm leading-6 text-charcoal-300">
                     {config.assistantMiss}
                   </p>
                 )}
@@ -326,7 +328,7 @@ export function WhatsAppWidget({
             )}
 
             <div>
-              <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-slate-500">
+              <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-charcoal-500">
                 {agents.length > 1 ? "Pilih tim yang dituju" : "Hubungi kami"}
               </p>
               <ul className="space-y-2">
@@ -335,14 +337,14 @@ export function WhatsAppWidget({
                     <button
                       type="button"
                       onClick={() => openChat(agent)}
-                      className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-left transition hover:border-emerald-300/35 hover:bg-emerald-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                      className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-left transition hover:border-desert-300/35 hover:bg-desert-400/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-300"
                     >
                       {agent.avatarUrl ? (
-                        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-slate-800">
+                        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-charcoal-800">
                           <Image src={agent.avatarUrl} alt="" fill sizes="36px" className="object-cover" />
                         </span>
                       ) : (
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-sm font-semibold text-emerald-200">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-desert-500/20 text-sm font-semibold text-desert-200">
                           {agent.name.slice(0, 1).toUpperCase()}
                         </span>
                       )}
@@ -350,21 +352,21 @@ export function WhatsAppWidget({
                         <span className="flex items-center gap-1.5">
                           <span className="truncate text-sm font-medium text-white">{agent.name}</span>
                           {suggested?.id === agent.id && (
-                            <span className="shrink-0 rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-200">
+                            <span className="shrink-0 rounded-full bg-desert-400/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-desert-200">
                               Disarankan
                             </span>
                           )}
                         </span>
-                        <span className="block truncate text-[11px] text-slate-400">
+                        <span className="block truncate text-[11px] text-charcoal-400">
                           {[agent.role, agent.hours].filter(Boolean).join(" · ") || "WhatsApp"}
                         </span>
                         {agent.note && (
-                          <span className="mt-0.5 block line-clamp-2 text-[11px] leading-4 text-slate-500">
+                          <span className="mt-0.5 block line-clamp-2 text-[11px] leading-4 text-charcoal-500">
                             {agent.note}
                           </span>
                         )}
                       </span>
-                      <Send size={15} className="shrink-0 text-emerald-300" />
+                      <Send size={15} className="shrink-0 text-desert-300" />
                     </button>
                   </li>
                 ))}
@@ -379,7 +381,7 @@ export function WhatsAppWidget({
                   <button
                     type="button"
                     onClick={() => setShowForm(true)}
-                    className="w-full rounded-xl border border-white/12 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:border-emerald-300/35 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                    className="w-full rounded-xl border border-white/12 px-3 py-2.5 text-xs font-medium text-charcoal-300 transition hover:border-desert-300/35 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-300"
                   >
                     Tinggalkan pesan &amp; nomor — tim menghubungi Anda
                   </button>
@@ -397,20 +399,20 @@ export function WhatsAppWidget({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={open ? "Tutup panel WhatsApp" : config.label}
-        className="group fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full border border-emerald-300/35 bg-emerald-500/90 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_18px_45px_rgba(16,185,129,0.35)] backdrop-blur-xl transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 md:bottom-8 md:right-8"
+        className="group fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full border border-desert-300/35 bg-desert-500/90 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_18px_45px_rgba(16,185,129,0.35)] backdrop-blur-xl transition hover:bg-desert-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-200 md:bottom-8 md:right-8"
       >
         <span className="relative flex shrink-0 items-center justify-center">
           {open ? <X size={22} /> : <MessageCircle size={22} />}
           {!open && online && !reduceMotion && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-emerald-200"
+              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-desert-200"
             />
           )}
           {!open && online && (
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-200 ring-2 ring-emerald-600"
+              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-desert-200 ring-2 ring-desert-600"
             />
           )}
         </span>
@@ -425,7 +427,7 @@ export function WhatsAppWidget({
 const initialState: ContactFormState = { status: "idle" };
 
 const leadFieldClass =
-  "w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-300/20";
+  "w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-300 focus:outline-none focus:ring-2 focus:ring-desert-300/20";
 
 /**
  * Form prospek di dalam widget.
@@ -444,13 +446,13 @@ function LeadForm({ defaultMessage, onDone }: { defaultMessage: string; onDone: 
   if (state.status === "success") {
     return (
       <div className="space-y-3">
-        <p className="flex items-start gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
+        <p className="flex items-start gap-2 rounded-xl border border-desert-400/20 bg-desert-500/10 px-3 py-2.5 text-xs text-desert-200">
           <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> {state.message}
         </p>
         <button
           type="button"
           onClick={onDone}
-          className="w-full rounded-xl border border-white/12 px-3 py-2 text-xs text-slate-300 hover:text-white"
+          className="w-full rounded-xl border border-white/12 px-3 py-2 text-xs text-charcoal-300 hover:text-white"
         >
           Tutup
         </button>
@@ -480,14 +482,14 @@ function LeadForm({ defaultMessage, onDone }: { defaultMessage: string; onDone: 
         className={leadFieldClass}
       />
       <input type="hidden" name="preferredChannel" value="WHATSAPP" />
-      <label className="flex items-start gap-2 text-[11px] leading-4 text-slate-400">
+      <label className="flex items-start gap-2 text-[11px] leading-4 text-charcoal-400">
         <input type="checkbox" name="marketingConsent" className="mt-0.5 rounded border-white/20 bg-transparent" />
         Saya bersedia dihubungi kembali untuk penawaran dan informasi layanan.
       </label>
       {state.status === "error" && state.message && <p className="text-xs text-red-300">{state.message}</p>}
       <button
         type="submit"
-        className="w-full rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+        className="w-full rounded-xl bg-desert-500 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-desert-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-300"
       >
         Kirim Pesan
       </button>

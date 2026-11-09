@@ -1,5 +1,6 @@
 import { Mail, MapPin, Phone, Instagram, Facebook, Youtube, ArrowRight } from "lucide-react";
 import { getSiteContent, setting } from "@/lib/siteContent";
+import { normalizePhone, whatsappLink } from "@/lib/contactLinks";
 
 /**
  * Halaman Under Construction
@@ -21,7 +22,10 @@ export default async function UnderConstructionPage() {
   const email = setting(content, "contact.email", "Rumamesra@santarasbc.com");
   const address = setting(content, "contact.address", "Jalan Puring, Ciputat Timur, Tangerang Selatan");
   const whatsappRaw = setting(content, "contact.whatsapp", "6285788882662");
-  const whatsapp = whatsappRaw.replace(/\D/g, "");
+  // Nomor dinormalkan: `tel:` dan `wa.me` hanya bekerja dengan format
+  // internasional tanpa tanda baca.
+  const phoneHref = normalizePhone(phone);
+  const whatsapp = whatsappLink(whatsappRaw);
   return (
     <div className="relative min-h-screen overflow-hidden bg-charcoal-600">
       {/* ── Background layers ─────────────────────────────────────── */}
@@ -156,7 +160,7 @@ export default async function UnderConstructionPage() {
           <div className="flex flex-col items-center gap-2 rounded-xl bg-white/[0.03] px-6 py-4 ring-1 ring-white/5">
             <Phone className="h-4 w-4 text-desert-400" />
             <a
-              href={`tel:${phone.replace(/\s/g, "")}`}
+              href={phoneHref ? `tel:${phoneHref}` : undefined}
               className="font-body text-sm text-charcoal-200 transition-colors hover:text-desert-400"
             >
               {phone}

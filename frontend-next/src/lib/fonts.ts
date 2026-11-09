@@ -1,34 +1,21 @@
-import { Plus_Jakarta_Sans, Inter, Manrope } from "next/font/google";
+import { Nunito_Sans } from "next/font/google";
 
 /**
- * Font configuration - Brand Guideline specifies Avenir (commercial font).
- * Since Avenir is not on Google Fonts, we use Nunito Sans as closest alternative
- * that IS available. User can load Avenir via @font-face from CDN if they have license.
- * 
- * Font weights per brand guideline:
- * - Black (900) = Headlines
- * - Heavy (800) = Sub-headlines  
- * - Roman (400) = Body text
+ * Brand Guideline (hal. "Logo Font Avenir") menetapkan Avenir sebagai font
+ * brand. Avenir adalah font komersial yang tidak tersedia di Google Fonts, jadi
+ * stack CSS di globals.css menaruh "Avenir" PERTAMA (dipakai otomatis pada
+ * perangkat yang memilikinya — mis. macOS), lalu fallback ke variabel
+ * `--font-avenir` berikut ini: Nunito Sans, substitusi gratis terdekat
+ * (geometris-humanist, proporsi bulat ala Avenir).
+ *
+ * Bobot mengikuti pairing guideline:
+ * - Black (900)  = Headline
+ * - Heavy (800)  = Sub-headline
+ * - Roman (400)  = Body text
  */
-
-// Primary display font - closest Avenir alternative on Google Fonts
-export const plusJakarta = Plus_Jakarta_Sans({
+export const avenir = Nunito_Sans({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-avenir",
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-// Body font
-export const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  display: "swap",
-});
-
-// Accent font
-export const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-accent",
-  display: "swap",
+  weight: ["400", "600", "700", "800", "900"],
 });

@@ -8,8 +8,18 @@ import { Router, Request, Response } from "express";
 import { z } from "zod";
 import { seoAIService } from "@/services/seo-ai.service";
 import { ApiError } from "@/utils/ApiError";
+import { asyncHandler } from "@/utils/asyncHandler";
+import { requireAuth, requireRole } from "@/middleware/auth";
 
 const router = Router();
+
+/**
+ * Seluruh endpoint di router ini memakai API AI berbayar dan hanya relevan
+ * untuk editor di panel admin. Tanpa penjaga, siapa pun yang tahu alamatnya
+ * bisa memanggilnya dan menghabiskan kuota — jadi dijaga di level router,
+ * bukan per-endpoint.
+ */
+router.use(requireAuth, requireRole("ADMIN", "EDITOR"));
 
 // Schema definitions
 const analyzeSEOSchema = z.object({
@@ -40,12 +50,14 @@ const generatePostSchema = z.object({
  * GET /api/ai/seo/status
  * Check SEO AI service status
  */
-router.get("/seo/status", (_req: Request, res: Response) => {
+// Catatan: router ini di-mount di "/ai/seo", jadi path di bawah ini adalah
+// relatif — "/status" menjadi "/api/ai/seo/status" (sesuai panggilan frontend).
+router.get("/status", (_req: Request, res: Response) => {
   res.json({
     success: true,
     data: {
       aiEnabled: seoAIService.isEnabled(),
-      provider: "bluepack",
+      provider: "sanata-ai",
       features: {
         seoAnalysis: true,
         contentOptimization: seoAIService.isEnabled(),
@@ -59,7 +71,7 @@ router.get("/seo/status", (_req: Request, res: Response) => {
  * POST /api/ai/seo/analyze
  * Analyze content for SEO
  */
-router.post("/seo/analyze", async (req: Request, res: Response) => {
+router.post("/analyze", asyncHandler(async (req: Request, res: Response) => {
   try {
     const validation = analyzeSEOSchema.safeParse(req.body);
     if (!validation.success) {
@@ -77,13 +89,13 @@ router.post("/seo/analyze", async (req: Request, res: Response) => {
     console.error("[SEO AI] Analysis error:", error);
     throw ApiError.internal("Gagal menganalisis SEO");
   }
-});
+}));
 
 /**
  * POST /api/ai/seo/optimize
  * Get AI-powered content optimization suggestions
  */
-router.post("/seo/optimize", async (req: Request, res: Response) => {
+router.post("/optimize", asyncHandler(async (req: Request, res: Response) => {
   try {
     const validation = optimizeContentSchema.safeParse(req.body);
     if (!validation.success) {
@@ -101,13 +113,13 @@ router.post("/seo/optimize", async (req: Request, res: Response) => {
     console.error("[SEO AI] Optimization error:", error);
     throw ApiError.internal("Gagal mengoptimalkan konten");
   }
-});
+}));
 
 /**
  * POST /api/ai/seo/social/generate
  * Generate social media post with AI
  */
-router.post("/seo/social/generate", async (req: Request, res: Response) => {
+router.post("/social/generate", asyncHandler(async (req: Request, res: Response) => {
   try {
     const validation = generatePostSchema.safeParse(req.body);
     if (!validation.success) {
@@ -125,13 +137,13 @@ router.post("/seo/social/generate", async (req: Request, res: Response) => {
     console.error("[SEO AI] Social post error:", error);
     throw ApiError.internal("Gagal membuat post sosial media");
   }
-});
+}));
 
 /**
  * POST /api/ai/seo/social/bulk-generate
  * Generate posts for multiple platforms at once
  */
-router.post("/seo/social/bulk-generate", async (req: Request, res: Response) => {
+router.post("/social/bulk-generate", asyncHandler(async (req: Request, res: Response) => {
   try {
     const { title, content, platforms, tone } = req.body;
 
@@ -168,13 +180,13 @@ router.post("/seo/social/bulk-generate", async (req: Request, res: Response) => 
     console.error("[SEO AI] Bulk generate error:", error);
     throw ApiError.internal("Gagal membuat post bulk");
   }
-});
+}));
 
 /**
  * GET /api/ai/seo/hashtags
  * Get suggested hashtags for construction/renovation industry
  */
-router.get("/seo/hashtags", (_req: Request, res: Response) => {
+router.get("/hashtags", (_req: Request, res: Response) => {
   const hashtags = {
     general: [
       "#SanataConstruction",

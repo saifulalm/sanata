@@ -162,7 +162,7 @@ export function PhotoGallery({ photos, toolName, onDelete, onSetPrimary, editabl
 
           {/* Thumbnails */}
           {photos.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 flex -trancharcoal-x-1/2 gap-2">
+            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
               {photos.map((photo, index) => (
                 <button
                   key={photo.id}

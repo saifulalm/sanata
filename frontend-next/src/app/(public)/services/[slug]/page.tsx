@@ -5,12 +5,13 @@ import { notFound } from "next/navigation";
 import { Building2, CheckCircle2, Clock, Home } from "lucide-react";
 import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui/index";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { Eyebrow, GlassPanel } from "@/components/ui/Surface";
 import { getProductBySlug } from "@/lib/api";
 import {
   getSeoConfig,
+  buildProductMetadata,
   serviceJsonLd,
   breadcrumbsJsonLd,
 } from "@/lib/seo";
@@ -20,21 +21,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   try {
     const [service, seo] = await Promise.all([getProductBySlug(slug), getSeoConfig()]);
-    const url = `${seo.siteUrl}/services/${slug}`;
-    const image = service.images?.[0]?.url ?? seo.ogImage ?? undefined;
-
-    return {
-      title: service.name,
-      description: service.description,
-      alternates: { canonical: url },
-      openGraph: {
-        title: service.name,
+    // Metadata diambil dari kolom SEO produk bila diisi, dengan jatuh-balik ke
+    // nama & deskripsi produk. `siteUrl` dari CMS dipakai sebagai basis URL
+    // kanonik supaya domain produksi tidak tertinggal dari konstanta.
+    return buildProductMetadata(
+      {
+        name: service.name,
+        metaTitle: service.metaTitle,
+        metaDescription: service.metaDescription,
         description: service.description,
-        url,
-        type: "website",
-        ...(image ? { images: [{ url: image.startsWith("http") ? image : `${seo.siteUrl}${image}` }] } : {}),
+        ogImage: service.ogImage,
+        coverImage: service.images?.[0]?.url,
+        canonicalUrl: service.canonicalUrl,
+        noIndex: service.noIndex,
       },
-    };
+      `/services/${service.slug}`,
+      seo.siteUrl
+    );
   } catch {
     return { title: "Layanan" };
   }
@@ -120,6 +123,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               image: service.images?.[0]?.url,
               price: service.price,
               category: service.category?.name,
+              canonicalUrl: service.canonicalUrl,
+              siteUrl: seo.siteUrl,
+              locale: seo.locale,
             })
           ),
         }}
@@ -127,7 +133,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       {/* Breadcrumbs Schema */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd(breadcrumbItems)) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbsJsonLd(breadcrumbItems, { siteUrl: seo.siteUrl })),
+        }}
       />
       <PageHero
         eyebrow={service.category?.name ?? "Layanan"}

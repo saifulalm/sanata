@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { Save } from "lucide-react";
+import { Save, Sparkles, Upload, X, ImageIcon } from "lucide-react";
 import { updateSettingsAction, type SiteContentActionState } from "./actions";
 import type { AdminSiteSetting } from "@/lib/adminResources";
 import { Panel } from "@/components/admin/ui";
+import { uploadMediaAction } from "@/app/admin/(dashboard)/media-actions";
+import { mediaSrc } from "@/lib/media";
 
 const initialState: SiteContentActionState = { status: "idle" };
 
@@ -19,6 +21,175 @@ function SaveButton() {
     >
       <Save size={14} /> {pending ? "Menyimpan..." : "Simpan Pengaturan"}
     </button>
+  );
+}
+
+const inputClass =
+  "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition";
+
+/**
+ * Pemilih berkas gambar untuk setting bertipe "image" (logo, favicon).
+ * Mengunggah lewat Server Action yang sama dengan Pustaka Media, lalu
+ * menyimpan URL hasilnya pada input tersembunyi `setting:<key>` sehingga
+ * formulir induk tetap membaca nilai seperti biasa.
+ */
+function ImageSettingField({ name, defaultValue }: { name: string; defaultValue: string }) {
+  const [url, setUrl] = useState(defaultValue);
+  const [error, setError] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleFile = (file: File) => {
+    setError("");
+    const payload = new FormData();
+    payload.append("file", file);
+    startTransition(async () => {
+      const result = await uploadMediaAction(payload);
+      if (result.ok) setUrl(result.media.url);
+      else setError(result.message);
+    });
+  };
+
+  return (
+    <div>
+      <input type="hidden" name={name} value={url} />
+      {url ? (
+        <div className="flex items-center gap-3 rounded-[1.25rem] border border-white/10 bg-white/[0.03] p-3">
+          {/* Pratinjau memakai img biasa — aman untuk SVG statis maupun hasil unggahan. */}
+          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white/[0.04]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={mediaSrc(url)} alt="" className="h-full w-full object-contain" />
+          </div>
+          <p className="min-w-0 flex-1 truncate font-mono text-xs text-charcoal-400">{url}</p>
+          <button
+            type="button"
+            onClick={() => setUrl("")}
+            className="rounded-xl p-1.5 text-charcoal-400 hover:bg-red-500/10 hover:text-red-300"
+            aria-label="Hapus gambar"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={isPending}
+          className="flex w-full items-center justify-center gap-2 rounded-[1.25rem] border border-dashed border-desert-400/20 bg-white/[0.03] px-4 py-6 text-sm text-charcoal-400 hover:border-desert-400/35 hover:text-desert-200 disabled:opacity-60"
+        >
+          {isPending ? (
+            <>
+              <Upload size={16} className="animate-pulse" /> Mengunggah...
+            </>
+          ) : (
+            <>
+              <ImageIcon size={16} /> Pilih gambar
+            </>
+          )}
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+          e.target.value = "";
+        }}
+      />
+      {error && <p className="mt-1.5 text-xs text-red-400">{error}</p>}
+      <p className="mt-1 text-[11px] text-charcoal-500">
+        JPEG, PNG, WEBP, GIF, atau SVG · atau masukkan URL gambar secara manual
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Satu field pengaturan: input terkontrol + tombol bantuan AI. AI mengisi
+ * nilai field dari prompt berbasis label dan grup pengaturan, sehingga admin
+ * bisa mempercepat pengisian teks — hasilnya tetap bisa diedit bebas sebelum
+ * disimpan.
+ */
+function SettingField({ setting }: { setting: AdminSiteSetting }) {
+  const [value, setValue] = useState(setting.value);
+  const [aiError, setAiError] = useState("");
+  const [aiPending, startAi] = useTransition();
+
+  const generateWithAi = () => {
+    const isLong = setting.type === "textarea";
+    const prompt = [
+      "Anda penulis konten situs web resmi perusahaan konstruksi SANATA GROUP (Tangerang Selatan, Indonesia).",
+      "Spesialisasi: konstruksi struktural & renovasi (SANATA) serta desain interior, fit out, dan finishing (RUMAMESRA).",
+      `Tulis isi pengaturan "${setting.label}" (grup: ${setting.group}) untuk panel admin situs tersebut.`,
+      isLong
+        ? "Tulis 2-3 kalimat profesional dalam Bahasa Indonesia yang jelas dan meyakinkan."
+        : "Tulis satu kalimat pendek (maksimal 25 kata).",
+      "Balas HANYA dengan isi kontennya — tanpa tanda kutip, tanpa penjelasan, tanpa judul.",
+    ].join("\n");
+
+    setAiError("");
+    startAi(async () => {
+      try {
+        const res = await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: [{ role: "user", content: prompt }],
+            temperature: 0.7,
+            maxTokens: 220,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        const text = json?.data?.content?.trim();
+        if (!res.ok || !text) {
+          setAiError(json?.error || "AI tidak dapat membuat saran. Coba lagi.");
+          return;
+        }
+        setValue(text);
+      } catch {
+        setAiError("Layanan AI tidak terjangkau. Coba lagi nanti.");
+      }
+    });
+  };
+
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+          {setting.label}
+        </label>
+        <button
+          type="button"
+          onClick={generateWithAi}
+          disabled={aiPending}
+          title="Buat saran isi konten dengan AI"
+          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-charcoal-300 transition-colors hover:border-desert-400/40 hover:text-desert-400 disabled:opacity-60"
+        >
+          <Sparkles size={11} className={aiPending ? "animate-pulse" : undefined} />
+          {aiPending ? "Membuat..." : "Rancang dengan AI"}
+        </button>
+      </div>
+      {setting.type === "textarea" ? (
+        <textarea
+          name={`setting:${setting.key}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          rows={3}
+          className={inputClass}
+        />
+      ) : (
+        <input
+          name={`setting:${setting.key}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className={inputClass}
+        />
+      )}
+      {aiError && <p className="mt-1 text-xs text-red-400">{aiError}</p>}
+    </div>
   );
 }
 
@@ -64,27 +235,21 @@ export function SettingsForm({
               </p>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
-              {items.map((setting) => (
-                <div key={setting.key}>
-                  <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
-                    {setting.label}
-                  </label>
-                  {setting.type === "textarea" ? (
-                    <textarea
+              {items.map((setting) =>
+                setting.type === "image" ? (
+                  <div key={setting.key}>
+                    <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                      {setting.label}
+                    </label>
+                    <ImageSettingField
                       name={`setting:${setting.key}`}
                       defaultValue={setting.value}
-                      rows={3}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition"
                     />
-                  ) : (
-                    <input
-                      name={`setting:${setting.key}`}
-                      defaultValue={setting.value}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition"
-                    />
-                  )}
-                </div>
-              ))}
+                  </div>
+                ) : (
+                  <SettingField key={setting.key} setting={setting} />
+                )
+              )}
             </div>
           </div>
         ))}

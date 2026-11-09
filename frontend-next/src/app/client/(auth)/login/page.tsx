@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { login } from "@/lib/clientPortal";
 import { Mail, Lock, AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -40,28 +41,16 @@ export default function ClientLogin() {
   }, []);
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(201,173,130,0.15),_transparent_28%),radial-gradient(circle_at_80%_18%,_rgba(239,135,69,0.15),_transparent_22%),linear-gradient(180deg,_#12181B_0%,_#081421_100%)] px-4 py-16">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(201,173,130,0.15),_transparent_28%),radial-gradient(circle_at_80%_18%,_rgba(201,173,130,0.08),_transparent_22%),linear-gradient(180deg,_#12181B_0%,_#0C1012_100%)] px-4 py-16">
       {/* Card wrapper */}
       <div className="relative w-full max-w-sm">
         {/* Glow */}
         <div className="absolute -inset-1 rounded-[2rem] bg-desert-400/5 blur-xl" />
 
         <div className="relative rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 shadow-[0_35px_80px_rgba(0,0,0,0.4)] backdrop-blur-2xl">
-          {/* Brand mark */}
+          {/* Brand mark — logo resmi SANATA (lockup horizontal, artwork Desert solid) */}
           <div className="mb-6 flex justify-center">
-            <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-desert-400/30 bg-white/5">
-              <svg width="32" height="32" viewBox="0 0 40 40" aria-label="Sanata logo">
-                <circle cx="16" cy="20" r="8" fill="#C9AD82" opacity="0.3" />
-                <circle cx="16" cy="20" r="8" fill="none" stroke="#C9AD82" strokeWidth="2" />
-                <circle cx="26" cy="16" r="6" fill="#C9AD82" opacity="0.3" />
-                <circle cx="26" cy="16" r="6" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
-                <circle cx="22" cy="26" r="5" fill="#C9AD82" opacity="0.3" />
-                <circle cx="22" cy="26" r="5" fill="none" stroke="#C9AD82" strokeWidth="1.5" />
-                <line x1="16" y1="20" x2="26" y2="16" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
-                <line x1="16" y1="20" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
-                <line x1="26" y1="16" x2="22" y2="26" stroke="#C9AD82" strokeWidth="1" opacity="0.5" />
-              </svg>
-            </div>
+            <Image src="/brand/sanata-logo-main.png" alt="SANATA" width={160} height={34} className="h-9 w-auto" priority />
           </div>
 
           <p className="mb-2 text-center font-accent text-[11px] font-semibold uppercase tracking-[0.28em] text-desert-400">

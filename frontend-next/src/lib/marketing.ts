@@ -1,0 +1,276 @@
+import "server-only";
+import { adminFetch } from "@/lib/adminApi";
+import type { PaginatedMeta } from "@/lib/api";
+
+/**
+ * Klien API modul Marketing.
+ *
+ * Semua modul marketing (dashboard, kampanye, kontak, template, penawaran,
+ * analitik) memakai satu sumber data ini supaya angka di dashboard tidak
+ * pernah berbeda dengan isi tabel di halaman masing-masing.
+ */
+
+export type MarketingChannel =
+  | "EMAIL"
+  | "WHATSAPP"
+  | "INSTAGRAM"
+  | "FACEBOOK"
+  | "SMS";
+
+export type MarketingCampaignStatus =
+  | "DRAFT"
+  | "SCHEDULED"
+  | "SENDING"
+  | "SENT"
+  | "PARTIAL"
+  | "FAILED"
+  | "CANCELLED";
+
+export type MarketingContactStatus = "ACTIVE" | "INACTIVE" | "UNSUBSCRIBED";
+
+export interface MarketingCampaignRow {
+  id: string;
+  name: string;
+  type: MarketingChannel;
+  status: MarketingCampaignStatus;
+  content: string | null;
+  subject: string | null;
+  templateId: string | null;
+  scheduledAt: string | null;
+  sentAt: string | null;
+  statsSent: number;
+  statsDelivered: number;
+  statsFailed: number;
+  statsClicked: number;
+  createdAt: string;
+  updatedAt: string;
+  recipientCount: number;
+}
+
+export interface MarketingCampaignDetail extends MarketingCampaignRow {
+  media: Record<string, unknown>;
+  template: MarketingTemplate | null;
+  targetAudience: Record<string, unknown>;
+  pausedAt: string | null;
+  notes: string | null;
+  stats: {
+    sent: number;
+    delivered: number;
+    failed: number;
+    clicked: number;
+    converted: number;
+    unsubscribed: number;
+  };
+  recentRecipients: Array<{
+    id: string;
+    contactId: string;
+    status: string;
+    sentAt: string | null;
+    error: string | null;
+  }>;
+}
+
+export interface MarketingContact {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  instagramHandle: string | null;
+  telegramChatId: string | null;
+  preferredChannel: string | null;
+  tags: string[];
+  source: string | null;
+  consentMarketing: boolean;
+  status: MarketingContactStatus;
+  lastContactedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingTemplate {
+  id: string;
+  name: string;
+  type: MarketingChannel;
+  subject: string | null;
+  content: string;
+  category: string | null;
+  description: string | null;
+  variables: string[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingOffer {
+  id: string;
+  title: string;
+  description: string;
+  discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+  discountValue: string | number | null;
+  minimumOrder: string | number | null;
+  validFrom: string | null;
+  validUntil: string | null;
+  offerCode: string | null;
+  usageLimit: number | null;
+  terms: string | null;
+  targetAudience: string[];
+  status: "ACTIVE" | "INACTIVE" | "SCHEDULED" | "EXPIRED";
+  imageUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingBroadcastList {
+  id: string;
+  name: string;
+  description: string | null;
+  contactIds: string[];
+  contactCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MarketingAnalytics {
+  period: { startDate: string; endDate: string; groupBy: string };
+  overview: {
+    totalSent: number;
+    totalFailed: number;
+    totalClicked: number;
+    deliveryRate: number;
+  };
+  contacts: { total: number; subscribed: number; newThisPeriod: number };
+  campaigns: { total: number; sent: number; draft: number };
+  byChannel: Array<{
+    channel: string;
+    sent: number;
+    failed: number;
+    total: number;
+  }>;
+}
+
+/** Daftar kampanye dengan paginasi. */
+export async function getMarketingCampaigns(params: {
+  page?: number;
+  limit?: number;
+  status?: string;
+}) {
+  const qs = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 20),
+    ...(params.status ? { status: params.status } : {}),
+  });
+  return adminFetch<{
+    data: MarketingCampaignRow[];
+    pagination: PaginatedMeta;
+  }>(`/admin/marketing/campaigns?${qs.toString()}`);
+}
+
+export async function getMarketingCampaign(id: string) {
+  return adminFetch<{ data: MarketingCampaignDetail }>(
+    `/admin/marketing/campaigns/${id}`
+  );
+}
+
+export async function getMarketingCampaignStats(id: string) {
+  return adminFetch<{
+    data: {
+      campaign: { id: string; name: string; type: string; status: string };
+      stats: {
+        total: number;
+        sent: number;
+        failed: number;
+        clicked: number;
+        pending: number;
+        deliveryRate: number;
+      };
+      recentRecipients: Array<{
+        id: string;
+        contactId: string;
+        status: string;
+        sentAt: string | null;
+        error: string | null;
+      }>;
+    };
+  }>(`/admin/marketing/campaigns/${id}/stats`);
+}
+
+export async function getMarketingContacts(params: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  tags?: string[];
+}) {
+  const qs = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 50),
+    ...(params.search ? { search: params.search } : {}),
+  });
+  if (params.tags?.length) qs.set("tags", params.tags.join(","));
+  return adminFetch<{
+    data: MarketingContact[];
+    pagination: PaginatedMeta;
+  }>(`/admin/marketing/contacts?${qs.toString()}`);
+}
+
+export async function getMarketingTemplates(params: {
+  page?: number;
+  limit?: number;
+  type?: string;
+}) {
+  const qs = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 20),
+    ...(params.type ? { type: params.type } : {}),
+  });
+  return adminFetch<{
+    data: MarketingTemplate[];
+    pagination: PaginatedMeta;
+  }>(`/admin/marketing/templates?${qs.toString()}`);
+}
+
+export async function getMarketingOffers(params: {
+  page?: number;
+  limit?: number;
+  status?: string;
+}) {
+  const qs = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 20),
+    ...(params.status ? { status: params.status } : {}),
+  });
+  return adminFetch<{
+    data: MarketingOffer[];
+    pagination: PaginatedMeta;
+  }>(`/admin/marketing/offers?${qs.toString()}`);
+}
+
+export async function getMarketingBroadcastLists(params: {
+  page?: number;
+  limit?: number;
+}) {
+  const qs = new URLSearchParams({
+    page: String(params.page ?? 1),
+    limit: String(params.limit ?? 20),
+  });
+  return adminFetch<{
+    data: MarketingBroadcastList[];
+    pagination: PaginatedMeta;
+  }>(`/admin/marketing/broadcast-lists?${qs.toString()}`);
+}
+
+export async function getMarketingAnalytics(params: {
+  startDate?: string;
+  endDate?: string;
+  channel?: string;
+  groupBy?: string;
+}) {
+  const qs = new URLSearchParams();
+  if (params.startDate) qs.set("startDate", params.startDate);
+  if (params.endDate) qs.set("endDate", params.endDate);
+  if (params.channel) qs.set("channel", params.channel);
+  if (params.groupBy) qs.set("groupBy", params.groupBy);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return adminFetch<{ data: MarketingAnalytics }>(
+    `/admin/marketing/analytics${suffix}`
+  );
+}

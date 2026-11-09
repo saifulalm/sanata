@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function recordAudit(params: {
   userId: string;
-  action: "CREATE" | "UPDATE" | "DELETE";
+  action: "CREATE" | "UPDATE" | "DELETE" | "IMPORT" | "SCRAPE" | "BATCH_SCRAPE";
   entity: string;
   entityId?: string;
   meta?: Record<string, unknown>;

@@ -5,17 +5,28 @@ export const broadcastChannelSchema = z.enum([
   "TELEGRAM",
   "WHATSAPP",
   "INSTAGRAM",
+  "THREADS",
   "FACEBOOK",
 ]);
 
+/**
+ * Provider yang tersedia.
+ *
+ * WhatsApp hanya punya satu provider: `WHATSAPP_BAILEYS` (opensource, pairing
+ * QR / kode 8 karakter). Meta Cloud API, WAHA, dan Evolution API sudah
+ * dihapus supaya tidak ada lagi jalur WhatsApp Paralel.
+ *
+ * Instagram & Threads punya dua jalur: token resmi Meta (`*_META`) dan modul
+ * opensource (`INSTAGRAM_PRIVATE_API`, `THREADS_API`) yang memakai sesi login
+ * akun sendiri.
+ */
 export const broadcastProviderSchema = z.enum([
   "EMAIL_SMTP",
   "TELEGRAM_BOT",
   "WHATSAPP_BAILEYS",
-  "WHATSAPP_OFFICIAL",
-  "WHATSAPP_WAHA",
-  "WHATSAPP_EVOLUTION",
   "INSTAGRAM_META",
+  "INSTAGRAM_PRIVATE_API",
+  "THREADS_API",
   "FACEBOOK_META",
 ]);
 
@@ -46,6 +57,8 @@ const baseBroadcastConnectionSchema = z.object({
   hourlyLimit: z.number().int().min(1).max(5000).optional().nullable(),
   cooldownUntil: z.string().datetime().optional().nullable(),
   config: z.record(z.string(), z.unknown()).optional(),
+  /** Akun media sosial opensource yang dipakai koneksi ini. */
+  socialAccountId: z.string().cuid().optional().nullable(),
 });
 
 export const broadcastConnectionCreateSchema = baseBroadcastConnectionSchema;
@@ -57,12 +70,15 @@ export const broadcastConnectionUpdateSchema = baseBroadcastConnectionSchema
     message: "Setidaknya satu field koneksi harus dikirim.",
   });
 
-/** Form "hubungkan WhatsApp": hanya nama perangkat yang wajib. */
+/**
+ * Form "hubungkan WhatsApp": hanya nama perangkat yang wajib.
+ *
+ * Tidak ada URL gateway atau API key — socket Baileys berjalan di dalam
+ * proses backend, jadi admin cukup memberi nama lalu memindai QR.
+ */
 export const whatsappQuickConnectSchema = z.object({
   label: z.string().min(2).max(120),
   senderIdentity: z.string().max(30).optional().nullable(),
-  gatewayUrl: z.string().url().max(300).optional().nullable(),
-  apiKey: z.string().max(300).optional().nullable(),
   isPrimary: z.boolean().optional(),
 });
 
@@ -80,6 +96,7 @@ const contactBaseSchema = z.object({
   phone: z.string().max(30).optional().nullable().or(z.literal("")),
   telegramChatId: z.string().max(60).optional().nullable().or(z.literal("")),
   instagramHandle: z.string().max(60).optional().nullable().or(z.literal("")),
+  threadsHandle: z.string().max(60).optional().nullable().or(z.literal("")),
   facebookPageScopedId: z.string().max(60).optional().nullable().or(z.literal("")),
   preferredChannel: broadcastChannelSchema.optional().nullable(),
   consent: z.boolean().optional(),
@@ -104,6 +121,8 @@ export const broadcastCampaignSchema = z.object({
   tags: z.array(z.string().min(1).max(60)).max(20).optional(),
   subject: z.string().max(200).optional().nullable(),
   message: z.string().min(5).max(10000),
+  /** Template WhatsApp yang jadi sumber teks (opsional). */
+  templateId: z.string().cuid().optional().nullable(),
 });
 
 export const broadcastCampaignUpdateSchema = broadcastCampaignSchema.partial().refine(

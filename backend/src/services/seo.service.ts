@@ -232,3 +232,165 @@ export function analyzeSeo(input: SeoAnalysisInput): SeoAnalysis {
     checks,
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ANALYZER PRODUK / LAYANAN
+//
+// Entri katalog (Product) tidak punya artikel — hanya nama, deskripsi, dan
+// gambar. Karena itu aturannya berbeda dari artikel: tidak ada target jumlah
+// kata, dan "kata kunci" diturunkan dari deskripsi yang ada. Pemeriksaan yang
+// dipakai bersama dengan artikel (judul, deskripsi, gambar, kata kunci) tetap
+// memakai aturan yang sama agar skornya konsisten di seluruh menu SEO.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ProductSeoAnalysisInput {
+  name: string;
+  slug: string;
+  description: string;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  ogImage: string | null;
+  /** URL gambar pertama produk — dipakai sebagai gambar sosial bawaan. */
+  coverImage: string | null;
+  focusKeyword: string | null;
+  categoryName?: string | null;
+}
+
+/**
+ * Analisis SEO untuk entri katalog.
+ *
+ * Kata kunci diturunkan dari nama produk bila admin belum mengisinya, supaya
+ * pemeriksaan kata kunci tetap berjalan tanpa langkah manual tambahan.
+ */
+export function analyzeProductSeo(input: ProductSeoAnalysisInput): SeoAnalysis {
+  const checks: SeoCheck[] = [];
+
+  const effectiveTitle = (input.metaTitle || input.name || "").trim();
+  const effectiveDesc = (input.metaDescription || input.description || "").trim();
+  const keyword = (input.focusKeyword || input.name || "").trim().toLowerCase();
+
+  // 1. Panjang judul
+  if (!effectiveTitle) {
+    checks.push({ id: "title", label: "Judul SEO", status: "bad", message: "Judul belum diisi." });
+  } else if (effectiveTitle.length < TITLE_MIN) {
+    checks.push({
+      id: "title",
+      label: "Judul SEO",
+      status: "warning",
+      message: `Judul ${effectiveTitle.length} karakter — terlalu pendek, idealnya ${TITLE_MIN}–${TITLE_MAX}.`,
+    });
+  } else if (effectiveTitle.length > TITLE_MAX) {
+    checks.push({
+      id: "title",
+      label: "Judul SEO",
+      status: "warning",
+      message: `Judul ${effectiveTitle.length} karakter — berisiko terpotong di hasil pencarian (maks ${TITLE_MAX}).`,
+    });
+  } else {
+    checks.push({ id: "title", label: "Judul SEO", status: "good", message: `Panjang judul pas (${effectiveTitle.length} karakter).` });
+  }
+
+  // 2. Meta description
+  if (!effectiveDesc) {
+    checks.push({
+      id: "description",
+      label: "Meta Deskripsi",
+      status: "bad",
+      message: "Belum ada deskripsi. Google akan mengarang cuplikan sendiri.",
+    });
+  } else if (effectiveDesc.length < DESC_MIN) {
+    checks.push({
+      id: "description",
+      label: "Meta Deskripsi",
+      status: "warning",
+      message: `Deskripsi ${effectiveDesc.length} karakter — terlalu pendek, idealnya ${DESC_MIN}–${DESC_MAX}.`,
+    });
+  } else if (effectiveDesc.length > DESC_MAX) {
+    checks.push({
+      id: "description",
+      label: "Meta Deskripsi",
+      status: "warning",
+      message: `Deskripsi ${effectiveDesc.length} karakter — akan terpotong (maks ${DESC_MAX}).`,
+    });
+  } else {
+    checks.push({ id: "description", label: "Meta Deskripsi", status: "good", message: `Panjang deskripsi pas (${effectiveDesc.length} karakter).` });
+  }
+
+  // 3. Slug
+  if (!input.slug) {
+    checks.push({ id: "slug", label: "Slug URL", status: "bad", message: "Slug belum ada." });
+  } else if (input.slug.length > 75) {
+    checks.push({ id: "slug", label: "Slug URL", status: "warning", message: "Slug terlalu panjang, pendekkan agar mudah dibagikan." });
+  } else {
+    checks.push({ id: "slug", label: "Slug URL", status: "good", message: `/${input.slug}` });
+  }
+
+  // 4. Gambar sosial
+  if (input.ogImage || input.coverImage) {
+    checks.push({ id: "image", label: "Gambar Sosial", status: "good", message: "Gambar tersedia untuk pratinjau saat dibagikan." });
+  } else {
+    checks.push({
+      id: "image",
+      label: "Gambar Sosial",
+      status: "warning",
+      message: "Tanpa gambar, tautan tampil polos saat dibagikan ke WhatsApp/Facebook.",
+    });
+  }
+
+  // 5. Kategori — membantu Google memetakan halaman ke niche layanan.
+  if (input.categoryName?.trim()) {
+    checks.push({
+      id: "category",
+      label: "Kategori",
+      status: "good",
+      message: `Termasuk kategori ${input.categoryName.trim()}.`,
+    });
+  } else {
+    checks.push({
+      id: "category",
+      label: "Kategori",
+      status: "warning",
+      message: "Belum ada kategori — halaman lebih sulit dipetakan ke niche layanan.",
+    });
+  }
+
+  // 6. Kata kunci
+  if (!keyword) {
+    checks.push({
+      id: "keyword",
+      label: "Kata Kunci Utama",
+      status: "warning",
+      message: "Belum ditentukan — isi agar analisis kata kunci bisa dijalankan.",
+    });
+  } else {
+    const inTitle = occurrences(effectiveTitle.toLowerCase(), keyword) > 0;
+    const inDesc = occurrences(effectiveDesc.toLowerCase(), keyword) > 0;
+    const inSlug = input.slug.toLowerCase().includes(keyword.replace(/\s+/g, "-"));
+
+    checks.push({
+      id: "keyword-title",
+      label: "Kata Kunci di Judul",
+      status: inTitle ? "good" : "warning",
+      message: inTitle ? "Kata kunci muncul di judul." : `"${keyword}" belum ada di judul.`,
+    });
+
+    checks.push({
+      id: "keyword-meta",
+      label: "Kata Kunci di Deskripsi & Slug",
+      status: inDesc && inSlug ? "good" : "warning",
+      message:
+        inDesc && inSlug
+          ? "Kata kunci ada di deskripsi dan slug."
+          : `Belum ada di ${[!inDesc && "deskripsi", !inSlug && "slug"].filter(Boolean).join(" dan ")}.`,
+    });
+  }
+
+  const earned = checks.reduce((sum, c) => sum + (c.status === "good" ? 1 : c.status === "warning" ? 0.5 : 0), 0);
+  const score = Math.round((earned / checks.length) * 100);
+
+  return {
+    score,
+    grade: score >= 80 ? "baik" : score >= 50 ? "cukup" : "kurang",
+    checks,
+  };
+}

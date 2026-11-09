@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { plusJakarta, inter, manrope } from "@/lib/fonts";
+import { avenir } from "@/lib/fonts";
 import { getSeoConfig } from "@/lib/seo";
 import "./globals.css";
 
@@ -13,6 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(config.siteUrl),
+    icons: { icon: config.favicon },
     title: {
       default: config.defaultTitle,
       template: config.titleTemplate,
@@ -54,7 +55,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${plusJakarta.variable} ${inter.variable} ${manrope.variable}`}
+      className={avenir.variable}
     >
       <body className="flex min-h-screen flex-col">{children}</body>
     </html>

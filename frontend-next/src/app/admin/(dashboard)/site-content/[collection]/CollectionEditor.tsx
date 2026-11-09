@@ -62,7 +62,7 @@ function ItemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-4">
-      <div className="my-8 w-full max-w-lg rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
+      <div className="my-8 w-full max-w-lg rounded-2xl border border-white/10 bg-charcoal-800 p-6 shadow-2xl">
         <h2 className="text-lg font-semibold text-white">
           {item ? `Edit ${def.label}` : `${def.label} Baru`}
         </h2>

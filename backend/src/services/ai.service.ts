@@ -1,10 +1,25 @@
 /**
- * AI Assistant Service - Blueprint Chatbot
- * Menggunakan BluePack API (OpenAI-compatible) untuk percakapan interaktif
+ * AI Assistant Service — chatbot asisten virtual SANATA
+ * Menggunakan layanan AI berbasis protokol OpenAI-compatible untuk percakapan interaktif
  */
 
 import axios from "axios";
+import { ApiCredentialProvider } from "@prisma/client";
 import { env } from "@/config/env";
+import { getActiveSecret, markUsed } from "@/services/apiCredential.service";
+
+/**
+ * Konfigurasi layanan AI yang sedang dipakai.
+ *
+ * `credentialId` terisi bila kredensial berasal dari panel admin; bila
+ * kosong, kredensial diambil dari variabel environment server.
+ */
+interface AIResolvedConfig {
+  secret: string;
+  baseUrl: string;
+  model: string;
+  credentialId?: string;
+}
 
 export interface AIChatMessage {
   role: "system" | "user" | "assistant";
@@ -47,6 +62,7 @@ Tentang SANATA:
 
 Aturan respons:
 1. SELALU jawab dalam Bahasa Indonesia yang sopan dan profesional
+   (bahasa Indonesia murni — JANGAN campurkan bahasa lain seperti Rusia, Mandarin, atau Jepang)
 2. Untuk pertanyaan biaya: "Untuk estimasi akurat, kami perlu survei lokasi terlebih dahulu. Silakan hubungi tim kami via WhatsApp untuk jadwal survei."
 3. Untuk pertanyaan teknis: berikan jawaban informatif yang menunjukkan keahlian
 4. Untuk pertanyaan di luar keahlian: "Pertanyaan yang bagus! Untuk detail lebih lanjut, tim engineering kami bisa membantu."
@@ -60,26 +76,89 @@ Format respons:
 - Akhiri dengan ajakan tindakan jika relevan`;
 
 class AIService {
-  private get baseUrl(): string {
-    return env.bluepack.apiUrl;
+  /**
+   * Konfigurasi aktif yang sudah di-resolve.
+   *
+   * `undefined` berarti belum pernah diambil; `null` berarti sudah diketahui
+   * tidak ada kredensial yang bisa dipakai.
+   */
+  private cached: AIResolvedConfig | null | undefined;
+
+  /**
+   * Umur cache konfigurasi (detik).
+   *
+   * Cukup pendek supaya perubahan API key di panel admin terasa dalam
+   * hitungan detik, tapi tidak membaca database pada setiap chat.
+   */
+  private static readonly CACHE_TTL_MS = 60_000;
+
+  private cacheStamp = 0;
+
+  /**
+   * Sumber kredensial: kredensial yang dikelola admin di panel
+   * "Perangkat Tertaut" lebih diutamakan daripada variabel environment.
+   * Environment tetap dipakai sebagai cadangan supaya server tetap jalan
+   * walau admin belum pernah mengisi panel.
+   */
+  private async resolve(): Promise<AIResolvedConfig> {
+    const now = Date.now();
+    if (this.cached !== undefined && now - this.cacheStamp < AIService.CACHE_TTL_MS) {
+      return this.cached ?? { secret: "", baseUrl: "", model: "" };
+    }
+
+    this.cacheStamp = now;
+
+    const stored = await getActiveSecret(ApiCredentialProvider.AI);
+    if (stored?.secret) {
+      this.cached = {
+        secret: stored.secret,
+        baseUrl: stored.baseUrl?.trim() || env.ai.apiUrl,
+        model: stored.model?.trim() || env.ai.model,
+        credentialId: stored.id,
+      };
+      return this.cached;
+    }
+
+    this.cached = {
+      secret: env.ai.apiKey,
+      baseUrl: env.ai.apiUrl,
+      model: env.ai.model,
+    };
+    return this.cached;
   }
 
-  private get apiKey(): string {
-    return env.bluepack.apiKey;
+  /** Buang cache supaya perubahan baru langsung dipakai (dipakai setelah admin menyimpan kredensial). */
+  invalidate(): void {
+    this.cached = undefined;
+    this.cacheStamp = 0;
   }
 
-  private get model(): string {
-    return env.bluepack.model;
+  /**
+   * Status ketersediaan layanan AI.
+   *
+   * Dicek secara asinkron karena sumber kredensialnya database, bukan
+   * hanya variabel environment.
+   */
+  async isEnabled(): Promise<boolean> {
+    const config = await this.resolve();
+    return Boolean(config.secret && config.baseUrl);
   }
 
-  isEnabled(): boolean {
-    return Boolean(this.apiKey && this.baseUrl);
+  /** Konfigurasi yang aktif — dipakai untuk laporan status di panel admin. */
+  async getStatus() {
+    const config = await this.resolve();
+    return {
+      enabled: Boolean(config.secret && config.baseUrl),
+      model: config.model,
+      provider: "sanata-ai",
+      source: config.credentialId ? ("admin-panel" as const) : ("environment" as const),
+    };
   }
 
-  private getHeaders() {
+  private getHeaders(config: AIResolvedConfig) {
     return {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${this.apiKey}`,
+      Authorization: `Bearer ${config.secret}`,
     };
   }
 
@@ -87,8 +166,9 @@ class AIService {
    * Kirim pesan chat ke AI dan dapatkan respons
    */
   async chat(request: AIChatRequest): Promise<AIChatResponse> {
-    if (!this.isEnabled()) {
-      throw new Error("AI service tidak dikonfigurasi. Tambahkan BLUEPACK_API_KEY dan BLUEPACK_API_URL ke environment.");
+    const config = await this.resolve();
+    if (!config.secret || !config.baseUrl) {
+      throw new Error("Layanan AI belum dikonfigurasi di server. Hubungi admin sistem.");
     }
 
     try {
@@ -99,35 +179,41 @@ class AIService {
       ];
 
       const response = await axios.post(
-        `${this.baseUrl}/chat/completions`,
+        `${config.baseUrl}/chat/completions`,
         {
-          model: this.model,
+          model: config.model,
           messages,
           temperature: request.temperature ?? 0.7,
-          max_tokens: request.max_tokens ?? 1000,
+          // Model penalaran menghabiskan sebagian keluaran untuk "berpikir"
+          // sebelum menulis jawaban; beri buffer agar jawaban final tetap muat.
+          max_tokens: Math.min((request.max_tokens ?? 800) + 500, 8000),
           stream: false,
         },
         {
-          headers: this.getHeaders(),
-          timeout: 30000,
+          headers: this.getHeaders(config),
+          timeout: 60000,
         }
       );
 
-      const choice = response.data?.choices?.[0];
-      if (!choice) {
-        throw new Error("Respons AI tidak valid");
+      const { text, usage } = this.extractReply(response.data);
+      if (!text) throw new Error("Respons AI tidak valid");
+
+      // Tandai kredensial sebagai terpakai supaya panel admin bisa
+      // menunjukkan kredensial mana yang benar-benar aktif.
+      if (config.credentialId) {
+        await markUsed(config.credentialId).catch(() => undefined);
       }
 
       return {
         id: response.data.id || `chatcmpl-${Date.now()}`,
-        model: response.data.model || this.model,
-        content: choice.message?.content || "Maaf, saya tidak dapat memproses pertanyaan Anda saat ini.",
-        usage: response.data.usage,
+        model: response.data.model || config.model,
+        content: text,
+        usage,
       };
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (error.response?.status === 401) {
-          throw new Error("API key BluePack tidak valid");
+          throw new Error("Kunci API AI tidak valid. Hubungi admin sistem.");
         }
         if (error.response?.status === 429) {
           throw new Error("Batas penggunaan API tercapai. Silakan coba lagi nanti.");
@@ -139,12 +225,53 @@ class AIService {
   }
 
   /**
+   * Ekstrak jawaban dari respons upstream.
+   *
+   * Layanan AI yang dipakai menjawab dalam dua bentuk: gaya OpenAI
+   * (`choices[0].message.content`) dan gaya penalaran (`content[]` berisi
+   * blok "thinking" dan "text"). Hanya blok teks final yang dipakai — proses
+   * berpikir tidak boleh bocor ke pengguna.
+   */
+  private extractReply(data: {
+    choices?: { message?: { content?: string } }[];
+    content?: { type?: string; text?: string }[];
+    stop_reason?: string;
+    usage?: { input_tokens?: number; output_tokens?: number };
+  }): { text: string; usage?: AIChatResponse["usage"] } {
+    const choice = data?.choices?.[0];
+    if (choice) {
+      return { text: choice.message?.content ?? "" };
+    }
+
+    const blocks = Array.isArray(data?.content) ? data.content : [];
+    const text = blocks
+      .filter((block) => block?.type === "text" && typeof block.text === "string")
+      .map((block) => block.text as string)
+      .join("")
+      .trim();
+
+    if (!text && data?.stop_reason === "max_tokens") {
+      throw new Error("Respons AI terpotong sebelum selesai. Coba lagi dengan pertanyaan lebih singkat.");
+    }
+
+    const inputTokens = data?.usage?.input_tokens ?? 0;
+    const outputTokens = data?.usage?.output_tokens ?? 0;
+    return {
+      text,
+      usage: data?.usage
+        ? { prompt_tokens: inputTokens, completion_tokens: outputTokens, total_tokens: inputTokens + outputTokens }
+        : undefined,
+    };
+  }
+
+  /**
    * Streaming chat - untuk respons real-time
    */
   async *streamChat(
     request: AIChatRequest
   ): AsyncGenerator<AIStreamChunk, void, unknown> {
-    if (!this.isEnabled()) {
+    const config = await this.resolve();
+    if (!config.secret || !config.baseUrl) {
       throw new Error("AI service tidak dikonfigurasi");
     }
 
@@ -153,14 +280,14 @@ class AIService {
       ...request.messages.filter((m) => m.role !== "system"),
     ];
 
-    const response = await fetch(`${this.baseUrl}/chat/completions`, {
+    const response = await fetch(`${config.baseUrl}/chat/completions`, {
       method: "POST",
-      headers: this.getHeaders(),
+      headers: this.getHeaders(config),
       body: JSON.stringify({
-        model: this.model,
+        model: config.model,
         messages,
         temperature: request.temperature ?? 0.7,
-        max_tokens: request.max_tokens ?? 1000,
+        max_tokens: Math.min((request.max_tokens ?? 800) + 500, 8000),
         stream: true,
       }),
     });
@@ -196,9 +323,26 @@ class AIService {
 
             try {
               const parsed = JSON.parse(data);
-              const delta = parsed.choices?.[0]?.delta?.content || "";
-              if (delta) {
-                yield { delta, done: false };
+
+              // Bentuk OpenAI-compatibility: potongan teks di choices[0].delta.
+              const openAiDelta = parsed?.choices?.[0]?.delta?.content;
+              if (typeof openAiDelta === "string" && openAiDelta) {
+                yield { delta: openAiDelta, done: false };
+                continue;
+              }
+
+              // Bentuk penalaran (SSE berbasis event): teks final datang sebagai
+              // "text_delta"; blok "thinking" dilewati agar tidak bocor ke pengguna.
+              if (parsed?.type === "content_block_delta") {
+                const delta = parsed.delta;
+                if (delta?.type === "text_delta" && typeof delta.text === "string" && delta.text) {
+                  yield { delta: delta.text, done: false };
+                }
+                continue;
+              }
+              if (parsed?.type === "message_stop") {
+                yield { delta: "", done: true };
+                return;
               }
             } catch {
               // Skip invalid JSON

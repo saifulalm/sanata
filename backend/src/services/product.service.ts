@@ -77,6 +77,14 @@ export async function createProduct(createdById: string, input: ProductInput) {
       isActive: input.isActive,
       categoryId: input.categoryId || null,
       createdById,
+      // String kosong disimpan sebagai null agar halaman memakai nilai
+      // jatuh-balik (nama/deskripsi produk) dan bukan string kosong.
+      metaTitle: input.metaTitle || null,
+      metaDescription: input.metaDescription || null,
+      ogImage: input.ogImage || null,
+      canonicalUrl: input.canonicalUrl || null,
+      focusKeyword: input.focusKeyword || null,
+      noIndex: input.noIndex ?? false,
     },
   });
   await bumpCacheVersion("products");
@@ -93,6 +101,11 @@ export async function updateProduct(id: string, input: ProductUpdateInput) {
       ...input,
       sku: input.sku === "" ? null : input.sku,
       ...(slug ? { slug } : {}),
+      ...(input.metaTitle !== undefined ? { metaTitle: input.metaTitle || null } : {}),
+      ...(input.metaDescription !== undefined ? { metaDescription: input.metaDescription || null } : {}),
+      ...(input.ogImage !== undefined ? { ogImage: input.ogImage || null } : {}),
+      ...(input.canonicalUrl !== undefined ? { canonicalUrl: input.canonicalUrl || null } : {}),
+      ...(input.focusKeyword !== undefined ? { focusKeyword: input.focusKeyword || null } : {}),
     },
   });
   await bumpCacheVersion("products");

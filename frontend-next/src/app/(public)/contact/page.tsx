@@ -6,7 +6,8 @@ import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { GlassPanel, IconTile } from "@/components/ui/Surface";
 import { collection, getSiteContent, resolveIcon, setting } from "@/lib/siteContent";
-import { contactJsonLd } from "@/lib/seo";
+import { contactJsonLd, getSeoConfig } from "@/lib/seo";
+import { whatsappLink } from "@/lib/contactLinks";
 
 export const metadata: Metadata = {
   title: "Kontak",
@@ -20,13 +21,16 @@ const DEFAULT_INFO = [
 ];
 
 export default async function ContactPage() {
-  const content = await getSiteContent();
+  const [content, seo] = await Promise.all([getSiteContent(), getSeoConfig()]);
   const items = collection(content, "contact_info");
   const info =
     items.length > 0
       ? items.map((i) => ({ icon: resolveIcon(i.icon, MapPin), label: i.title ?? "", value: i.body ?? "" }))
       : DEFAULT_INFO;
   const whatsappNumber = setting(content, "contact.whatsapp", "622112345678");
+  // Nomor WhatsApp dinormalkan ke format internasional agar `wa.me` benar-benar
+  // membuka chat, bukan menampilkan halaman "nomor tidak valid".
+  const whatsappHref = whatsappLink(whatsappNumber);
   const mapEmbedUrl = setting(
     content,
     "contact.map_embed_url",
@@ -45,12 +49,15 @@ export default async function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(
-            contactJsonLd({
-              phone: phone || undefined,
-              email: email || undefined,
-              address: address || undefined,
-              whatsapp: whatsappNumber || undefined,
-            })
+            contactJsonLd(
+              {
+                phone: phone || undefined,
+                email: email || undefined,
+                address: address || undefined,
+                whatsapp: whatsappNumber || undefined,
+              },
+              { siteUrl: seo.siteUrl, locale: seo.locale }
+            )
           ),
         }}
       />
@@ -81,14 +88,16 @@ export default async function ContactPage() {
               ))}
             </GlassPanel>
 
-            <a
-              href={`https://wa.me/${whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full border border-emerald-300/35 bg-emerald-400/15 px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-100 backdrop-blur-xl transition hover:bg-emerald-400/25"
-            >
-              <MessageCircle size={18} /> Chat via WhatsApp
-            </a>
+            {whatsappHref && (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 rounded-full border border-emerald-300/35 bg-emerald-400/15 px-6 py-3 text-sm font-semibold uppercase tracking-[0.18em] text-emerald-100 backdrop-blur-xl transition hover:bg-emerald-400/25"
+              >
+                <MessageCircle size={18} /> Chat via WhatsApp
+              </a>
+            )}
 
             <div className="overflow-hidden rounded-[1.6rem] border border-white/10">
               <iframe

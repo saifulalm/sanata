@@ -1,7 +1,7 @@
 /**
- * BlueprintChatWidget - Construction AI Assistant
+ * Asisten Chat AI SANATA
  * 
- * Widget chatbot interaktif dengan tema blueprint/technical construction.
+ * Widget chatbot interaktif dengan tema blueprint (gambar teknik konstruksi).
  * Menggunakan framer-motion untuk animasi yang smooth dan construction-themed.
  */
 
@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Bot, User, X, Minimize2, Maximize2, Loader2, Sparkles, Clock, FileText } from "lucide-react";
+import { Send, Bot, User, X, Minimize2, Maximize2, Loader2, Sparkles, Clock, FileText, MessageCircle } from "lucide-react";
 import clsx from "clsx";
 
 interface Message {
@@ -19,10 +19,27 @@ interface Message {
   timestamp: Date;
 }
 
+/**
+ * Kontak WhatsApp tim yang bisa dihubungi dari dalam panel asisten.
+ *
+ * Dipakai supaya hanya ada **satu** tombol mengambang di pojok kanan bawah:
+ * ketika asisten AI aktif, tombol WhatsApp tidak lagi berdiri sendiri —
+ * pengunjung diarahkan lewat panel asisten ini.
+ */
+export interface BlueprintWhatsAppContact {
+  id: string;
+  name: string;
+  role: string | null;
+  phone: string;
+  hours: string | null;
+}
+
 interface BlueprintChatProps {
   enabled?: boolean;
   defaultOpen?: boolean;
   accentColor?: string;
+  /** Kontak WhatsApp tim; bila kosong, tombol alih-bicar disembunyikan. */
+  contacts?: BlueprintWhatsAppContact[];
 }
 
 // Blueprint grid pattern
@@ -52,7 +69,7 @@ const ConstructionLoader = () => (
       {[0, 1, 2].map((i) => (
         <motion.div
           key={i}
-          className="w-2 h-2 bg-cyan-400 rounded-full"
+          className="w-2 h-2 bg-desert-400 rounded-full"
           animate={{
             y: [0, -6, 0],
             opacity: [0.4, 1, 0.4],
@@ -66,7 +83,7 @@ const ConstructionLoader = () => (
         />
       ))}
     </div>
-    <span className="text-xs text-slate-400 font-mono">
+    <span className="text-xs text-charcoal-400 font-mono">
       <motion.span
         animate={{ opacity: [0.4, 1, 0.4] }}
         transition={{ duration: 1.5, repeat: Infinity }}
@@ -83,20 +100,20 @@ const TypingIndicator = ({ text }: { text: string }) => {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="rounded-2xl rounded-tl-sm border border-cyan-400/20 bg-cyan-500/10 px-4 py-3 max-w-[85%]"
+      className="rounded-2xl rounded-tl-sm border border-desert-400/20 bg-desert-500/10 px-4 py-3 max-w-[85%]"
     >
       <div className="flex items-center gap-2 mb-2">
-        <FileText size={14} className="text-cyan-400" />
-        <span className="text-[10px] uppercase tracking-widest text-cyan-400/60 font-mono">
-          blueprint.doc
+        <FileText size={14} className="text-desert-400" />
+        <span className="text-[10px] uppercase tracking-widest text-desert-400/60 font-mono">
+          sanata.ai
         </span>
       </div>
-      <div className="text-sm leading-relaxed text-slate-200 whitespace-pre-wrap">
+      <div className="text-sm leading-relaxed text-charcoal-200 whitespace-pre-wrap">
         {text}
         <motion.span
           animate={{ opacity: [0, 1, 0] }}
           transition={{ duration: 0.8, repeat: Infinity }}
-          className="inline-block ml-1 w-2 h-4 bg-cyan-400/60"
+          className="inline-block ml-1 w-2 h-4 bg-desert-400/60"
         />
       </div>
     </motion.div>
@@ -107,6 +124,7 @@ export function BlueprintChatWidget({
   enabled = true,
   defaultOpen = false,
   accentColor = "#67e8f9",
+  contacts = [],
 }: BlueprintChatProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -170,8 +188,13 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Page-Title": document.title,
-          "X-Page-URL": window.location.href,
+          // Nilai header HTTP hanya boleh karakter ISO-8859-1. Judul halaman
+          // di situs ini memakai tanda hubung panjang (—) dan karakter
+          // tipografis lain, yang membuat `fetch` melempar galat sebelum
+          // request dikirim. Karena itu_title dikode URI di sini dan
+          // didekode lagi di backend.
+          "X-Page-Title": encodeURIComponent(document.title),
+          "X-Page-Url": encodeURIComponent(window.location.href),
         },
         body: JSON.stringify({
           messages: messages
@@ -238,6 +261,24 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
     }
   };
 
+  /**
+   * Buka WhatsApp ke tim yang dipilih.
+   *
+   * Nomor diambil dari daftar kontak CMS; bilanomor tidak valid, tombol
+   * tidak dirender sama sekali — lebih baik tidak ada tombol daripada
+   * tombol yang membuka WhatsApp kosong.
+   */
+  const openWhatsApp = (contact: BlueprintWhatsAppContact) => {
+    const digits = contact.phone.replace(/\D/g, "");
+    if (digits.length < 8) return;
+    const message = encodeURIComponent(
+      `Halo Sanata Construction, saya ingin konsultasi proyek.\n\n— dikirim dari ${
+        typeof document === "undefined" ? "situs" : document.title
+      }`
+    );
+    window.open(`https://wa.me/${digits}?text=${message}`, "_blank", "noopener,noreferrer");
+  };
+
   // Quick actions
   const quickActions = [
     { label: "Estimasi Biaya", action: "Bagaimana estimasi biaya renovasi rumah 2 lantai?" },
@@ -258,43 +299,43 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
             exit={{ scale: 0, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 left-6 z-50 group"
+            className="fixed bottom-6 right-6 z-50 group"
             aria-label="Buka asisten virtual"
           >
             <div className="relative">
               {/* Pulse ring */}
               <motion.div
-                className="absolute inset-0 rounded-full bg-cyan-400/20"
+                className="absolute inset-0 rounded-full bg-desert-400/20"
                 animate={{ scale: [1, 1.4, 1], opacity: [0.4, 0, 0.4] }}
                 transition={{ duration: 2, repeat: Infinity }}
               />
               
               {/* Button */}
-              <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-cyan-400/50 bg-slate-950/95 shadow-[0_8px_32px_rgba(103,232,249,0.25)] backdrop-blur-xl transition-all group-hover:border-cyan-400 group-hover:shadow-[0_8px_48px_rgba(103,232,249,0.4)]">
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-full border border-desert-400/50 bg-charcoal-950/95 shadow-[0_8px_32px_rgba(201,173,130,0.25)] backdrop-blur-xl transition-all group-hover:border-desert-400 group-hover:shadow-[0_8px_48px_rgba(201,173,130,0.4)]">
                 <motion.div
                   animate={{ rotate: [0, 5, -5, 0] }}
                   transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
                 >
-                  <Bot size={24} className="text-cyan-400" />
+                  <Bot size={24} className="text-desert-400" />
                 </motion.div>
                 
                 {/* Online indicator */}
                 <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-desert-400 opacity-75 animate-ping" />
+                  <span className="relative inline-flex h-3 w-3 rounded-full bg-desert-500" />
                 </span>
               </div>
             </div>
             
             {/* Label */}
             <motion.div
-              initial={{ opacity: 0, x: 10 }}
+              initial={{ opacity: 0, x: -10 }}
               whileHover={{ opacity: 1, x: 0 }}
-              className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-cyan-400/30 bg-slate-950/95 px-3 py-1.5 text-sm text-cyan-300 backdrop-blur-xl"
+              className="absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-desert-400/30 bg-charcoal-950/95 px-3 py-1.5 text-sm text-desert-300 backdrop-blur-xl"
             >
               <span className="flex items-center gap-2">
                 <Sparkles size={14} />
-                Blueprint Assistant
+                Asisten AI
               </span>
             </motion.div>
           </motion.button>
@@ -309,31 +350,31 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
-            className="fixed bottom-24 left-4 z-50 w-[min(22rem,calc(100vw-2rem))] md:bottom-28 md:left-8"
+            className="fixed bottom-24 right-4 z-50 w-[min(22rem,calc(100vw-2rem))] md:bottom-28 md:right-8"
           >
-            <div className="flex flex-col overflow-hidden rounded-3xl border border-cyan-400/20 bg-slate-950/95 shadow-[0_25px_80px_rgba(0,0,0,0.5),0_0_40px_rgba(103,232,249,0.1)] backdrop-blur-xl">
+            <div className="flex flex-col overflow-hidden rounded-3xl border border-desert-400/20 bg-charcoal-950/95 shadow-[0_25px_80px_rgba(0,0,0,0.5),0_0_40px_rgba(201,173,130,0.1)] backdrop-blur-xl">
               {/* Blueprint header */}
-              <div className="relative overflow-hidden border-b border-cyan-400/20 bg-gradient-to-r from-cyan-500/10 to-transparent px-5 py-4">
-                <BlueprintGrid className="text-cyan-400" />
+              <div className="relative overflow-hidden border-b border-desert-400/20 bg-gradient-to-r from-desert-500/10 to-transparent px-5 py-4">
+                <BlueprintGrid className="text-desert-400" />
                 
                 <div className="relative flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     {/* Construction icon */}
                     <div className="relative">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-500/10">
-                        <Bot size={20} className="text-cyan-400" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-desert-400/30 bg-desert-500/10">
+                        <Bot size={20} className="text-desert-400" />
                       </div>
                       <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
-                        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping" />
-                        <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
+                        <span className="absolute inline-flex h-full w-full rounded-full bg-desert-400 opacity-60 animate-ping" />
+                        <span className="relative inline-flex h-3 w-3 rounded-full bg-desert-500" />
                       </span>
                     </div>
                     
                     <div>
                       <h2 className="text-sm font-semibold text-white font-mono tracking-wide">
-                        BLUEPRINT ASSISTANT
+                        SANATA AI ASSISTANT
                       </h2>
-                      <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <p className="flex items-center gap-1.5 text-[11px] text-charcoal-400">
                         <Clock size={10} />
                         <span className="font-mono">ONLINE</span>
                         <span className="mx-1 opacity-30">|</span>
@@ -345,14 +386,14 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setIsMinimized(true)}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
+                      className="rounded-lg p-2 text-charcoal-400 transition-colors hover:bg-white/5 hover:text-white"
                       aria-label="Minimize"
                     >
                       <Minimize2 size={16} />
                     </button>
                     <button
                       onClick={() => setIsOpen(false)}
-                      className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
+                      className="rounded-lg p-2 text-charcoal-400 transition-colors hover:bg-white/5 hover:text-white"
                       aria-label="Close"
                     >
                       <X size={16} />
@@ -362,7 +403,7 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                 
                 {/* Blueprint decoration line */}
                 <motion.div
-                  className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent"
+                  className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-desert-400/50 to-transparent"
                   animate={{ opacity: [0.3, 0.8, 0.3], x: [-100, 100, -100] }}
                   transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
                 />
@@ -370,7 +411,7 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
 
               {/* Messages area */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[28rem] min-h-[20rem]">
-                <BlueprintGrid className="text-cyan-400/20" />
+                <BlueprintGrid className="text-desert-400/20" />
                 
                 {messages.map((message) => (
                   <motion.div
@@ -387,8 +428,8 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                       className={clsx(
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
                         message.role === "user"
-                          ? "bg-cyan-500/20 text-cyan-400"
-                          : "bg-slate-800 text-slate-400"
+                          ? "bg-desert-500/20 text-desert-400"
+                          : "bg-charcoal-800 text-charcoal-400"
                       )}
                     >
                       {message.role === "user" ? <User size={14} /> : <Bot size={14} />}
@@ -399,16 +440,16 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                       className={clsx(
                         "max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
                         message.role === "user"
-                          ? "rounded-tr-sm bg-cyan-500/20 text-white border border-cyan-400/20"
-                          : "rounded-tl-sm bg-slate-800/80 text-slate-200 border border-slate-700/50"
+                          ? "rounded-tr-sm bg-desert-500/20 text-white border border-desert-400/20"
+                          : "rounded-tl-sm bg-charcoal-800/80 text-charcoal-200 border border-white/10"
                       )}
                     >
                       {/* Blueprint file header for assistant */}
                       {message.role === "assistant" && message.id !== "welcome" && (
-                        <div className="flex items-center gap-2 mb-2 pb-2 border-b border-slate-700/50">
-                          <FileText size={12} className="text-cyan-400/60" />
-                          <span className="text-[10px] uppercase tracking-widest text-cyan-400/40 font-mono">
-                            blueprint.doc
+                        <div className="flex items-center gap-2 mb-2 pb-2 border-b border-white/10">
+                          <FileText size={12} className="text-desert-400/60" />
+                          <span className="text-[10px] uppercase tracking-widest text-desert-400/40 font-mono">
+                            sanata.ai
                           </span>
                         </div>
                       )}
@@ -420,17 +461,17 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                             return <strong key={i} className="text-white font-semibold">{part.slice(2, -2)}</strong>;
                           }
                           if (part.startsWith("*") && part.endsWith("*")) {
-                            return <em key={i} className="text-cyan-300">{part.slice(1, -1)}</em>;
+                            return <em key={i} className="text-desert-300">{part.slice(1, -1)}</em>;
                           }
                           if (part.startsWith("`") && part.endsWith("`")) {
-                            return <code key={i} className="px-1.5 py-0.5 rounded bg-slate-900/80 text-cyan-300 font-mono text-xs">{part.slice(1, -1)}</code>;
+                            return <code key={i} className="px-1.5 py-0.5 rounded bg-charcoal-900/80 text-desert-300 font-mono text-xs">{part.slice(1, -1)}</code>;
                           }
                           return part;
                         })}
                       </div>
                       
                       {/* Timestamp */}
-                      <div className="mt-2 text-[10px] text-slate-500 font-mono">
+                      <div className="mt-2 text-[10px] text-charcoal-500 font-mono">
                         {message.timestamp.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
                       </div>
                     </div>
@@ -461,7 +502,7 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                 {/* Quick actions */}
                 {!isTyping && messages.length <= 2 && (
                   <div className="space-y-2 pt-2">
-                    <p className="text-[10px] uppercase tracking-widest text-slate-500 font-mono">
+                    <p className="text-[10px] uppercase tracking-widest text-charcoal-500 font-mono">
                       // Quick Actions
                     </p>
                     <div className="grid gap-2">
@@ -472,9 +513,9 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: i * 0.1 }}
                           onClick={() => sendMessage(action.action)}
-                          className="flex items-center gap-2 rounded-lg border border-cyan-400/20 bg-cyan-500/5 px-3 py-2 text-left text-xs text-slate-300 transition-colors hover:border-cyan-400/40 hover:bg-cyan-500/10"
+                          className="flex items-center gap-2 rounded-lg border border-desert-400/20 bg-desert-500/5 px-3 py-2 text-left text-xs text-charcoal-300 transition-colors hover:border-desert-400/40 hover:bg-desert-500/10"
                         >
-                          <span className="flex h-5 w-5 items-center justify-center rounded border border-cyan-400/30 bg-cyan-500/10 text-[10px] text-cyan-400 font-mono">
+                          <span className="flex h-5 w-5 items-center justify-center rounded border border-desert-400/30 bg-desert-500/10 text-[10px] text-desert-400 font-mono">
                             {i + 1}
                           </span>
                           {action.label}
@@ -484,11 +525,44 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                   </div>
                 )}
 
+                {/* Alih bicara ke tim WhatsApp.
+                    Di dalam sini, bukan tombol mengambang terpisah, supaya
+                    pengunjung hanya melihat satu tombol di pojok kanan bawah. */}
+                {contacts.length > 0 && (
+                  <div className="space-y-2 border-t border-white/10 pt-3">
+                    <p className="text-[10px] uppercase tracking-widest text-charcoal-500 font-mono">
+                      // Bicara dengan tim
+                    </p>
+                    <div className="grid gap-2">
+                      {contacts.map((contact) => (
+                        <button
+                          key={contact.id}
+                          type="button"
+                          onClick={() => openWhatsApp(contact)}
+                          className="flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/5 px-3 py-2 text-left text-xs text-charcoal-300 transition-colors hover:border-emerald-400/40 hover:bg-emerald-500/10"
+                        >
+                          <MessageCircle size={14} className="shrink-0 text-emerald-300" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-charcoal-100">
+                              {contact.name}
+                            </span>
+                            {(contact.role || contact.hours) && (
+                              <span className="block truncate text-[10px] text-charcoal-500">
+                                {[contact.role, contact.hours].filter(Boolean).join(" · ")}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div ref={messagesEndRef} />
               </div>
 
               {/* Input area */}
-              <div className="border-t border-cyan-400/10 p-4">
+              <div className="border-t border-desert-400/10 p-4">
                 <form onSubmit={handleSubmit} className="relative">
                   <textarea
                     ref={inputRef}
@@ -498,13 +572,13 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                     placeholder="Ketik pertanyaan Anda..."
                     disabled={isTyping}
                     rows={1}
-                    className="w-full resize-none rounded-xl border border-slate-700/50 bg-slate-900/50 px-4 py-3 pr-12 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50"
+                    className="w-full resize-none rounded-xl border border-white/10 bg-charcoal-900/60 px-4 py-3 pr-12 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/50 focus:outline-none focus:ring-2 focus:ring-desert-400/20 disabled:opacity-50"
                   />
                   
                   <button
                     type="submit"
                     disabled={!input.trim() || isTyping}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-cyan-400 transition-colors disabled:opacity-30 hover:bg-cyan-400/10 disabled:hover:bg-transparent"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-desert-400 transition-colors disabled:opacity-30 hover:bg-desert-400/10 disabled:hover:bg-transparent"
                   >
                     {isTyping ? (
                       <Loader2 size={18} className="animate-spin" />
@@ -514,11 +588,8 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                   </button>
                 </form>
                 
-                <p className="mt-2 text-center text-[10px] text-slate-500">
-                  <span className="font-mono">Powered by </span>
-                  <span className="text-cyan-400/60">SANATA</span>
-                  <span className="mx-1 opacity-30">×</span>
-                  <span className="text-cyan-400/40">BluePack AI</span>
+                <p className="mt-2 text-center text-[10px] text-charcoal-500">
+                  <span className="font-mono">Asisten AI SANATA</span>
                 </p>
               </div>
             </div>
@@ -534,10 +605,10 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             onClick={() => setIsMinimized(false)}
-            className="fixed bottom-6 left-6 z-50 flex items-center gap-2 rounded-full border border-cyan-400/30 bg-slate-950/95 px-4 py-2 text-sm text-cyan-300 shadow-lg backdrop-blur-xl transition-colors hover:border-cyan-400/50"
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full border border-desert-400/30 bg-charcoal-950/95 px-4 py-2 text-sm text-desert-300 shadow-lg backdrop-blur-xl transition-colors hover:border-desert-400/50"
           >
             <Bot size={16} />
-            <span className="font-mono">BLUEPRINT</span>
+            <span className="font-mono">SANATA AI</span>
             <Maximize2 size={14} />
           </motion.button>
         )}

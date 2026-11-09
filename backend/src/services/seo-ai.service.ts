@@ -50,11 +50,11 @@ export interface SocialPostResult {
 
 class SEOAIService {
   private get baseUrl(): string {
-    return env.bluepack.apiUrl;
+    return env.ai.apiUrl;
   }
 
   private get apiKey(): string {
-    return env.bluepack.apiKey;
+    return env.ai.apiKey;
   }
 
   isEnabled(): boolean {
@@ -189,7 +189,7 @@ class SEOAIService {
       const response = await axios.post(
         `${this.baseUrl}/chat/completions`,
         {
-          model: env.bluepack.model,
+          model: env.ai.model,
           messages: [
             {
               role: "system",
@@ -269,7 +269,7 @@ URL: ${request.url || "N/A"}`
       const response = await axios.post(
         `${this.baseUrl}/chat/completions`,
         {
-          model: env.bluepack.model,
+          model: env.ai.model,
           messages: [
             {
               role: "system",

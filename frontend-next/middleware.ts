@@ -29,6 +29,7 @@ const PROTECTED_ADMIN_ROUTES = [
   "/admin/settings",
   "/admin/signatories",
   "/admin/site-content",
+  "/admin/social-media",
   "/admin/submissions",
   "/admin/users",
   "/admin/workforce",

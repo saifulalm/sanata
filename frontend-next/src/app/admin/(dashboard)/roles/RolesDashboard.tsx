@@ -233,7 +233,7 @@ function SignatoriesTab({
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama atau jabatan..." className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all" />
         </div>
         <div className="ml-auto flex flex-wrap gap-1">
@@ -410,7 +410,7 @@ function WorkforceTab({ initialRoles }: { initialRoles: WorkforceRole[] }) {
       {/* Toolbar */}
       <Toolbar>
         <div className="relative flex-1 min-w-[200px]">
-          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari jabatan..." className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all" />
         </div>
       </Toolbar>

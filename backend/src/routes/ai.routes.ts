@@ -5,10 +5,32 @@
 import { Router, Request, Response } from "express";
 import { z } from "zod";
 import { aiService } from "@/services/ai.service";
-import { env } from "@/config/env";
 import { ApiError } from "@/utils/ApiError";
+import { asyncHandler } from "@/utils/asyncHandler";
+import { aiChatLimiter } from "@/middleware/rateLimiters";
 
 const router = Router();
+
+/**
+ * Baca header konteks halaman.
+ *
+ * Nilai dikirim sebagai URI-encoded dari klien karena judul halaman bisa
+ * memuat karakter di luar ISO-8859-1 (mis. tanda hubung panjang "—"), dan
+ * `fetch` menolak header seperti itu. Nilai yang tidak ter-decode (header
+ * lama yang belum di-encode) tetap dipakai apa adanya supaya tidak
+ * kehilangan konteks.
+ */
+function decodeHeader(value: string | string[] | undefined): string {
+  if (typeof value !== "string" || !value) return "";
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+// Chat AI memanggil upstream berbayar — batasi ketat per IP.
+router.use("/chat", aiChatLimiter);
 
 /**
  * Schema untuk chat request
@@ -28,10 +50,10 @@ const chatRequestSchema = z.object({
  * POST /api/ai/chat
  * Kirim pesan ke AI chatbot dan dapatkan respons
  */
-router.post("/chat", async (req: Request, res: Response) => {
+router.post("/chat", asyncHandler(async (req: Request, res: Response) => {
   try {
     // Check if AI is enabled
-    if (!aiService.isEnabled()) {
+    if (!(await aiService.isEnabled())) {
       throw ApiError.serviceUnavailable("AI chatbot sedang tidak tersedia. Silakan hubungi tim kami via WhatsApp.");
     }
 
@@ -46,9 +68,11 @@ router.post("/chat", async (req: Request, res: Response) => {
     // Add page context if available
     const lastUserMessage = messages.filter((m) => m.role === "user").pop();
     if (lastUserMessage) {
-      // Extract page context from headers or add default context
-      const pageTitle = req.headers["x-page-title"] as string || "Sanata Construction";
-      const pageUrl = req.headers["x-page-url"] as string || "";
+      // Extract page context from headers or add default context.
+      // Nilai header dikode URI di sisi klien karena judul halaman bisa
+      // memuat karakter di luar ISO-8859-1 (mis. tanda hubung panjang).
+      const pageTitle = decodeHeader(req.headers["x-page-title"]) || "Sanata Construction";
+      const pageUrl = decodeHeader(req.headers["x-page-url"]) || "";
 
       if (pageUrl) {
         lastUserMessage.content += `\n\n[Konteks: Pengguna melihat halaman "${pageTitle}" - ${pageUrl}]`;
@@ -78,28 +102,24 @@ router.post("/chat", async (req: Request, res: Response) => {
     console.error("[AI Chat Error]", error);
     throw ApiError.internal("Gagal memproses pesan. Silakan coba lagi.");
   }
-});
+}));
 
 /**
  * GET /api/ai/status
  * Cek status AI service
  */
-router.get("/status", (_req: Request, res: Response) => {
+router.get("/status", asyncHandler(async (_req: Request, res: Response) => {
   res.json({
     success: true,
-    data: {
-      enabled: aiService.isEnabled(),
-      model: env.bluepack.model,
-      provider: "bluepack",
-    },
+    data: await aiService.getStatus(),
   });
-});
+}));
 
 /**
  * POST /api/ai/chat/stream
  * Streaming chat response (SSE)
  */
-router.post("/chat/stream", async (req: Request, res: Response) => {
+router.post("/chat/stream", asyncHandler(async (req: Request, res: Response) => {
   // Set headers for SSE
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -107,7 +127,7 @@ router.post("/chat/stream", async (req: Request, res: Response) => {
   res.setHeader("X-Accel-Buffering", "no");
 
   try {
-    if (!aiService.isEnabled()) {
+    if (!(await aiService.isEnabled())) {
       res.write(`data: ${JSON.stringify({ type: "error", error: "AI chatbot tidak tersedia" })}\n\n`);
       res.end();
       return;
@@ -122,8 +142,10 @@ router.post("/chat/stream", async (req: Request, res: Response) => {
 
     const { messages, temperature, maxTokens } = validation.data;
 
-    // Send initial event
-    res.write(`data: ${JSON.stringify({ type: "start", model: env.bluepack.model })}\n\n`);
+    // Send initial event — model yang aktif ikut dilaporkan agar klien
+    // tahu model mana yang benar-benar menjawab.
+    const status = await aiService.getStatus();
+    res.write(`data: ${JSON.stringify({ type: "start", model: status.model })}\n\n`);
 
     let fullContent = "";
 
@@ -150,6 +172,6 @@ router.post("/chat/stream", async (req: Request, res: Response) => {
     res.write(`data: ${JSON.stringify({ type: "error", error: errorMessage })}\n\n`);
     res.end();
   }
-});
+}));
 
 export default router;

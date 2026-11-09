@@ -1,6 +1,7 @@
 import "server-only";
 import { adminFetch } from "@/lib/adminApi";
 import type { Category, ContentItem, ProductItem, PaginatedMeta } from "@/lib/api";
+import type { Region, HargaReferensi, HargaStatistics, HargaComparison } from "@/lib/hargaClient";
 import type {
   Ahsp,
   PriceItem,
@@ -166,13 +167,17 @@ export async function getAdminInquiries(params: { page?: number; search?: string
 }
 
 export type BroadcastChannel = "EMAIL" | "TELEGRAM" | "WHATSAPP" | "INSTAGRAM" | "FACEBOOK";
+/**
+ * Provider yang tersedia.
+ *
+ * WhatsApp hanya punya satu provider: `WHATSAPP_BAILEYS` (opensource, pairing
+ * QR / kode 8 karakter). Meta Cloud API, WAHA, dan Evolution API sudah
+ * dihapus supaya tidak ada jalur WhatsApp Paralel.
+ */
 export type BroadcastProvider =
   | "EMAIL_SMTP"
   | "TELEGRAM_BOT"
   | "WHATSAPP_BAILEYS"
-  | "WHATSAPP_OFFICIAL"
-  | "WHATSAPP_WAHA"
-  | "WHATSAPP_EVOLUTION"
   | "INSTAGRAM_META"
   | "FACEBOOK_META";
 export type BroadcastConnectionMode = "PRODUCTION" | "EXPERIMENTAL";
@@ -286,6 +291,40 @@ export interface BroadcastOverview {
 
 export async function getBroadcastOverview() {
   const res = await adminFetch<{ data: BroadcastOverview }>("/broadcasts/overview");
+  return res.data;
+}
+
+/**
+ * Template pesan WhatsApp.
+ *
+ * Satu template dipakai bersama oleh seluruh perangkat yang tertaut, jadi
+ * admin cukup mengelola sekali di sini.
+ */
+export interface WhatsappTemplate {
+  id: string;
+  name: string;
+  category: string | null;
+  content: string;
+  /** Placeholder yang terdeteksi, contoh ["{{nama}}"]. */
+  variables: string[];
+  isActive: boolean;
+  usageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getWhatsappTemplates(params?: {
+  search?: string;
+  category?: string;
+  isActive?: boolean;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.category) qs.set("category", params.category);
+  if (params?.isActive !== undefined) qs.set("isActive", String(params.isActive));
+
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const res = await adminFetch<{ data: WhatsappTemplate[] }>(`/whatsapp-templates${suffix}`);
   return res.data;
 }
 
@@ -595,25 +634,48 @@ export interface SeoOverviewRow {
   id: string;
   title: string;
   slug: string;
-  type: "PAGE" | "POST";
+  type?: "PAGE" | "POST";
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
-  metaTitle: string | null;
-  metaDescription: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
   focusKeyword: string | null;
   noIndex: boolean;
   updatedAt: string;
   score: number;
   grade: "baik" | "cukup" | "kurang";
   issues: number;
+  /** Sumber baris: artikel (konten) atau layanan (katalog). */
+  kind?: "artikel" | "layanan";
+}
+
+export interface SeoSummary {
+  total: number;
+  indexable: number;
+  noIndex: number;
+  averageScore: number;
+  needsWork: number;
 }
 
 export interface SeoOverview {
   items: SeoOverviewRow[];
-  summary: { total: number; indexable: number; noIndex: number; averageScore: number; needsWork: number };
+  summary: SeoSummary;
+  /** Ringkasan per jenis — hanya ada pada ringkasan gabungan. */
+  breakdown?: { artikel: SeoSummary; layanan: SeoSummary };
 }
 
 export async function getSeoOverview() {
   const res = await adminFetch<{ data: SeoOverview }>("/contents/seo/overview");
+  return res.data;
+}
+
+/**
+ * Ringkasan SEO gabungan: artikel + layanan/proyek.
+ *
+ * Dipakai menu SEO supaya seluruh halaman yang bisa diindeks — bukan hanya
+ * artikel — punya skor on-page yang bisa dipantau dari satu tempat.
+ */
+export async function getSeoOverviewAll() {
+  const res = await adminFetch<{ data: SeoOverview }>("/contents/seo/overview-all");
   return res.data;
 }
 
@@ -707,6 +769,139 @@ export async function getSiteSettings() {
 export async function getWorkforceRoles() {
   const res = await adminFetch<{ data: import("@/lib/adminSignatories").WorkforceRole[] }>("/workforce-roles");
   return res.data;
+}
+
+// ── Harga Referensi ─────────────────────────────────────────────────────────
+
+export async function getHargaReferensi(params: {
+  page?: number;
+  search?: string;
+  regionId?: string;
+  sourceType?: string;
+}) {
+  const searchParams = new URLSearchParams();
+  if (params.page) searchParams.set("page", String(params.page));
+  if (params.search) searchParams.set("search", params.search);
+  if (params.regionId) searchParams.set("regionId", params.regionId);
+  if (params.sourceType) searchParams.set("sourceType", params.sourceType);
+
+  const res = await adminFetch<{ data: HargaReferensi[]; meta: PaginatedMeta }>(
+    `/harga-referensi?${searchParams}`
+  );
+  return res;
+}
+
+export async function getHargaReferensiById(id: string) {
+  const res = await adminFetch<{ data: HargaReferensi }>(`/harga-referensi/${id}`);
+  return res.data;
+}
+
+export async function getHargaStatistics() {
+  const res = await adminFetch<{ data: HargaStatistics }>("/harga-referensi/statistics");
+  return res.data;
+}
+
+export async function compareHarga(itemName: string, regionIds?: string[]) {
+  const searchParams = new URLSearchParams({ itemName });
+  if (regionIds && regionIds.length > 0) {
+    searchParams.set("regionIds", regionIds.join(","));
+  }
+  const res = await adminFetch<{ data: HargaComparison }>(
+    `/harga-referensi/compare?${searchParams}`
+  );
+  return res.data;
+}
+
+export async function getAllRegions() {
+  const res = await adminFetch<{ data: Region[] }>("/harga-referensi/regions/list");
+  return res.data;
+}
+
+export async function createHargaReferensi(data: {
+  itemName: string;
+  itemCode?: string;
+  unit: string;
+  price: number;
+  regionId: string;
+  source?: string;
+  sourceUrl?: string;
+  currency?: string;
+  validFrom?: string;
+  validUntil?: string;
+  notes?: string;
+}) {
+  const res = await adminFetch<{ data: HargaReferensi }>("/harga-referensi", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  return res.data;
+}
+
+export async function updateHargaReferensi(id: string, data: Partial<{
+  itemName: string;
+  itemCode: string;
+  unit: string;
+  price: number;
+  regionId: string;
+  source: string;
+}>) {
+  const res = await adminFetch<{ data: HargaReferensi }>(`/harga-referensi/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+  return res.data;
+}
+
+export async function deleteHargaReferensi(id: string) {
+  await adminFetch(`/harga-referensi/${id}`, { method: "DELETE" });
+}
+
+export async function createRegion(data: {
+  code: string;
+  name: string;
+  province?: string;
+  island?: string;
+}) {
+  const res = await adminFetch<{ data: Region }>("/harga-referensi/regions", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+  return res.data;
+}
+
+export async function downloadHargaTemplate() {
+  // Server-side template download — uses direct /api/ relative path for server-to-server calls
+  // This function is exported for future use; currently template download uses an <a> tag
+  const apiUrl = process.env.API_URL ?? "http://localhost:5000/api";
+  const response = await fetch(`${apiUrl}/harga-referensi/template`, {
+    headers: {
+      Authorization: `Bearer ${process.env.API_TOKEN ?? ""}`,
+    },
+  });
+  if (!response.ok) throw new Error("Gagal mengunduh template");
+  return response.blob();
+}
+
+export async function importHargaExcel(file: File, regionId: string, source?: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("regionId", regionId);
+  if (source) formData.append("source", source);
+
+  const apiUrl = process.env.API_URL ?? "http://localhost:5000/api";
+  const response = await fetch(`${apiUrl}/harga-referensi/import`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.API_TOKEN ?? ""}`,
+    },
+    body: formData,
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || "Import gagal");
+  }
+  return result;
 }
 
 export type { Category };

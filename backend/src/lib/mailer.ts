@@ -68,15 +68,15 @@ async function getContactDetails() {
 function layout(body: string, contact: { phone: string; email: string; address: string; tagline: string }) {
   return `
     <div style="background:#f5f5f4;padding:24px 0">
-      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden">
-        <div style="background:#0f3d2b;padding:22px 28px">
+      <div style="font-family:'Avenir','Avenir Next',system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden">
+        <div style="background:#20282C;padding:22px 28px">
           <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;letter-spacing:-0.02em">SANATA</p>
-          <p style="margin:2px 0 0;color:#c5a059;font-size:11px;letter-spacing:0.18em;text-transform:uppercase">
+          <p style="margin:2px 0 0;color:#C9AD82;font-size:11px;letter-spacing:0.18em;text-transform:uppercase">
             ${escapeHtml(contact.tagline)}
           </p>
         </div>
         <div style="padding:28px">${body}</div>
-        <div style="border-top:1px solid #e5e5e5;padding:18px 28px;color:#9ca3af;font-size:12px;line-height:1.7">
+        <div style="border-top:1px solid #E8ECED;padding:18px 28px;color:#6C848A;font-size:12px;line-height:1.7">
           ${contact.address ? `${escapeHtml(contact.address)}<br>` : ""}
           ${contact.phone ? `Telp: ${escapeHtml(contact.phone)}` : ""}
           ${contact.phone && contact.email ? " &middot; " : ""}

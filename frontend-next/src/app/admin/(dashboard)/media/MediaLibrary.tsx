@@ -64,7 +64,7 @@ function MediaCard({
             type="button"
             onClick={copyUrl}
             title="Salin URL"
-            className="rounded-lg border border-white/12 bg-[#0a1626]/90 p-1.5 text-charcoal-200 hover:text-white"
+            className="rounded-lg border border-white/12 bg-charcoal-800/90 p-1.5 text-charcoal-200 hover:text-white"
           >
             {copied ? <Check size={14} className="text-emerald-300" /> : <Copy size={14} />}
           </button>
@@ -180,7 +180,7 @@ export function MediaLibrary({
 
       <form method="get" className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" size={16} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-charcoal-500" size={16} />
           <input
             name="search"
             defaultValue={search}

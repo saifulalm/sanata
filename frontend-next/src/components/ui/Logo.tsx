@@ -4,14 +4,20 @@ import Link from "next/link";
 interface LogoProps {
   variant?: "full" | "icon";
   className?: string;
+  /**
+   * URL logo dari CMS (`brand.logo_url` / `brand.logo_icon_url`). Kosongkan
+   * untuk memakai berkas statis bawaan — komponen ini dipakai di client, jadi
+   * pemanggil server yang membaca pengaturan dan meneruskannya lewat props.
+   */
+  src?: string;
 }
 
-export function Logo({ variant = "full", className = "" }: LogoProps) {
+export function Logo({ variant = "full", className = "", src }: LogoProps) {
   if (variant === "icon") {
     return (
       <Link href="/" className={className}>
         <Image
-          src="/logo-icon.svg"
+          src={src || "/brand/sanata-logo-icon.png"}
           alt="Sanata Construction"
           width={40}
           height={40}
@@ -25,7 +31,7 @@ export function Logo({ variant = "full", className = "" }: LogoProps) {
   return (
     <Link href="/" className={`flex items-center gap-3 ${className}`}>
       <Image
-        src="/logo.svg"
+          src={src || "/brand/sanata-logo-main.png"}
         alt="Sanata Construction"
         width={120}
         height={36}

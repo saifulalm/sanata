@@ -61,7 +61,7 @@ function PriceItemModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-[#0a1626] p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-charcoal-800 p-6 shadow-2xl">
         <h2 className="text-lg font-semibold text-white">
           {item ? "Edit Harga Satuan" : "Harga Satuan Baru"}
         </h2>
@@ -223,7 +223,7 @@ export function PriceItemsTable({
           action={(fd) => setParam("search", String(fd.get("search") ?? ""))}
           className="relative flex-1 min-w-[220px]"
         >
-          <Search size={14} className="absolute left-3 top-1/2 -trancharcoal-y-1/2 text-charcoal-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-charcoal-500" />
           <input
             name="search"
             defaultValue={search}

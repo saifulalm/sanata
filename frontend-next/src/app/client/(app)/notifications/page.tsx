@@ -47,21 +47,8 @@ type TabType = "notifications" | "preferences";
 
 function ClientLogo({ className = "w-10 h-10" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="notifGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#0891b2" />
-        </linearGradient>
-      </defs>
-      <g>
-        <path d="M10 8 L22 8 L22 22 L32 22 L32 34 L10 34 Z" fill="url(#notifGrad)" opacity="0.15" />
-        <path d="M8 8 L20 8 L20 20 L30 20 L30 34 L8 34 Z" fill="none" stroke="url(#notifGrad)" strokeWidth="2.5" strokeLinejoin="round" />
-        <line x1="8" y1="14" x2="20" y2="14" stroke="url(#notifGrad)" strokeWidth="1.5" opacity="0.8" />
-        <line x1="20" y1="26" x2="30" y2="26" stroke="url(#notifGrad)" strokeWidth="1.5" opacity="0.8" />
-      </g>
-      <circle cx="24" cy="11" r="2.5" fill="#f59e0b" />
-    </svg>
+    // Logo ikon resmi SANATA (Brand Guideline) — cincin saling terhubung, artwork solid
+    <img src="/brand/sanata-logo-icon.png" alt="SANATA" className={className} />
   );
 }
 

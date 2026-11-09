@@ -22,6 +22,10 @@ export interface SeoConfig {
   bingVerification: string | null;
   organizationType: string;
   areaServed: string;
+  /** URL favicon dari CMS (`brand.favicon_url`) — relatif terhadap situs sendiri. */
+  favicon: string;
+  /** Kode loci (mis. "id-ID") untuk properti `inLanguage` pada JSON-LD. */
+  locale: string;
 }
 
 function boolSetting(value: string, fallback: boolean) {
@@ -64,6 +68,8 @@ export async function getSeoConfig(): Promise<SeoConfig> {
     bingVerification: setting(content, "seo.bing_site_verification").trim() || null,
     organizationType: setting(content, "seo.organization_type", "GeneralContractor"),
     areaServed: setting(content, "seo.area_served", "Jabodetabek"),
+    favicon: setting(content, "brand.favicon_url", "/favicon.svg").trim() || "/favicon.svg",
+    locale: setting(content, "seo.locale", "id-ID").trim() || "id-ID",
   };
 }
 
@@ -104,12 +110,15 @@ export interface SeoFields {
  * Metadata Next dari field SEO konten, dengan urutan jatuh-balik yang sama
  * seperti yang dipakai mesin analisis di backend supaya pratinjau skor dan
  * keluaran nyata tidak pernah berbeda.
+ *
+ * `siteUrl` dipakai sebagai basis URL kanonik karena bisa berbeda dari
+ * konstanta `SITE_URL` — CMS adalah sumber kebenaran untuk domain produksi.
  */
-export function buildContentMetadata(content: SeoFields, path: string) {
+export function buildContentMetadata(content: SeoFields, path: string, siteUrl = SITE_URL) {
   const title = content.metaTitle?.trim() || content.title;
   const description = content.metaDescription?.trim() || content.excerpt?.trim() || undefined;
   const image = content.ogImage || content.coverImage || undefined;
-  const url = content.canonicalUrl?.trim() || `${SITE_URL}${path}`;
+  const url = content.canonicalUrl?.trim() || `${siteUrl}${path}`;
 
   return {
     title,
@@ -121,45 +130,138 @@ export function buildContentMetadata(content: SeoFields, path: string) {
       description,
       url,
       type: "article" as const,
-      ...(image ? { images: [{ url: image.startsWith("http") ? image : `${SITE_URL}${image}` }] } : {}),
+      ...(image ? { images: [{ url: image.startsWith("http") ? image : `${siteUrl}${image}` }] } : {}),
     },
     twitter: {
       card: "summary_large_image" as const,
       title,
       description,
+      ...(image ? { images: [image.startsWith("http") ? image : `${siteUrl}${image}`] } : {}),
+    },
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// OPSI BERSAMA JSON-LD
+//
+// Setiap schema yang menempel ke halaman publik memakai domain dan bahasa dari
+// CMS. Tanpa ini, JSON-LD tetap menunjuk ke domain bawaan walau admin sudah
+// mengganti domain produksi — hasil rich snippet-nya bisa hilang.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Opsi domain & bahasa untuk schema.org. */
+export interface SchemaOptions {
+  /** Basis URL situs; jatuh balik ke konstanta `SITE_URL`. */
+  siteUrl?: string;
+  /** Kode loci (mis. "id-ID") untuk properti `inLanguage`. */
+  locale?: string;
+}
+
+/**
+ * Menerapkan opsi bersama ke schema.
+ *
+ * `inLanguage` hanya dipasang bila locale tersedia — Google lebih suka
+ * properti yang benar daripada yang menebak-nebak.
+ */
+function withSchemaOptions<T extends Record<string, unknown>>(
+  schema: T,
+  options?: SchemaOptions
+): T & { inLanguage?: string } {
+  const locale = options?.locale?.trim();
+  return locale ? { ...schema, inLanguage: locale } : schema;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// METADATA PRODUK / LAYANAN
+//
+// Entri katalog punya kolom SEO sendiri (metaTitle, metaDescription, ogImage,
+// canonicalUrl, noIndex). Tanpa ini, setiap halaman /services/[slug] dan
+// /projects/[slug] memakai nama produk apa adanya sebagai judul dan
+// deskripsi produk mentah — sehingga semua entri berbagi cuplikan yang sama
+// di hasil pencarian.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ProductSeoFields {
+  name: string;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  description?: string | null;
+  ogImage?: string | null;
+  coverImage?: string | null;
+  canonicalUrl?: string | null;
+  noIndex?: boolean;
+}
+
+/**
+ * Metadata untuk halaman detail layanan/proyek.
+ *
+ * `siteUrl` dipakai sebagai basis URL kanonik karena bisa berbeda dari
+ * konstanta `SITE_URL` — CMS adalah sumber kebenaran untuk domain produksi.
+ */
+export function buildProductMetadata(product: ProductSeoFields, path: string, siteUrl = SITE_URL) {
+  const title = product.metaTitle?.trim() || product.name;
+  const description =
+    product.metaDescription?.trim() || product.description?.trim() || undefined;
+  const image = product.ogImage || product.coverImage || undefined;
+  const url = product.canonicalUrl?.trim() || `${siteUrl}${path}`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    ...(product.noIndex ? { robots: { index: false, follow: false } } : {}),
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website" as const,
+      ...(image ? { images: [{ url: image.startsWith("http") ? image : `${siteUrl}${image}` }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title,
+      description,
+      ...(image ? { images: [image.startsWith("http") ? image : `${siteUrl}${image}`] } : {}),
     },
   };
 }
 
 /** JSON-LD Article — membantu Google menampilkan hasil kaya. */
-export function articleJsonLd(content: {
-  title: string;
-  metaDescription?: string | null;
-  excerpt?: string | null;
-  slug: string;
-  coverImage?: string | null;
-  ogImage?: string | null;
-  publishedAt?: string | null;
-  updatedAt?: string | null;
-  author?: { name: string } | null;
-}) {
+export function articleJsonLd(
+  content: {
+    title: string;
+    metaDescription?: string | null;
+    excerpt?: string | null;
+    slug: string;
+    coverImage?: string | null;
+    ogImage?: string | null;
+    publishedAt?: string | null;
+    updatedAt?: string | null;
+    author?: { name: string } | null;
+  },
+  options?: SchemaOptions
+) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   const image = content.ogImage || content.coverImage;
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: content.title,
-    description: content.metaDescription || content.excerpt || undefined,
-    ...(image ? { image: [image.startsWith("http") ? image : `${SITE_URL}${image}`] } : {}),
-    datePublished: content.publishedAt ?? undefined,
-    dateModified: content.updatedAt ?? content.publishedAt ?? undefined,
-    author: { "@type": "Organization", name: content.author?.name ?? "Sanata Construction" },
-    publisher: {
-      "@type": "Organization",
-      name: "Sanata Construction",
-      logo: { "@type": "ImageObject", url: `${SITE_URL}/icon` },
+  return withSchemaOptions(
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: content.title,
+      description: content.metaDescription || content.excerpt || undefined,
+      ...(image ? { image: [image.startsWith("http") ? image : `${siteUrl}${image}`] } : {}),
+      datePublished: content.publishedAt ?? undefined,
+      dateModified: content.updatedAt ?? content.publishedAt ?? undefined,
+      author: { "@type": "Organization", name: content.author?.name ?? "Sanata Construction" },
+      publisher: {
+        "@type": "Organization",
+        name: "Sanata Construction",
+        logo: { "@type": "ImageObject", url: `${siteUrl}/icon` },
+      },
+      mainEntityOfPage: { "@type": "WebPage", "@id": `${siteUrl}/journal/${content.slug}` },
     },
-    mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE_URL}/journal/${content.slug}` },
-  };
+    options
+  );
 }
 
 /** JSON-LD organisasi — dipasang sekali di beranda. */
@@ -194,6 +296,7 @@ export function organizationJsonLd(
         }
       : {}),
     areaServed: config?.areaServed ?? "Jabodetabek",
+    ...(config?.locale ? { inLanguage: config.locale } : {}),
   };
 }
 
@@ -209,6 +312,30 @@ export interface IndexableProduct {
 export async function getIndexableProducts(): Promise<IndexableProduct[]> {
   try {
     const res = await fetch(`${API_URL}/products?isActive=true&pageSize=200&page=1`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    const rows = (json.data as Array<{ slug?: string; updatedAt?: string }>) ?? [];
+    return rows
+      .filter((row): row is { slug: string; updatedAt?: string } => Boolean(row.slug))
+      .map((row) => ({ slug: row.slug, updatedAt: row.updatedAt ?? new Date().toISOString() }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Slug katalog yang benar-benar boleh diindeks.
+ *
+ * Endpoint publik `/products` tidak bisa memfilter `noIndex` (kolom itu tidak
+ * ada di jalur publik), sehingga daftar di sini diambil dari endpoint
+ * sitemap-data khusus katalog. Kegagalan API tidak boleh menggagalkan
+ * `/sitemap.xml` — kembalikan daftar kosong.
+ */
+export async function getIndexableCatalogEntries(): Promise<IndexableProduct[]> {
+  try {
+    const res = await fetch(`${API_URL}/contents/sitemap-products`, {
       next: { revalidate: 3600 },
     });
     if (!res.ok) return [];
@@ -241,7 +368,8 @@ export interface BreadcrumbItem {
  *   { name: "Renovasi Rumah", url: "/services/renovasi-rumah" }
  * ])
  */
-export function breadcrumbsJsonLd(items: BreadcrumbItem[]) {
+export function breadcrumbsJsonLd(items: BreadcrumbItem[], options?: SchemaOptions) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -249,7 +377,7 @@ export function breadcrumbsJsonLd(items: BreadcrumbItem[]) {
       "@type": "ListItem",
       "position": index + 1,
       "name": item.name,
-      "item": `${SITE_URL}${item.url}`,
+      "item": `${siteUrl}${item.url}`,
     })),
   };
 }
@@ -298,10 +426,12 @@ export interface FaqItem {
 /**
  * Generate FAQPage schema untuk halaman FAQ
  */
-export function faqJsonLd(faqs: FaqItem[]) {
+export function faqJsonLd(faqs: FaqItem[], options?: SchemaOptions) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    ...(options?.locale ? { inLanguage: options.locale } : {}),
     "mainEntity": faqs.map((faq) => ({
       "@type": "Question",
       "name": faq.question,
@@ -310,6 +440,7 @@ export function faqJsonLd(faqs: FaqItem[]) {
         "text": faq.answer,
       },
     })),
+    "url": `${siteUrl}/faq`,
   };
 }
 
@@ -347,8 +478,16 @@ export function serviceJsonLd(service: {
   image?: string | null;
   price?: string | number;
   category?: string | null;
+  /** URL kanonik dari CMS; bila kosong memakai basis `siteUrl`. */
+  canonicalUrl?: string | null;
+  /** Basis URL situs — dipakai agar JSON-LD tidak tertinggal dari domain produksi. */
+  siteUrl?: string;
+  /** Kode loci untuk properti `inLanguage`. */
+  locale?: string;
 }) {
-  const url = `${SITE_URL}/services/${service.slug}`;
+  const siteUrl = service.siteUrl ?? SITE_URL;
+  const url = service.canonicalUrl?.trim() || `${siteUrl}/services/${service.slug}`;
+  const image = service.image?.startsWith("http") ? service.image : service.image ? `${siteUrl}${service.image}` : null;
 
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -356,8 +495,9 @@ export function serviceJsonLd(service: {
     "name": service.name,
     "description": service.description,
     "url": url,
-    ...(service.image ? { image: service.image.startsWith("http") ? service.image : `${SITE_URL}${service.image}` } : {}),
+    ...(image ? { image } : {}),
     ...(service.category ? { "serviceType": service.category } : {}),
+    ...(service.locale ? { inLanguage: service.locale } : {}),
   };
 
   // Add price specification if available
@@ -379,14 +519,14 @@ export function serviceJsonLd(service: {
   schema["provider"] = {
     "@type": "Organization",
     "name": "Sanata Construction",
-    "url": SITE_URL,
+    "url": siteUrl,
   };
 
   return schema;
 }
 
 /**
- * Generate Product schema untuk proyek (portofolio)
+ * Generate Product/Service schema untuk proyek (portofolio)
  */
 export function projectJsonLd(project: {
   name: string;
@@ -394,19 +534,30 @@ export function projectJsonLd(project: {
   slug: string;
   image?: string | null;
   category?: string | null;
+  /** URL kanonik dari CMS; bila kosong memakai basis `siteUrl`. */
+  canonicalUrl?: string | null;
+  /** Basis URL situs — dipakai agar JSON-LD tidak tertinggal dari domain produksi. */
+  siteUrl?: string;
+  /** Kode loci untuk properti `inLanguage`. */
+  locale?: string;
 }) {
+  const siteUrl = project.siteUrl ?? SITE_URL;
+  const url = project.canonicalUrl?.trim() || `${siteUrl}/projects/${project.slug}`;
+  const image = project.image?.startsWith("http") ? project.image : project.image ? `${siteUrl}${project.image}` : null;
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
     "name": project.name,
     "description": project.description,
-    "url": `${SITE_URL}/projects/${project.slug}`,
-    ...(project.image ? { image: project.image.startsWith("http") ? project.image : `${SITE_URL}${project.image}` } : {}),
+    "url": url,
+    ...(image ? { image } : {}),
     "brand": {
       "@type": "Organization",
       "name": "Sanata Construction",
     },
     ...(project.category ? { "category": project.category } : {}),
+    ...(project.locale ? { inLanguage: project.locale } : {}),
   };
 }
 
@@ -424,13 +575,15 @@ export interface ContactInfo {
 /**
  * Generate ContactPage schema
  */
-export function contactJsonLd(contact?: ContactInfo) {
+export function contactJsonLd(contact?: ContactInfo, options?: SchemaOptions) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "ContactPage",
     "name": "Hubungi Sanata Construction",
     "description": "Hubungi kami untuk konsultasi dan permintaan penawaran proyek konstruksi.",
-    "url": `${SITE_URL}/contact`,
+    "url": `${siteUrl}/contact`,
+    ...(options?.locale ? { inLanguage: options.locale } : {}),
   };
 
   if (contact) {
@@ -504,7 +657,8 @@ export function localBusinessJsonLd(config?: SeoConfig, contact?: ContactInfo) {
       "closes": "17:00"
     },
     "areaServed": config?.areaServed ?? "Jabodetabek",
-    "hasMap": `${SITE_URL}/contact#map`,
+    "hasMap": `${config?.siteUrl ?? SITE_URL}/contact#map`,
+    ...(config?.locale ? { inLanguage: config.locale } : {}),
   };
 }
 
@@ -512,13 +666,18 @@ export function localBusinessJsonLd(config?: SeoConfig, contact?: ContactInfo) {
 // ABOUT PAGE SCHEMA
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function aboutJsonLd(leadership?: Array<{ name: string; role: string }>) {
+export function aboutJsonLd(
+  leadership?: Array<{ name: string; role: string }>,
+  options?: SchemaOptions
+) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
     "name": "Tentang Sanata Construction",
     "description": "Profil, visi misi, dan tim Sanata Construction - kontraktor konstruksi terpercaya.",
-    "url": `${SITE_URL}/about`,
+    "url": `${siteUrl}/about`,
+    ...(options?.locale ? { inLanguage: options.locale } : {}),
   };
 
   if (leadership && leadership.length > 0) {
@@ -547,8 +706,10 @@ export interface CollectionItem {
 
 export function collectionPageJsonLd(
   type: "services" | "projects" | "journal",
-  items: CollectionItem[]
+  items: CollectionItem[],
+  options?: SchemaOptions
 ) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   const typeMap = {
     services: { type: "Service", name: "Layanan Konstruksi" },
     projects: { type: "Product", name: "Proyek" },
@@ -562,13 +723,14 @@ export function collectionPageJsonLd(
     "@type": "CollectionPage",
     "name": name,
     "description": `Kumpulan ${name.toLowerCase()} dari Sanata Construction`,
-    "url": `${SITE_URL}/${type}`,
+    "url": `${siteUrl}/${type}`,
+    ...(options?.locale ? { inLanguage: options.locale } : {}),
     "mainEntity": {
       "@type": `ItemList`,
       "itemListElement": items.map((item, index) => ({
         "@type": "ListItem",
         "position": index + 1,
-        "url": `${SITE_URL}/${type}/${item.slug}`,
+        "url": `${siteUrl}/${type}/${item.slug}`,
         "name": item.name,
       })),
     },
@@ -579,21 +741,25 @@ export function collectionPageJsonLd(
 // ENHANCED ARTICLE SCHEMA WITH BREADCRUMBS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function enhancedArticleJsonLd(article: {
-  title: string;
-  metaDescription?: string | null;
-  excerpt?: string | null;
-  slug: string;
-  coverImage?: string | null;
-  ogImage?: string | null;
-  publishedAt?: string | null;
-  updatedAt?: string | null;
-  author?: { name: string } | null;
-  category?: { name: string } | null;
-  body?: string;
-}) {
+export function enhancedArticleJsonLd(
+  article: {
+    title: string;
+    metaDescription?: string | null;
+    excerpt?: string | null;
+    slug: string;
+    coverImage?: string | null;
+    ogImage?: string | null;
+    publishedAt?: string | null;
+    updatedAt?: string | null;
+    author?: { name: string } | null;
+    category?: { name: string } | null;
+    body?: string;
+  },
+  options?: SchemaOptions
+) {
+  const siteUrl = options?.siteUrl ?? SITE_URL;
   const image = article.ogImage || article.coverImage;
-  const breadcrumbUrl = `${SITE_URL}/journal/${article.slug}`;
+  const breadcrumbUrl = `${siteUrl}/journal/${article.slug}`;
 
   // Estimate reading time from body
   let estimatedReadingTime = 5; // default minutes
@@ -610,7 +776,7 @@ export function enhancedArticleJsonLd(article: {
     ...(image ? {
       image: {
         "@type": "ImageObject",
-        "url": image.startsWith("http") ? image : `${SITE_URL}${image}`,
+        "url": image.startsWith("http") ? image : `${siteUrl}${image}`,
         "width": 1200,
         "height": 630,
       }
@@ -620,14 +786,14 @@ export function enhancedArticleJsonLd(article: {
     "author": {
       "@type": "Organization",
       "name": article.author?.name ?? "Sanata Construction",
-      "url": SITE_URL,
+      "url": siteUrl,
     },
     "publisher": {
       "@type": "Organization",
       "name": "Sanata Construction",
       "logo": {
         "@type": "ImageObject",
-        "url": `${SITE_URL}/icon`,
+        "url": `${siteUrl}/icon`,
         "width": 200,
         "height": 60,
       },
@@ -642,5 +808,6 @@ export function enhancedArticleJsonLd(article: {
       "articleSection": article.category.name,
       "keywords": article.category.name,
     } : {}),
+    ...(options?.locale ? { inLanguage: options.locale } : {}),
   };
 }
