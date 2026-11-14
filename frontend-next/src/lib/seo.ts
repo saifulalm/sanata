@@ -7,7 +7,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
  * `getSeoConfig()`; konstanta ini tetap ada sebagai cadangan untuk pemanggil
  * sinkron dan saat API konten tidak dapat dihubungi.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://sanata.id").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://sanatagroup.id").replace(/\/$/, "");
 
 export interface SeoConfig {
   siteUrl: string;

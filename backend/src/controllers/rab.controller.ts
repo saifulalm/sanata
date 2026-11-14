@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { asyncHandler } from "@/utils/asyncHandler";
-import { rabSchema, rabUpdateSchema } from "@/validators/rab.validator";
+import { rabSchema, rabUpdateSchema, rabListQuerySchema } from "@/validators/rab.validator";
 import * as rabService from "@/services/rab.service";
 import * as takeoffService from "@/services/takeoff.service";
 import * as scheduleService from "@/services/schedule.service";
@@ -18,7 +18,10 @@ import {
 import { recordAudit } from "@/services/auditLog.service";
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
-  const { items, meta } = await rabService.listRabs(req.query);
+  // Query divalidasi supaya `regionId` yang tak dikenal tidak lolos diam-diam.
+  // String kosong tetap diteruskan ke service (artinya "tanpa daerah acuan").
+  const query = rabListQuerySchema.parse(req.query);
+  const { items, meta } = await rabService.listRabs(query);
   res.json({ success: true, data: items, meta });
 });
 

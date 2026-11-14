@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FileText, MessageSquare, Mail, Instagram, Megaphone } from "lucide-react";
+import { FileText, Megaphone } from "lucide-react";
 import {
   PageHeader,
   Panel,
@@ -8,6 +8,11 @@ import {
 } from "@/components/admin/ui";
 import { requireAdminRole } from "@/lib/adminApi";
 import { getMarketingTemplates } from "@/lib/marketing";
+import {
+  MARKETING_CHANNELS,
+  marketingChannelLabel,
+  type MarketingChannelKey,
+} from "@/lib/marketingChannels";
 import { formatDate } from "@/lib/format";
 import { DeleteRowButton } from "../components/MarketingActions";
 import { deleteMarketingTemplateAction } from "../actions";
@@ -15,23 +20,9 @@ import { TemplateForm } from "./TemplateForm";
 
 export const metadata: Metadata = { title: "Template Pesan" };
 
-const CHANNEL_LABEL: Record<string, string> = {
-  EMAIL: "Email",
-  WHATSAPP: "WhatsApp",
-  INSTAGRAM: "Instagram",
-  FACEBOOK: "Facebook",
-  SMS: "SMS",
-};
-
 function ChannelIcon({ channel }: { channel: string }) {
-  const Icon =
-    channel === "WHATSAPP"
-      ? MessageSquare
-      : channel === "EMAIL"
-        ? Mail
-        : channel === "INSTAGRAM"
-          ? Instagram
-          : Megaphone;
+  const meta = MARKETING_CHANNELS[channel as MarketingChannelKey];
+  const Icon = meta?.icon ?? Megaphone;
   return <Icon size={14} />;
 }
 
@@ -75,7 +66,7 @@ export default async function TemplatesPage() {
                         </h3>
                         <Badge tone="neutral">
                           <ChannelIcon channel={template.type} />
-                          {CHANNEL_LABEL[template.type] ?? template.type}
+                          {marketingChannelLabel(template.type)}
                         </Badge>
                         {template.category && (
                           <Badge tone="info">{template.category}</Badge>

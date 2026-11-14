@@ -7,6 +7,7 @@
 
 import { Router } from "express";
 import * as socialController from "@/controllers/social.controller";
+import * as socialCallbackController from "@/controllers/socialCallback.controller";
 import { requireAuth, requireRole } from "@/middleware/auth";
 
 const router = Router();
@@ -32,5 +33,27 @@ router.get("/posts", socialController.listPosts);
 
 /** Scraping halaman publik on-the-fly. */
 router.post("/scrape", socialController.scrapeUrl);
+
+/**
+ * Scrapping profil + post berdasarkan handle.
+ *
+ * Berbeda dari `/scrape` (yang menerima URL bebas), endpoint ini menerima
+ * `platform` + `username` dan memakai pembaca halaman publik Meta.
+ */
+router.post("/scrape/handle", socialController.scrapeByHandle);
+
+/** Scrapping detail satu halaman post (caption, like, komentar, tanggal). */
+router.post("/scrape/post", socialController.scrapePostDetail);
+
+/**
+ * Papan konfigurasi callback (webhook) per kanal.
+ *
+ * Admin butuh tahu URL mana yang harus didaftarkan di Meta/Telegram/OpenWA
+ * dan apakah secret-nya sudah dikonfigurasi di server.
+ */
+router.get("/callbacks", socialCallbackController.listCallbacks);
+
+/** Jejak pesan masuk dari kanal media sosial. */
+router.get("/inbound-events", socialCallbackController.listInbound);
 
 export default router;

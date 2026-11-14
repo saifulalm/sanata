@@ -8,7 +8,7 @@
  * Deactivates duplicate accounts automatically.
  *
  * Access mapping:
- *   demo@sanata.id           → All APPROVED RABs (FULL)
+ *   demo@sanatagroup.id           → All APPROVED RABs (FULL)
  *   hendra@nusantara-realty  → First 2 APPROVED RABs (VIEW)
  *   marketing@maju-jaya      → First APPROVED RAB (FULL)
  *   client2@demo.id          → RAB-2026-002 only (VIEW)
@@ -46,7 +46,7 @@ const CLIENT_CONFIGS: ClientConfig[] = [
     access: { type: "none" },
   },
   {
-    email: "demo@sanata.id",
+    email: "demo@sanatagroup.id",
     password: "Demo123!",
     name: "Budi Santoso",
     phone: "081234567890",
@@ -216,7 +216,7 @@ async function main() {
     console.log(`   ${c.email.padEnd(38)} ${cfg?.password ?? "(unknown)"}  [${projectList}]`);
   }
   console.log("═══════════════════════════════════════════════════════════════");
-  console.log("   🔒 demo@client.id is DEACTIVATED (use demo@sanata.id)");
+  console.log("   🔒 demo@client.id is DEACTIVATED (use demo@sanatagroup.id)");
   console.log("═══════════════════════════════════════════════════════════════\n");
 }
 

@@ -15,6 +15,8 @@ import {
   socialAccountUpdateSchema,
   socialPostListSchema,
   socialPublishSchema,
+  socialScrapeHandleSchema,
+  socialScrapePostSchema,
   socialScrapeSchema,
   socialSyncSchema,
 } from "@/validators/social.validator";
@@ -167,6 +169,43 @@ export const publishPost = asyncHandler(async (req: Request, res: Response) => {
 export const scrapeUrl = asyncHandler(async (req: Request, res: Response) => {
   const input = socialScrapeSchema.parse(req.body);
   const result = await socialService.scrapeUrl(input);
+  res.json({ success: true, data: result });
+});
+
+/**
+ * POST /api/social/scrape/handle
+ * Scrapping profil + daftar post berdasarkan handle platform.
+ *
+ * Tidak memerlukan akun `SocialAccount` — cukup handle. Hasil bisa langsung
+ * disimpan ke `SocialPost` dengan `persist: true`.
+ */
+export const scrapeByHandle = asyncHandler(async (req: Request, res: Response) => {
+  const input = socialScrapeHandleSchema.parse(req.body);
+  const result = await socialService.scrapeByHandle(input);
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "CREATE",
+    entity: "SocialPost",
+    entityId: `${input.platform}/${input.username}`,
+    meta: {
+      platform: input.platform,
+      username: input.username,
+      postCount: result.posts.length,
+      persisted: result.persisted,
+    },
+  });
+
+  res.json({ success: true, data: result });
+});
+
+/**
+ * POST /api/social/scrape/post
+ * Scrapping detail satu halaman post (caption, like, komentar, tanggal, media).
+ */
+export const scrapePostDetail = asyncHandler(async (req: Request, res: Response) => {
+  const input = socialScrapePostSchema.parse(req.body);
+  const result = await socialService.scrapePostDetail(input);
   res.json({ success: true, data: result });
 });
 

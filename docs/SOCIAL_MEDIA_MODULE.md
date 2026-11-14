@@ -37,6 +37,8 @@ hanya mendukung broadcast lewat kanal resmi (Meta Graph API, Telegram Bot API, S
 | Baca / sinkron post | ✅ | ✅ | ⚠️ tautan post publik |
 | Publish post | ✅ | ✅ | ❌ butuh app review |
 | Scraping halaman publik | ✅ | ✅ | ✅ |
+| Scrapping by handle (profil + post) | ✅ | ✅ | ⚠️ metadata saja |
+| Scrapping detail satu post | ✅ | ✅ | ❌ |
 | Butuh login | ✅ | ✅ | ❌ |
 
 Panel admin tersedia di: **`/admin/social-media`** (menu *Prospek → Media Sosial*).
@@ -91,6 +93,22 @@ bisa mengambil metadata profil (`og:` tags) dan tautan post publik.
 - Ambil judul, deskripsi, gambar, cuplikan teks, dan daftar tautan post
   dari halaman publik mana pun tanpa login.
 - Berguna untuk riset kompetitor dan monitoring media sosial.
+
+### 4b. Scrapping Instagram & Threads (Panel Terpisah)
+Panel baru **"Scrapping Instagram & Threads"** di halaman `/admin/social-media`
+menyediakan dua jalur baca data tanpa perlu mendaftarkan akun lebih dulu:
+
+| Jalur | Input | Keluaran |
+|---|---|---|
+| **Berdasarkan handle** | Platform + username (tanpa `@`) + jumlah post | Profil (nama, follower, jumlah post, bio, avatar) + daftar post lengkap (caption, like, komentar, tanggal, media) |
+| **Berdasarkan URL post** | URL satu post | Caption, author, like, tanggal publikasi, media, status `notFound` |
+
+Semua operasi memakai pustaka open source (Puppeteer/Chromium, `threads-api`,
+`instagram-private-api`) — **tanpa API key berbayar**. Publikasi tetap lewat
+Meta Graph API resmi (koneksi broadcast), bukan lewat panel ini.
+
+Opsi **Simpan ke Riwayat** (`persist: true`) menyimpan hasil scraping ke tabel
+`SocialPost` sehingga bisa dianalisis ulang tanpa scrap ulang.
 
 ### 5. Integrasi Broadcast
 - Akun media sosial bisa dijadikan **sender** pada koneksi broadcast.
@@ -177,7 +195,8 @@ frontend-next/src/
 ├── components/admin/AdminShell.tsx            # + menu "Media Sosial"
 └── app/admin/(dashboard)/social-media/
     ├── page.tsx               # RSC — proteksi role + data awal
-    └── SocialMediaCenter.tsx  # panel interaktif (client component)
+    ├── SocialMediaCenter.tsx  # panel interaktif (client component)
+    └── SocialScrapePanel.tsx  # panel scrapping Instagram & Threads (client)
 ```
 
 ---
@@ -272,6 +291,40 @@ Buka `http://localhost:5001/admin/social-media` dan login sebagai admin.
 > Scraping memakai Chromium headless. pada halaman yang memaksa login
 > (seperti timeline Facebook), yang bisa diambil hanya metadata profil.
 
+### D2. Scrapping Instagram & Threads (Panel Terpisah)
+
+Panel **"Scrapping Instagram & Threads"** berada di bawah daftar akun pada
+halaman `/admin/social-media`.
+
+**Cara pakai — berdasarkan handle:**
+
+1. Pilih platform (Threads / Instagram / Facebook).
+2. Isi **Username/Handle** **tanpa `@`** — contoh `sanata.construction`.
+3. Atur **Jumlah Post** (maks 25).
+4. Centang **Simpan ke Riwayat** bila ingin post tersimpan di tabel `SocialPost`.
+5. Klik **Scrape Profil**.
+6. Panel menampilkan kartu profil (nama, follower, jumlah post, bio) dan
+   tabel post berisi caption, like, komentar, tanggal publikasi, dan tautan media.
+
+**Cara pakai — detail satu post:**
+
+1. Tempel URL post di kolom **URL Post**.
+2. Klik **Scrape Detail**.
+3. Hasil menampilkan caption lengkap, author, jumlah like, tanggal, dan media.
+
+| Platform | Yang bisa diambil |
+|---|---|
+| Threads | Profil + post (caption, like, komentar, repost, view, tanggal, media) |
+| Instagram | Profil + post (caption, like, komentar, tanggal, media) |
+| Facebook | Hanya metadata profil — timeline berada di balik login wall |
+
+> **Tanpa API key.** Semua pembacaan memakai pustaka open source
+> (Puppeteer/Chromium + `threads-api` + `instagram-private-api`). Cocok untuk
+> monitoring dan riset, **bukan** untuk volume tinggi.
+>
+> Panel ini hanya **membaca**. Untuk mempublikasikan, gunakan koneksi broadcast
+> dengan Meta Graph API resmi.
+
 ### E. Menghapus Akun
 
 Klik ikon **Trash** → dialog konfirmasi → **Hapus**.
@@ -310,6 +363,35 @@ ADMIN/EDITOR**.
 |---|---|---|
 | `GET` | `/api/social/posts` | List post tersimpan (`platform`, `accountId`, `search`, `page`, `limit`) |
 | `POST` | `/api/social/scrape` | Scraping 1 URL halaman publik (`url`, `platform?`) |
+| `POST` | `/api/social/scrape/handle` | Scrapping profil + daftar post berdasarkan handle (`platform`, `username`, `limit?`, `persist?`, `accountId?`) |
+| `POST` | `/api/social/scrape/post` | Scrapping detail satu halaman post (`url`) |
+
+> `POST /api/social/scrape` menerima **URL bebas** (dibatasi allowlist domain).
+> Dua endpoint `scrape/handle` dan `scrape/post` sengaja dipisah agar payload
+> terstruktur — tidak bisa disamarkan sebagai URL dan lolos validasi.
+
+### Contoh — Scrapping Berdasarkan Handle
+
+```bash
+curl -X POST http://localhost:5000/api/social/scrape/handle \
+  -H "Authorization: Bearer ***" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "platform": "THREADS",
+    "username": "sanata.construction",
+    "limit": 5,
+    "persist": false
+  }'
+```
+
+### Contoh — Scrapping Detail Post
+
+```bash
+curl -X POST http://localhost:5000/api/social/scrape/post \
+  -H "Authorization: Bearer ***" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.threads.net/@sanata.construction/post/ABC123"}'
+```
 
 ### Contoh — Daftarkan Akun
 
@@ -471,8 +553,8 @@ Variabel lingkungan untuk skrip API:
 | Variabel | Default |
 |---|---|
 | `SOCIAL_TEST_BASE` | `http://localhost:5000/api` |
-| `SOCIAL_TEST_EMAIL` | `admin@sanata.id` |
-| `SOCIAL_TEST_PASSWORD` | `Admin123!` |
+| `SOCIAL_TEST_EMAIL` | `admin@sanatagroup.id` |
+| `SOCIAL_TEST_PASSWORD` | `admin123` |
 
 Skrip `test-social-api.ts` menjalankan siklus penuh: login → platforms → accounts →
 scrape → create account → login → delete account → posts, lalu membersihkan

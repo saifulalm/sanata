@@ -1,13 +1,13 @@
 /**
  * Klien API modul media sosial opensource (Instagram / Threads / Facebook).
  *
- * Modul ini memakai pustaka komunitas MIT:
- * - `threads-api`            → baca & tulis Threads
- * - `instagram-private-api`  → baca & tulis Instagram
- * - `puppeteer`              → scraping halaman publik (fallback)
+ * Modul ini memakai pustaka komunitas open source:
+ * - `puppeteer`              → pembaca halaman publik Meta (jalur utama)
+ * - `threads-api`            → API privat Threads (legacy, sudah diarsipkan Meta)
+ * - `instagram-private-api`  → API privat Instagram (legacy, 403 login_required)
  *
- * Tidak ada API key berbayar: semua rely pada sesi login akun Sanata sendiri
- * yang tersimpan terenkripsi di tabel `SocialAccount`.
+ * Tidak ada API key berbayar: pembacaan rely pada halaman publik Meta,
+ * sedangkan publish produksi memakai Meta Graph API resmi (koneksi broadcast).
  *
  * Berkas ini murni tipe + helper URL, aman dipakai di server maupun client.
  */
@@ -23,6 +23,13 @@ export interface SocialAccount {
   id: string;
   platform: SocialPlatform;
   username: string;
+  /**
+   * Catatan internal milik admin, mis. "Akun kampanye Konstruksi".
+   *
+   * Berbeda dari `statusMessage` yang berisi keterangan status sesi otomatis
+   * dari proses login. Admin boleh mengedit yang ini; yang itu sistem yang tulis.
+   */
+  label: string | null;
   externalUserId: string | null;
   displayName: string | null;
   avatarUrl: string | null;
@@ -122,6 +129,60 @@ export interface SocialPaginatedMeta {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+/** Profil publik sebuah akun media sosial. */
+export interface SocialPublicProfile {
+  username: string;
+  externalUserId: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  followers: number | null;
+  following: number | null;
+  postCount: number | null;
+  bio: string | null;
+  url: string;
+}
+
+/**
+ * Hasil scraping profil + post berdasarkan handle.
+ *
+ * `persisted` bernilai null bila scraping dijalankan tanpa menyimpan.
+ */
+export interface SocialScrapeHandleResult {
+  platform: SocialPlatform;
+  profile: SocialPublicProfile;
+  posts: Array<{
+    externalId: string;
+    url: string;
+    authorHandle: string | null;
+    authorName: string | null;
+    caption: string | null;
+    mediaUrl: string | null;
+    thumbnailUrl: string | null;
+    likeCount: number | null;
+    commentCount: number | null;
+    repostCount: number | null;
+    viewCount: number | null;
+    postedAt: string | null;
+  }>;
+  persisted: { created: number; updated: number } | null;
+}
+
+/** Hasil scraping detail satu halaman post. */
+export interface SocialScrapePostResult {
+  url: string;
+  externalId: string | null;
+  caption: string | null;
+  mediaUrl: string | null;
+  thumbnailUrl: string | null;
+  likeCount: number | null;
+  commentCount: number | null;
+  postedAt: string | null;
+  authorHandle: string | null;
+  authorName: string | null;
+  title: string | null;
+  notFound: boolean;
 }
 
 /** Lamaran daftar akun. */

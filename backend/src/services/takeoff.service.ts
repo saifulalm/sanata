@@ -2,6 +2,7 @@ import { Prisma, type ResourceType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { money, sum, toDecimal } from "@/utils/money";
+import { resolveEffectivePrices } from "@/services/hargaAggregator.service";
 
 /**
  * Rekap kebutuhan sumber daya (material take-off) dari sebuah RAB.
@@ -50,6 +51,19 @@ export async function getRabTakeoff(rabId: string) {
   });
   if (!rab) throw ApiError.notFound("RAB not found");
 
+  // Harga bahan mengikuti daerah acuan proyek. Tanpa ini, rekap kebutuhan
+  // bahan untuk proyek di luar daerah acuan master memakai harga yang salah.
+  const priceItemIds = [
+    ...new Set(
+      rab.sections.flatMap((s) =>
+        s.items.flatMap((i) => (i.ahsp?.components ?? []).map((c) => c.priceItemId))
+      )
+    ),
+  ];
+  const resolved = rab.regionId
+    ? await resolveEffectivePrices(priceItemIds, rab.regionId)
+    : undefined;
+
   // Akumulasi per harga satuan dasar.
   const acc = new Map<string, TakeoffLine & { qtyDec: Prisma.Decimal }>();
 
@@ -85,13 +99,19 @@ export async function getRabTakeoff(rabId: string) {
           existing.qtyDec = existing.qtyDec.plus(needed);
           existing.usedIn.push(usage);
         } else {
+          // Harga daerah (kalau ada) menggantikan harga master.
+          const regionPrice = resolved?.get(component.priceItemId);
+          const unitPrice = regionPrice
+            ? money(regionPrice.price)
+            : component.priceItem.unitPrice;
+
           acc.set(component.priceItemId, {
             priceItemId: component.priceItemId,
             code: component.priceItem.code,
             name: component.priceItem.name,
             type: component.priceItem.type,
             unit: component.priceItem.unit,
-            unitPrice: String(component.priceItem.unitPrice),
+            unitPrice: String(unitPrice),
             quantity: "0",
             amount: "0",
             usedIn: [usage],
@@ -103,14 +123,11 @@ export async function getRabTakeoff(rabId: string) {
   }
 
   const lines: TakeoffLine[] = [...acc.values()]
-    .map(({ qtyDec, ...line }) => {
-      const priceItem = acc.get(line.priceItemId)!;
-      return {
-        ...line,
-        quantity: qtyDec.toDecimalPlaces(4).toString(),
-        amount: money(qtyDec.mul(toDecimal(priceItem.unitPrice))).toString(),
-      };
-    })
+    .map(({ qtyDec, ...line }) => ({
+      ...line,
+      quantity: qtyDec.toDecimalPlaces(4).toString(),
+      amount: money(qtyDec.mul(toDecimal(line.unitPrice))).toString(),
+    }))
     .sort((a, b) => (a.type === b.type ? a.code.localeCompare(b.code) : a.type.localeCompare(b.type)));
 
   const byType = (type: ResourceType) => sum(lines.filter((l) => l.type === type).map((l) => l.amount));

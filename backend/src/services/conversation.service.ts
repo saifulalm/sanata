@@ -705,6 +705,76 @@ export async function getAllConversationsForAdmin(options?: {
 }
 
 /**
+ * Ambil detail satu conversation untuk sisi admin/PM.
+ *
+ * PENTING — jangan pakai `getOrCreateConversation()` di sini: fungsi itu
+ *expects `(clientId, rabId)` dan memvalidasi `ClientProjectAccess`. Admin
+ * tidak punya akses klien, jadi pemanggilannya selalu gagal atau, worse,
+ * membuat conversation baru untuk RAB yang tidak diminta.
+ *
+ * Parameter `convId` di route admin adalah ID conversation (bukan RAB id),
+ * jadi lookup dilakukan berdasarkan `id`.
+ */
+export async function getConversationForAdmin(convId: string) {
+  const conv = await prisma.conversation.findUnique({
+    where: { id: convId },
+    include: {
+      rab: {
+        select: {
+          id: true,
+          number: true,
+          title: true,
+          clientName: true,
+          status: true,
+          createdBy: { select: { id: true, name: true } },
+        },
+      },
+    },
+  });
+
+  if (!conv) throw ApiError.notFound("Conversation tidak ditemukan");
+
+  const lastMessage = await prisma.message.findFirst({
+    where: { convId: conv.id, isDeleted: false },
+    orderBy: { createdAt: "desc" },
+    select: { content: true, senderType: true, senderName: true, createdAt: true },
+  });
+
+  return {
+    conversation: {
+      id: conv.id,
+      rabId: conv.rabId,
+      title: conv.title,
+      status: conv.status,
+      unreadClientCount: conv.unreadClientCount,
+      unreadPMCount: conv.unreadPMCount,
+      pmUserId: conv.pmUserId,
+      pmUserName: conv.pmUserName,
+      createdAt: conv.createdAt.toISOString(),
+      updatedAt: conv.updatedAt.toISOString(),
+    },
+    project: conv.rab
+      ? {
+          id: conv.rab.id,
+          number: conv.rab.number,
+          title: conv.rab.title,
+          clientName: conv.rab.clientName,
+          status: conv.rab.status,
+          createdBy: conv.rab.createdBy,
+        }
+      : null,
+    lastMessage: lastMessage
+      ? {
+          content: lastMessage.content.substring(0, 120),
+          senderType: lastMessage.senderType,
+          senderName: lastMessage.senderName,
+          createdAt: lastMessage.createdAt.toISOString(),
+        }
+      : null,
+  };
+}
+
+/**
  * Get messages for admin/PM side
  */
 export async function getMessagesForAdmin(

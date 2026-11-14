@@ -34,7 +34,7 @@ function req(method: string, path: string, body: unknown, token?: string) {
 }
 
 async function main() {
-  const login = await req("POST", "/api/client/login", { email: "demo@sanata.id", password: "Demo123!" });
+  const login = await req("POST", "/api/client/login", { email: "demo@sanatagroup.id", password: "Demo123!" });
   const token = (login.body as any).data?.accessToken as string;
   console.log("Login:", (login.body as any).success ? "✓" : "✗", "| Token:", token ? "yes" : "no");
 

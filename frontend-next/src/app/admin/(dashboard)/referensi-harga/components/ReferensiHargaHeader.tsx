@@ -2,17 +2,37 @@
 
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Upload, Plus, BarChart3, Globe, Loader2 } from "lucide-react";
+import {
+  Download,
+  Upload,
+  Plus,
+  BarChart3,
+  CalendarClock,
+  Globe,
+  Loader2,
+  MapPin,
+  TrendingUp,
+} from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { ExcelImportModal } from "./ExcelImportModal";
 import Link from "next/link";
 import { downloadHargaTemplate, type Region } from "@/lib/hargaClient";
+
+/** Pilihan filter jenis sumber harga. */
+const SOURCE_TYPE_OPTIONS = [
+  { value: "MANUAL", label: "Manual" },
+  { value: "EXCEL_IMPORT", label: "Import Excel" },
+  { value: "SCRAPED", label: "Scraping" },
+];
 
 export function ReferensiHargaHeader({ regions }: { regions: Region[] }) {
   const router = useRouter();
   const [showImport, setShowImport] = useState(false);
   const [search, setSearch] = useState("");
   const [regionFilter, setRegionFilter] = useState("");
+  // Filter jenis sumber. Backend mencocokkan dengan awalan teks pada kolom
+  // `source`, jadi "SCRAPED" juga menangkap "SCRAPED - Tokopedia".
+  const [sourceTypeFilter, setSourceTypeFilter] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -20,6 +40,7 @@ export function ReferensiHargaHeader({ regions }: { regions: Region[] }) {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (regionFilter) params.set("regionId", regionFilter);
+    if (sourceTypeFilter) params.set("sourceType", sourceTypeFilter);
     router.push(`/admin/referensi-harga?${params.toString()}`);
   };
 
@@ -44,16 +65,34 @@ export function ReferensiHargaHeader({ regions }: { regions: Region[] }) {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Link href="/admin/referensi-harga/wilayah">
+            <Button variant="outline" size="sm">
+              <MapPin className="h-4 w-4" />
+              Wilayah &amp; Sumber
+            </Button>
+          </Link>
           <Link href="/admin/referensi-harga/compare">
             <Button variant="outline" size="sm">
               <BarChart3 className="h-4 w-4" />
               Bandingkan Harga
             </Button>
           </Link>
+          <Link href="/admin/referensi-harga/trend">
+            <Button variant="outline" size="sm">
+              <TrendingUp className="h-4 w-4" />
+              Tren Harga
+            </Button>
+          </Link>
           <Link href="/admin/referensi-harga/online">
             <Button variant="outline" size="sm">
               <Globe className="h-4 w-4" />
               Scraping Online
+            </Button>
+          </Link>
+          <Link href="/admin/referensi-harga/jadwal">
+            <Button variant="outline" size="sm">
+              <CalendarClock className="h-4 w-4" />
+              Jadwal Scraping
             </Button>
           </Link>
           <Button variant="outline" size="sm" onClick={handleDownloadTemplate} disabled={isDownloading}>
@@ -94,6 +133,18 @@ export function ReferensiHargaHeader({ regions }: { regions: Region[] }) {
           {regions.map((region) => (
             <option key={region.id} value={region.id}>
               {region.name} ({region.code})
+            </option>
+          ))}
+        </Select>
+        <Select
+          value={sourceTypeFilter}
+          onChange={(e) => setSourceTypeFilter(e.target.value)}
+          className="w-full md:w-[180px]"
+        >
+          <option value="">Semua Sumber</option>
+          {SOURCE_TYPE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </Select>

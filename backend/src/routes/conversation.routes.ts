@@ -1,6 +1,14 @@
 /**
  * Conversation Routes
  * REST API + Socket.IO events for WhatsApp-style 2-way chat
+ *
+ * File ini hanya berisi endpoint sisi KLIEN. Endpoint sisi admin/PM hidup di
+ * `conversation-admin.routes.ts` — sebelumnya semuanya diletakkan di satu
+ * file yang sama, lalu file itu di-mount dua kali (`/client` dan
+ * `/admin/conversations`). Akibatnya route admin ikut terpasang di bawah
+ * `/api/client/...` TANPA middleware admin, sehingga siapa pun tanpa token
+ * bisa membaca seluruh percakapan klien lewat
+ * `GET /api/client/admin/conversations`.
  */
 
 import { Router } from "express";
@@ -33,24 +41,5 @@ router.delete("/messages/:messageId", requireClientAuth, conversationController.
 
 // Get unread count for all conversations
 router.get("/conversations/unread/count", requireClientAuth, conversationController.getUnreadCount);
-
-// ============================================================
-// ADMIN/PM-SIDE ROUTES
-// ============================================================
-
-// Get all conversations (admin dashboard)
-router.get("/admin/conversations", conversationController.getAllConversationsAdmin);
-
-// Get a specific conversation
-router.get("/admin/conversations/:convId", conversationController.getConversationAdmin);
-
-// Get messages (admin view)
-router.get("/admin/conversations/:convId/messages", conversationController.getMessagesAdmin);
-
-// Send message from admin/PM
-router.post("/admin/conversations/:convId/messages", conversationController.sendMessageAdmin);
-
-// Mark as read (admin)
-router.patch("/admin/conversations/:convId/read", conversationController.markReadAdmin);
 
 export default router;

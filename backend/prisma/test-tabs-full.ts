@@ -51,7 +51,7 @@ function post(path: string, body: object, token?: string): Promise<{ s: number; 
 
 async function main() {
   const loginRaw = await post("/api/client/login", {
-    email: "demo@sanata.id",
+    email: "demo@sanatagroup.id",
     password: "Demo123!",
   });
   const loginBody = JSON.parse(loginRaw.b);

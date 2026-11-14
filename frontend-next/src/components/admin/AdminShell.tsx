@@ -38,6 +38,8 @@ import {
   Lightbulb,
   FileBadge,
   Smartphone,
+  Bell,
+  MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions";
@@ -144,6 +146,9 @@ const navGroups: NavGroup[] = [
       { href: "/admin/inquiries", label: "Pesan Masuk", icon: MessageSquare },
       { href: "/admin/broadcasts", label: "Broadcast", icon: Megaphone },
       { href: "/admin/social-media", label: "Media Sosial", icon: Share2 },
+      { href: "/admin/social-topics", label: "Riset Topik", icon: Rss },
+      { href: "/admin/conversations", label: "Percakapan Klien", icon: MessagesSquare },
+      { href: "/admin/admin-notifications", label: "Notifikasi Admin", icon: Bell },
     ],
   },
 ];

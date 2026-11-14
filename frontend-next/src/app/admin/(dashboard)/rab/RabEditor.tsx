@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import {
@@ -18,8 +18,10 @@ import {
 } from "lucide-react";
 import { createRabAction, updateRabAction, exportRabCsvAction, type RabActionState } from "./actions";
 import { RAB_STATUS_LABEL, type Ahsp, type Rab, type RabStatus } from "@/lib/estimation";
+import type { Region } from "@/lib/hargaClient";
 import { formatRupiah } from "@/lib/format";
 import { SearchableSelect } from "@/components/admin/SearchableSelect";
+import { getAhspOptionsForRegion } from "@/lib/ahspClient";
 import { inputClass } from "@/components/admin/ui";
 
 const initialState: RabActionState = { status: "idle" };
@@ -88,26 +90,70 @@ function toRoman(n: number): string {
 
 const cardClass = "rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-5";
 
-export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: Ahsp[] }) {
+export function RabEditor({
+  rab,
+  ahspOptions,
+  regions,
+}: {
+  rab: Rab | null;
+  ahspOptions: Ahsp[];
+  regions: Region[];
+}) {
   const action = rab ? updateRabAction.bind(null, rab.id) : createRabAction;
   const [state, formAction] = useActionState(action, initialState);
 
   const [sections, setSections] = useState<DraftSection[]>(() => toDraft(rab));
   const [taxPct, setTaxPct] = useState(rab?.taxPct ?? "11");
   const [discountPct, setDiscountPct] = useState(rab?.discountPct ?? "0");
+  // Daerah acuan harga proyek. Kosong = pakai harga master (perilaku lama).
+  const [regionId, setRegionId] = useState(rab?.regionId ?? "");
   const projectDateValue = rab?.projectDate ? rab.projectDate.slice(0, 10) : "";
   const [downloadError, setDownloadError] = useState("");
   const [isDownloading, startDownload] = useTransition();
 
-  const ahspById = useMemo(() => new Map(ahspOptions.map((a) => [a.id, a])), [ahspOptions]);
+  // Daftar AHSP dihitung ulang saat daerah acuan berubah supaya harga yang
+  // ditampilkan di dropdown sama dengan yang akan disimpan di RAB.
+  const [ahspForRegion, setAhspForRegion] = useState<Ahsp[]>(ahspOptions);
+  const [isAhspLoading, setIsAhspLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // Tanpa daerah acuan, pakai daftar awal (harga master) supaya tidak
+    // ada request sia-sia.
+    if (!regionId) {
+      setAhspForRegion(ahspOptions);
+      return;
+    }
+
+    setIsAhspLoading(true);
+    getAhspOptionsForRegion(regionId)
+      .then((rows) => {
+        if (!cancelled) setAhspForRegion(rows);
+      })
+      .catch(() => {
+        // Gagal memuat daftar AHSP daerah — pakai daftar master agar
+        // user tetap bisa memilih item. Backend yang berwenang atas harga.
+        if (!cancelled) setAhspForRegion(ahspOptions);
+      })
+      .finally(() => {
+        if (!cancelled) setIsAhspLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [regionId, ahspOptions]);
+
+  const ahspById = useMemo(() => new Map(ahspForRegion.map((a) => [a.id, a])), [ahspForRegion]);
   const ahspSelectOptions = useMemo(
     () =>
-      ahspOptions.map((a) => ({
+      ahspForRegion.map((a) => ({
         value: a.id,
         label: `${a.code} - ${a.name} (Rp ${formatRupiah(a.computed.unitPrice)}/${a.unit})`,
         searchText: `${a.code} ${a.name} ${a.category ?? ""} ${a.unit}`,
       })),
-    [ahspOptions]
+    [ahspForRegion]
   );
 
   const totals = useMemo(() => {
@@ -281,6 +327,22 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
           <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Diskon (%)</label>
           <input name="discountPct" type="number" min="0" max="100" step="0.01" value={discountPct} onChange={(e) => setDiscountPct(e.target.value)} className={inputClass} />
         </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Daerah Acuan Harga</label>
+          <select
+            name="regionId"
+            value={regionId}
+            onChange={(e) => setRegionId(e.target.value)}
+            className={inputClass}
+          >
+            <option value="">Harga master (tanpa daerah)</option>
+            {regions.map((rg) => (
+              <option key={rg.id} value={rg.id}>
+                {rg.name} ({rg.code})
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="sm:col-span-2 lg:col-span-4">
           <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Catatan</label>
           <textarea name="notes" defaultValue={rab?.notes ?? ""} rows={2} className={inputClass} />
@@ -335,13 +397,17 @@ export function RabEditor({ rab, ahspOptions }: { rab: Rab | null; ahspOptions: 
                           placeholder="Uraian pekerjaan"
                           className={cellInputClass}
                         />
-                        {ahspOptions.length > 0 && (
+                        {ahspForRegion.length > 0 && (
                           <div className="mt-1">
                             <SearchableSelect
                               value={item.ahspId ?? ""}
                               options={ahspSelectOptions}
                               onChange={(value) => applyAhsp(section.key, item.key, value)}
-                              placeholder="Isi manual (tanpa AHSP)"
+                              placeholder={
+                                isAhspLoading
+                                  ? "Memuat harga daerah..."
+                                  : "Isi manual (tanpa AHSP)"
+                              }
                               searchPlaceholder="Cari kode atau item AHSP..."
                             />
                           </div>

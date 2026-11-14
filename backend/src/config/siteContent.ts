@@ -355,7 +355,7 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "brand.font_weight_subheadline", value: "600", group: "Brand", label: "Sub-headline Font Weight", type: "text", order: 8 },
   { key: "brand.font_weight_body", value: "400", group: "Brand", label: "Body Font Weight", type: "text", order: 9 },
   // --- SEO global: dipakai root layout, sitemap, robots, dan JSON-LD ---
-  { key: "seo.site_url", value: "https://sanata.id", group: "SEO", label: "URL Kanonik Situs (tanpa slash akhir)", type: "text", order: 1 },
+  { key: "seo.site_url", value: "https://sanatagroup.id", group: "SEO", label: "URL Kanonik Situs (tanpa slash akhir)", type: "text", order: 1 },
   { key: "seo.default_title", value: "SANATA GROUP — Your Building Partner. Konstruksi Terstruktur & Interior.", group: "SEO", label: "Judul Beranda / Default", type: "text", order: 2 },
   { key: "seo.title_template", value: "%s | SANATA GROUP", group: "SEO", label: "Pola Judul Halaman (%s = judul halaman)", type: "text", order: 3 },
   { key: "seo.default_description", value: "SANATA GROUP adalah perusahaan konstruksi profesional yang menyediakan solusi one-stop terstruktur, transparan, dan human-centered. Mencakup structural construction (SANATA) dan interior design & finishing (RUMAMESRA).", group: "SEO", label: "Deskripsi Default", type: "textarea", order: 4 },
@@ -405,7 +405,7 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "contact.phone", value: "+62 8578 888 2662", group: "Kontak", label: "Telepon", type: "text", order: 1 },
   { key: "contact.email", value: "Rumamesra@santarasbc.com", group: "Kontak", label: "Email", type: "text", order: 2 },
   { key: "contact.address", value: "Jalan Puring, Ciputat Timur, Tangerang Selatan 15419", group: "Kontak", label: "Alamat", type: "textarea", order: 3 },
-  { key: "contact.website", value: "www.sanata.id", group: "Kontak", label: "Website", type: "text", order: 4 },
+  { key: "contact.website", value: "www.sanatagroup.id", group: "Kontak", label: "Website", type: "text", order: 4 },
   { key: "contact.hours", value: "Senin - Jumat, 08.00 - 17.00 WIB", group: "Kontak", label: "Jam Operasional", type: "text", order: 5 },
   // Tombol WhatsApp mengambang di seluruh halaman publik.
   { key: "contact.whatsapp_float", value: "true", group: "Kontak", label: "Tampilkan Tombol WhatsApp Mengambang (true/false)", type: "text", order: 6 },

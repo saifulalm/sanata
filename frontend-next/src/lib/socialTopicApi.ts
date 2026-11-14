@@ -1,0 +1,226 @@
+/**
+ * Server-side API client untuk riset topik & notifikasi admin.
+ *
+ * Berkas ini adalah pasangan server-side dari `socialTopicClient.ts`:
+ *
+ * | Konteks            | Berkas              | Lapisan auth            |
+ * |--------------------|---------------------|-------------------------|
+ * | Server Component   | `socialTopicApi.ts` | `adminApi` (cookie JWT) |
+ * | Client Component   | `socialTopicClient.ts` | `adminApi.client` (cookie + header) |
+ *
+ * Pemisahan ini WAJIB: `adminApi.client` membaca `document.cookie`, dan
+ * `document` tidak ada di server. Bila Server Component memakai client
+ * browser, request terkirim tanpa header `Authorization` → backend membalas
+ * 401 → halaman gagal dimuat.
+ */
+
+import "server-only";
+import { adminFetch } from "@/lib/adminApi";
+import {
+  buildTopicQuery,
+  type AdminNotification,
+  type Topic,
+  type TopicSchedule,
+  type TopicScheduleInput,
+  type TopicScheduleListResult,
+  type TopicScheduleRun,
+  type TopicScheduleUpdateInput,
+  type TopicSearchResult,
+  type TopicSearchSource,
+  type TopicSourceInfo,
+} from "@/lib/socialTopicResources";
+
+/* ------------------------------ Topik ------------------------------ */
+
+/** Daftar sumber riset beserta kemampuannya. */
+export async function getTopicSources(): Promise<TopicSourceInfo[]> {
+  const res = await adminFetch<{ data: TopicSourceInfo[] }>("/social-topics/sources");
+  return res.data;
+}
+
+/** Cari topik pada beberapa sumber sekaligus. */
+export async function searchTopics(input: {
+  keyword: string;
+  sources: TopicSearchSource[];
+  limit?: number;
+  save?: boolean;
+}): Promise<TopicSearchResult> {
+  const res = await adminFetch<{ data: TopicSearchResult }>("/social-topics/search", {
+    method: "POST",
+    body: JSON.stringify({
+      keyword: input.keyword,
+      sources: input.sources,
+      limit: input.limit ?? 20,
+      save: input.save ?? false,
+    }),
+  });
+  return res.data;
+}
+
+/** Scrape satu URL halaman publik. */
+export async function scrapeTopic(input: {
+  url: string;
+  keyword?: string;
+  limit?: number;
+  save?: boolean;
+}): Promise<{ items: Topic[]; saved: { created: number; updated: number } }> {
+  const res = await adminFetch<{ data: { items: Topic[]; saved: { created: number; updated: number } } }>(
+    "/social-topics/scrape",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        url: input.url,
+        keyword: input.keyword,
+        limit: input.limit ?? 20,
+        save: input.save ?? false,
+      }),
+    }
+  );
+  return res.data;
+}
+
+/** Daftar topik tersimpan. */
+export async function getStoredTopics(params: {
+  platform?: string;
+  keyword?: string;
+  search?: string;
+  limit?: number;
+} = {}): Promise<Topic[]> {
+  const res = await adminFetch<{ data: Topic[] }>(
+    `/social-topics${buildTopicQuery(params as Record<string, unknown>)}`
+  );
+  return res.data;
+}
+
+/** Hapus topik tersimpan. */
+export async function deleteStoredTopic(id: string): Promise<void> {
+  await adminFetch(`/social-topics/${id}`, { method: "DELETE" });
+}
+
+/* --------------------------- Jadwal scraping topik --------------------------- */
+
+/**
+ * Daftar jadwal scraping topik + ringkasan + status runtime scheduler.
+ */
+export async function getTopicSchedules(params: {
+  includeInactive?: boolean;
+} = {}): Promise<TopicScheduleListResult> {
+  const res = await adminFetch<{
+    data: TopicSchedule[];
+    meta: { summary: TopicScheduleListResult["summary"]; scheduler: TopicScheduleListResult["scheduler"] };
+  }>(`/social-topics/schedules${buildTopicQuery(params as Record<string, unknown>)}`);
+
+  return {
+    schedules: res.data,
+    summary: res.meta?.summary ?? {
+      total: 0,
+      active: 0,
+      failedLastRun: 0,
+      nextRunAt: null,
+    },
+    scheduler: res.meta?.scheduler ?? {
+      registeredTasks: 0,
+      runningSchedules: 0,
+      minRunGapMinutes: 0,
+    },
+  };
+}
+
+/** Detail satu jadwal beserta log eksekusi terakhir. */
+export async function getTopicSchedule(id: string): Promise<TopicSchedule> {
+  const res = await adminFetch<{ data: TopicSchedule }>(`/social-topics/schedules/${id}`);
+  return res.data;
+}
+
+/** Buat jadwal baru. */
+export async function createTopicSchedule(
+  input: TopicScheduleInput
+): Promise<TopicSchedule> {
+  const res = await adminFetch<{ data: TopicSchedule }>("/social-topics/schedules", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** Perbarui jadwal. */
+export async function updateTopicSchedule(
+  id: string,
+  input: TopicScheduleUpdateInput
+): Promise<TopicSchedule> {
+  const res = await adminFetch<{ data: TopicSchedule }>(`/social-topics/schedules/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** Hapus jadwal. */
+export async function deleteTopicSchedule(id: string): Promise<void> {
+  await adminFetch(`/social-topics/schedules/${id}`, { method: "DELETE" });
+}
+
+/**
+ * Jalankan jadwal sekarang (manual), terlepas dari jadwal cron.
+ */
+export async function runTopicSchedule(id: string): Promise<{
+  schedule: TopicSchedule;
+  lastRun: TopicScheduleRun | null;
+}> {
+  const res = await adminFetch<{
+    data: TopicSchedule;
+    meta: { lastRun: TopicScheduleRun | null };
+  }>(`/social-topics/schedules/${id}/run`, { method: "POST" });
+
+  return { schedule: res.data, lastRun: res.meta?.lastRun ?? null };
+}
+
+/** Log eksekusi jadwal. */
+export async function getTopicScheduleRuns(params: {
+  scheduleId?: string;
+  limit?: number;
+} = {}): Promise<TopicScheduleRun[]> {
+  const res = await adminFetch<{ data: TopicScheduleRun[] }>(
+    `/social-topics/schedules/runs${buildTopicQuery(params as Record<string, unknown>)}`
+  );
+  return res.data;
+}
+
+/* -------------------------- Notifikasi ---------------------------- */
+
+/** Daftar notifikasi admin. */
+export async function getAdminNotifications(params: {
+  unreadOnly?: boolean;
+  type?: string;
+  limit?: number;
+} = {}): Promise<{ notifications: AdminNotification[]; unreadCount: number }> {
+  const res = await adminFetch<{
+    data: AdminNotification[];
+    meta: { unreadCount: number };
+  }>(`/admin-notifications${buildTopicQuery(params as Record<string, unknown>)}`);
+  return { notifications: res.data, unreadCount: res.meta?.unreadCount ?? 0 };
+}
+
+/** Jumlah notifikasi belum dibaca. */
+export async function getUnreadAdminNotificationCount(): Promise<number> {
+  const res = await adminFetch<{ data: { count: number } }>("/admin-notifications/unread-count");
+  return res.data.count;
+}
+
+/** Tandai satu notifikasi sebagai dibaca. */
+export async function markAdminNotificationRead(id: string): Promise<void> {
+  await adminFetch(`/admin-notifications/${id}/read`, { method: "PATCH" });
+}
+
+/** Tandai semua notifikasi sebagai dibaca. */
+export async function markAllAdminNotificationsRead(): Promise<number> {
+  const res = await adminFetch<{ data: { count: number } }>("/admin-notifications/read-all", {
+    method: "POST",
+  });
+  return res.data.count;
+}
+
+/** Hapus satu notifikasi. */
+export async function deleteAdminNotification(id: string): Promise<void> {
+  await adminFetch(`/admin-notifications/${id}`, { method: "DELETE" });
+}

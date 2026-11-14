@@ -7,6 +7,8 @@
 
 import axios, { AxiosError } from "axios";
 import * as cheerio from "cheerio";
+import { assertSafeUrl } from "@/utils/ssrf";
+import { ApiError } from "@/utils/ApiError";
 
 // ============================================================================
 // Types
@@ -304,6 +306,11 @@ export async function scrapeFromUrl(input: ScrapeInput): Promise<ScrapeResult> {
   const { url, priceSelector, unitSelector, nameSelector } = input;
 
   try {
+    // Validasi anti-SSRF sebelum contacting host mana pun. Melempar
+    // ApiError akan tertangkap blok catch di bawah dan dikembalikan
+    // sebagai pesan yang bisa dibaca user.
+    await assertSafeUrl(url);
+
     // Detect source
     const sourceKey = detectSource(url);
     let config: SourceConfig | undefined;
@@ -360,15 +367,30 @@ export async function scrapeFromUrl(input: ScrapeInput): Promise<ScrapeResult> {
     }
 
     // Try fallback selectors
+    //
+    // Daftar ini menutup sebagian besar pola harga yang dipakai toko online
+    // dan situs materialize. Tanpa selector eksplisit dari user, halaman
+    // harus tetap bisa dibaca — inilah yang membuat mode "URL kustom" pada
+    // jadwal scraping berguna tanpa perlu konfigurasi per-situs.
     if (!priceText || price === 0) {
       const fallbackSelectors = [
         '[itemprop="price"]',
+        '[itemprop="price"] [content]',
+        '.price_color',
         '.price',
         '.product-price',
         '.harga',
-        '[data-price]',
+        '.harga__amount',
+        '.price__amount',
+        '.price-value',
+        '.product-price-value',
         '.selling-price',
         '.actual-price',
+        '.special-price',
+        '.normal-price',
+        '.amount',
+        '[data-price]',
+        '[data-price-amount]',
       ];
 
       for (const selector of fallbackSelectors) {
@@ -379,6 +401,34 @@ export async function scrapeFromUrl(input: ScrapeInput): Promise<ScrapeResult> {
           break;
         }
       }
+    }
+
+    // Fallback terakhir: cari elemen yang class-nya mengandung "price" /
+    // "harga" dan isinya kelihatan seperti nominal uang.
+    //
+    // Perlu karena selector tetap bisa gagal untuk situs yang memakai
+    // class hasil obfuscation (mis. "css-1kcfkyw") — dan untuk kasus itu
+    // kita lebih baik mengambil harga yang "terlihat seperti uang"
+    // daripada gagal sama sekali.
+    if (!priceText) {
+      const candidates = $(
+        '[class*="price" i], [class*="harga" i], [id*="price" i], [id*="harga" i]'
+      );
+
+      let best = "";
+      candidates.each((_i, el) => {
+        const text = $(el).first().text().trim();
+        // Hanya teks pendek — paragraf panjang bukan harga.
+        if (!text || text.length > 24) return;
+        // Harus mengandung angka.
+        if (!/\d/.test(text)) return;
+        // Prioritaskan yang paling pendek — nominal biasanya lebih singkat
+        // daripada teks gabungan (mis. "Rp12.000 / 5 kg").
+        if (best && text.length >= best.length) return;
+        best = text;
+      });
+
+      priceText = best;
     }
 
     price = parsePrice(priceText);
@@ -407,6 +457,11 @@ export async function scrapeFromUrl(input: ScrapeInput): Promise<ScrapeResult> {
       },
     };
   } catch (error) {
+    // Guard SSRF dan validasi input lain dilempar sebagai ApiError — biarkan
+    // agar status HTTP-nya (400) tetap sampai ke pemanggil, bukan jadi 422
+    // generik hasil scraping gagal.
+    if (error instanceof ApiError) throw error;
+
     if (error instanceof AxiosError) {
       if (error.code === "ECONNABORTED") {
         return { success: false, error: "Request timeout" };
@@ -478,6 +533,48 @@ function parsePrice(text: string): number {
   return 0;
 }
 
+/**
+ * Satuan yang dikenali.
+ *
+ * Dipakai untuk memvalidasi hasil tebakan satuan. Hasil tebakan yang bukan
+ * anggota daftar ini dianggap salah dan diabaikan — supaya data harga di
+ * database tidak menyimpan satuan garbage.
+ */
+const KNOWN_UNITS = new Set([
+  "kg",
+  "kgs",
+  "kilogram",
+  "gram",
+  "g",
+  "ton",
+  "tonne",
+  "m3",
+  "m2",
+  "m",
+  "meter",
+  "pcs",
+  "pieces",
+  "piece",
+  "buah",
+  "ls",
+  "lumpsum",
+  "oh",
+  "jam",
+  "hour",
+  "hari",
+  "day",
+  "lembar",
+  "btg",
+  "batang",
+  "zak",
+  "sak",
+  "roll",
+  "liter",
+  "l",
+  "unit",
+  "units",
+]);
+
 function normalizeUnit(unit: string): string {
   const unitMap: Record<string, string> = {
     kg: "kg",
@@ -514,22 +611,61 @@ function normalizeUnit(unit: string): string {
   return unitMap[normalized] || normalized;
 }
 
+/**
+ * Tebakan satuan dari teks di sekitar elemen harga.
+ *
+ * Dua lapis:
+ * 1. Selector yang jelas menunjuk satuan (`.unit`, `.satuan`, `[itemprop="unitCode"]`).
+ * 2. Pencarian satuan yang dikenal di dalam teks halaman (mis. "per zak",
+ *    "/kg", "pcs").
+ *
+ * Penting: hasilnya harus SATU kata satuan yang dikenal. Tanpa pembatasan
+ * ini, selector `[class*="per"]` bisa menangkap paragraf panjang berisi
+ * angka — satuan seperti "a897fe39b1053632books£51.77..." pernah tersimpan
+ * ke database dan merusak data harga.
+ */
 function detectUnitFromContext($: ReturnType<typeof cheerio.load>): string {
+  // Lapis 1 — selector yang secara spesifik menunjuk satuan.
   const selectors = [
+    '[itemprop="unitCode"]',
     ".unit",
     ".satuan",
-    '[class*="unit"]',
-    '[class*="satuan"]',
-    '[class*="per"]',
-    "td:nth-child(2)",
+    ".product-unit",
+    ".price-unit",
     "span.unit",
   ];
 
   for (const selector of selectors) {
     const el = $(selector);
-    if (el.length) {
-      const text = el.text().trim().toLowerCase();
-      if (text) return text;
+    if (!el.length) continue;
+    const text = el.first().text().trim().toLowerCase();
+    // Hanya terima satu kata yang dikenal — bukan paragraf bebas.
+    if (text && text.length <= 20 && KNOWN_UNITS.has(text)) {
+      return text;
+    }
+  }
+
+  // Lapis 2 — cari satuan yang dikenal di dalam teks halaman.
+  //
+  // Hanya diambil dari potongan teks pendek (±30 karakter di sekitar harga)
+  // supaya tidak menangkap kata satuan yang tidak ada hubungannya.
+  const bodyText = $("body").text().replace(/\s+/g, " ");
+  const priceMatch = bodyText.match(/[\d][\d.,]*\s*\/?\s*[a-z]{1,12}/i);
+
+  if (priceMatch && priceMatch.index !== undefined) {
+    const window = bodyText.slice(
+      Math.max(0, priceMatch.index - 20),
+      priceMatch.index + priceMatch[0].length + 20
+    );
+
+    for (const unit of KNOWN_UNITS) {
+      const pattern = new RegExp(
+        `(?:per|/)\\s*${unit}\\b|\\b${unit}\\b`,
+        "i"
+      );
+      if (pattern.test(window)) {
+        return unit;
+      }
     }
   }
 

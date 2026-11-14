@@ -10,12 +10,20 @@ import type { PaginatedMeta } from "@/lib/api";
  * pernah berbeda dengan isi tabel di halaman masing-masing.
  */
 
+/**
+ * Kanal yang didukung modul Marketing.
+ *
+ * Daftar ini HARUS sama dengan enum `MarketingCampaignType` di database.
+ * Kanal yang tidak ada di enum akan ditolak Prisma dengan error runtime
+ * (HTTP 500), jadi menambah kanal baru berarti menambah enum + migrasi dulu.
+ */
 export type MarketingChannel =
   | "EMAIL"
   | "WHATSAPP"
   | "INSTAGRAM"
   | "FACEBOOK"
-  | "SMS";
+  | "TELEGRAM"
+  | "THREADS";
 
 export type MarketingCampaignStatus =
   | "DRAFT"
@@ -24,6 +32,7 @@ export type MarketingCampaignStatus =
   | "SENT"
   | "PARTIAL"
   | "FAILED"
+  | "PAUSED"
   | "CANCELLED";
 
 export type MarketingContactStatus = "ACTIVE" | "INACTIVE" | "UNSUBSCRIBED";
@@ -148,16 +157,63 @@ export interface MarketingAnalytics {
   }>;
 }
 
+/**
+ * Kanal yang punya akun pengirim.
+ *
+ * Sama persis dengan enum `BroadcastChannel` di database.
+ */
+export type BroadcastChannelKey =
+  | "WHATSAPP"
+  | "EMAIL"
+  | "INSTAGRAM"
+  | "FACEBOOK"
+  | "TELEGRAM"
+  | "THREADS";
+
+/**
+ * Koneksi akun pengirim yang bisa dipilih untuk sebuah kampanye.
+ *
+ * Data ini diambil dari modul Broadcast — Marketing memakai pool koneksi yang
+ * sama supaya tidak ada dua sistem pengiriman yang terpisah.
+ */
+export interface MarketingConnection {
+  id: string;
+  channel: BroadcastChannelKey;
+  provider: string;
+  accountKey: string;
+  label: string;
+  senderIdentity: string | null;
+  isEnabled: boolean;
+  isPrimary: boolean;
+}
+
+/**
+ * Daftar koneksi akun pengirim yang aktif.
+ *
+ * Koneksi yang tidak aktif tidak pernah dikembalikan karena tidak bisa
+ * dipakai untuk mengirim pesan.
+ */
+export async function getMarketingConnections(): Promise<MarketingConnection[]> {
+  const res = await adminFetch<{ data: MarketingConnection[] }>(
+    "/broadcasts/connections"
+  );
+  return (res.data ?? []).filter((connection) => connection.isEnabled);
+}
+
 /** Daftar kampanye dengan paginasi. */
 export async function getMarketingCampaigns(params: {
   page?: number;
   limit?: number;
   status?: string;
+  search?: string;
+  channel?: string;
 }) {
   const qs = new URLSearchParams({
     page: String(params.page ?? 1),
     limit: String(params.limit ?? 20),
     ...(params.status ? { status: params.status } : {}),
+    ...(params.search ? { search: params.search } : {}),
+    ...(params.channel ? { channel: params.channel } : {}),
   });
   return adminFetch<{
     data: MarketingCampaignRow[];

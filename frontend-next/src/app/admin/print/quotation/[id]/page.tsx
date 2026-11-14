@@ -80,6 +80,10 @@ export default async function QuotationPrintPage({ params }: { params: Promise<{
   const termsList = (quotation.terms ?? "").split("\n").map((t) => t.trim()).filter(Boolean);
   const paymentTerms = quotation.paymentTerms ?? [];
   const totalValue = Number(quotation.total);
+  // Daerah acuan harga dari snapshot. Penawaran lama tak punya field ini,
+  // jadi dibaca aman dari JSON dan di-default null.
+  const snapshotRegion = (snapshot as unknown as { region?: { id: string; code: string; name: string } | null } | null)
+    ?.region ?? null;
 
   return (
     <div className="min-h-screen bg-neutral-100 py-8 print:bg-white print:py-0">
@@ -223,6 +227,15 @@ export default async function QuotationPrintPage({ params }: { params: Promise<{
         <p className="mb-5 text-[10.5px] italic text-neutral-600">
           Terbilang: <span className="capitalize">{terbilang(totalValue)}</span>
         </p>
+
+        {/* Daerah acuan harga — disimpan di snapshot saat penawaran dibuat.
+            Penawaran lama (sebelum fitur ini) tak punya field ini, jadi
+            ditambahkan hanya bila isinya tersedia. */}
+        {snapshotRegion && (
+          <p className="-mt-3 mb-5 text-[10px] text-neutral-500">
+            Harga bahan dihitung berdasarkan harga daerah {snapshotRegion.name} ({snapshotRegion.code}).
+          </p>
+        )}
 
         {/* Termin pembayaran */}
         {paymentTerms.length > 0 && (

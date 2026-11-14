@@ -99,7 +99,7 @@ async function main() {
     "demo@client.id",
     "client2@demo.id",
     "test@client.id",
-    "demo@sanata.id",
+    "demo@sanatagroup.id",
     "hendra@nusantara-realty.co.id",
     "marketing@maju-jaya.co.id",
   ];

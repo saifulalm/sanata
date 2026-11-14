@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Perangkat Tertaut" };
  * Halaman "Perangkat Tertaut".
  *
  * Menyatukan tiga sumber data yang tersebar di modul berbeda:
- * kredensial API (terenkripsi), koneksi WhatsApp (Baileys), dan akun
+ * kredensial API (terenkripsi), koneksi WhatsApp (OpenWA), dan akun
  * media sosial (Instagram/Threads/Facebook).
  *
  * Kegagalan salah satu sumber tidak boleh membuat halaman kosong total —

@@ -60,7 +60,7 @@ Menu untuk mengelola daftar broadcast dan mengirim pesan massal via berbagai cha
 - Sender name & email
 
 **WhatsApp:**
-- Baileys / Official API
+- OpenWA / Official API
 - Phone number
 - Template approval
 

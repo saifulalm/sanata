@@ -68,6 +68,31 @@ export const socialScrapeSchema = z.object({
   platform: socialPlatformSchema.optional(),
 });
 
+/**
+ * Scrapping langsung berdasarkan handle platform.
+ *
+ * Dipakai admin untuk mengambil profil + daftar post tanpa harus membuat
+ * akun `SocialAccount` lebih dulu (monitoring cepat / riset kompetitor).
+ */
+export const socialScrapeHandleSchema = z.object({
+  platform: socialPlatformSchema,
+  username: handleSchema,
+  /** Jumlah post yang diambil. Default 10, maksimum 25. */
+  limit: z.coerce.number().int().min(1).max(25).default(10),
+  /** Simpan hasilnya ke tabel `SocialPost`. */
+  persist: z.coerce.boolean().default(false),
+  /** Id akun `SocialAccount` yang dipakai bila `persist` aktif. */
+  accountId: z.string().cuid().optional(),
+});
+
+/**
+ * Scrapping satu halaman post (Instagram/Threads) untuk membaca caption,
+ * statistik, tanggal publikasi, dan media.
+ */
+export const socialScrapePostSchema = z.object({
+  url: z.string().url("URL tidak valid."),
+});
+
 export type SocialPlatformInput = z.infer<typeof socialPlatformSchema>;
 export type SocialAccountCreateInput = z.infer<typeof socialAccountCreateSchema>;
 export type SocialAccountUpdateInput = z.infer<typeof socialAccountUpdateSchema>;

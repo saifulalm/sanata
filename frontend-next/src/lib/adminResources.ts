@@ -166,19 +166,31 @@ export async function getAdminInquiries(params: { page?: number; search?: string
   );
 }
 
-export type BroadcastChannel = "EMAIL" | "TELEGRAM" | "WHATSAPP" | "INSTAGRAM" | "FACEBOOK";
+export type BroadcastChannel =
+  | "EMAIL"
+  | "TELEGRAM"
+  | "WHATSAPP"
+  | "INSTAGRAM"
+  | "FACEBOOK"
+  | "THREADS";
 /**
  * Provider yang tersedia.
  *
- * WhatsApp hanya punya satu provider: `WHATSAPP_BAILEYS` (opensource, pairing
+ * WhatsApp hanya punya satu provider: `WHATSAPP_OPENWA` (opensource, pairing
  * QR / kode 8 karakter). Meta Cloud API, WAHA, dan Evolution API sudah
  * dihapus supaya tidak ada jalur WhatsApp Paralel.
+ *
+ * Instagram & Threads punya dua jalur: token resmi Meta (`*_META`) dan modul
+ * opensource (`INSTAGRAM_PRIVATE_API`, `THREADS_API`) yang memakai sesi login
+ * akun sendiri.
  */
 export type BroadcastProvider =
   | "EMAIL_SMTP"
   | "TELEGRAM_BOT"
-  | "WHATSAPP_BAILEYS"
+  | "WHATSAPP_OPENWA"
   | "INSTAGRAM_META"
+  | "INSTAGRAM_PRIVATE_API"
+  | "THREADS_API"
   | "FACEBOOK_META";
 export type BroadcastConnectionMode = "PRODUCTION" | "EXPERIMENTAL";
 export type BroadcastConnectionStatus = "DISCONNECTED" | "CONNECTED" | "ERROR";
@@ -212,6 +224,13 @@ export interface BroadcastConnection {
   lastCheckedAt: string | null;
   lastUsedAt: string | null;
   updatedAt: string;
+  /**
+   * Akun media sosial opensource yang dipakai koneksi ini.
+   *
+   * Wajib untuk provider `INSTAGRAM_PRIVATE_API` dan `THREADS_API` — kedua
+   * provider itu mempublikasikan post lewat sesi login akun sendiri.
+   */
+  socialAccountId: string | null;
   metrics: { campaigns: number; deliveries: number };
 }
 
@@ -257,6 +276,22 @@ export interface BroadcastContact {
   metrics: { deliveries: number };
 }
 
+/**
+ * Akun media sosial opensource yang bisa ditautkan ke koneksi broadcast.
+ *
+ * Dipakai untuk memilih akun pada koneksi provider `INSTAGRAM_PRIVATE_API`
+ * dan `THREADS_API`.
+ */
+export interface BroadcastSocialAccount {
+  id: string;
+  platform: "INSTAGRAM" | "THREADS" | "FACEBOOK";
+  username: string;
+  label: string | null;
+  displayName: string | null;
+  sessionStatus: "CONNECTED" | "DISCONNECTED" | "ERROR";
+  isEnabled: boolean;
+}
+
 export interface BroadcastCampaignRow {
   id: string;
   title: string;
@@ -266,6 +301,8 @@ export interface BroadcastCampaignRow {
   audienceFilter: Record<string, unknown>;
   subject: string | null;
   message: string;
+  /** URL gambar yang dilampirkan pada pengiriman (opsional). */
+  mediaUrl: string | null;
   sentAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -291,6 +328,79 @@ export interface BroadcastOverview {
 
 export async function getBroadcastOverview() {
   const res = await adminFetch<{ data: BroadcastOverview }>("/broadcasts/overview");
+  return res.data;
+}
+
+/** Status pengiriman (delivery) untuk satu kampanye. */
+export type BroadcastDeliveryStatus =
+  | "PENDING"
+  | "SENT"
+  | "FAILED"
+  | "SKIPPED";
+
+export interface BroadcastDeliveryRow {
+  id: string;
+  recipient: string;
+  status: BroadcastDeliveryStatus;
+  externalId: string | null;
+  errorMessage: string | null;
+  sentAt: string | null;
+  createdAt: string;
+  contact: { id: string; name: string } | null;
+  connection: { id: string; label: string; provider: string } | null;
+}
+
+export interface BroadcastCampaignDeliveries {
+  campaign: {
+    id: string;
+    title: string;
+    channel: BroadcastChannel;
+    status: BroadcastCampaignStatus;
+  };
+  counts: Record<BroadcastDeliveryStatus, number>;
+  total: number;
+  deliveries: BroadcastDeliveryRow[];
+}
+
+/**
+ * Ambil detail pengiriman sebuah kampanye.
+ *
+ * Dipisah dari `getBroadcastOverview` supaya daftar kampanye tetap ringan —
+ * tabel detail hanya dimuat ketika admin membuka panel delivery.
+ */
+export async function getBroadcastCampaignDeliveries(
+  campaignId: string,
+  options: { status?: BroadcastDeliveryStatus; limit?: number } = {}
+): Promise<BroadcastCampaignDeliveries> {
+  const query = new URLSearchParams();
+  if (options.status) query.set("status", options.status);
+  if (options.limit) query.set("limit", String(options.limit));
+  const suffix = query.toString() ? `?${query.toString()}` : "";
+
+  const res = await adminFetch<{ data: BroadcastCampaignDeliveries }>(
+    `/broadcasts/campaigns/${campaignId}/deliveries${suffix}`,
+  );
+  return res.data;
+}
+
+/**
+ * Daftar akun media sosial opensource.
+ *
+ * Dipakai untuk menautkan koneksi broadcast provider `INSTAGRAM_PRIVATE_API`
+ * dan `THREADS_API` ke akun yang sudah login di menu Media Sosial.
+ */
+export async function getBroadcastSocialAccounts(): Promise<BroadcastSocialAccount[]> {
+  const res = await adminFetch<{
+    data: Array<{
+      id: string;
+      platform: BroadcastSocialAccount["platform"];
+      username: string;
+      label: string | null;
+      displayName: string | null;
+      sessionStatus: BroadcastSocialAccount["sessionStatus"];
+      isEnabled: boolean;
+    }>;
+  }>("/social/accounts?limit=50");
   return res.data;
 }
 
@@ -357,12 +467,19 @@ export { getSignatories, getSignatoryById } from "@/lib/adminSignatories.server"
 // --- Estimasi biaya: Harga Satuan Dasar -> AHSP -> RAB ---------------------
 // Tipe & konstanta domain ada di `@/lib/estimation` agar bisa dipakai komponen klien.
 
-export async function getPriceItems(params: { page?: number; search?: string; type?: string }) {
+export async function getPriceItems(params: {
+  page?: number;
+  search?: string;
+  type?: string;
+  /** Filter daerah acuan (id master `Region`). */
+  regionId?: string;
+}) {
   const qs = new URLSearchParams({
     page: String(params.page ?? 1),
     pageSize: "15",
     ...(params.search ? { search: params.search } : {}),
     ...(params.type ? { type: params.type } : {}),
+    ...(params.regionId ? { regionId: params.regionId } : {}),
   });
   return adminFetch<{ data: PriceItem[]; meta: PaginatedMeta }>(`/price-items?${qs.toString()}`);
 }
@@ -384,12 +501,19 @@ export async function getAllPriceItems() {
   return items;
 }
 
-export async function getAhspList(params: { page?: number; search?: string; category?: string }) {
+export async function getAhspList(params: {
+  page?: number;
+  search?: string;
+  category?: string;
+  /** Daerah acuan — harga komponen memakai harga daerah bila tersedia. */
+  regionId?: string;
+}) {
   const qs = new URLSearchParams({
     page: String(params.page ?? 1),
     pageSize: "15",
     ...(params.search ? { search: params.search } : {}),
     ...(params.category ? { category: params.category } : {}),
+    ...(params.regionId ? { regionId: params.regionId } : {}),
   });
   return adminFetch<{ data: Ahsp[]; meta: PaginatedMeta }>(`/ahsp?${qs.toString()}`);
 }
@@ -400,12 +524,17 @@ export async function getAhspById(id: string) {
 }
 
 /** Semua AHSP aktif — dipakai untuk memilih item saat menyusun RAB. */
-export async function getAllAhsp() {
+export async function getAllAhsp(regionId?: string | null) {
   const items: Ahsp[] = [];
   let page = 1;
+  // `regionId` membuat harga komponen AHSP memakai harga daerah, bukan
+  // harga master — dipakai RAB agar pilihan AHSP Consistent dengan acuan.
+  const regionQuery = regionId ? `&regionId=${encodeURIComponent(regionId)}` : "";
 
   while (true) {
-    const res = await adminFetch<{ data: Ahsp[]; meta: PaginatedMeta }>(`/ahsp?page=${page}&pageSize=100&isActive=true`);
+    const res = await adminFetch<{ data: Ahsp[]; meta: PaginatedMeta }>(
+      `/ahsp?page=${page}&pageSize=100&isActive=true${regionQuery}`
+    );
     items.push(...res.data);
     if (page >= res.meta.totalPages) break;
     page += 1;
@@ -414,13 +543,21 @@ export async function getAllAhsp() {
   return items;
 }
 
-export async function getRabList(params: { page?: number; search?: string; status?: string }) {
+export async function getRabList(params: {
+  page?: number;
+  search?: string;
+  status?: string;
+  regionId?: string;
+}) {
   const qs = new URLSearchParams({
     page: String(params.page ?? 1),
     pageSize: "10",
     ...(params.search ? { search: params.search } : {}),
     ...(params.status ? { status: params.status } : {}),
   });
+  // Filter daerah acuan. String kosong berarti "RAB tanpa daerah acuan" —
+  // karena itu dikirim sebagai `regionId=` (bukan key yang dihapus).
+  if (params.regionId !== undefined) qs.set("regionId", params.regionId);
   return adminFetch<{ data: RabListRow[]; meta: PaginatedMeta }>(`/rab?${qs.toString()}`);
 }
 
@@ -783,6 +920,9 @@ export async function getHargaReferensi(params: {
   if (params.page) searchParams.set("page", String(params.page));
   if (params.search) searchParams.set("search", params.search);
   if (params.regionId) searchParams.set("regionId", params.regionId);
+  // Filter jenis sumber sudah didukung backend (pencocokan awalan teks
+  // pada kolom `source`). Tanpa diteruskan ke query string, filter di UI
+  // tidak pernah sampai ke server.
   if (params.sourceType) searchParams.set("sourceType", params.sourceType);
 
   const res = await adminFetch<{ data: HargaReferensi[]; meta: PaginatedMeta }>(
@@ -867,41 +1007,6 @@ export async function createRegion(data: {
     body: JSON.stringify(data),
   });
   return res.data;
-}
-
-export async function downloadHargaTemplate() {
-  // Server-side template download — uses direct /api/ relative path for server-to-server calls
-  // This function is exported for future use; currently template download uses an <a> tag
-  const apiUrl = process.env.API_URL ?? "http://localhost:5000/api";
-  const response = await fetch(`${apiUrl}/harga-referensi/template`, {
-    headers: {
-      Authorization: `Bearer ${process.env.API_TOKEN ?? ""}`,
-    },
-  });
-  if (!response.ok) throw new Error("Gagal mengunduh template");
-  return response.blob();
-}
-
-export async function importHargaExcel(file: File, regionId: string, source?: string) {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("regionId", regionId);
-  if (source) formData.append("source", source);
-
-  const apiUrl = process.env.API_URL ?? "http://localhost:5000/api";
-  const response = await fetch(`${apiUrl}/harga-referensi/import`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.API_TOKEN ?? ""}`,
-    },
-    body: formData,
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw new Error(result.message || "Import gagal");
-  }
-  return result;
 }
 
 export type { Category };

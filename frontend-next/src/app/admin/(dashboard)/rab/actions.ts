@@ -32,6 +32,8 @@ interface RabPayload {
   taxPct: string;
   discountPct: string;
   notes: string | null;
+  /** Daerah acuan harga proyek — kosong berarti pakai harga master. */
+  regionId: string | null;
   sections: RabSectionPayload[];
 }
 
@@ -71,6 +73,7 @@ function readForm(formData: FormData): RabPayload {
     taxPct: String(formData.get("taxPct") ?? "11").trim(),
     discountPct: String(formData.get("discountPct") ?? "0").trim(),
     notes: String(formData.get("notes") ?? "").trim() || null,
+    regionId: String(formData.get("regionId") ?? "").trim() || null,
     sections,
   };
 }

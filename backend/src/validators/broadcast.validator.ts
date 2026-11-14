@@ -12,9 +12,10 @@ export const broadcastChannelSchema = z.enum([
 /**
  * Provider yang tersedia.
  *
- * WhatsApp hanya punya satu provider: `WHATSAPP_BAILEYS` (opensource, pairing
- * QR / kode 8 karakter). Meta Cloud API, WAHA, dan Evolution API sudah
- * dihapus supaya tidak ada lagi jalur WhatsApp Paralel.
+ * WhatsApp hanya punya satu provider: `WHATSAPP_OPENWA` (gateway self-hosted
+ * OpenWA, pairing QR / kode 8 karakter). Meta Cloud API, WAHA, Evolution API,
+ * dan socket Baileys embedded sudah dihapus supaya tidak ada lagi jalur WhatsApp
+ * Paralel.
  *
  * Instagram & Threads punya dua jalur: token resmi Meta (`*_META`) dan modul
  * opensource (`INSTAGRAM_PRIVATE_API`, `THREADS_API`) yang memakai sesi login
@@ -23,7 +24,7 @@ export const broadcastChannelSchema = z.enum([
 export const broadcastProviderSchema = z.enum([
   "EMAIL_SMTP",
   "TELEGRAM_BOT",
-  "WHATSAPP_BAILEYS",
+  "WHATSAPP_OPENWA",
   "INSTAGRAM_META",
   "INSTAGRAM_PRIVATE_API",
   "THREADS_API",
@@ -37,6 +38,17 @@ export const broadcastAudienceTypeSchema = z.enum([
   "CONSENTED_ONLY",
   "TAGGED",
 ]);
+
+/**
+ * Pola nama session OpenWA.
+ *
+ * `accountKey` koneksi WhatsApp dipakai apa adanya sebagai NAMA session di
+ * gateway OpenWA. OpenWA hanya menerima huruf, angka, dan tanda hubung
+ * (maksimal 50 karakter). Tanpa pagar ini, admin bisa membuat koneksi
+ * WhatsApp dengan `accountKey` ber-underscore — validasi umum kanal mengizinkan
+ * underscore — lalu gagal saat mencoba pairing dengan error dari gateway.
+ */
+const OPENWA_SESSION_NAME_PATTERN = /^[A-Za-z0-9-]{1,50}$/;
 
 const baseBroadcastConnectionSchema = z.object({
   channel: broadcastChannelSchema,
@@ -61,7 +73,22 @@ const baseBroadcastConnectionSchema = z.object({
   socialAccountId: z.string().cuid().optional().nullable(),
 });
 
-export const broadcastConnectionCreateSchema = baseBroadcastConnectionSchema;
+export const broadcastConnectionCreateSchema = baseBroadcastConnectionSchema.superRefine(
+  (value, ctx) => {
+    // Hanya koneksi WhatsApp yang memakai accountKey sebagai nama session
+    // gateway. Kanal lain (SMTP, Telegram, Meta) bebas memakai underscore.
+    if (value.channel !== "WHATSAPP") return;
+    if (!value.accountKey) return;
+    if (!OPENWA_SESSION_NAME_PATTERN.test(value.accountKey)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["accountKey"],
+        message:
+          "Nama perangkat WhatsApp hanya boleh huruf, angka, dan tanda hubung (maks. 50 karakter) karena dipakai sebagai nama session OpenWA.",
+      });
+    }
+  }
+);
 
 export const broadcastConnectionUpdateSchema = baseBroadcastConnectionSchema
   .omit({ channel: true, accountKey: true })
@@ -73,8 +100,8 @@ export const broadcastConnectionUpdateSchema = baseBroadcastConnectionSchema
 /**
  * Form "hubungkan WhatsApp": hanya nama perangkat yang wajib.
  *
- * Tidak ada URL gateway atau API key — socket Baileys berjalan di dalam
- * proses backend, jadi admin cukup memberi nama lalu memindai QR.
+ * Tidak ada URL gateway atau API key — OpenWA berdiri sendiri sebagai layanan,
+ * jadi admin cukup memberi nama lalu memindai QR.
  */
 export const whatsappQuickConnectSchema = z.object({
   label: z.string().min(2).max(120),
@@ -123,6 +150,13 @@ export const broadcastCampaignSchema = z.object({
   message: z.string().min(5).max(10000),
   /** Template WhatsApp yang jadi sumber teks (opsional). */
   templateId: z.string().cuid().optional().nullable(),
+  /**
+   * URL gambar yang dilampirkan pada pengiriman (opsional).
+   *
+   * Wajib untuk kanal INSTAGRAM dengan provider `INSTAGRAM_PRIVATE_API`
+   * karena modul opensource itu hanya bisa mengunggah foto.
+   */
+  mediaUrl: z.string().url().max(1000).optional().nullable(),
 });
 
 export const broadcastCampaignUpdateSchema = broadcastCampaignSchema.partial().refine(

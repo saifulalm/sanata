@@ -46,11 +46,11 @@ async function main() {
   }
 
   // =========================================================================
-  // STEP 2: Hapus duplicate access (demo@client.id -> demo@sanata.id sudah overlap)
+  // STEP 2: Hapus duplicate access (demo@client.id -> demo@sanatagroup.id sudah overlap)
   // =========================================================================
   console.log("STEP 2: Removing duplicate access...\n");
 
-  // Budi Santoso di demo@client.id overlap dengan demo@sanata.id
+  // Budi Santoso di demo@client.id overlap dengan demo@sanatagroup.id
   const duplicateClient = await prisma.client.findUnique({
     where: { email: "demo@client.id" },
     include: { projects: { select: { id: true, rabId: true } } },
@@ -203,12 +203,12 @@ async function main() {
   console.log("═══════════════════════════════════════════════");
   console.log("\n✅ Client Portal access fix complete!");
   console.log("\n📋 Updated Credentials:");
-  console.log("   1. demo@sanata.id        / Demo123!    (Budi Santoso, 3 proyek)");
+  console.log("   1. demo@sanatagroup.id        / Demo123!    (Budi Santoso, 3 proyek)");
   console.log("   2. hendra@nusantara-realty.co.id / Hendra123! (Hendra Wijaya, 2 proyek)");
   console.log("   3. marketing@maju-jaya.co.id    / Marketing123! (Marketing CV MJ, 2 proyek)");
   console.log("   4. client2@demo.id       / Client123!  (Siti Rahayu, 1 proyek) ← NEW ACCESS");
   console.log("   5. test@client.id       / Test1234!   (Ahmad Wijaya, 1 proyek) ← NEW ACCESS");
-  console.log("\n   🔒 demo@client.id DEACTIVATED (duplicate of demo@sanata.id)");
+  console.log("\n   🔒 demo@client.id DEACTIVATED (duplicate of demo@sanatagroup.id)");
   console.log("\n🔗 Login: http://localhost:5001/client/login");
 }
 

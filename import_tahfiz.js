@@ -23,7 +23,7 @@ function httpPost(path, body, token) {
 
 async function main() {
   // Login
-  const login = await httpPost("/api/auth/login", {email:"admin@sanata.id", password:"Admin123!"});
+  const login = await httpPost("/api/auth/login", {email:"admin@sanatagroup.id", password:"admin123"});
   const token = login.data && login.data.accessToken;
   if (!token) { console.log("Auth fail:", JSON.stringify(login)); return; }
   console.log("Token OK:", token.slice(0,20)+"...");

@@ -50,6 +50,15 @@ last_updated: 2026-09-29
 | 37 | [Pesan Masuk](#37-pesan-masuk) | `/admin/inquiries` | Admin, Editor |
 | 38 | [Login Admin](#38-login-admin) | `/admin/login` | Semua |
 | 39 | [Media Sosial](#39-media-sosial) | `/admin/social-media` | Admin, Editor |
+| 40 | [Riset Topik](#40-riset-topik-media-sosial) | `/admin/social-topics` | Admin, Editor |
+| 41 | [Notifikasi Admin](#41-notifikasi-admin) | `/admin/admin-notifications` | Admin, Editor |
+| 42 | [Percakapan Klien](#42-percakapan-klien) | `/admin/conversations` | Admin, Editor |
+| 43 | [Wilayah & Sumber Harga](#43-wilayah--sumber-harga) | `/admin/referensi-harga/wilayah` | Admin, Editor |
+| 44 | [Harga Daerah pada AHSP](#44-harga-daerah-pada-ahsp) | `/admin/ahsp?regionId=<id>` | Admin, Editor |
+| 45 | [Jadwal Scraping Harga](#45-jadwal-scraping-harga) | `/admin/referensi-harga/jadwal` | Admin, Editor |
+| 46 | [Master Harga Satuan per Daerah](#46-master-harga-satuan-daerah) | `/admin/price-items?regionId=<id>` | Admin, Editor |
+| 47 | [Harga Daerah pada RAB & Takeoff](#47-harga-daerah-pada-rab--takeoff) | `/admin/rab/[id]` | Admin, Editor |
+| 48 | [Daerah Acuan Harga di Alur RAB](#48-daerah-acuan-harga-di-alur-rab) | `/admin/rab?regionId=<id>` | Admin, Editor |
 
 ---
 
@@ -59,8 +68,8 @@ last_updated: 2026-09-29
 - **URL**: `/admin/login`
 - **Metode**: Form login dengan email + password
 - **Default credentials** (seed data):
-  - Admin: `admin@sanata.id` / `Admin123!`
-  - Editor: `editor@sanata.id` / `Editor123!`
+  - Admin: `admin@sanatagroup.id` / `admin123`
+  - Editor: `editor@sanatagroup.id` / `admin123`
 - **Token**: JWT access + refresh token disimpan sebagai HTTP-only cookie
 - **Token refresh**: Otomatis saat access token expired (tanpa logout)
 

@@ -5,6 +5,11 @@
  *
  * Semua operasi memakai `adminFetch` sehingga sesi admin (cookie HTTP-only)
  * tetap dipakai dan token tidak pernah menyentuh kode sisi klien.
+ *
+ * Catatan: aksi ini sengaja berbentuk `formData => hasil` (bukan
+ * `useActionState` dua-argumen) supaya komponen sisi klien bisa memanggilnya
+ * dari `onSubmit` biasa. Pola `useActionState` memaksa pemanggil mereset
+ * state lewat `useEffect`, dan React menandai itu sebagai render berantai.
  */
 
 import { revalidatePath } from "next/cache";
@@ -22,8 +27,8 @@ function readProvider(value: FormDataEntryValue | null): ApiCredentialProvider {
   return "AI";
 }
 
+/** Simpan kredensial API (baru atau ubah) dari isi form. */
 export async function saveApiCredentialAction(
-  _prev: DeviceActionState,
   formData: FormData
 ): Promise<DeviceActionState> {
   try {
@@ -90,3 +95,284 @@ export async function deleteApiCredentialAction(
     };
   }
 }
+
+/**
+ * Server action untuk perangkat WhatsApp.
+ *
+ * Modul broadcast (halaman /admin/broadcasts) punya CRUD koneksi generik
+ * yang mengharuskan admin memahami istilah teknis (provider, mode, config
+ * JSON). Halaman "Perangkat Tertaut" ditujukan untuk admin operasional — jadi di sini
+ * field teknis disembunyikan dan hanya menyisakan yang relevan: nama
+ * perangkat, nomor pengirim, dan penanda pengirim utama.
+ */
+
+/** Ubah perangkat WhatsApp (nama, nomor, status aktif, pengirim utama). */
+export async function updateWhatsappDeviceAction(
+  id: string,
+  input: {
+    label: string;
+    senderIdentity?: string | null;
+    isEnabled?: boolean;
+    isPrimary?: boolean;
+  }
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const label = input.label.trim();
+    if (label.length < 2) {
+      return { ok: false, message: "Nama perangkat minimal 2 karakter." };
+    }
+
+    await adminFetch(`/broadcasts/connections/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        label,
+        senderIdentity: input.senderIdentity?.trim() || null,
+        isEnabled: input.isEnabled ?? true,
+        isPrimary: input.isPrimary ?? false,
+      }),
+    });
+    revalidatePath("/admin/devices");
+    revalidatePath("/admin/broadcasts");
+    return { ok: true, message: "Perangkat WhatsApp diperbarui." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal memperbarui perangkat WhatsApp.",
+    };
+  }
+}
+
+/**
+ * Hapus perangkat WhatsApp.
+ *
+ * Backend ikut memutus sesi OpenWA dan menghapus berkas kredensial, jadi
+ * perangkat benar-benar lepas dari WhatsApp dan tidak bisa di-toggle
+ * dari ponsel.
+ */
+export async function deleteWhatsappDeviceAction(
+  id: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await adminFetch(`/broadcasts/connections/${id}`, { method: "DELETE" });
+    revalidatePath("/admin/devices");
+    revalidatePath("/admin/broadcasts");
+    return { ok: true, message: "Perangkat WhatsApp dihapus." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal menghapus perangkat WhatsApp.",
+    };
+  }
+}
+
+/** Uji koneksi perangkat — mengembalikan status gateway terbaru. */
+export async function testWhatsappDeviceAction(
+  id: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const result = await adminFetch<{ data: { status: string; statusMessage: string | null } }>(
+      `/broadcasts/connections/${id}/test`,
+      { method: "POST", body: JSON.stringify({}) }
+    );
+    revalidatePath("/admin/devices");
+    return {
+      ok: true,
+      message:
+        result.data.status === "CONNECTED"
+          ? "Perangkat siap dipakai."
+          : result.data.statusMessage ?? "Perangkat belum siap.",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError ? error.message : "Gagal menguji perangkat.",
+    };
+  }
+}
+
+/** Buat akun media sosial baru. */
+export async function createSocialAccountAction(
+  input: {
+    platform: string;
+    username: string;
+    password?: string | null;
+    label?: string | null;
+    isEnabled?: boolean;
+  }
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const username = input.username.trim().replace(/^@/, "");
+    if (username.length < 2) {
+      return { ok: false, message: "Username minimal 2 karakter." };
+    }
+
+    await adminFetch("/social/accounts", {
+      method: "POST",
+      body: JSON.stringify({
+        platform: input.platform,
+        username,
+        password: input.password?.trim() || null,
+        label: input.label?.trim() || null,
+        isEnabled: input.isEnabled ?? true,
+      }),
+    });
+    revalidatePath("/admin/devices");
+    return { ok: true, message: "Akun media sosial ditambahkan." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal menambahkan akun media sosial.",
+    };
+  }
+}
+
+/**
+ * Ubah akun media sosial.
+ *
+ * Password tidak pernah di-prefill — nilai penuhnya hanya ada di server.
+ * Field kosong berarti "jangan diubah".
+ */
+export async function updateSocialAccountAction(
+  id: string,
+  input: {
+    label?: string | null;
+    password?: string | null;
+    isEnabled?: boolean;
+    relogin?: boolean;
+  }
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const payload: Record<string, unknown> = {};
+    if (input.label !== undefined) payload.label = input.label?.trim() || null;
+    if (input.password) payload.password = input.password;
+    if (input.isEnabled !== undefined) payload.isEnabled = input.isEnabled;
+    if (input.relogin) payload.relogin = true;
+
+    if (Object.keys(payload).length === 0) {
+      return { ok: false, message: "Tidak ada perubahan yang dikirim." };
+    }
+
+    await adminFetch(`/social/accounts/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    revalidatePath("/admin/devices");
+    return { ok: true, message: "Akun media sosial diperbarui." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal memperbarui akun media sosial.",
+    };
+  }
+}
+
+/** Hapus akun media sosial beserta post yang terkait. */
+export async function deleteSocialAccountAction(
+  id: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await adminFetch(`/social/accounts/${id}`, { method: "DELETE" });
+    revalidatePath("/admin/devices");
+    return { ok: true, message: "Akun media sosial dihapus." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal menghapus akun media sosial.",
+    };
+  }
+}
+
+/** Jalankan proses login untuk platform yang butuh sesi. */
+export async function loginSocialAccountAction(
+  id: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await adminFetch(`/social/accounts/${id}/login`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    revalidatePath("/admin/devices");
+    return { ok: true, message: "Login selesai." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal melakukan login akun media sosial.",
+    };
+  }
+}
+
+/** Sinkronkan post terbaru dari platform ke database. */
+export async function syncSocialAccountAction(
+  id: string,
+  limit = 20
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const result = await adminFetch<{
+      data: { created: number; updated: number; total: number };
+    }>(`/social/accounts/${id}/sync`, {
+      method: "POST",
+      body: JSON.stringify({ limit }),
+    });
+    revalidatePath("/admin/devices");
+    revalidatePath("/admin/social-media");
+    const created = result.data.created;
+    const updated = result.data.updated;
+    return {
+      ok: true,
+      message:
+        created === 0 && updated === 0
+          ? "Tidak ada post baru dari platform ini."
+          : `Sinkron selesai: ${created} post baru, ${updated} diperbarui.`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal menyinkronkan akun media sosial.",
+    };
+  }
+}
+
+/** Keluar dari sesi platform yang sedang tersambung. */
+export async function logoutSocialAccountAction(
+  id: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await adminFetch(`/social/accounts/${id}/logout`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    revalidatePath("/admin/devices");
+    return { ok: true, message: "Sesi media sosial ditutup." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal menutup sesi media sosial.",
+    };
+  }
+}
+

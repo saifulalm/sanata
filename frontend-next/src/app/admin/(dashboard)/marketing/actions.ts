@@ -47,6 +47,9 @@ export async function createMarketingCampaignAction(
         content: String(formData.get("content") ?? "").trim(),
         templateId: String(formData.get("templateId") ?? "").trim() || null,
         scheduledAt: String(formData.get("scheduledAt") ?? "").trim() || null,
+        // Akun pengirim yang dipilih admin. String kosong berarti biarkan
+        // backend memakai seluruh akun aktif kanal tersebut.
+        connectionId: String(formData.get("connectionId") ?? "").trim() || null,
       }),
     });
     revalidateMarketing();

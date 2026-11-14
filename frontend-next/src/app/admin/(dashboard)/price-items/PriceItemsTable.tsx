@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Pencil, Trash2, Search, Wrench, DollarSign, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Wrench, DollarSign, Package, MapPin } from "lucide-react";
 import {
   createPriceItemAction,
   updatePriceItemAction,
@@ -11,13 +11,28 @@ import {
   type PriceItemActionState,
 } from "./actions";
 import { RESOURCE_TYPE_LABEL, type PriceItem, type ResourceType } from "@/lib/estimation";
-import { formatRupiah } from "@/lib/format";
+import type { Region } from "@/lib/hargaClient";
+import { formatDate, formatRupiah } from "@/lib/format";
 import type { PaginatedMeta } from "@/lib/api";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
 import { StatCard } from "@/components/admin/StatCard";
 import { Badge, EmptyState, PageHeader, Panel, Toolbar, TableWrap, Th, Td, inputClass, selectClass } from "@/components/admin/ui";
 
 const initialState: PriceItemActionState = { status: "idle" };
+
+/** Label asal perubahan harga satuan terakhir. */
+const UPDATE_SOURCE_LABEL: Record<string, string> = {
+  manual: "Manual",
+  excel: "Impor Excel",
+  scrape: "Scraping",
+};
+
+/** Nada badge untuk asal perubahan harga. */
+const UPDATE_SOURCE_TONE: Record<string, "info" | "warning" | "success" | "neutral"> = {
+  manual: "neutral",
+  excel: "info",
+  scrape: "success",
+};
 
 const TYPE_META: Record<ResourceType, { tone: "info" | "warning" | "success" | "neutral" | "danger"; label: string }> = {
   LABOR: { tone: "info", label: "Upah" },
@@ -42,10 +57,13 @@ function PriceItemModal({
   open,
   onClose,
   item,
+  regions,
 }: {
   open: boolean;
   onClose: () => void;
   item: PriceItem | null;
+  /** Master daerah aktif — sumber dropdown daerah acuan. */
+  regions: Region[];
 }) {
   const action = item ? updatePriceItemAction.bind(null, item.id) : createPriceItemAction;
   const [state, formAction] = useActionState(action, initialState);
@@ -111,8 +129,20 @@ function PriceItemModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">Wilayah (opsional)</label>
-            <input name="region" defaultValue={item?.region ?? ""} placeholder="Jakarta" className={inputClass} />
+            <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+              Daerah acuan
+            </label>
+            <select name="regionId" defaultValue={item?.regionId ?? ""} className={selectClass}>
+              <option value="">Umum (tidak terikat daerah)</option>
+              {regions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} ({r.code})
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-charcoal-500">
+              Harga master ini dipakai untuk daerah tersebut. Kosongkan bila harganya berlaku umum.
+            </p>
           </div>
 
           <label className="flex items-center gap-2 text-sm text-charcoal-300">
@@ -143,12 +173,18 @@ export function PriceItemsTable({
   meta,
   search,
   type,
+  regionId,
+  regions,
   isAdmin,
 }: {
   items: PriceItem[];
   meta: PaginatedMeta;
   search: string;
   type: string;
+  /** Filter daerah acuan (id master `Region`). */
+  regionId: string;
+  /** Master daerah aktif — sumber dropdown filter & form. */
+  regions: Region[];
   isAdmin: boolean;
 }) {
   const router = useRouter();
@@ -231,7 +267,24 @@ export function PriceItemsTable({
             className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </form>
-        <div className="ml-auto flex flex-wrap gap-1">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {/* Filter daerah acuan — memisahkan harga master per wilayah. */}
+          <label className="flex items-center gap-2 text-xs text-charcoal-400">
+            <MapPin size={14} className="text-charcoal-500" />
+            <span className="whitespace-nowrap">Daerah</span>
+            <select
+              value={regionId}
+              onChange={(e) => setParam("regionId", e.target.value)}
+              className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-charcoal-200 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+            >
+              <option value="">Semua</option>
+              {regions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} ({r.code})
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             onClick={() => setParam("type", "")}
             className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${!type ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
@@ -272,7 +325,9 @@ export function PriceItemsTable({
                 <Th>Uraian</Th>
                 <Th>Jenis</Th>
                 <Th>Satuan</Th>
+                <Th>Daerah</Th>
                 <Th className="text-right">Harga</Th>
+                <Th>Diperbarui</Th>
                 <Th className="text-right">Aksi</Th>
               </tr>
             </thead>
@@ -293,9 +348,26 @@ export function PriceItemsTable({
                     <Td>
                       <span className="text-sm text-charcoal-400">{item.unit}</span>
                     </Td>
+                    <Td>
+                      {item.regionRef ? (
+                        <Badge tone="info">{item.regionRef.code}</Badge>
+                      ) : (
+                        <span className="text-xs text-charcoal-500">Umum</span>
+                      )}
+                    </Td>
                     <Td className="text-right">
                       <span className="text-sm font-semibold text-charcoal-100 tabular-nums">
                         Rp {formatRupiah(item.unitPrice)}
+                      </span>
+                    </Td>
+                    <Td>
+                      <span className="flex flex-col items-start gap-1">
+                        <Badge tone={UPDATE_SOURCE_TONE[item.updateSource ?? ""] ?? "neutral"}>
+                          {UPDATE_SOURCE_LABEL[item.updateSource ?? ""] ?? "—"}
+                        </Badge>
+                        <span className="text-xs text-charcoal-500">
+                          {item.lastUpdated ? formatDate(item.lastUpdated) : "Belum pernah"}
+                        </span>
                       </span>
                     </Td>
                     <Td className="text-right">
@@ -350,7 +422,12 @@ export function PriceItemsTable({
         </div>
       )}
 
-      <PriceItemModal open={modalOpen} onClose={() => setModalOpen(false)} item={editing} />
+      <PriceItemModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        item={editing}
+        regions={regions}
+      />
       <ConfirmDialog {...dialogProps} />
     </div>
   );

@@ -18,6 +18,14 @@ export const env = {
   isProd: process.env.NODE_ENV === "production",
   port: Number(process.env.PORT ?? 5000),
   clientUrl: required("CLIENT_URL", "http://localhost:5001"),
+  // Origin tambahan yang diizinkan untuk CORS, dipisah koma.
+  //
+  // Contoh: "https://sanatagroup.id,https://www.sanatagroup.id".
+  // Kosongkan bila hanya `CLIENT_URL` yang boleh memanggil API.
+  additionalClientUrls: (process.env.ADDITIONAL_CLIENT_URLS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0),
   databaseUrl: required("DATABASE_URL"),
   jwt: {
     accessSecret: required("JWT_ACCESS_SECRET"),
@@ -38,11 +46,51 @@ export const env = {
     keyPrefix: process.env.S3_KEY_PREFIX ?? "",
   },
   redisUrl: process.env.REDIS_URL ?? "redis://127.0.0.1:6379",
-  // Gateway WhatsApp berbasis Baileys berjalan di dalam proses backend.
-  // Tidak ada URL gateway atau API key — admin cukup memberi nama perangkat
-  // lalu memindai QR. Folder session diatur lewat WHATSAPP_SESSIONS_DIR.
-  baileys: {
-    sessionsDir: process.env.WHATSAPP_SESSIONS_DIR ?? "./whatsapp-sessions",
+  // Gateway WhatsApp OpenWA (self-hosted, REST API + webhook).
+  //
+  // Berbeda dengan generasi sebelumnya yang menjalankan socket Baileys di
+  // dalam proses backend, OpenWA berjalan sebagai layanan terpisah. Backend
+  // hanya jadi klien HTTP: satu panggilan REST untuk membuat/menjalankan
+  // session, mengambil QR, dan mengirim pesan.
+  //
+  // - baseUrl  : origin OpenWA. Prefix `/api` ditambahkan otomatis oleh
+  //              client, jadi isi hanya scheme + host + port.
+  // - apiKey   : kunci API OpenWA (header `X-API-Key`). Diteruskan juga
+  //              sebagai fallback kalau kunci disimpan lewat encrypted
+  //              credential admin (`ApiCredential`).
+  // - webhookSecret : kunci HMAC-SHA256 yang dipakai OpenWA untuk menandatangani
+  //              setiap delivery webhook (header `X-OpenWA-Signature`).
+  //              WAJIB diisi di produksi — tanpa ini delivery webhook tidak
+  //              bertanda tangan dan backend tidak bisa memverifikasinya.
+  // - webhookUrl    : URL publik backend yang menerima event OpenWA.
+  //              Harus bisa dijangkau OpenWA (HTTPS di produksi).
+  openwa: {
+    baseUrl: (process.env.OPENWA_BASE_URL ?? "http://localhost:2785").replace(/\/+$/, ""),
+    apiKey: process.env.OPENWA_API_KEY ?? "",
+    webhookSecret: process.env.OPENWA_WEBHOOK_SECRET ?? "",
+    webhookUrl: process.env.OPENWA_WEBHOOK_URL ?? "",
+    timeoutMs: Number(process.env.OPENWA_TIMEOUT_MS ?? 20000),
+  },
+  // Callback (webhook) kanal media sosial non-WhatsApp.
+  //
+  // - metaAppSecret : app secret Meta. Dipakai memverifikasi tanda tangan
+  //                   `X-Hub-Signature-256` pada setiap delivery dari
+  //                   Messenger/Instagram. Tanpa ini, delivery Meta hanya
+  //                   bisa dicek lewat `hub.verify_token` saat pendaftaran —
+  //                   setelah itu tidak ada verifikasi payload sama sekali.
+  // - metaVerifyToken : token yang Meta kirim saat verifikasi callback
+  //                   (query `hub.verify_token`). Boleh berbeda dari app
+  //                   secret.
+  // - telegramSecret : secret token yang diminta saat mendaftarkan webhook
+  //                   bot Telegram. Telegram mengirimkannya di header
+  //                   `X-Telegram-Bot-Api-Secret-Token`.
+  //
+  // Semua nilai bersifat opsional: bila kosong, route callback menolak
+  // delivery (aman) alih-alih menerima payload tanpa verifikasi.
+  social: {
+    metaAppSecret: process.env.META_APP_SECRET ?? "",
+    metaVerifyToken: process.env.META_VERIFY_TOKEN ?? "",
+    telegramSecret: process.env.TELEGRAM_WEBHOOK_SECRET ?? "",
   },
   // Opsional: bila kosong, notifikasi email dilewati tanpa mengganggu API.
   smtp: {
@@ -50,7 +98,7 @@ export const env = {
     port: Number(process.env.SMTP_PORT ?? 587),
     user: process.env.SMTP_USER ?? "",
     pass: process.env.SMTP_PASS ?? "",
-    from: process.env.SMTP_FROM ?? "Sanata Construction <no-reply@sanata.id>",
+    from: process.env.SMTP_FROM ?? "Sanata Construction <no-reply@sanatagroup.id>",
     notifyTo: process.env.INQUIRY_NOTIFY_TO ?? "",
   },
   // Layanan AI untuk chatbot widget & bantuan konten (protokol OpenAI-compatible).

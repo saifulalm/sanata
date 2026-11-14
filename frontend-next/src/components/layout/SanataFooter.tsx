@@ -22,7 +22,7 @@ const footerLinks = {
    */
   kontak: [
     { href: `tel:${normalizePhone("+62 21 1234 5678")}`, label: "(021) 1234-5678", icon: Phone },
-    { href: "mailto:info@sanata.co.id", label: "info@sanata.co.id", icon: Mail },
+    { href: "mailto:info@sanatagroup.id", label: "info@sanatagroup.id", icon: Mail },
     { href: "#", label: "Jl. Sudirman No. 123, Jakarta", icon: MapPin },
   ],
 };

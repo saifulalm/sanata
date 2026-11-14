@@ -3,9 +3,10 @@
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Pencil, Trash2, Search, X, Calculator } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, X, Calculator, MapPin, AlertTriangle } from "lucide-react";
 import { createAhspAction, updateAhspAction, deleteAhspAction, type AhspActionState } from "./actions";
 import { RESOURCE_TYPE_LABEL, type Ahsp, type PriceItem, type ResourceType } from "@/lib/estimation";
+import type { Region } from "@/lib/hargaClient";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import type { PaginatedMeta } from "@/lib/api";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
@@ -78,7 +79,7 @@ function AhspModal({
           priceItems.map((p) => ({
             value: p.id,
             label: `[${RESOURCE_TYPE_LABEL[p.type]}] ${p.code} - ${p.name}`,
-            searchText: `${p.code} ${p.name} ${p.type} ${p.unit} ${p.region ?? ""}`,
+            searchText: `${p.code} ${p.name} ${p.type} ${p.unit} ${p.region ?? ""} ${p.regionRef?.name ?? ""}`,
           })),
         [priceItems]
       );
@@ -383,7 +384,27 @@ function AhspRow({
                       <Td className="py-2 text-right tabular-nums text-charcoal-400">
                         {formatNumber(line.coefficient)} {line.unit}
                       </Td>
-                      <Td className="py-2 text-right tabular-nums text-charcoal-500">{formatRupiah(line.unitPrice)}</Td>
+                      <Td className="py-2 text-right tabular-nums text-charcoal-500">
+                        <span className="flex flex-col items-end gap-0.5">
+                          {line.priceFromRegion && (
+                            <span className="flex items-center gap-1.5">
+                              <Badge tone="success">{line.regionCode ?? "Daerah"}</Badge>
+                              {formatRupiah(line.unitPrice)}
+                            </span>
+                          )}
+                          {!line.priceFromRegion && formatRupiah(line.unitPrice)}
+                          {line.priceFromRegion && line.source && (
+                            <span className="text-[11px] text-charcoal-500">{line.source}</span>
+                          )}
+                          {/* Harga master terikat daerah lain — belum tentu berlaku di lokasi proyek. */}
+                          {!line.priceFromRegion && line.masterRegionMismatch && (
+                            <span className="flex items-center gap-1 text-[11px] text-amber-400/90">
+                              <AlertTriangle size={11} />
+                              Master {line.masterRegionCode}
+                            </span>
+                          )}
+                        </span>
+                      </Td>
                       <Td className="py-2 text-right tabular-nums font-medium text-charcoal-200">
                         {formatRupiah(line.subtotal)}
                       </Td>
@@ -417,12 +438,17 @@ export function AhspTable({
   items,
   meta,
   search,
+  regionId,
+  regions,
   priceItems,
   isAdmin,
 }: {
   items: Ahsp[];
   meta: PaginatedMeta;
   search: string;
+  /** Daerah acuan untuk perhitungan harga komponen. */
+  regionId: string;
+  regions: Region[];
   priceItems: PriceItem[];
   isAdmin: boolean;
 }) {
@@ -491,6 +517,24 @@ export function AhspTable({
             className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-3.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
           />
         </form>
+
+        {/* Filter daerah — menentukan harga bahan yang dipakai perhitungan. */}
+        <label className="flex items-center gap-2 text-xs text-charcoal-400">
+          <MapPin size={14} className="text-charcoal-500" />
+          <span className="whitespace-nowrap">Daerah acuan</span>
+          <select
+            value={regionId}
+            onChange={(e) => setParam("regionId", e.target.value)}
+            className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-charcoal-200 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition-all"
+          >
+            <option value="">Harga master</option>
+            {regions.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name} ({r.code})
+              </option>
+            ))}
+          </select>
+        </label>
       </Toolbar>
 
       {error && (

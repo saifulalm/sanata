@@ -10,7 +10,12 @@ export const metadata: Metadata = { title: "Referensi Harga AHSP" };
 export default async function ReferensiHargaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; search?: string; regionId?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    search?: string;
+    regionId?: string;
+    sourceType?: string;
+  }>;
 }) {
   await requireAdminRole("ADMIN", "EDITOR");
   const params = await searchParams;
@@ -20,6 +25,7 @@ export default async function ReferensiHargaPage({
       page: Number(params.page) || 1,
       search: params.search,
       regionId: params.regionId,
+      sourceType: params.sourceType,
     }),
     getHargaStatistics(),
     getAllRegions(),

@@ -8,9 +8,6 @@ import {
   Users,
   MousePointerClick,
   TrendingUp,
-  MessageSquare,
-  Mail,
-  Instagram,
   Megaphone,
 } from "lucide-react";
 import {
@@ -25,36 +22,20 @@ import {
 } from "@/components/admin/ui";
 import { requireAdminRole } from "@/lib/adminApi";
 import { getMarketingAnalytics, getMarketingCampaigns } from "@/lib/marketing";
+import {
+  MARKETING_CHANNELS,
+  MARKETING_CHANNEL_KEYS,
+  marketingChannelLabel,
+  type MarketingChannelKey,
+} from "@/lib/marketingChannels";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Analitik Marketing" };
 
-const CHANNEL_LABEL: Record<string, string> = {
-  EMAIL: "Email",
-  WHATSAPP: "WhatsApp",
-  INSTAGRAM: "Instagram",
-  FACEBOOK: "Facebook",
-  SMS: "SMS",
-  UNKNOWN: "Tidak Diketahui",
-};
-
 function ChannelIcon({ channel }: { channel: string }) {
-  const Icon =
-    channel === "WHATSAPP"
-      ? MessageSquare
-      : channel === "EMAIL"
-        ? Mail
-        : channel === "INSTAGRAM"
-          ? Instagram
-          : Megaphone;
-  const tone =
-    channel === "WHATSAPP"
-      ? "text-emerald-300"
-      : channel === "EMAIL"
-        ? "text-sky-300"
-        : channel === "INSTAGRAM"
-          ? "text-pink-300"
-          : "text-charcoal-400";
+  const meta = MARKETING_CHANNELS[channel as MarketingChannelKey];
+  const Icon = meta?.icon ?? Megaphone;
+  const tone = meta?.tone ?? "text-charcoal-400";
   return <Icon size={14} className={tone} />;
 }
 
@@ -159,21 +140,19 @@ export default async function AnalyticsPage({
         >
           Semua
         </Link>
-        {Object.entries(CHANNEL_LABEL)
-          .filter(([key]) => key !== "UNKNOWN")
-          .map(([key, label]) => (
-            <Link
-              key={key}
-              href={buildHref({ range, channel: key })}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition ${
-                channel === key
-                  ? "border-desert-400/40 bg-desert-400/15 text-desert-200"
-                  : "border-white/10 bg-charcoal-700/50 text-charcoal-300 hover:border-desert-400/30"
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
+        {MARKETING_CHANNEL_KEYS.map((key) => (
+          <Link
+            key={key}
+            href={buildHref({ range, channel: key })}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] transition ${
+              channel === key
+                ? "border-desert-400/40 bg-desert-400/15 text-desert-200"
+                : "border-white/10 bg-charcoal-700/50 text-charcoal-300 hover:border-desert-400/30"
+            }`}
+          >
+            {marketingChannelLabel(key)}
+          </Link>
+        ))}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -225,7 +204,7 @@ export default async function AnalyticsPage({
                       <div className="flex items-center gap-2">
                         <ChannelIcon channel={row.channel} />
                         <span className="font-medium text-white">
-                          {CHANNEL_LABEL[row.channel] ?? row.channel}
+                          {marketingChannelLabel(row.channel)}
                         </span>
                       </div>
                       <Badge tone="neutral">{row.total} penerima</Badge>
@@ -311,7 +290,7 @@ export default async function AnalyticsPage({
                       <div className="flex items-center gap-1.5">
                         <ChannelIcon channel={campaign.type} />
                         <span>
-                          {CHANNEL_LABEL[campaign.type] ?? campaign.type}
+                          {marketingChannelLabel(campaign.type)}
                         </span>
                       </div>
                     </Td>

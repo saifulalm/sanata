@@ -3,9 +3,6 @@ import Link from "next/link";
 import {
   Plus,
   Search,
-  MessageSquare,
-  Mail,
-  Instagram,
   Megaphone,
   ChevronLeft,
   ChevronRight,
@@ -23,37 +20,21 @@ import {
 } from "@/components/admin/ui";
 import { requireAdminRole } from "@/lib/adminApi";
 import { getMarketingCampaigns } from "@/lib/marketing";
+import {
+  MARKETING_CHANNELS,
+  marketingChannelLabel,
+  type MarketingChannelKey,
+} from "@/lib/marketingChannels";
 import { formatDate } from "@/lib/format";
 import { CampaignRowActions } from "../components/MarketingActions";
 import { deleteMarketingCampaignAction, sendMarketingCampaignAction } from "../actions";
 
 export const metadata: Metadata = { title: "Kampanye Marketing" };
 
-const CHANNEL_LABEL: Record<string, string> = {
-  EMAIL: "Email",
-  WHATSAPP: "WhatsApp",
-  INSTAGRAM: "Instagram",
-  FACEBOOK: "Facebook",
-  SMS: "SMS",
-};
-
 function ChannelIcon({ channel }: { channel: string }) {
-  const Icon =
-    channel === "WHATSAPP"
-      ? MessageSquare
-      : channel === "EMAIL"
-        ? Mail
-        : channel === "INSTAGRAM"
-          ? Instagram
-          : Megaphone;
-  const tone =
-    channel === "WHATSAPP"
-      ? "text-emerald-300"
-      : channel === "EMAIL"
-        ? "text-sky-300"
-        : channel === "INSTAGRAM"
-          ? "text-pink-300"
-          : "text-charcoal-400";
+  const meta = MARKETING_CHANNELS[channel as MarketingChannelKey];
+  const Icon = meta?.icon ?? Megaphone;
+  const tone = meta?.tone ?? "text-charcoal-400";
   return <Icon size={14} className={tone} />;
 }
 
@@ -91,6 +72,7 @@ export default async function CampaignsPage({
     page,
     limit: 20,
     status: params.status,
+    search: params.q,
   }).catch(() => null);
 
   const campaigns = res?.data ?? [];
@@ -100,6 +82,7 @@ export default async function CampaignsPage({
     const qs = new URLSearchParams();
     if (nextPage > 1) qs.set("page", String(nextPage));
     if (params.status) qs.set("status", params.status);
+    if (params.q) qs.set("q", params.q);
     const suffix = qs.toString();
     return suffix ? `/admin/marketing/campaigns?${suffix}` : "/admin/marketing/campaigns";
   };
@@ -201,7 +184,7 @@ export default async function CampaignsPage({
                     <Td>
                       <div className="flex items-center gap-1.5">
                         <ChannelIcon channel={campaign.type} />
-                        <span>{CHANNEL_LABEL[campaign.type] ?? campaign.type}</span>
+                        <span>{marketingChannelLabel(campaign.type)}</span>
                       </div>
                     </Td>
                     <Td>

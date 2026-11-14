@@ -32,8 +32,6 @@ sanata/
 │   │       ├── 20260816023613_add_signatory/
 │   │       ├── 20260816185518_unify_project_roles/
 │   │       └── 20260908164539_recreate_migrations/
-│   │   └── mocks/
-│   │       └── mock-baileys-gateway.js  # Simulasi WhatsApp Baileys gateway untuk testing
 │   └── src/
 │       ├── index.ts               # Entry point — bootstrap, ensureWorkforceRoles, listen
 │       ├── app.ts                 # Express app factory (middleware, routes, error handler)
@@ -123,8 +121,6 @@ sanata/
 │       │   │   ├── index.ts           # Router (dispatches to channel adapter)
 │       │   │   ├── email.ts           # SMTP adapter
 │       │   │   ├── telegram.ts        # Bot API adapter
-│       │   │   ├── whatsapp-brileys.ts # Baileys QR-pairing adapter
-│       │   │   ├── whatsapp-official.ts # Meta Cloud API adapter
 │       │   │   ├── instagram.ts        # Meta Messaging API adapter
 │       │   │   └── facebook.ts        # Messenger API adapter
 │       │   └── whatsapp.ts        # WhatsApp agents & FAQ matcher
@@ -344,8 +340,8 @@ for construction project clients to monitor their projects. Routes under `/clien
 ### Seeder Guide
 
 **Default login credentials:**
-- Admin: `admin@sanata.id` / `Admin123!`
-- Editor: `editor@sanata.id` / `Editor123!`
+- Admin: `admin@sanatagroup.id` / `admin123`
+- Editor: `editor@sanatagroup.id` / `admin123`
 
 - Seeder root command:
   ```bash
@@ -399,7 +395,7 @@ Or add clients manually via Admin panel or database:
 INSERT INTO "Client" (id, email, password, name, phone, "companyName", "notifyProgress", "notifyDocuments", "notifyMessages", "createdAt")
 VALUES (
   gen_random_uuid(),
-  'demo@sanata.id',
+  'demo@sanatagroup.id',
   '$2b$10$...', -- hashed password (use bcrypt)
   'Demo Client',
   '081234567890',
@@ -414,7 +410,7 @@ VALUES (
 INSERT INTO "ClientProjectAccess" (id, "clientId", "rabId", "accessLevel", "grantedAt")
 VALUES (
   gen_random_uuid(),
-  (SELECT id FROM "Client" WHERE email = 'demo@sanata.id'),
+  (SELECT id FROM "Client" WHERE email = 'demo@sanatagroup.id'),
   (SELECT id FROM "Rab" LIMIT 1), -- link to first RAB
   'FULL',
   NOW()
@@ -602,7 +598,7 @@ npm run prisma:seed
 psql -h 127.0.0.1 -U postgres -d sanata -c "\dt"
 ```
 
-Login bawaan: `admin@sanata.id` / `Admin123!`.
+Login bawaan: `admin@sanatagroup.id` / `admin123`.
 
 ### 6. Backup & restore
 
@@ -664,7 +660,7 @@ Kenapa satu domain, bukan `api.domain.com` terpisah:
   karena Nginx sudah mencegatnya lebih dulu, sehingga gambar tidak melewati dua hop.
 
 Bila Anda tetap ingin memisah API ke subdomain, gunakan subdomain di bawah domain yang sama
-(`app.sanata.id` + `api.sanata.id`, keduanya satu registrable domain) supaya cookie `lax`
+(`app.sanatagroup.id` + `api.sanatagroup.id`, keduanya satu registrable domain) supaya cookie `lax`
 tetap terkirim, dan set `CLIENT_URL` ke origin frontend.
 
 ### 1. Menyiapkan server
@@ -713,7 +709,7 @@ Isi `backend/.env` untuk produksi:
 DATABASE_URL="postgresql://sanata:ganti-password-kuat@localhost:5432/sanata?schema=public"
 PORT=5000
 NODE_ENV=production
-CLIENT_URL="https://sanata.id"          # wajib origin publik, bukan localhost
+CLIENT_URL="https://sanatagroup.id"          # wajib origin publik, bukan localhost
 JWT_ACCESS_SECRET="<openssl rand -base64 48>"
 JWT_REFRESH_SECRET="<openssl rand -base64 48>"
 UPLOAD_DIR="uploads"
@@ -726,7 +722,7 @@ jadi HTTPS wajib aktif sebelum login dicoba.
 Isi `frontend-next/.env.production` (dibaca saat build **dan** saat runtime):
 
 ```env
-NEXT_PUBLIC_API_URL="https://sanata.id/api"
+NEXT_PUBLIC_API_URL="https://sanatagroup.id/api"
 ```
 
 `NEXT_PUBLIC_*` di-inline ke bundle saat `next build`, jadi setiap kali nilai ini berubah
@@ -757,8 +753,8 @@ npm run build:web
 > `prisma migrate deploy`, dan jalankan dari direktori `backend/` supaya Prisma memuat
 > `backend/.env` secara otomatis.
 
-Setelah deploy pertama, segera ganti password akun seed (`admin@sanata.id` /
-`Admin123!`) lewat panel admin atau hapus akun editor demo bila tidak dipakai.
+Setelah deploy pertama, segera ganti password akun seed (`admin@sanatagroup.id` /
+`admin123`) lewat panel admin atau hapus akun editor demo bila tidak dipakai.
 
 ### 3. Menjalankan dengan PM2
 
@@ -1258,7 +1254,7 @@ upstream sanata_web { server 127.0.0.1:5001; keepalive 32; }
 server {
     listen 80;
     listen [::]:80;
-    server_name sanata.id www.sanata.id;
+    server_name sanatagroup.id www.sanatagroup.id;
 
     # Unggahan dibatasi 5 MB di multer; beri ruang untuk overhead multipart.
     client_max_body_size 10m;
@@ -1335,7 +1331,7 @@ Catatan pemilihan `location`:
 Sampai di sini yang bisa diuji baru jalur proxy-nya, bukan situsnya:
 
 ```bash
-curl http://sanata.id/health     # {"success":true,...} — Nginx → Express jalan
+curl http://sanatagroup.id/health     # {"success":true,...} — Nginx → Express jalan
 ```
 
 Halaman publik **belum** akan tampil benar. Server Component mengambil data lewat
@@ -1348,7 +1344,7 @@ beres setelah langkah 5, tanpa perlu build ulang.
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d sanata.id -d www.sanata.id
+sudo certbot --nginx -d sanatagroup.id -d www.sanatagroup.id
 ```
 
 Certbot menyunting `sanata.conf` di tempat: menambahkan blok `listen 443 ssl`, path
@@ -1375,9 +1371,9 @@ Jalankan `sudo nginx -t && sudo systemctl reload nginx` setelah menyunting.
 ### 6. Verifikasi
 
 ```bash
-curl -I https://sanata.id                 # 200, halaman publik dari Next.js
-curl  https://sanata.id/health            # {"success":true,"data":{"status":"ok",...}}
-curl -I https://sanata.id/api/products    # 200 dari Express
+curl -I https://sanatagroup.id                 # 200, halaman publik dari Next.js
+curl  https://sanatagroup.id/health            # {"success":true,"data":{"status":"ok",...}}
+curl -I https://sanatagroup.id/api/products    # 200 dari Express
 pm2 status                                # kedua proses "online", restart 0
 ```
 
@@ -1385,14 +1381,14 @@ Pastikan juga IP klien benar-benar sampai ke Express — ini yang paling sering 
 salah. Jalankan dari **dua mesin berbeda** (mis. server dan laptop Anda):
 
 ```bash
-curl -sI https://sanata.id/api/products | grep -i ratelimit-remaining
+curl -sI https://sanatagroup.id/api/products | grep -i ratelimit-remaining
 ```
 
 Nilai `RateLimit-Remaining` harus turun **terpisah** untuk tiap mesin. Bila dua mesin
 berbagi hitungan yang sama, `X-Forwarded-For` tidak sampai dan seluruh pengunjung memakai
 satu kuota — periksa `include` snippet proxy di setiap `location`.
 
-Lalu login ke `https://sanata.id/admin` dan pastikan sesi bertahan setelah refresh — bila
+Lalu login ke `https://sanatagroup.id/admin` dan pastikan sesi bertahan setelah refresh — bila
 gagal, penyebab tersering adalah `CLIENT_URL` masih `localhost` atau `NODE_ENV` belum
 `production` (cookie tidak dikirim `secure` di belakang HTTPS).
 
@@ -1605,73 +1601,133 @@ reload tanpa build ulang hanya menghidupkan kembali versi lama.
 - Channel adapters siap pakai:
   - Email via SMTP backend
   - Telegram via Bot API
-  - WhatsApp via Baileys gateway pattern
-  - WhatsApp Official via Meta Cloud API
-  - WhatsApp via gateway pattern lain (WAHA / Evolution API) bila masih dipakai
-  - Instagram via Meta Messaging API
+  - WhatsApp via gateway OpenWA (self-hosted)
+  - Instagram via Meta Messaging API dan modul opensource `instagram-private-api`
   - Facebook via Messenger API
+  - Threads via modul opensource `threads-api`
 - Setiap pengiriman disimpan per-recipient sehingga status `SENT`, `FAILED`, dan `PARTIAL`
   bisa diaudit dari admin panel.
 - Routing broadcast membagi pengiriman berdasarkan akun aktif dengan prioritas, weight, dan limit
   per akun, sehingga volume kecil/menengah bisa disebar ke beberapa sender WhatsApp.
-- QR pairing untuk akun `WHATSAPP_BAILEYS` — jalur utama sekarang berbasis QR, bukan JSON:
-  - kartu **Perangkat WhatsApp** di `/admin/broadcasts` › tombol `Hubungkan WhatsApp`
-  - admin cukup mengisi nama perangkat; `accountKey`, `session`, `baseUrl`, dan `apiKey`
-    diisi otomatis dari `BAILEYS_GATEWAY_URL` / `BAILEYS_API_KEY` di `backend/.env`
-  - dialog menampilkan QR besar + instruksi langkah, memantau status tiap 3 detik, dan
-    menyegarkan QR sendiri saat kedaluwarsa — tidak perlu klik `Refresh` manual
-  - alternatif tanpa kamera: **kode pairing 8 karakter** dengan memasukkan nomor WhatsApp
-  - akun pengirim bisa dihapus dari kartu koneksi (riwayat campaign tetap tersimpan)
-  - form JSON lama tetap ada di balik disclosure `Konfigurasi lanjutan (JSON)` untuk gateway
-    non-standar
-  - backend menyediakan endpoint session:
-    - `POST /api/broadcasts/connections/whatsapp/quick-connect`
-    - `GET /api/broadcasts/connections/:id/session`
-    - `POST /api/broadcasts/connections/:id/session`
-    - `POST /api/broadcasts/connections/:id/session/refresh`
-    - `POST /api/broadcasts/connections/:id/session/pair`
-    - `DELETE /api/broadcasts/connections/:id/session`
-    - `DELETE /api/broadcasts/connections/:id`
-  - `mock-baileys-gateway.js` di root repo mensimulasikan gateway (QR, pairing code, logout,
-    plus `POST /sessions/:id/simulate-connect` untuk menguji status tersambung)
-  - konfigurasi manual akun Baileys di `config` (hanya bila tidak memakai quick-connect):
-    - `baseUrl`: alamat HTTP gateway Baileys Anda
-      - contoh lokal: `http://127.0.0.1:3005`
-      - contoh server LAN/VPS: `http://192.168.1.10:3005` atau `https://wa-gateway.sanata.id`
-      - isi hanya origin/base URL, tanpa path endpoint tambahan
-    - `session`: nama sesi akun WhatsApp di gateway
-      - contoh: `sanata-a`
-      - untuk multi account gunakan nama unik per akun, misalnya:
-        - `sanata-admin-1`
-        - `sanata-sales-1`
-        - `sanata-followup-1`
-      - nilai ini harus sama dengan session id yang dipakai gateway Baileys
-    - `apiKey` bila gateway memerlukan auth
-  - contoh `config` paling sederhana:
-    ```json
-    {
-      "provider": "baileys",
-      "baseUrl": "http://127.0.0.1:3005",
-      "apiKey": "",
-      "session": "sanata-a"
-    }
-    ```
-  - panduan isi field:
-    - jika gateway Baileys jalan di mesin yang sama dengan backend/admin, pakai `http://127.0.0.1:<port>`
-    - jika gateway jalan di server lain, pakai URL gateway tersebut yang bisa diakses backend
-    - `session` bukan nomor WhatsApp; ini adalah identifier internal untuk 1 akun
-    - 1 akun WhatsApp = 1 `session`
-    - 1 akun pengirim baru = buat `session` baru lagi
-  - optional override bila gateway Anda memakai path custom:
-    - `sessionInitEndpoint`
-    - `sessionStatusEndpoint`
-    - `sessionQrEndpoint`
-    - `sessionRefreshEndpoint`
-    - `sessionDisconnectEndpoint`
-  - jika gateway hanya mengembalikan QR string mentah, backend otomatis mengubahnya menjadi gambar
-    data URL agar langsung bisa dipindai dari admin panel.
-- Seeder membuat default account untuk Email, Telegram, WhatsApp Baileys, WhatsApp Official,
-  Instagram, dan Facebook, plus sample campaign agar Broadcast Center langsung punya data awal.
+- Seeder membuat default account untuk Email, Telegram, WhatsApp, Instagram, dan Facebook,
+  plus sample campaign agar Broadcast Center langsung punya data awal.
+
+#### WhatsApp via OpenWA (gateway self-hosted)
+
+WhatsApp tidak lagi ditangani socket Baileys di dalam proses backend. Sekarang memakai
+**OpenWA** — gateway WhatsApp opensource yang berdiri sendiri (REST API + webhook) dan
+dijalankan sebagai service terpisah.
+
+```
+Pengguna/Admin  ──►  Backend Sanata  ──REST (X-API-Key)──►  OpenWA  ──►  WhatsApp
+                         ▲                                       │
+                         └────────────── webhook (HMAC) ───────────┘
+```
+
+**Konfigurasi environment** (`backend/.env`,template lengkap ada di `backend/.env.example`):
+
+| Variabel | Wajib | Kegunaan |
+|----------|-------|----------|
+| `OPENWA_BASE_URL` | ya | Origin OpenWA **tanpa** prefix `/api`. Dev: `http://localhost:2785`. Produksi: `https://wa-gateway.sanatagroup.id` |
+| `OPENWA_API_KEY` | ya | Kunci API OpenWA, dikirim sebagai header `X-API-Key`. Wajib role `operator` atau lebih tinggi |
+| `OPENWA_WEBHOOK_SECRET` | ya (produksi) | Kunci HMAC-SHA256 penanda tangan delivery webhook. Minimal 16 karakter |
+| `OPENWA_WEBHOOK_URL` | ya (produksi) | URL publik backend yang menerima event OpenWA. Wajib HTTPS di produksi (OpenWA menolak host internal) |
+| `OPENWA_TIMEOUT_MS` | tidak | Timeout pemanggilan REST ke OpenWA (default `20000`) |
+
+Kunci API bisa diisi lewat environment **atau** lewat menu admin `Perangkat Tertaut` →
+`Kredensial API` → provider `Gateway WhatsApp` (disimpan terenkripsi AES-256-GCM di tabel
+`ApiCredential`). Kalau keduanya ada, nilai dari panel admin yang dipakai. Lokasi key di sisi
+OpenWA: `<folder data OpenWA>/data/.api-key`.
+
+> **Peran API key OpenWA.** OpenWA sendiri punya tingkat akses untuk API key. Backend
+> membutuhkan key dengan role **`operator`** atau lebih tinggi — key role `viewer` ditolak
+> OpenWA saat membuat/menjalankan session dan saat mendaftarkan webhook. Kalau session
+> gagal dibuat dengan error 403 dari gateway, periksa dulu role key-nya.
+>
+> **Nama session = `accountKey`.** `accountKey` koneksi WhatsApp dipakai apa adanya sebagai
+> nama session di OpenWA. Karena itu nama itu **hanya boleh huruf, angka, dan tanda hubung**
+> (maks. 50 karakter) — underscore tidak diterima OpenWA. Validator backend sudah menolak
+> `accountKey` WhatsApp yang melanggar aturan ini, dan seeder memakai pola
+> `wa-openwa-a` / `wa-openwa-b`.
+
+> **OpenWA di WSL + backend di Windows (dev).** `localhost` dari sisi OpenWA berarti
+> localhost WSL — backend Windows jadi tidak terjangkau. Pakai IP gateway WSL (= host
+> Windows): `wsl.exe -d Ubuntu -- bash -lc 'ip route | grep default'` → mis.
+> `172.18.112.1`, lalu `OPENWA_WEBHOOK_URL="http://172.18.112.1:5000/api/webhooks/openwa"`.
+> Host itu juga harus di-whitelist di sisi OpenWA (`/var/www/OpenWA/.env`):
+> `SSRF_ALLOWED_HOSTS=172.18.112.1` — tanpa itu OpenWA menolak pendaftaran webhook dengan
+> *"Destination address is not allowed"*. IP bisa berubah tiap WSL restart; cek ulang
+> kalau delivery webhook tiba-tiba 404.
+
+**Route webhook** — penerima event OpenWA. Route ini **tanpa JWT**; autentikasinya murni
+HMAC-SHA256, jadi aman terekspos ke internet:
+
+| Method | Path | Auth | Keterangan |
+|--------|------|------|------------|
+| `POST` | `/api/webhooks/openwa` | HMAC (`X-OpenWA-Signature`) | Menerima event OpenWA (`message.received`, `session.status`, dll). Di-mount SEBELUM `express.json()` agar body mentah bisa diverifikasi |
+| `GET` | `/api/webhooks/openwa/events` | JWT + role `ADMIN`/`EDITOR` | Daftar event inbound terakhir (jejak audit pesan masuk) |
+| `GET` | `/gateway/health` | JWT + role `ADMIN`/`EDITOR` | Health check koneksi ke OpenWA |
+| `POST` | `/gateway/sessions` | JWT + role `ADMIN`/`EDITOR` | Buat session OpenWA |
+| `POST` | `/gateway/sessions/:id/start` | JWT + role `ADMIN`/`EDITOR` | Jalankan engine + keluarkan QR |
+| `GET` | `/gateway/sessions/:id/qr` | JWT + role `ADMIN`/`EDITOR` | Ambil QR (PNG data URL) |
+| `POST` | `/gateway/sessions/:id/pairing-code` | JWT + role `ADMIN`/`EDITOR` | Kode pairing 8 karakter |
+| `POST` | `/gateway/sessions/:id/send` | JWT + role `ADMIN`/`EDITOR` | Kirim pesan teks |
+
+Header webhook yang diproses backend:
+
+| Header | Fungsi |
+|--------|--------|
+| `X-OpenWA-Signature` | `sha256=<hex>` — HMAC-SHA256 atas **body mentah**. Dicek dengan `timingSafeEqual` |
+| `X-OpenWA-Idempotency-Key` | Kunci idempotensi, stabil antar retry/replay. Disimpan UNIQUE di tabel `WhatsAppInboundEvent` |
+| `X-OpenWA-Delivery-Id` | Id percobaan delivery (baru tiap retry) — dipakai untuk korelasi log |
+| `X-OpenWA-Retry-Count` | Nomor percobaan; `0` = pengiriman pertama |
+| `X-OpenWA-Event` | Nama event, sama dengan field `event` di body |
+
+Webhook **didaftarkan otomatis** oleh backend setiap kali sesi WhatsApp dibuat — admin tidak
+perlu menyetelnya manual di dashboard OpenWA. Event yang ditangani:
+
+- `message.received` → pesan masuk dicatat di `WhatsAppInboundEvent`,last pesan disimpan
+  pada kontak broadcast yang cocok, dan admin mendapat notifikasi.
+- `session.status` → status koneksi WhatsApp di database ikut diperbarui (TERHUBUNG / TERPUTUS / ERROR).
+- Event lain dicatat sebagai jejak audit tanpa aksi lanjutan.
+
+Kalau `OPENWA_WEBHOOK_URL` kosong, backend tetap jalan dan pengiriman pesan tetap bisa dipakai —
+hanya event masuk yang tidak diterima.
+
+**Verifikasi route webhook** (butuh backend yang sedang berjalan + `OPENWA_WEBHOOK_SECRET` yang
+sama dengan yang dipakai backend):
+
+```bash
+cd backend
+PORT=5099 OPENWA_WEBHOOK_SECRET='rahasia-uji-webhook-1234567890' npx tsx src/index.ts
+# terminal lain:
+VERIFY_BASE_URL=http://localhost:5099 \
+OPENWA_WEBHOOK_SECRET='rahasia-uji-webhook-1234567890' \
+npx tsx scripts/verify-openwa-webhook.ts
+```
+
+Skrip di atas menguji: signature benar → 200, signature salah/hilang → 401, delivery kembar →
+`DUPLICATE` (idempotensi), body rusak → 400, event tercatat di `WhatsAppInboundEvent`, dan
+event `session.status` memperbarui status koneksi. Data uji dibersihkan otomatis.
+
+**QR pairing** untuk akun `WHATSAPP_OPENWA`:
+- kartu **Perangkat WhatsApp** di `/admin/broadcasts` › tombol `Hubungkan WhatsApp`
+- admin cukup mengisi nama perangkat; `accountKey` dipakai sebagai **nama session OpenWA**
+- dialog menampilkan QR besar (PNG data URL langsung dari OpenWA), memantau status tiap 2.5
+  detik, dan menampilkan instructions pairing langkah demi langkah
+- alternatif tanpa kamera: **kode pairing 8 karakter** dengan memasukkan nomor WhatsApp
+- akun pengirim bisa dihapus dari kartu koneksi (riwayat campaign tetap tersimpan)
+- backend menyediakan endpoint session:
+  - `POST /api/broadcasts/connections/whatsapp/quick-connect`
+  - `GET /api/broadcasts/connections/:id/session`
+  - `POST /api/broadcasts/connections/:id/session`
+  - `POST /api/broadcasts/connections/:id/session/refresh`
+  - `POST /api/broadcasts/connections/:id/session/pair`
+  - `DELETE /api/broadcasts/connections/:id/session`
+  - `DELETE /api/broadcasts/connections/:id`
+- 1 akun WhatsApp = 1 `accountKey` = 1 session OpenWA. Multi-account memakai nama unik per akun
+  (mis. `sanata-admin-1`, `sanata-sales-1`).
+
 
 **SEO** — `/admin/seo`
 - Skor on-page per konten (judul, meta deskripsi, panjang, slug, gambar sosial, subjudul, dan
@@ -1898,8 +1954,11 @@ moving to the next — see git log for history.
 - Existing local databases may need `npm run prisma:seed` again after pulling newer code so newly
   added CMS keys/collections are populated.
 - Database lokal yang sudah lebih lama akan mempertahankan akun WhatsApp lama hasil migrasi;
-  jalankan `npm run prisma:seed` untuk menambahkan profil Baileys/Official default tanpa
+  jalankan `npm run prisma:seed` untuk menambahkan profil WhatsApp (OpenWA) default tanpa
   menimpa akun yang sudah ada.
+- Provider enum `BroadcastProvider` berubah dari `WHATSAPP_BAILEYS` menjadi `WHATSAPP_OPENWA`
+  (migration `20261112120000_rename_whatsapp_provider_to_openwa`). Migration ini memakai
+  `ALTER TYPE ... RENAME VALUE` sehingga baris data yang sudah ada tetap terhubung.
 - Jika `npm run prisma:generate` gagal di Windows dengan `EPERM ... query_engine-windows.dll.node`,
   hentikan dulu proses backend/dev server yang sedang memakai Prisma engine, lalu jalankan ulang
   `npm run prisma:generate`.

@@ -109,7 +109,7 @@ export const openapiSpec = {
             enum: [
               "EMAIL_SMTP",
               "TELEGRAM_BOT",
-              "WHATSAPP_BAILEYS",
+              "WHATSAPP_OPENWA",
               "INSTAGRAM_META",
               "INSTAGRAM_PRIVATE_API",
               "THREADS_API",
@@ -138,7 +138,7 @@ export const openapiSpec = {
         type: "object",
         properties: {
           connectionId: { type: "string" },
-          provider: { type: "string", enum: ["WHATSAPP_BAILEYS"] },
+          provider: { type: "string", enum: ["WHATSAPP_OPENWA"] },
           sessionKey: { type: "string" },
           state: {
             type: "string",
@@ -399,7 +399,7 @@ export const openapiSpec = {
     "/broadcasts/connections/{id}/test": {
       post: {
         tags: ["Broadcasts"],
-        summary: "Test a sender account against SMTP, Telegram, Baileys, WhatsApp Official, or Meta APIs (admin/editor)",
+        summary: "Test a sender account against SMTP, Telegram, OpenWA, WhatsApp Official, or Meta APIs (admin/editor)",
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { "200": { description: "Test result" } },
       },
@@ -407,19 +407,19 @@ export const openapiSpec = {
     "/broadcasts/connections/{id}/session": {
       get: {
         tags: ["Broadcasts"],
-        summary: "Get the current Baileys QR session state for a sender account (admin/editor)",
+        summary: "Get the current OpenWA QR session state for a sender account (admin/editor)",
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { "200": { description: "Session state" } },
       },
       post: {
         tags: ["Broadcasts"],
-        summary: "Create or initialize a Baileys QR session for a sender account (admin/editor)",
+        summary: "Create or initialize an OpenWA QR session for a sender account (admin/editor)",
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { "200": { description: "Session initialized" } },
       },
       delete: {
         tags: ["Broadcasts"],
-        summary: "Disconnect a Baileys QR session for a sender account (admin/editor)",
+        summary: "Disconnect an OpenWA QR session for a sender account (admin/editor)",
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { "200": { description: "Session disconnected" } },
       },
@@ -427,7 +427,7 @@ export const openapiSpec = {
     "/broadcasts/connections/{id}/session/refresh": {
       post: {
         tags: ["Broadcasts"],
-        summary: "Refresh or regenerate the latest Baileys QR code for a sender account (admin/editor)",
+        summary: "Refresh or regenerate the latest OpenWA QR code for a sender account (admin/editor)",
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
         responses: { "200": { description: "QR refreshed" } },
       },

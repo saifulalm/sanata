@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 const DEFAULT_INFO = [
   { icon: MapPin, label: "Kantor Pusat", value: "Jl. Sudirman No. 88, Jakarta Selatan" },
   { icon: Phone, label: "Telepon", value: "+62 21 555 0192" },
-  { icon: Mail, label: "Email", value: "hello@sanata.id" },
+  { icon: Mail, label: "Email", value: "hello@sanatagroup.id" },
 ];
 
 export default async function ContactPage() {

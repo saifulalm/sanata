@@ -29,6 +29,42 @@ function getAccessTokenFromCookie(): string | null {
 }
 
 /**
+ * Ringkas pesan error dari backend — termasuk detail validasi per field.
+ *
+ * Backend menjawab 422 dengan `message: "Validation failed"` (generik) dan
+ * `errors: [{ path, message }]`. Tanpa helper ini, panel hanya menampilkan
+ * "Validation failed" sehingga admin tidak tahu field mana yang salah.
+ *
+ * @param err Error yang ditangkap dari pemanggilan API.
+ * @returns Pesan yang layak ditampilkan ke pengguna.
+ */
+export function formatAdminError(err: unknown, fallback: string): string {
+  if (!(err instanceof AdminApiError)) {
+    return err instanceof Error ? err.message : fallback;
+  }
+
+  const details = err.errors;
+  if (Array.isArray(details)) {
+    const lines = details
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const record = item as { path?: string; message?: string };
+          const label = record.path ? record.path : "input";
+          return record.message ? `${label}: ${record.message}` : label;
+        }
+        return String(item);
+      })
+      .filter(Boolean);
+
+    if (lines.length > 0) {
+      return `${err.message} — ${lines.join("; ")}`;
+    }
+  }
+
+  return err.message || fallback;
+}
+
+/**
  * Client-side admin fetch - uses ACCESS_COOKIE for auth
  * ACCESS_COOKIE is set with httpOnly: false so JavaScript can read it
  * REFRESH_COOKIE is httpOnly (server-only), so refresh must be handled server-side

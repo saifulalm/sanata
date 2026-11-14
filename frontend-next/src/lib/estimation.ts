@@ -29,8 +29,23 @@ export interface PriceItem {
   type: ResourceType;
   unit: string;
   unitPrice: string;
+  /** Salinan kode daerah acuan (mis. "JKT"). Sumber kebenaran: `regionId`. */
   region: string | null;
+  /** Id master daerah acuan. `null` = harga master bersifat umum. */
+  regionId: string | null;
+  /** Detail master daerah acuan, kalau ada. */
+  regionRef: {
+    id: string;
+    code: string;
+    name: string;
+    province: string | null;
+    island: string | null;
+  } | null;
   isActive: boolean;
+  /** Kapan harga satuan terakhir berubah. */
+  lastUpdated: string | null;
+  /** Asal perubahan harga terakhir: "manual" | "excel" | "scrape". */
+  updateSource: string | null;
 }
 
 export interface AhspComponentLine {
@@ -43,6 +58,24 @@ export interface AhspComponentLine {
   unitPrice: string;
   coefficient: string;
   subtotal: string;
+  /**
+   * True bila harga komponen berasal dari data harga daerah, bukan master.
+   *
+   * Backend memakai `?regionId=` untuk memilih acuan daerah; tanpa
+   * parameter ini semua harga memakai master `PriceItem.unitPrice`.
+   */
+  priceFromRegion: boolean;
+  /** Kode daerah acuan (mis. "JKT") bila harga berasal dari data daerah. */
+  regionCode: string | null;
+  /** Nama sumber harga daerah (mis. "EXCEL_IMPORT - SNI Jakarta"). */
+  source: string | null;
+  /**
+   * True bila harga master yang dipakai terikat daerah LAIN dari daerah
+   * acuan — harga tersebut belum tentu berlaku di lokasi proyek.
+   */
+  masterRegionMismatch: boolean;
+  /** Kode daerah acuan master harga satuan (mis. "JKT"). */
+  masterRegionCode: string | null;
 }
 
 export interface Ahsp {
@@ -92,6 +125,8 @@ export interface RabListRow {
   total: string;
   createdAt: string;
   createdBy: { id: string; name: string };
+  /** Daerah acuan harga proyek — null bila memakai harga master. */
+  region: { id: string; code: string; name: string } | null;
   _count: { sections: number };
 }
 
@@ -106,6 +141,10 @@ export interface Rab {
   taxPct: string;
   discountPct: string;
   notes: string | null;
+  /** Daerah acuan harga proyek (id master `Region`). */
+  regionId: string | null;
+  /** Master daerah acuan — null bila RAB memakai harga master. */
+  region: { id: string; code: string; name: string } | null;
   subtotal: string;
   discountAmount: string;
   taxAmount: string;
@@ -398,6 +437,8 @@ export interface QuotationSnapshot {
   rabNumber: string;
   rabTitle: string;
   location: string | null;
+  /** Daerah acuan harga saat penawaran dibuat — null = harga master. */
+  region: { id: string; code: string; name: string } | null;
   taxPct: string;
   discountPct: string;
   sections: {

@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Search,
   Eye,
+  Pencil,
 } from "lucide-react";
 import { Badge, btn, EmptyState, inputClass, Panel, PageHeader, selectClass, TableWrap, Td, Th, Toolbar, Tr } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -33,6 +34,7 @@ import {
   syncSocialAccount,
   updateSocialAccount,
 } from "@/lib/socialClient";
+import { SocialScrapePanel } from "./SocialScrapePanel";
 import type {
   SocialAccount,
   SocialPaginatedMeta,
@@ -96,6 +98,13 @@ export function SocialMediaCenter({
   const [scrapeResult, setScrapeResult] = useState<SocialScrapeResult | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<SocialAccount | null>(null);
+
+  // Formulir ubah akun. `editTarget` null berarti formulir tertutup.
+  // Password tidak pernah di-prefill — nilai penuhnya hanya ada di server.
+  const [editTarget, setEditTarget] = useState<SocialAccount | null>(null);
+  const [editPassword, setEditPassword] = useState("");
+  const [editLabel, setEditLabel] = useState("");
+  const [editEnabled, setEditEnabled] = useState(true);
 
   const notify = useCallback((tone: "success" | "error", text: string) => {
     setMessage({ tone, text });
@@ -189,6 +198,43 @@ export function SocialMediaCenter({
       await updateSocialAccount(account.id, { isEnabled: !account.isEnabled });
       await reloadAccounts();
       return `Akun ${account.username} ${account.isEnabled ? "dinonaktifkan" : "diaktifkan"}.`;
+    });
+  };
+
+  /** Buka formulir ubah akun — field di-prefill dari data yang tersimpan. */
+  const handleOpenEdit = (account: SocialAccount) => {
+    setEditTarget(account);
+    setEditPassword("");
+    setEditLabel(account.label ?? "");
+    setEditEnabled(account.isEnabled);
+  };
+
+  /**
+   * Simpan perubahan akun.
+   *
+   * Password hanya dikirim kalau admin mengetiknya ulang; kolom kosong
+   * berarti "jangan diubah". Label justru selalu dikirim — termasuk string
+   * kosong — supaya catatan lama bisa dikosongkan oleh admin.
+   */
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    const target = editTarget;
+    await run(`edit:${target.id}`, async () => {
+      const payload: {
+        label: string | null;
+        password?: string;
+        isEnabled: boolean;
+      } = {
+        label: editLabel.trim() || null,
+        isEnabled: editEnabled,
+      };
+      if (editPassword.trim()) payload.password = editPassword.trim();
+
+      await updateSocialAccount(target.id, payload);
+      await reloadAccounts();
+      setEditTarget(null);
+      setEditPassword("");
+      return `Akun ${target.username} diperbarui.`;
     });
   };
 
@@ -524,6 +570,12 @@ export function SocialMediaCenter({
                             busy={pending === `toggle:${account.id}`}
                             onClick={() => handleToggleEnabled(account)}
                           />
+                          <IconAction
+                            label="Ubah"
+                            icon={Pencil}
+                            busy={pending === `edit:${account.id}`}
+                            onClick={() => handleOpenEdit(account)}
+                          />
                           {account.sessionStatus !== "DISCONNECTED" && (
                             <IconAction
                               label="Logout"
@@ -549,6 +601,97 @@ export function SocialMediaCenter({
           </TableWrap>
         )}
       </Panel>
+
+      {/* Formulir ubah akun */}
+      {editTarget && (
+        <Panel
+          title={`Ubah Akun @${editTarget.username}`}
+          description="Password tidak pernah ditampilkan. Kosongkan bila tidak diubah."
+        >
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
+                Platform
+              </span>
+              <input
+                className={`${inputClass} opacity-60`}
+                value={PLATFORM_META[editTarget.platform].label}
+                readOnly
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
+                Username
+              </span>
+              <input
+                className={`${inputClass} opacity-60`}
+                value={`@${editTarget.username}`}
+                readOnly
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
+                Password <span className="normal-case text-charcoal-600">(opsional)</span>
+              </span>
+              <input
+                type="password"
+                className={inputClass}
+                placeholder="••••••••"
+                value={editPassword}
+                onChange={(e) => setEditPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
+                Label
+              </span>
+              <input
+                className={inputClass}
+                placeholder="Akun utama Sanata"
+                value={editLabel}
+                onChange={(e) => setEditLabel(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <label className="mt-4 flex items-center gap-2.5 text-sm text-charcoal-300">
+            <input
+              type="checkbox"
+              checked={editEnabled}
+              onChange={(e) => setEditEnabled(e.target.checked)}
+              className="h-4 w-4 rounded border-white/20 accent-desert-400"
+            />
+            Aktifkan akun ini
+          </label>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btn("primary", "sm")}
+              onClick={handleSaveEdit}
+              disabled={pending === `edit:${editTarget.id}`}
+            >
+              {pending === `edit:${editTarget.id}` ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Pencil size={14} />
+              )}
+              Simpan Perubahan
+            </button>
+            <button
+              type="button"
+              className={btn("ghost", "sm")}
+              onClick={() => setEditTarget(null)}
+            >
+              Batal
+            </button>
+          </div>
+        </Panel>
+      )}
 
       {/* Formulir publish */}
       {publishTarget && (
@@ -619,6 +762,12 @@ export function SocialMediaCenter({
           </div>
         </Panel>
       )}
+
+      {/* ------------------------------------------------------------------
+          Scrapping Instagram & Threads (panel terpisah, lihat
+          `SocialScrapePanel.tsx`)
+      ------------------------------------------------------------------ */}
+      <SocialScrapePanel />
 
       {/* Scraping halaman publik */}
       <Panel

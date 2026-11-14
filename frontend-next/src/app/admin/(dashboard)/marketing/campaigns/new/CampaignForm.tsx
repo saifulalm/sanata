@@ -8,42 +8,54 @@ import {
   createMarketingCampaignAction,
   type MarketingActionState,
 } from "../../actions";
+import {
+  MARKETING_CHANNELS,
+  MARKETING_CHANNEL_KEYS,
+  type MarketingChannelKey,
+} from "@/lib/marketingChannels";
+import type { MarketingConnection } from "@/lib/marketing";
 
 /**
  * Formulir pembuatan kampanye.
  *
  * Kanal menentukan field mana yang relevan: kampanye email memerlukan
- * subjek, sedangkan WhatsApp/Instagram/SMS tidak. Formulir hanya menampilkan
- * input yang memang dipakai backend supaya tidak ada data yang diam-diam
- * terkirim ke kolom yang keliru.
+ * subjek, sedangkan WhatsApp/Instagram/Telegram tidak. Formulir hanya
+ * menampilkan input yang memang dipakai backend supaya tidak ada data yang
+ * diam-diam terkirim ke kolom yang keliru.
  */
-
-const CHANNELS = [
-  { value: "WHATSAPP", label: "WhatsApp", hint: "Kirim lewat perangkat yang tertaut" },
-  { value: "EMAIL", label: "Email", hint: "Memerlukan subjek" },
-  { value: "INSTAGRAM", label: "Instagram", hint: "Via Instagram Messaging" },
-  { value: "FACEBOOK", label: "Facebook", hint: "Via Facebook Messenger" },
-  { value: "SMS", label: "SMS", hint: "Melalui gateway SMS" },
-] as const;
 
 const AUDIENCES = [
   { value: "ALL_CONTACTS", label: "Semua kontak" },
   { value: "SUBSCRIBERS", label: "Kontak subscribed" },
   { value: "TAGGED", label: "Kontak bertag" },
+  { value: "BROADCAST_LIST", label: "Daftar kontak" },
 ] as const;
 
 const initialState: MarketingActionState = { status: "idle" };
 
 export function NewCampaignForm({
   templates,
+  connections,
 }: {
   templates: Array<{ id: string; name: string; type: string }>;
+  /** Koneksi akun pengirim yang aktif, dikelompokkan per kanal. */
+  connections: MarketingConnection[];
 }) {
   const [state, formAction, pending] = useActionState(
     createMarketingCampaignAction,
     initialState
   );
   const router = useRouter();
+
+  // Koneksi dikelompokkan per kanal supaya pilihan akun.sender
+  // otomatis mengikuti kanal yang dipilih admin.
+  const connectionsByChannel = connections.reduce<Record<string, MarketingConnection[]>>(
+    (acc, connection) => {
+      (acc[connection.channel] ??= []).push(connection);
+      return acc;
+    },
+    {}
+  );
 
   return (
     <form action={formAction} className="space-y-6">
@@ -138,28 +150,64 @@ export function NewCampaignForm({
           <section className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
             <h2 className="text-sm font-semibold text-charcoal-50">Kanal</h2>
             <div className="mt-3 space-y-2">
-              {CHANNELS.map((channel) => (
-                <label
-                  key={channel.value}
-                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3 transition hover:border-desert-400/30 has-[:checked]:border-desert-400/40 has-[:checked]:bg-desert-400/10"
-                >
-                  <input
-                    type="radio"
-                    name="channel"
-                    value={channel.value}
-                    defaultChecked={channel.value === "WHATSAPP"}
-                    className="mt-1 accent-[#C9AD82]"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-charcoal-100">
-                      {channel.label}
+              {MARKETING_CHANNEL_KEYS.map((key) => {
+                const meta = MARKETING_CHANNELS[key];
+                const hasConnection = (connectionsByChannel[key]?.length ?? 0) > 0;
+                return (
+                  <label
+                    key={key}
+                    className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3 transition hover:border-desert-400/30 has-[:checked]:border-desert-400/40 has-[:checked]:bg-desert-400/10"
+                  >
+                    <input
+                      type="radio"
+                      name="channel"
+                      value={key}
+                      defaultChecked={key === "WHATSAPP"}
+                      className="mt-1 accent-[#C9AD82]"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-charcoal-100">
+                        {meta.label}
+                      </span>
+                      <span className="block text-xs text-charcoal-500">
+                        {meta.hint}
+                      </span>
+                      {!hasConnection && (
+                        <span className="mt-1 block text-[11px] text-amber-300/90">
+                          Belum ada akun pengirim aktif untuk kanal ini.
+                        </span>
+                      )}
                     </span>
-                    <span className="block text-xs text-charcoal-500">
-                      {channel.hint}
-                    </span>
-                  </span>
-                </label>
-              ))}
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
+            <h2 className="text-sm font-semibold text-charcoal-50">Akun Pengirim</h2>
+            <p className="mt-0.5 text-xs text-charcoal-400">
+              Kosongkan untuk memakai seluruh akun aktif kanal tersebut.
+            </p>
+            <div className="mt-3">
+              <select
+                name="connectionId"
+                defaultValue=""
+                className="w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
+              >
+                <option value="">Otomatis (pilih akun aktif)</option>
+                {connections.map((connection) => (
+                  <option key={connection.id} value={connection.id}>
+                    {connection.label} — {MARKETING_CHANNELS[connection.channel as MarketingChannelKey]?.label ?? connection.channel}
+                  </option>
+                ))}
+              </select>
+              {connections.length === 0 && (
+                <p className="mt-2 text-[11px] text-amber-300/90">
+                  Belum ada akun pengirim aktif. Hubungkan akun lewat menu Broadcast
+                  atau Perangkat Tertaut sebelum mengirim kampanye.
+                </p>
+              )}
             </div>
           </section>
 

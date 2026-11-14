@@ -18,7 +18,15 @@ import { SocialPlatform, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { ApiError } from "@/utils/ApiError";
+import { assertSafeUrl } from "@/utils/ssrf";
 import { decryptJson, decryptSecret, encryptJson, encryptSecret } from "@/lib/secretCrypto";
+import {
+  extractShortcode,
+  fetchInstagramPublicProfile,
+  fetchPublicPostDetail,
+  fetchPublicPostLinks,
+  fetchThreadsPublicProfile,
+} from "@/services/socialPublicFallback.service";
 
 /* -------------------------------------------------------------------------
  * Tipe & konstanta
@@ -270,12 +278,23 @@ function mapThreadsPost(thread: unknown): SocialPostItem | null {
   };
 }
 
-/** Mengambil profil Threads (public, tanpa login). */
+/**
+ * Mengambil profil Threads (public, tanpa login).
+ *
+ * `threads-api` mengembalikan `data.userData = null` untuk profil publik
+ * tanpa sesi login, dan repo pustakanya sudah di-ARSIPKAN atas permintaan
+ * Meta (terverifikasi 2026-11-13). Karena itu jalur utama dibungkus penuh
+ * dalam `try` — termasuk pengambilan user ID — supaya kegagalan pustaka
+ * selalu turun ke jalur halaman publik (Chromium headless) yang terbukti
+ * masih hidup.
+ */
 export async function fetchThreadsProfile(username: string): Promise<SocialProfile> {
-  const client = buildThreadsClient({ username });
-  const userId = await threadsUserId(username, client);
+  let userId: string | null = null;
 
   try {
+    const client = buildThreadsClient({ username });
+    userId = await threadsUserId(username, client);
+
     const profile = await withTimeout(
       client.getUserProfile(userId),
       REQUEST_TIMEOUT_MS,
@@ -293,43 +312,112 @@ export async function fetchThreadsProfile(username: string): Promise<SocialProfi
       following,
       postCount: threadsCount,
       bio: (profile.biography as string) ?? null,
-      url: `https://www.threads.com/@${username}`,
+      url: `https://www.threads.net/@${username}`,
     };
   } catch (error) {
-    // Endpoint profil GraphQL kadang berubah; fallback ke data minimal yang
-    // pasti terbaca (user id + handle).
-    logger.warn(`Profil Threads ${username} tidak lengkap: ${safeErrorMessage(error)}`);
+    // Endpoint profil GraphQL sering berubah; fallback ke halaman publik
+    // dulu, baru ke data minimal yang pasti terbaca.
+    logger.warn(
+      `Profil Threads ${username} tidak lengkap: ${safeErrorMessage(error)}`
+    );
+  }
+
+  const publicProfile = await fetchThreadsPublicProfile(username);
+  if (publicProfile && !publicProfile.notFound) {
     return {
-      username,
+      username: publicProfile.username,
       externalUserId: userId,
-      displayName: null,
-      avatarUrl: null,
-      followers: null,
-      following: null,
-      postCount: null,
-      bio: null,
-      url: `https://www.threads.com/@${username}`,
+      displayName: publicProfile.displayName,
+      avatarUrl: publicProfile.avatarUrl,
+      followers: publicProfile.followers,
+      following: publicProfile.following,
+      postCount: publicProfile.postCount,
+      bio: publicProfile.bio,
+      url: publicProfile.url,
     };
   }
+
+  // Data minimal yang pasti terbaca (user id + handle).
+  return {
+    username,
+    externalUserId: userId,
+    displayName: null,
+    avatarUrl: null,
+    followers: null,
+    following: null,
+    postCount: null,
+    bio: null,
+    url: `https://www.threads.net/@${username}`,
+  };
 }
 
-/** Mengambil daftar post Threads terbaru. */
+/**
+ * Mengambil daftar post Threads terbaru.
+ *
+ * Kalau `threads-api` gagal (butuh sesi login), jatuh ke jalur halaman
+ * publik. Berbeda dengan versi lama, jalur ini tidak berhenti pada tautan
+ * saja: setiap halaman post dibuka dan di-parse untuk memperoleh caption,
+ * tanggal publikasi, dan media. Broadcast ini dibatasi jumlah post yang
+ * detail-nya diambil supaya waktu sinkronisasi tetap terkendali.
+ */
 export async function fetchThreadsPosts(username: string, limit = 20): Promise<SocialPostItem[]> {
-  const client = buildThreadsClient({ username });
-  const userId = await threadsUserId(username, client);
-  const threads = await withTimeout(
-    client.getUserProfileThreads(userId),
-    REQUEST_TIMEOUT_MS,
-    "Pengambilan post Threads"
-  );
+  try {
+    const client = buildThreadsClient({ username });
+    const userId = await threadsUserId(username, client);
+    const threads = await withTimeout(
+      client.getUserProfileThreads(userId),
+      REQUEST_TIMEOUT_MS,
+      "Pengambilan post Threads"
+    );
 
-  const items = Array.isArray(threads) ? threads : [];
-  const mapped = items
-    .map(mapThreadsPost)
-    .filter((item): item is SocialPostItem => item !== null)
-    .slice(0, Math.min(limit, MAX_POSTS_PER_SYNC));
+    const items = Array.isArray(threads) ? threads : [];
+    const mapped = items
+      .map(mapThreadsPost)
+      .filter((item): item is SocialPostItem => item !== null)
+      .slice(0, Math.min(limit, MAX_POSTS_PER_SYNC));
 
-  return mapped;
+    return mapped;
+  } catch (error) {
+    logger.warn(
+      `API Threads gagal untuk @${username}: ${safeErrorMessage(error)}. ` +
+        "Menggunakan jalur halaman publik."
+    );
+  }
+
+  const links = await fetchPublicPostLinks(`https://www.threads.net/@${username}`);
+  const capped = links.slice(0, Math.min(limit, MAX_POSTS_PER_SYNC));
+
+  // Ambil detail post secara bertahap. Kegagalan satu halaman tidak
+  // menghentikan proses — post tetap tersimpan minimal berisi tautannya.
+  const items: SocialPostItem[] = [];
+  for (const link of capped) {
+    let detail: Awaited<ReturnType<typeof fetchPublicPostDetail>> | null = null;
+    try {
+      detail = await fetchPublicPostDetail(link.url);
+    } catch (error) {
+      logger.warn(
+        `Gagal membaca detail post Threads ${link.url}: ${safeErrorMessage(error)}`
+      );
+    }
+
+    items.push({
+      externalId: link.externalId,
+      url: link.url,
+      authorHandle: detail?.authorHandle ?? username,
+      authorName: detail?.authorName ?? null,
+      caption: detail?.caption ?? null,
+      mediaUrl: detail?.mediaUrl ?? null,
+      thumbnailUrl: detail?.thumbnailUrl ?? null,
+      likeCount: detail?.likeCount ?? null,
+      commentCount: detail?.commentCount ?? null,
+      repostCount: null,
+      viewCount: null,
+      postedAt: detail?.postedAt ?? null,
+      raw: { source: "public-page", url: link.url },
+    });
+  }
+
+  return items;
 }
 
 /** Mempublikasikan post baru ke Threads. */
@@ -426,91 +514,185 @@ export async function loginInstagram(
   return { client, sessionState, userId: String(userId) };
 }
 
-/** Mengambil profil Instagram (public, tanpa login). */
+/**
+ * Mengambil profil Instagram (public, tanpa login).
+ *
+ * Jalur utama memakai `instagram-private-api`, tapi pustaka itu sudah
+ * membalas `403 login_required` untuk semua endpoint publik (terverifikasi
+ * 2026-11-13). Karena itu ada jalur cadangan: membaca halaman publik lewat
+ * Chromium headless (`socialPublicFallback.service.ts`).
+ *
+ * Urutan percobaan:
+ * 1. API privat (kalau suatu hari pustakanya diperbaiki lagi).
+ * 2. Halaman publik — satu-satunya jalur yang masih bekerja sekarang.
+ */
 export async function fetchInstagramProfile(username: string): Promise<SocialProfile> {
-  const client = await buildInstagramClient(null);
-  const userId = await withTimeout(
-    client.user.getIdByUsername(username),
-    REQUEST_TIMEOUT_MS,
-    "Pengambilan user ID Instagram"
-  );
-  const info = await withTimeout(
-    client.user.info(userId),
-    REQUEST_TIMEOUT_MS,
-    "Pengambilan profil Instagram"
-  );
+  try {
+    const client = await buildInstagramClient(null);
+    const userId = await withTimeout(
+      client.user.getIdByUsername(username),
+      REQUEST_TIMEOUT_MS,
+      "Pengambilan user ID Instagram"
+    );
+    const info = await withTimeout(
+      client.user.info(userId),
+      REQUEST_TIMEOUT_MS,
+      "Pengambilan profil Instagram"
+    );
 
   const followers = info.edge_followed_by as { count?: number } | undefined;
   const following = info.edge_follow as { count?: number } | undefined;
   const posts = info.edge_owner_to_timeline_media as { count?: number } | undefined;
 
-  return {
-    username: (info.username as string) ?? username,
-    externalUserId: String(userId),
-    displayName: (info.full_name as string) ?? null,
-    avatarUrl: (info.profile_pic_url_hd as string) ?? (info.profile_pic_url as string) ?? null,
-    followers: followers?.count ?? null,
-    following: following?.count ?? null,
-    postCount: posts?.count ?? null,
-    bio: (info.biography as string) ?? null,
-    url: `https://www.instagram.com/${username}/`,
-  };
+    return {
+      username: (info.username as string) ?? username,
+      externalUserId: String(userId),
+      displayName: (info.full_name as string) ?? null,
+      avatarUrl: (info.profile_pic_url_hd as string) ?? (info.profile_pic_url as string) ?? null,
+      followers: followers?.count ?? null,
+      following: following?.count ?? null,
+      postCount: posts?.count ?? null,
+      bio: (info.biography as string) ?? null,
+      url: `https://www.instagram.com/${username}/`,
+    };
+  } catch (error) {
+    // API privat gagal (403 login_required) — falls back ke halaman publik.
+    logger.warn(
+      `API privat Instagram gagal untuk @${username}: ${safeErrorMessage(error)}. ` +
+        "Menggunakan jalur halaman publik."
+    );
+  }
+
+  return fetchInstagramPublicProfile(username).then((profile) => {
+    if (!profile) {
+      throw ApiError.badRequest(
+        `Profil Instagram @${username} tidak dapat dibaca dari API maupun halaman publik.`
+      );
+    }
+    if (profile.notFound) {
+      throw ApiError.notFound(
+        `Profil Instagram @${username} tidak tersedia (akun tidak ada, privat, atau salah handle).`
+      );
+    }
+    return {
+      username: profile.username,
+      externalUserId: null,
+      displayName: profile.displayName,
+      avatarUrl: profile.avatarUrl,
+      followers: profile.followers,
+      following: profile.following,
+      postCount: profile.postCount,
+      bio: profile.bio,
+      url: profile.url,
+    };
+  });
 }
 
-/** Mengambil daftar post Instagram terbaru. */
+/**
+ * Mengambil daftar post Instagram terbaru.
+ *
+ * Jalur API privat dicoba lebih dulu. Kalau gagal (403 login_required),
+ * jatuh ke jalur halaman publik yang hanya bisa-stimak tautan post — cukup
+ * untuk mengisi daftar post di panel admin, walau tanpa statistik like.
+ */
 export async function fetchInstagramPosts(
   username: string,
   limit = 20,
   sessionState: unknown = null
 ): Promise<SocialPostItem[]> {
-  const client = await buildInstagramClient(sessionState);
-  const userId = await withTimeout(
-    client.user.getIdByUsername(username),
-    REQUEST_TIMEOUT_MS,
-    "Pengambilan user ID Instagram"
-  );
-  const info = await withTimeout(
-    client.user.info(userId),
-    REQUEST_TIMEOUT_MS,
-    "Pengambilan feed Instagram"
-  );
+  try {
+    const client = await buildInstagramClient(sessionState);
+    const userId = await withTimeout(
+      client.user.getIdByUsername(username),
+      REQUEST_TIMEOUT_MS,
+      "Pengambilan user ID Instagram"
+    );
+    const info = await withTimeout(
+      client.user.info(userId),
+      REQUEST_TIMEOUT_MS,
+      "Pengambilan feed Instagram"
+    );
 
   const timeline = info.edge_owner_to_timeline_media as
     | { edges?: Array<{ node: Record<string, unknown> }> }
     | undefined;
   const edges = timeline?.edges ?? [];
 
-  return edges.slice(0, Math.min(limit, MAX_POSTS_PER_SYNC)).map((edge) => {
-    const node = edge.node;
-    const code = typeof node.shortcode === "string" ? node.shortcode : null;
-    const captionEdges = node.edge_media_to_caption as
-      | { edges?: Array<{ node: { text?: string } }> }
-      | undefined;
-    const captionText = captionEdges?.edges?.[0]?.node?.text ?? null;
+    return edges.slice(0, Math.min(limit, MAX_POSTS_PER_SYNC)).map((edge) => {
+      const node = edge.node;
+      const code = typeof node.shortcode === "string" ? node.shortcode : null;
+      const captionEdges = node.edge_media_to_caption as
+        | { edges?: Array<{ node: { text?: string } }> }
+        | undefined;
+      const captionText = captionEdges?.edges?.[0]?.node?.text ?? null;
 
-    const likedBy = node.edge_liked_by as { count?: number } | undefined;
-    const comments = node.edge_media_to_comment as { count?: number } | undefined;
+      const likedBy = node.edge_liked_by as { count?: number } | undefined;
+      const comments = node.edge_media_to_comment as { count?: number } | undefined;
 
-    return {
-      externalId: String(node.id ?? code ?? ""),
-      url: code ? `https://www.instagram.com/p/${code}/` : `https://www.instagram.com/${username}/`,
+      return {
+        externalId: String(node.id ?? code ?? ""),
+        url: code ? `https://www.instagram.com/p/${code}/` : `https://www.instagram.com/${username}/`,
+        authorHandle: username,
+        authorName: (info.full_name as string) ?? null,
+        caption: captionText && captionText.length > 0 ? captionText : null,
+        mediaUrl:
+          pickLargestImage(node.image_versions2) ??
+          pickVideoUrl(node.video_versions) ??
+          null,
+        thumbnailUrl: pickLargestImage(node.image_versions2),
+        likeCount: typeof likedBy?.count === "number" ? likedBy.count : null,
+        commentCount: typeof comments?.count === "number" ? comments.count : null,
+        repostCount: null,
+        viewCount:
+          typeof node.video_view_count === "number" ? node.video_view_count : null,
+        postedAt: epochToDate(node.taken_at_timestamp),
+        raw: node,
+      };
+    });
+  } catch (error) {
+    logger.warn(
+      `API privat Instagram gagal untuk post @${username}: ${safeErrorMessage(error)}. ` +
+        "Menggunakan jalur halaman publik."
+    );
+  }
+
+  // Jalur halaman publik: tautan post diambil dari halaman profil, lalu
+  // tiap halaman post dibuka untuk memperoleh caption, tanggal, dan media.
+  // Kegagalan satu halaman tidak menghentikan proses.
+  const links = await fetchPublicPostLinks(
+    `https://www.instagram.com/${username}/`
+  );
+  const capped = links.slice(0, Math.min(limit, MAX_POSTS_PER_SYNC));
+
+  const items: SocialPostItem[] = [];
+  for (const link of capped) {
+    let detail: Awaited<ReturnType<typeof fetchPublicPostDetail>> | null = null;
+    try {
+      detail = await fetchPublicPostDetail(link.url);
+    } catch (error) {
+      logger.warn(
+        `Gagal membaca detail post Instagram ${link.url}: ${safeErrorMessage(error)}`
+      );
+    }
+
+    items.push({
+      externalId: link.externalId,
+      url: link.url,
       authorHandle: username,
-      authorName: (info.full_name as string) ?? null,
-      caption: captionText && captionText.length > 0 ? captionText : null,
-      mediaUrl:
-        pickLargestImage(node.image_versions2) ??
-        pickVideoUrl(node.video_versions) ??
-        null,
-      thumbnailUrl: pickLargestImage(node.image_versions2),
-      likeCount: typeof likedBy?.count === "number" ? likedBy.count : null,
-      commentCount: typeof comments?.count === "number" ? comments.count : null,
+      authorName: detail?.authorName ?? null,
+      caption: detail?.caption ?? null,
+      mediaUrl: detail?.mediaUrl ?? null,
+      thumbnailUrl: detail?.thumbnailUrl ?? null,
+      likeCount: detail?.likeCount ?? null,
+      commentCount: detail?.commentCount ?? null,
       repostCount: null,
-      viewCount:
-        typeof node.video_view_count === "number" ? node.video_view_count : null,
-      postedAt: epochToDate(node.taken_at_timestamp),
-      raw: node,
-    };
-  });
+      viewCount: null,
+      postedAt: detail?.postedAt ?? null,
+      raw: { source: "public-page", url: link.url },
+    });
+  }
+
+  return items;
 }
 
 /** Mempublikasikan foto ke Instagram. */
@@ -621,8 +803,8 @@ function loadPuppeteer(): { launch: (opts: Record<string, unknown>) => Promise<P
  * Menjalankan scraping halaman publik.
  *
  * Facebook memaksa login untuk halaman timeline, sehingga hasil scraping
- * facebook.com hanya Metadata profil (dari tag `og:`). Untuk timeline penuh,
- *Fb مهческие Feed perlu app review — handled lewat jalur Graph API terpisah.
+ * facebook.com hanya metadata profil (dari tag `og:`). Untuk timeline penuh,
+ * feed perlu app review — ditangani lewat jalur Graph API terpisah.
  */
 export async function scrapePublicPage(
   url: string,
@@ -634,6 +816,11 @@ export async function scrapePublicPage(
   postLinks: string[];
   text: string | null;
 }> {
+  // Validasi anti-SSRF sebelum browser membuka halaman. Tanpa ini, URL
+  // dari user bisa membuat Chromium menjemput alamat internal (metadata
+  // cloud, API lokal) lalu isinya dikembalikan ke pemanggil.
+  await assertSafeUrl(url);
+
   const { launch } = loadPuppeteer();
   const browser = await launch({
     headless: "shell",
@@ -909,6 +1096,8 @@ export interface SocialAccountView {
   id: string;
   platform: SocialPlatform;
   username: string;
+  /** Catatan internal admin — mis. "Akun kampanye Konstruksi". */
+  label: string | null;
   externalUserId: string | null;
   displayName: string | null;
   avatarUrl: string | null;
@@ -928,6 +1117,7 @@ type AccountRow = {
   id: string;
   platform: SocialPlatform;
   username: string;
+  label: string | null;
   externalUserId: string | null;
   displayName: string | null;
   avatarUrl: string | null;
@@ -948,6 +1138,7 @@ function mapAccount(row: AccountRow): SocialAccountView {
     id: row.id,
     platform: row.platform,
     username: row.username,
+    label: row.label ?? null,
     externalUserId: row.externalUserId,
     displayName: row.displayName,
     avatarUrl: row.avatarUrl,
@@ -1038,6 +1229,7 @@ export async function createAccount(input: {
     data: {
       platform: input.platform,
       username,
+      label: input.label?.trim() || null,
       credentials,
       isEnabled: input.isEnabled ?? false,
       sessionStatus: "DISCONNECTED",
@@ -1078,8 +1270,11 @@ export async function updateAccount(
   if (input.password !== undefined && input.password !== null) {
     data.credentials = encryptSecret(input.password);
   }
+  // Catatan internal disimpan pada kolomnya sendiri. Sebelumnya nilai ini
+  // ditulis ke `statusMessage` sehingga menimpa keterangan status sesi dan
+  // hilang saat akun dibuka kembali di form ubah.
   if (input.label !== undefined) {
-    data.statusMessage = input.label;
+    data.label = input.label?.trim() || null;
   }
 
   await prisma.socialAccount.update({ where: { id }, data });
@@ -1337,7 +1532,9 @@ export async function publishPost(
   return { ...result, platform: account.platform };
 }
 
-/** Scraping satu URL halaman publik. */
+/**
+ * Scrapping satu URL halaman publik.
+ */
 export async function scrapeUrl(input: {
   url: string;
   platform?: SocialPlatform;
@@ -1353,7 +1550,120 @@ export async function scrapeUrl(input: {
   return { url: input.url, ...result };
 }
 
-/** Daftar platform beserta kapabilitasnya untuk ditampilkan di UI. */
+/**
+ * Scrapping profil + daftar post berdasarkan handle platform.
+ *
+ * Berbeda dengan `syncAccountPosts`, fungsi ini tidak memerlukan akun
+ * `SocialAccount` yang sudah terdaftar — cukup handle. Dipakai untuk:
+ * - monitoring cepat kompetitor,
+ * - riset topik tanpa menambah akun,
+ * - mencoba handle baru sebelum mendaftarkannya sebagai akun.
+ *
+ * Hasil disimpan ke `SocialPost` bila `persist` bernilai true. Bila
+ * `accountId` diisi, post dikaitkan ke akun tersebut; bila tidak, `accountId`
+ * bernilai null (post tetap tercatat sebagai hasil scraping).
+ */
+export async function scrapeByHandle(input: {
+  platform: SocialPlatform;
+  username: string;
+  limit: number;
+  persist: boolean;
+  accountId?: string | null;
+}): Promise<{
+  platform: SocialPlatform;
+  profile: SocialProfile;
+  posts: SocialPostItem[];
+  persisted: { created: number; updated: number } | null;
+}> {
+  const username = normalizeHandle(input.username);
+  if (!username) throw ApiError.badRequest("Username tidak valid.");
+
+  if (input.persist && input.accountId) {
+    // Pastikan akun benar-benar ada — FK `SocialPost.accountId` akan menolak
+    // id asal-asalan dengan error database yang membingungkan.
+    const account = await prisma.socialAccount.findUnique({
+      where: { id: input.accountId },
+      select: { id: true, platform: true },
+    });
+    if (!account) throw ApiError.notFound("Akun media sosial tidak ditemukan.");
+    if (account.platform !== input.platform) {
+      throw ApiError.badRequest(
+        `Akun tersebut terdaftar sebagai ${account.platform}, bukan ${input.platform}.`
+      );
+    }
+  }
+
+  let profile: SocialProfile;
+  let posts: SocialPostItem[] = [];
+
+  if (input.platform === "THREADS") {
+    profile = await fetchThreadsProfile(username);
+    posts = await fetchThreadsPosts(username, input.limit);
+  } else if (input.platform === "INSTAGRAM") {
+    profile = await fetchInstagramProfile(username);
+    posts = await fetchInstagramPosts(username, input.limit);
+  } else {
+    // Facebook hanya punya metadata profil — tidak ada feed publik.
+    profile = await fetchFacebookProfile(username);
+  }
+
+  let persisted: { created: number; updated: number } | null = null;
+  if (input.persist) {
+    persisted = await persistPosts(input.platform, input.accountId ?? null, posts);
+  }
+
+  return { platform: input.platform, profile, posts, persisted };
+}
+
+/**
+ * Scrapping satu halaman post Instagram/Threads.
+ *
+ * Mengembalikan caption, statistik like/komentar, tanggal publikasi, media,
+ * serta identitas penulis. Berguna untuk mengisi post yang belum tersimpan
+ * lengkap, atau memverifikasi caption sebelum di-publish ulang.
+ */
+export async function scrapePostDetail(input: { url: string }): Promise<{
+  url: string;
+  externalId: string | null;
+  caption: string | null;
+  mediaUrl: string | null;
+  thumbnailUrl: string | null;
+  likeCount: number | null;
+  commentCount: number | null;
+  postedAt: string | null;
+  authorHandle: string | null;
+  authorName: string | null;
+  title: string | null;
+  notFound: boolean;
+}> {
+  const detail = await fetchPublicPostDetail(input.url);
+  return {
+    url: input.url,
+    externalId: extractShortcode(input.url),
+    caption: detail.caption,
+    mediaUrl: detail.mediaUrl,
+    thumbnailUrl: detail.thumbnailUrl,
+    likeCount: detail.likeCount,
+    commentCount: detail.commentCount,
+    postedAt: detail.postedAt?.toISOString() ?? null,
+    authorHandle: detail.authorHandle,
+    authorName: detail.authorName,
+    title: detail.title,
+    notFound: detail.notFound,
+  };
+}
+
+/**
+ * Daftar platform beserta kapabilitasnya untuk ditampilkan di UI.
+ *
+ * Catatan status (diperbarui 2026-11-13 lewat pengujian langsung):
+ * - `instagram-private-api` membalas `403 login_required` pada semua endpoint
+ *   publik → pustaka praktis tidak bisa dipakai tanpa sesi login.
+ * - `threads-api` di-ARSIPKAN atas permintaan Meta (8 Sep 2023) → dipakai
+ *   hanya sebagai percobaan pertama, dengan halaman publik sebagai jalur
+ *   utama yang terbukti bekerja.
+ * - Publish produksi tetap harus lewat Meta Graph API resmi (butuh app review).
+ */
 export function listPlatforms(): Array<{
   platform: SocialPlatform;
   label: string;
@@ -1367,20 +1677,22 @@ export function listPlatforms(): Array<{
     {
       platform: "THREADS",
       label: "Threads",
-      module: "threads-api (MIT)",
+      module: "puppeteer (Apache-2.0) + threads-api (MIT, legacy)",
       canRead: true,
-      canPublish: true,
-      requiresLogin: true,
-      notes: "Baca & tulis post. Login memakai username/password akun Threads Sanata.",
+      canPublish: false,
+      requiresLogin: false,
+      notes:
+        "Baca profil & post lewat halaman publik (Chromium headless): caption, tanggal, media, jumlah like. Publish produksi wajib lewat Meta Graph API (Threads API).",
     },
     {
       platform: "INSTAGRAM",
       label: "Instagram",
-      module: "instagram-private-api (MIT)",
+      module: "puppeteer (Apache-2.0) + instagram-private-api (MIT, legacy)",
       canRead: true,
-      canPublish: true,
-      requiresLogin: true,
-      notes: "Baca profil & feed, unggah foto. Feed publik tetap bisa tanpa login.",
+      canPublish: false,
+      requiresLogin: false,
+      notes:
+        "Baca profil & post lewat halaman publik (Chromium headless): caption, like, komentar, tanggal, media. Publish produksi wajib lewat Instagram Graph API.",
     },
     {
       platform: "FACEBOOK",
@@ -1389,7 +1701,8 @@ export function listPlatforms(): Array<{
       canRead: true,
       canPublish: false,
       requiresLogin: false,
-      notes: "Hanya metadata profil — timeline Facebook berada di balik login wall. Publish lewat Graph API.",
+      notes:
+        "Hanya metadata profil — timeline Facebook berada di balik login wall. Publish lewat Graph API (koneksi FACEBOOK_META).",
     },
   ];
 }

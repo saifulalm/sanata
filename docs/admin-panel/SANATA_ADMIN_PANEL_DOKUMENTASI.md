@@ -58,8 +58,8 @@ last_updated: 2026-09-29
 - **URL**: `/admin/login`
 - **Metode**: Form login dengan email + password
 - **Default credentials** (seed data):
-  - Admin: `admin@sanata.id` / `Admin123!`
-  - Editor: `editor@sanata.id` / `Editor123!`
+  - Admin: `admin@sanatagroup.id` / `admin123`
+  - Editor: `editor@sanatagroup.id` / `admin123`
 - **Token**: JWT access + refresh token disimpan sebagai HTTP-only cookie
 - **Token refresh**: Otomatis saat access token expired (tanpa logout)
 
@@ -3066,7 +3066,7 @@ Tabel dengan detail lengkap.
 ## Copy URL / Path
 
 Setiap media memiliki:
-- **URL Publik**: `https://sanata.id/media/xxx.jpg`
+- **URL Publik**: `https://sanatagroup.id/media/xxx.jpg`
 - **Path**: `/uploads/2025/09/xxx.jpg`
 - **Markdown**: `![alt](url)`
 - **HTML**: `<img src="url" />`
@@ -3552,8 +3552,8 @@ Menu untuk mengelola akun pengguna admin panel. **Hanya accessible oleh ADMIN**.
 
 | Email | Password | Role | Nama |
 |-------|----------|------|------|
-| `admin@sanata.id` | `Admin123!` | ADMIN | Administrator |
-| `editor@sanata.id` | `Editor123!` | EDITOR | Editor |
+| `admin@sanatagroup.id` | `admin123` | ADMIN | Administrator |
+| `editor@sanatagroup.id` | `admin123` | EDITOR | Editor |
 
 ---
 
@@ -3917,7 +3917,7 @@ Klik baris untuk melihat detail:
   "user": {
     "id": "user_admin",
     "name": "Administrator",
-    "email": "admin@sanata.id",
+    "email": "admin@sanatagroup.id",
     "role": "ADMIN"
   },
   "action": "UPDATE",
@@ -4513,7 +4513,7 @@ Menu untuk mengelola daftar broadcast dan mengirim pesan massal via berbagai cha
 - Sender name & email
 
 **WhatsApp:**
-- Baileys / Official API
+- OpenWA / Official API
 - Phone number
 - Template approval
 
@@ -4631,7 +4631,7 @@ Menu broadcast untuk mengirim pesan massal secara otomatis. Berbeda dengan Campa
 | Channel | Provider | Keterangan |
 |---------|----------|------------|
 | **EMAIL** | SMTP | Email via SMTP server |
-| **WHATSAPP** | Baileys / Official | WhatsApp via API |
+| **WHATSAPP** | OpenWA / Official | WhatsApp via gateway self-hosted (OpenWA) |
 | **TELEGRAM** | Bot API | Telegram Bot |
 
 ### Provider Status
@@ -5004,8 +5004,8 @@ Saat access token expired:
 
 | Role | Email | Password |
 |------|-------|----------|
-| **ADMIN** | `admin@sanata.id` | `Admin123!` |
-| **EDITOR** | `editor@sanata.id` | `Editor123!` |
+| **ADMIN** | `admin@sanatagroup.id` | `admin123` |
+| **EDITOR** | `editor@sanatagroup.id` | `admin123` |
 
 ---
 

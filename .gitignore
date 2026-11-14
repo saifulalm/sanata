@@ -10,6 +10,7 @@ backend/whatsapp-sessions/
 *.log
 .DS_Store
 .claude/
+.hermes/
 .idea/
 design-prototype/
 mock-baileys-gateway.js

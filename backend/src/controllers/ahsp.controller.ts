@@ -14,7 +14,10 @@ export const categories = asyncHandler(async (_req: Request, res: Response) => {
 });
 
 export const detail = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ success: true, data: await ahspService.getAhspById(req.params.id) });
+  // `regionId` sebagai query param dipakai untuk menghitung AHSP dengan
+  // harga bahan daerah, bukan harga master.
+  const regionId = typeof req.query.regionId === "string" ? req.query.regionId : undefined;
+  res.json({ success: true, data: await ahspService.getAhspById(req.params.id, regionId) });
 });
 
 export const create = asyncHandler(async (req: Request, res: Response) => {

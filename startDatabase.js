@@ -736,9 +736,9 @@ function runSeed() {
   if (result.success) {
     logSuccess('Seeder berhasil');
     log('\n  Default admin login:', 'dim');
-    log('    admin@sanata.id / Admin123!', 'green');
+    log('    admin@sanatagroup.id / admin123', 'green');
     log('\n  Default editor login:', 'dim');
-    log('    editor@sanata.id / Editor123!', 'green');
+    log('    editor@sanatagroup.id / editor123', 'green');
     return true;
   }
   

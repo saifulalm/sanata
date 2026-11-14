@@ -3,9 +3,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  MessageSquare,
-  Mail,
-  Instagram,
   Megaphone,
   Users,
   CheckCircle2,
@@ -30,29 +27,20 @@ import {
   getMarketingCampaignStats,
   type MarketingCampaignDetail,
 } from "@/lib/marketing";
+import {
+  MARKETING_CHANNELS,
+  marketingChannelLabel,
+  type MarketingChannelKey,
+} from "@/lib/marketingChannels";
 import { formatDate } from "@/lib/format";
 import { CampaignRowActions } from "../../components/MarketingActions";
 import { deleteMarketingCampaignAction, sendMarketingCampaignAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Detail Kampanye" };
 
-const CHANNEL_LABEL: Record<string, string> = {
-  EMAIL: "Email",
-  WHATSAPP: "WhatsApp",
-  INSTAGRAM: "Instagram",
-  FACEBOOK: "Facebook",
-  SMS: "SMS",
-};
-
 function ChannelIcon({ channel }: { channel: string }) {
-  const Icon =
-    channel === "WHATSAPP"
-      ? MessageSquare
-      : channel === "EMAIL"
-        ? Mail
-        : channel === "INSTAGRAM"
-          ? Instagram
-          : Megaphone;
+  const meta = MARKETING_CHANNELS[channel as MarketingChannelKey];
+  const Icon = meta?.icon ?? Megaphone;
   return <Icon size={16} />;
 }
 
@@ -105,7 +93,7 @@ export default async function CampaignDetailPage({
       </Link>
 
       <PageHeader
-        eyebrow={CHANNEL_LABEL[campaign.type] ?? campaign.type}
+        eyebrow={marketingChannelLabel(campaign.type)}
         title={campaign.name}
         description={campaign.notes ?? undefined}
         actions={
@@ -184,7 +172,7 @@ export default async function CampaignDetailPage({
                 <ChannelIcon channel={campaign.type} /> Kanal
               </dt>
               <dd className="text-charcoal-100">
-                {CHANNEL_LABEL[campaign.type] ?? campaign.type}
+                {marketingChannelLabel(campaign.type)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">

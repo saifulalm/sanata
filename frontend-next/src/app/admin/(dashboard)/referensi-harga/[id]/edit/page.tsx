@@ -4,12 +4,13 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input, Label } from "@/components/ui";
 import { ArrowLeft, Loader2 } from "lucide-react";
-
-interface Region {
-  id: string;
-  code: string;
-  name: string;
-}
+import {
+  getHargaReferensiById,
+  getRegions,
+  updateHargaReferensi,
+  type Region,
+} from "@/lib/hargaClient";
+import { PriceItemLinkSelect } from "../../components/PriceItemLinkSelect";
 
 interface HargaReferensi {
   id: string;
@@ -21,6 +22,8 @@ interface HargaReferensi {
   sourceUrl: string | null;
   currency: string;
   regionId: string;
+  /** Tautan ke master Harga Satuan (PriceItem). */
+  priceItemId: string | null;
   notes: string | null;
 }
 
@@ -42,6 +45,7 @@ export default function EditHargaReferensiPage({ params }: Props) {
     unit: "",
     price: "",
     regionId: "",
+    priceItemId: "",
     source: "",
     notes: "",
   });
@@ -53,30 +57,19 @@ export default function EditHargaReferensiPage({ params }: Props) {
   useEffect(() => {
     if (!id) return;
 
-    Promise.all([
-      fetch(`/api/harga-referensi/${id}`, {
-        headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}` },
-      }).then((r) => r.json()),
-      fetch("/api/harga-referensi/regions/list", {
-        headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}` },
-      }).then((r) => r.json()),
-    ])
-      .then(([itemData, regionData]) => {
-        if (!itemData.success) {
-          setError(itemData.message || "Item tidak ditemukan");
-          return;
-        }
-        const item: HargaReferensi = itemData.data;
+    Promise.all([getHargaReferensiById(id), getRegions()])
+      .then(([item, regionList]) => {
         setFormData({
           itemName: item.itemName,
           itemCode: item.itemCode || "",
           unit: item.unit,
           price: item.price,
           regionId: item.regionId,
+          priceItemId: item.priceItemId || "",
           source: item.source || "",
           notes: item.notes || "",
         });
-        setRegions(regionData.data || []);
+        setRegions(regionList);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat data"))
       .finally(() => setIsLoading(false));
@@ -88,18 +81,16 @@ export default function EditHargaReferensiPage({ params }: Props) {
     setError(null);
 
     try {
-      const response = await fetch(`/api/harga-referensi/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}`,
-        },
-        body: JSON.stringify({ ...formData, price: Number(formData.price) }),
+      await updateHargaReferensi(id, {
+        itemName: formData.itemName,
+        itemCode: formData.itemCode || null,
+        unit: formData.unit,
+        price: Number(formData.price),
+        regionId: formData.regionId,
+        priceItemId: formData.priceItemId || null,
+        source: formData.source || null,
+        notes: formData.notes || null,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) throw new Error(data.message || "Gagal menyimpan data");
 
       router.push("/admin/referensi-harga");
       router.refresh();
@@ -110,7 +101,20 @@ export default function EditHargaReferensiPage({ params }: Props) {
     }
   };
 
-  const commonUnits = ["kg", "m3", "m2", "pcs", "unit", "ls", "OH", "jam", "hari", "m", "lembar", "btg", "zak"];
+  // Satuan lazim di proyek konstruksi Indonesia. Daftar ini memudahkan
+  // pemilihan cepat — input bebas tetap diterima lewat kolom "Custom".
+  const commonUnits = [
+    "kg", "m3", "m2", "m1", "pcs", "unit", "ls", "OH", "jam", "hari", "m",
+    "lembar", "btg", "zak", "bh", "btk", "lbr", "bt", "sak", "roll", "dus",
+    "litter", "kWh", "ton", "paket", "set", "poin",
+  ];
+
+  // Satuan yang sedang dipakai ikut dimasukkan ke daftar opsi supaya
+  // satuan kustom (di luar daftar umum) tidak membuat dropdown kosong —
+  // kalau kosong, state satuan ikut kosong dan server menolak dengan 422.
+  const unitOptions = commonUnits.includes(formData.unit)
+    ? commonUnits
+    : [...commonUnits, formData.unit].filter(Boolean);
 
   if (isLoading) {
     return (
@@ -203,7 +207,7 @@ export default function EditHargaReferensiPage({ params }: Props) {
                     className="flex-1 rounded-xl border border-white/10 bg-charcoal-900/80 px-3 py-2.5 text-sm focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
                   >
                     <option value="">Pilih Satuan</option>
-                    {commonUnits.map((unit) => (
+                    {unitOptions.map((unit) => (
                       <option key={unit} value={unit}>{unit}</option>
                     ))}
                   </select>
@@ -251,6 +255,13 @@ export default function EditHargaReferensiPage({ params }: Props) {
                 ))}
               </select>
             </div>
+
+            {/* Taut ke Harga Satuan */}
+            <PriceItemLinkSelect
+              value={formData.priceItemId}
+              onChange={(priceItemId) => setFormData({ ...formData, priceItemId })}
+              fallbackLabel={formData.itemName}
+            />
 
             {/* Source */}
             <div className="space-y-1.5">

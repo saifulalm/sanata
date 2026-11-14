@@ -14,14 +14,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { Badge } from "@/components/ui";
-
-interface Region {
-  id: string;
-  code: string;
-  name: string;
-  province: string | null;
-  island: string | null;
-}
+import {
+  getHargaReferensiList,
+  type HargaReferensi,
+  type Region,
+} from "@/lib/hargaClient";
 
 interface PriceData {
   id: string;
@@ -83,44 +80,106 @@ export function HargaComparisonChart({ regions }: Props) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function fetchData() {
       try {
-        const res = await fetch("/api/harga-referensi?pageSize=1000", {
-          headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}` },
-        });
-        const data = await res.json();
-        const items = data.data || [];
-        const itemNames: string[] = [];
-        const seen = new Set<string>();
+        // Ambil seluruh data harga sekali, lalu turunkan ke perbandingan
+        // per item secara lokal. Versi lama memanggil /compare untuk tiap
+        // nama item — 50 request beruntun yang lambat dan mudah kena rate limit.
+        //
+        // Backend membatasi `pageSize` maksimal 100, jadi satu request saja
+        // TIDAK cukup: data di luar 100 baris terpotong tanpa pemberitahuan. Karena itu
+        // halaman diambil bertahap sampai seluruh `totalPages` terlcovered.
+        const rows: HargaReferensi[] = [];
+        let page = 1;
+        let totalPages = 1;
+        while (page <= totalPages) {
+          const res = await getHargaReferensiList({ page, pageSize: 100 });
+          if (cancelled) return;
 
-        for (const i of items) {
-          if (!seen.has(i.itemName)) {
-            seen.add(i.itemName);
-            itemNames.push(i.itemName);
-          }
+          rows.push(...res.data);
+          totalPages = res.meta.totalPages || 1;
+          page += 1;
+        }
+        if (cancelled) return;
+
+        // Kelompokkan harga per nama item (huruf besar-kecil dianggap sama).
+        const byItem = new Map<string, PriceData[]>();
+        for (const row of rows) {
+          const key = row.itemName.toLowerCase();
+          const list = byItem.get(key) ?? [];
+          list.push({
+            id: row.id,
+            price: row.price,
+            region: row.region,
+            source: row.source,
+            sourceUrl: row.sourceUrl,
+            unit: row.unit,
+            currency: row.currency,
+            validFrom: row.validFrom,
+            validUntil: row.validUntil,
+            updatedAt: row.updatedAt,
+          });
+          byItem.set(key, list);
         }
 
         const comparisons: ComparisonResult[] = [];
-        for (const item of itemNames.slice(0, 50)) {
-          try {
-            const url = `/api/harga-referensi/compare?itemName=${encodeURIComponent(item)}`;
-            const res = await fetch(url, {
-              headers: { Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}` },
-            });
-            const compData = await res.json();
-            if (compData.data) comparisons.push(compData.data);
-          } catch (e) {
-            console.error(e);
-          }
+        for (const [key, prices] of byItem.entries()) {
+          if (prices.length === 0) continue;
+
+          const numbers = prices.map((p) => Number(p.price));
+          const min = Math.min(...numbers);
+          const max = Math.max(...numbers);
+          const average = numbers.reduce((a, b) => a + b, 0) / numbers.length;
+
+          const sorted = [...prices].sort((a, b) => Number(a.price) - Number(b.price));
+          const lowest = sorted[0];
+          const highest = sorted[sorted.length - 1];
+
+          comparisons.push({
+            itemName: key,
+            prices,
+            statistics: {
+              count: numbers.length,
+              min,
+              max,
+              average,
+              range: max - min,
+              rangePct: min > 0 ? ((max - min) / min) * 100 : 0,
+            },
+            lowest: lowest
+              ? ({ ...lowest, itemName: key, region: lowest.region } as ComparisonResult["lowest"])
+              : null,
+            highest: highest
+              ? ({ ...highest, itemName: key, region: highest.region } as ComparisonResult["highest"])
+              : null,
+            average,
+          });
         }
-        setAllPrices(comparisons);
+
+        // Nama item asli (bukan lowercase) supaya tampilan konsisten dengan daftar.
+        const originalNames = new Map<string, string>();
+        for (const row of rows) {
+          originalNames.set(row.itemName.toLowerCase(), row.itemName);
+        }
+        const withNames = comparisons.map((c) => ({
+          ...c,
+          itemName: originalNames.get(c.itemName.toLowerCase()) ?? c.itemName,
+        }));
+
+        if (!cancelled) setAllPrices(withNames);
       } catch (err) {
         console.error(err);
       } finally {
-        setIsLoadingAll(false);
+        if (!cancelled) setIsLoadingAll(false);
       }
     }
+
     fetchData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -285,7 +344,7 @@ export function HargaComparisonChart({ regions }: Props) {
               >
                 Semua
               </button>
-              {regions.slice(0, 10).map((r) => (
+              {regions.map((r) => (
                 <button
                   key={r.code}
                   onClick={() => {
@@ -434,7 +493,7 @@ export function HargaComparisonChart({ regions }: Props) {
               >
                 Semua
               </button>
-              {regions.slice(0, 10).map((r) => (
+              {regions.map((r) => (
                 <button
                   key={r.code}
                   onClick={() => {

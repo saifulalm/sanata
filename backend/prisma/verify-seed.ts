@@ -20,7 +20,7 @@ interface ClientConfig {
 // Expected clients from seed.ts and seed-client.ts (must be in sync!)
 const EXPECTED_CLIENTS: ClientConfig[] = [
   { email: "demo@client.id", password: "Demo123!", name: "Budi Santoso", expectedAccess: "DEACTIVATED", expectedRabs: 0 },
-  { email: "demo@sanata.id", password: "Demo123!", name: "Budi Santoso", expectedAccess: "FULL", expectedRabs: 5 },
+  { email: "demo@sanatagroup.id", password: "Demo123!", name: "Budi Santoso", expectedAccess: "FULL", expectedRabs: 5 },
   { email: "hendra@nusantara-realty.co.id", password: "Hendra123!", name: "Ir. Hendra Wijaya", expectedAccess: "VIEW", expectedRabs: 2 },
   { email: "marketing@maju-jaya.co.id", password: "Marketing123!", name: "Tim Marketing CV Maju Jaya", expectedAccess: "FULL", expectedRabs: 1 },
   { email: "client2@demo.id", password: "Client123!", name: "Siti Rahayu", expectedAccess: "VIEW", expectedRabs: 1 },
@@ -116,7 +116,7 @@ async function main() {
   console.log("─".repeat(50));
 
   const demoClient = await prisma.client.findUnique({
-    where: { email: "demo@sanata.id" }
+    where: { email: "demo@sanatagroup.id" }
   });
 
   if (demoClient) {
@@ -124,7 +124,7 @@ async function main() {
       where: { clientId: demoClient.id }
     });
 
-    console.log(`  ✅ demo@sanata.id has ${notifications.length} notifications`);
+    console.log(`  ✅ demo@sanatagroup.id has ${notifications.length} notifications`);
     if (notifications.length > 0) {
       for (const notif of notifications) {
         const readStatus = notif.isRead ? "📖" : "📬";
@@ -161,8 +161,8 @@ async function main() {
   // Login credentials reminder
   console.log("\n📌 Demo Login Credentials:");
   console.log("─".repeat(50));
-  console.log("   Admin: admin@sanata.id / Admin123!");
-  console.log("   Client Demo: demo@sanata.id / Demo123!");
+  console.log("   Admin: admin@sanatagroup.id / admin123");
+  console.log("   Client Demo: demo@sanatagroup.id / Demo123!");
   console.log("   Client Hendra: hendra@nusantara-realty.co.id / Hendra123!");
   console.log("   Client Marketing: marketing@maju-jaya.co.id / Marketing123!");
   console.log("   Client Siti: client2@demo.id / Client123!");

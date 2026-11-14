@@ -6,21 +6,44 @@ import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
 import { env } from "@/config/env";
+import { createCorsOriginDelegate } from "@/config/cors";
 import { localUploadDir } from "@/lib/storage";
 import apiRoutes from "@/routes";
 import { errorHandler, notFoundHandler } from "@/middleware/errorHandler";
 import { globalApiLimiter } from "@/middleware/rateLimiters";
 import { openapiSpec } from "@/config/openapi";
 import { createGatewayRouter } from "@/gateway";
+import {
+  createOpenwaEventsRouter,
+  createOpenwaWebhookRouter,
+} from "@/routes/openwaWebhook.routes";
+import {
+  createSocialEventsRouter,
+  createSocialWebhookRouter,
+} from "@/routes/socialWebhook.routes";
 
 export function createApp() {
   const app = express();
 
   app.set("trust proxy", 1);
   app.use(helmet({ crossOriginResourcePolicy: false }));
-  app.use(cors({ origin: env.clientUrl, credentials: true }));
+  // Origin yang diizinkan ditentukan resolver terpusat (lihat
+  // `src/config/cors.ts`) supaya HTTP dan Socket.IO memakai aturan sama.
+  app.use(cors({ origin: createCorsOriginDelegate(), credentials: true }));
   app.use(compression());
   app.use(cookieParser());
+  // Webhook OpenWA harus menerima body MENTAH — tanda tangan HMAC dihitung
+  // atas byte asli yang diterima. Kalau `express.json()` lebih dulu yang
+  // jalan, body akan di-parse lalu di-stringify ulang saat dibaca, urutan
+  // kunci bisa berubah dan signature tidak akan cocok. Karena itu route
+  // webhook dipasang sebelum parser JSON.
+  app.use("/api/webhooks/openwa", createOpenwaWebhookRouter());
+
+  // Callback kanal media sosial (Meta Messenger/Instagram + Telegram).
+  // Sama seperti webhook OpenWA, route ini memakai `express.raw()` sehingga
+  // body mentah tersedia untuk verifikasi tanda tangan HMAC.
+  app.use("/api/webhooks/social", createSocialWebhookRouter());
+
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ extended: true, limit: "10mb" }));
   app.use(morgan(env.isProd ? "combined" : "dev"));
@@ -44,7 +67,7 @@ export function createApp() {
 
   app.use("/api", apiRoutes);
 
-  // WhatsApp Baileys Gateway
+  // Gateway WhatsApp OpenWA (REST internal, JWT + role ADMIN/EDITOR).
   app.use("/gateway", createGatewayRouter());
 
   app.use(notFoundHandler);

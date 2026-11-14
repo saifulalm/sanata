@@ -6,7 +6,7 @@
  * 1. **Kredensial API** — rahasia layanan pihak ketiga (asisten virtual AI,
  *    gateway WhatsApp, email). Disimpan terenkripsi di server; nilai penuh
  *    tidak pernah sampai ke klien.
- * 2. **Perangkat WhatsApp** — koneksi Baileys yang dibuat lewat
+ * 2. **Perangkat WhatsApp** — koneksi OpenWA yang dibuat lewat
  *    `quick-connect` lalu ditautkan dengan memindai QR.
  * 3. **Akun media sosial** — Instagram / Threads / Facebook.
  */

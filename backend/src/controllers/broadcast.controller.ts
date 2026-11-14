@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { BroadcastDeliveryStatus } from "@prisma/client";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { recordAudit } from "@/services/auditLog.service";
 import * as broadcastService from "@/services/broadcast.service";
@@ -71,7 +72,7 @@ export const quickConnectWhatsApp = asyncHandler(async (req: Request, res: Respo
     entityId: result.connection.id,
     meta: {
       channel: "WHATSAPP",
-      provider: "WHATSAPP_BAILEYS",
+      provider: "WHATSAPP_OPENWA",
       accountKey: result.connection.accountKey,
       state: result.session?.state ?? "UNKNOWN",
     },
@@ -102,7 +103,7 @@ export const requestConnectionPairingCode = asyncHandler(async (req: Request, re
     action: "UPDATE",
     entity: "BroadcastConnection",
     entityId: req.params.id,
-    meta: { provider: "WHATSAPP_BAILEYS", sessionKey: session.sessionKey, state: session.state },
+    meta: { provider: "WHATSAPP_OPENWA", sessionKey: session.sessionKey, state: session.state },
   });
 
   res.json({ success: true, data: session });
@@ -134,7 +135,7 @@ export const startConnectionSession = asyncHandler(async (req: Request, res: Res
     action: "UPDATE",
     entity: "BroadcastConnection",
     entityId: req.params.id,
-    meta: { provider: "WHATSAPP_BAILEYS", sessionKey: session.sessionKey, state: session.state },
+    meta: { provider: "WHATSAPP_OPENWA", sessionKey: session.sessionKey, state: session.state },
   });
 
   res.json({ success: true, data: session });
@@ -148,7 +149,7 @@ export const refreshConnectionSessionQr = asyncHandler(async (req: Request, res:
     action: "UPDATE",
     entity: "BroadcastConnection",
     entityId: req.params.id,
-    meta: { provider: "WHATSAPP_BAILEYS", sessionKey: session.sessionKey, state: session.state },
+    meta: { provider: "WHATSAPP_OPENWA", sessionKey: session.sessionKey, state: session.state },
   });
 
   res.json({ success: true, data: session });
@@ -162,7 +163,7 @@ export const disconnectConnectionSession = asyncHandler(async (req: Request, res
     action: "UPDATE",
     entity: "BroadcastConnection",
     entityId: req.params.id,
-    meta: { provider: "WHATSAPP_BAILEYS", sessionKey: session.sessionKey, state: session.state },
+    meta: { provider: "WHATSAPP_OPENWA", sessionKey: session.sessionKey, state: session.state },
   });
 
   res.json({ success: true, data: session });
@@ -231,6 +232,36 @@ export const deleteCampaign = asyncHandler(async (req: Request, res: Response) =
 export const listCampaigns = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ success: true, data: await broadcastService.listCampaigns() });
 });
+
+/**
+ * Detail pengiriman sebuah kampanye.
+ *
+ * Dipisah dari `listCampaigns` supaya daftar kampanye tetap ringan. Panel
+ * admin memanggil endpoint ini hanya saat detail realmente dibuka.
+ */
+export const listCampaignDeliveries = asyncHandler(
+  async (req: Request, res: Response) => {
+    const rawStatus = String(req.query.status ?? "").trim();
+    const status = rawStatus
+      ? (Object.values(BroadcastDeliveryStatus).includes(
+          rawStatus as BroadcastDeliveryStatus,
+        )
+          ? (rawStatus as BroadcastDeliveryStatus)
+          : undefined)
+      : undefined;
+
+    const rawLimit = Number(req.query.limit ?? 200);
+    const limit = Number.isFinite(rawLimit) ? rawLimit : 200;
+
+    res.json({
+      success: true,
+      data: await broadcastService.listCampaignDeliveries(req.params.id, {
+        status,
+        limit,
+      }),
+    });
+  },
+);
 
 export const createCampaign = asyncHandler(async (req: Request, res: Response) => {
   const input = broadcastCampaignSchema.parse(req.body);

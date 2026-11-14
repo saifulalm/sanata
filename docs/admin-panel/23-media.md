@@ -93,7 +93,7 @@ Tabel dengan detail lengkap.
 ## Copy URL / Path
 
 Setiap media memiliki:
-- **URL Publik**: `https://sanata.id/media/xxx.jpg`
+- **URL Publik**: `https://sanatagroup.id/media/xxx.jpg`
 - **Path**: `/uploads/2025/09/xxx.jpg`
 - **Markdown**: `![alt](url)`
 - **HTML**: `<img src="url" />`

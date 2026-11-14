@@ -84,7 +84,7 @@ Klik baris untuk melihat detail:
   "user": {
     "id": "user_admin",
     "name": "Administrator",
-    "email": "admin@sanata.id",
+    "email": "admin@sanatagroup.id",
     "role": "ADMIN"
   },
   "action": "UPDATE",

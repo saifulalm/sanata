@@ -9,6 +9,7 @@ import {
   getRegions,
   type Region,
 } from "@/lib/hargaClient";
+import { PriceItemLinkSelect } from "../components/PriceItemLinkSelect";
 
 export default function NewHargaReferensiPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function NewHargaReferensiPage() {
     unit: "",
     price: "",
     regionId: "",
+    priceItemId: "",
     source: "MANUAL",
     notes: "",
   });
@@ -44,6 +46,7 @@ export default function NewHargaReferensiPage() {
         unit: formData.unit,
         price: Number(formData.price),
         regionId: formData.regionId,
+        priceItemId: formData.priceItemId || null,
         source: formData.source || null,
         notes: formData.notes || null,
       });
@@ -57,7 +60,20 @@ export default function NewHargaReferensiPage() {
     }
   };
 
-  const commonUnits = ["kg", "m3", "m2", "pcs", "unit", "ls", "OH", "jam", "hari", "m", "lembar", "btg", "zak"];
+  // Satuan lazim di proyek konstruksi Indonesia. Daftar ini memudahkan
+  // pemilihan cepat — input bebas tetap diterima lewat kolom "Custom".
+  const commonUnits = [
+    "kg", "m3", "m2", "m1", "pcs", "unit", "ls", "OH", "jam", "hari", "m",
+    "lembar", "btg", "zak", "bh", "btk", "lbr", "bt", "sak", "roll", "dus",
+    "litter", "kWh", "ton", "paket", "set", "poin",
+  ];
+
+  // Satuan yang sedang dipakai ikut dimasukkan ke daftar opsi supaya
+  // satuan kustom (di luar daftar umum) tidak membuat dropdown kosong —
+  // kalau kosong, state satuan ikut kosong dan server menolak dengan 422.
+  const unitOptions = commonUnits.includes(formData.unit)
+    ? commonUnits
+    : [...commonUnits, formData.unit].filter(Boolean);
 
   return (
     <div className="max-w-2xl mx-auto py-8 space-y-6">
@@ -124,7 +140,7 @@ export default function NewHargaReferensiPage() {
                     className="flex-1 rounded-xl border border-white/10 bg-charcoal-900/80 px-3 py-2.5 text-sm focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
                   >
                     <option value="">Pilih Satuan</option>
-                    {commonUnits.map((unit) => (
+                    {unitOptions.map((unit) => (
                       <option key={unit} value={unit}>{unit}</option>
                     ))}
                   </select>
@@ -173,6 +189,13 @@ export default function NewHargaReferensiPage() {
                 ))}
               </select>
             </div>
+
+            {/* Taut ke Harga Satuan */}
+            <PriceItemLinkSelect
+              value={formData.priceItemId}
+              onChange={(priceItemId) => setFormData({ ...formData, priceItemId })}
+              fallbackLabel={formData.itemName}
+            />
 
             {/* Source */}
             <div className="space-y-1.5">

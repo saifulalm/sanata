@@ -32,12 +32,38 @@ type ListQuery = {
 
 type IncludeRelations = Prisma.HargaReferensiInclude;
 
+/**
+ * Memetakan filter `sourceType` ke nilai kolom `source`.
+ *
+ * Kolom `source` pada `HargaReferensi` berisi teks bebas (mis. "MANUAL",
+ * "EXCEL_IMPORT", "SCRAPED - Tokopedia"), bukan enum. Jadi filter jenis sumber
+ * harus memakai pencocokan awalan, bukan kesamaan persis. Tanpa ini, filter
+ * "SCRAPED" tidak pernah menemukan data hasil scraping.
+ */
+const SOURCE_TYPE_PREFIXES: Record<string, string> = {
+  MANUAL: "MANUAL",
+  EXCEL_IMPORT: "EXCEL_IMPORT",
+  SCRAPED: "SCRAPED",
+  SAMPLE: "SAMPLE",
+};
+
 // ============================================================================
 // List & Get
 // ============================================================================
 
 export async function listHargaReferensi(query: ListQuery) {
   const { page, pageSize, skip, take } = parsePagination(query as Record<string, unknown>);
+
+  const sourceTypePrefix = query.sourceType
+    ? SOURCE_TYPE_PREFIXES[query.sourceType.toUpperCase()]
+    : undefined;
+
+  // Filter `source` (nama sumber persis) dan `sourceType` (jenis sumber) bisa
+  // dipakai bersamaan. Keduanya menyentuh kolom yang sama, jadi digabung
+  // dengan AND — bukan menimpa satu sama lain.
+  const sourceFilters: Prisma.HargaReferensiWhereInput[] = [];
+  if (query.source) sourceFilters.push({ source: query.source });
+  if (sourceTypePrefix) sourceFilters.push({ source: { startsWith: sourceTypePrefix } });
 
   const where: Prisma.HargaReferensiWhereInput = {
     ...(query.search
@@ -50,7 +76,7 @@ export async function listHargaReferensi(query: ListQuery) {
         }
       : {}),
     ...(query.regionId ? { regionId: query.regionId } : {}),
-    ...(query.source ? { source: query.source } : {}),
+    ...(sourceFilters.length > 0 ? { AND: sourceFilters } : {}),
   };
 
   const include: IncludeRelations = {
@@ -188,9 +214,10 @@ export async function aggregateByItem(itemName: string) {
  * biasa, jadi diubah menjadi 422 dengan pesan yang bisa ditindaklanjuti.
  */
 async function assertRegionExists(regionId: string) {
+  // Region dikembalikan utuh (bukan `select` sebagian) karena pemanggil
+  // butuh data lengkap untuk menulis snapshot ke `HargaHistory`.
   const region = await prisma.region.findUnique({
     where: { id: regionId },
-    select: { id: true, code: true, name: true },
   });
 
   if (!region) {
@@ -203,13 +230,133 @@ async function assertRegionExists(regionId: string) {
   return region;
 }
 
-export async function createHargaReferensi(input: HargaReferensiInput) {
+/**
+ * Mencari `HargaSource` yang cocok dengan nama sumber pada baris harga.
+ *
+ * Relasi `HargaSource` <-> `HargaReferensi` sebelumnya tidak pernah diisi,
+ * sehingga master sumber harga yang dikelola di panel wilayah tidak punya
+ * keterkaitan dengan data harga yang tersimpan. Pencocokan dilakukan
+ * berdasarkan nama (case-insensitive, spasi dibuang).
+ */
+async function resolveHargaSourceId(source?: string | null): Promise<string | null> {
+  if (!source) return null;
+
+  const normalized = source.trim().toLowerCase();
+  if (!normalized) return null;
+
+  const candidates = await prisma.hargaSource.findMany({
+    where: { isActive: true },
+    select: { id: true, name: true },
+  });
+
+  const match = candidates.find((c) => c.name.trim().toLowerCase() === normalized);
+  if (match) return match.id;
+
+  // Sumber hasil scraping berisi sufiks nama toko, mis. "SCRAPED - Tokopedia".
+  // Cocokkan juga dengan awalan common ("SCRAPED - ", "EXCEL_IMPORT - ", dst).
+  const withoutPrefix = normalized.replace(/^(manual|excel_import|scraped|sample)\s*[-–—]\s*/, "");
+  const prefixMatch = candidates.find(
+    (c) => c.name.trim().toLowerCase() === withoutPrefix
+  );
+  return prefixMatch?.id ?? null;
+}
+
+/**
+ * Mencari `PriceItem` yang cocok untuk baris harga referensi.
+ *
+ * Pencocokan memakai `itemCode` dulu (kode master harga satuan), lalu nama
+ * item sebagai cadangan. Tautan ini yang membuat harga daerah bisa dipakai
+ * perhitungan AHSP.
+ */
+export async function resolvePriceItemId(params: {
+  priceItemId?: string | null;
+  itemCode?: string | null;
+  itemName?: string | null;
+}): Promise<string | null> {
+  // Tautan eksplisit dari user.
+  if (params.priceItemId) {
+    const explicit = await prisma.priceItem.findUnique({
+      where: { id: params.priceItemId },
+      select: { id: true },
+    });
+    if (!explicit) {
+      throw new ApiError(422, `Harga satuan "${params.priceItemId}" tidak ditemukan`);
+    }
+    return explicit.id;
+  }
+
+  if (params.itemCode) {
+    const byCode = await prisma.priceItem.findUnique({
+      where: { code: params.itemCode },
+      select: { id: true },
+    });
+    if (byCode) return byCode.id;
+  }
+
+  if (params.itemName) {
+    const byName = await prisma.priceItem.findFirst({
+      where: { name: { equals: params.itemName, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (byName) return byName.id;
+  }
+
+  return null;
+}
+
+/**
+ * Mencatat jejak perubahan harga ke tabel `HargaHistory`.
+ *
+ * Tanpa riwayat ini, import Excel berikutnya menimpa harga lama tanpa
+ * jejak sehingga tren harga tidak bisa digali. Snapshot item/daerah
+ * disimpan terpisah supaya riwayat tetap bermakna meski baris induknya
+ * dihapus.
+ */
+export async function recordHargaHistory(params: {
+  hargaReferensiId?: string | null;
+  itemName: string;
+  itemCode?: string | null;
+  unit: string;
+  price: Prisma.Decimal | number | string;
+  previousPrice?: Prisma.Decimal | number | string | null;
+  region: { id: string; code: string; name: string };
+  source?: string | null;
+  changeType: "CREATED" | "UPDATED" | "IMPORTED" | "SCRAPED";
+  changedById?: string | null;
+  catatan?: string | null;
+}) {
+  return prisma.hargaHistory.create({
+    data: {
+      hargaReferensiId: params.hargaReferensiId ?? null,
+      itemName: params.itemName,
+      itemCode: params.itemCode ?? null,
+      unit: params.unit,
+      price: money(params.price),
+      previousPrice:
+        params.previousPrice === null || params.previousPrice === undefined
+          ? null
+          : money(params.previousPrice),
+      regionId: params.region.id,
+      regionCode: params.region.code,
+      regionName: params.region.name,
+      source: params.source ?? null,
+      changeType: params.changeType,
+      changedById: params.changedById ?? null,
+      catatan: params.catatan ?? null,
+    },
+  });
+}
+
+export async function createHargaReferensi(
+  input: HargaReferensiInput,
+  options?: { changedById?: string | null }
+) {
   const { itemName, itemCode, unit, price, regionId, source, sourceUrl, currency, validFrom, validUntil, notes } = input;
 
   // Region harus benar-benar ada. Tanpa cek ini, foreign key violation
   // terjadi di level Prisma dan berakhir sebagai 500 Internal Server Error,
   // padahal ini kesalahan input (422).
-  await assertRegionExists(regionId);
+  const region = await assertRegionExists(regionId);
 
   // Check duplicate
   const existing = await prisma.hargaReferensi.findFirst({
@@ -226,7 +373,15 @@ export async function createHargaReferensi(input: HargaReferensiInput) {
     );
   }
 
-  return prisma.hargaReferensi.create({
+  // Tautan ke master harga satuan — membuat harga daerah bisa dipakai
+  // perhitungan AHSP.
+  const priceItemId = await resolvePriceItemId({
+    priceItemId: input.priceItemId,
+    itemCode,
+    itemName,
+  });
+
+  const created = await prisma.hargaReferensi.create({
     data: {
       itemName,
       itemCode: itemCode || null,
@@ -239,17 +394,49 @@ export async function createHargaReferensi(input: HargaReferensiInput) {
       validFrom: validFrom ? new Date(validFrom) : null,
       validUntil: validUntil ? new Date(validUntil) : null,
       notes: notes || null,
+      // Hubungkan ke master sumber harga bila ada yang namanya cocok.
+      hargaSourceId: await resolveHargaSourceId(source),
+      priceItemId,
     },
     include: { region: true },
   });
+
+  // Catat jejak harga awal supaya tren bisa digali sejak baris pertama.
+  await recordHargaHistory({
+    hargaReferensiId: created.id,
+    itemName: created.itemName,
+    itemCode: created.itemCode,
+    unit: created.unit,
+    price: created.price,
+    previousPrice: null,
+    region: { id: region.id, code: region.code, name: region.name },
+    source: created.source,
+    changeType: "CREATED",
+    changedById: options?.changedById ?? null,
+  });
+
+  return created;
 }
 
-export async function bulkCreateHargaReferensi(input: BulkHargaReferensiInput) {
+export async function bulkCreateHargaReferensi(
+  input: BulkHargaReferensiInput,
+  options?: { changedById?: string | null }
+) {
   const { items, regionId, source, sourceType } = input;
 
   // Semua item dalam bulk create memakai region yang sama, jadi cukup dicek
   // satu kali di awal.
-  await assertRegionExists(regionId);
+  const region = await assertRegionExists(regionId);
+
+  // Sumber master (HargaSource) dihitung sekali di luar loop — nilainya
+  // sama untuk seluruh item dalam bulk create.
+  const hargaSourceId = await resolveHargaSourceId(source);
+  const changeType: "CREATED" | "UPDATED" | "IMPORTED" | "SCRAPED" =
+    sourceType === "EXCEL_IMPORT"
+      ? "IMPORTED"
+      : sourceType === "SCRAPED"
+        ? "SCRAPED"
+        : "CREATED";
 
   const results = {
     success: 0,
@@ -260,27 +447,61 @@ export async function bulkCreateHargaReferensi(input: BulkHargaReferensiInput) {
 
   for (const item of items) {
     try {
+      // Item boleh punya daerah/sumber sendiri sebagai pengecualian;
+      // kalau kosong dipakai nilai milik bulk.
+      const itemRegionId = item.regionId ?? regionId;
+      const itemSource = item.source ?? source ?? "MANUAL";
+      const itemRegion =
+        itemRegionId === regionId ? region : await assertRegionExists(itemRegionId);
+
       // Check existing
       const existing = await prisma.hargaReferensi.findFirst({
         where: {
           itemName: { equals: item.itemName, mode: "insensitive" },
-          regionId,
-          source: source || "MANUAL",
+          regionId: itemRegionId,
+          source: itemSource,
         },
+      });
+
+      // Tautan ke master harga satuan. Kalau tidak diberi eksplisit, dicocokkan
+      // lewat kode/nama item supaya harga daerah ikut dipakai AHSP.
+      const priceItemId = await resolvePriceItemId({
+        priceItemId: item.priceItemId,
+        itemCode: item.itemCode,
+        itemName: item.itemName,
       });
 
       if (existing) {
         // Update instead
-        await prisma.hargaReferensi.update({
+        const updated = await prisma.hargaReferensi.update({
           where: { id: existing.id },
           data: {
             price: money(item.price),
             unit: item.unit,
             itemCode: item.itemCode || existing.itemCode,
             validUntil: item.validUntil ? new Date(item.validUntil) : null,
+            source: itemSource,
+            ...(priceItemId ? { priceItemId } : {}),
           },
         });
         results.created.push(existing.id);
+
+        // Jejak harga hanya ditulis kalau angkanya benar-benar berubah —
+        // perubahan metadata tidak boleh polluting tren.
+        if (Number(existing.price) !== Number(updated.price)) {
+          await recordHargaHistory({
+            hargaReferensiId: updated.id,
+            itemName: updated.itemName,
+            itemCode: updated.itemCode,
+            unit: updated.unit,
+            price: updated.price,
+            previousPrice: existing.price,
+            region: { id: itemRegion.id, code: itemRegion.code, name: itemRegion.name },
+            source: updated.source,
+            changeType: changeType === "CREATED" ? "UPDATED" : changeType,
+            changedById: options?.changedById ?? null,
+          });
+        }
       } else {
         const created = await prisma.hargaReferensi.create({
           data: {
@@ -288,16 +509,32 @@ export async function bulkCreateHargaReferensi(input: BulkHargaReferensiInput) {
             itemCode: item.itemCode || null,
             unit: item.unit,
             price: money(item.price),
-            regionId,
-            source: source || "MANUAL",
+            regionId: itemRegionId,
+            source: itemSource,
             sourceUrl: item.sourceUrl || null,
             currency: item.currency || "IDR",
             validFrom: item.validFrom ? new Date(item.validFrom) : null,
             validUntil: item.validUntil ? new Date(item.validUntil) : null,
             notes: item.notes || null,
+            hargaSourceId,
+            ...(priceItemId ? { priceItemId } : {}),
           },
         });
         results.created.push(created.id);
+
+        // Catat harga awal supaya tren bisa digali sejak baris pertama.
+        await recordHargaHistory({
+          hargaReferensiId: created.id,
+          itemName: created.itemName,
+          itemCode: created.itemCode,
+          unit: created.unit,
+          price: created.price,
+          previousPrice: null,
+          region: { id: itemRegion.id, code: itemRegion.code, name: itemRegion.name },
+          source: created.source,
+          changeType,
+          changedById: options?.changedById ?? null,
+        });
       }
       results.success++;
     } catch (error) {
@@ -311,15 +548,38 @@ export async function bulkCreateHargaReferensi(input: BulkHargaReferensiInput) {
   return results;
 }
 
-export async function updateHargaReferensi(id: string, input: Partial<HargaReferensiInput>) {
+export async function updateHargaReferensi(
+  id: string,
+  input: Partial<HargaReferensiInput>,
+  options?: { changedById?: string | null }
+) {
   const existing = await getHargaReferensiById(id);
 
   // Kalau region diganti, region baru harus valid.
+  let targetRegion = existing.region;
   if (input.regionId !== undefined && input.regionId !== existing.regionId) {
-    await assertRegionExists(input.regionId);
+    targetRegion = await assertRegionExists(input.regionId);
   }
 
-  return prisma.hargaReferensi.update({
+  // Tautan ke master harga satuan — hanya dihitung kalau memang dikirim,
+  // supaya update tanpa `priceItemId` tidak sengaja melepas tautan yang
+  // sudah tersimpan.
+  //
+  // `null` berarti user sengaja melepas tautan — itu harus dihormati,
+  // bukan diperlakukan sebagai "cari sendiri". Tanpa pemisahan ini user
+  // tidak bisa diputuskan tautannya dari form.
+  let priceItemId: string | null | undefined;
+  if (input.priceItemId === null) {
+    priceItemId = null;
+  } else if (input.priceItemId !== undefined) {
+    priceItemId = await resolvePriceItemId({
+      priceItemId: input.priceItemId,
+      itemCode: input.itemCode ?? existing.itemCode,
+      itemName: input.itemName ?? existing.itemName,
+    });
+  }
+
+  const updated = await prisma.hargaReferensi.update({
     where: { id },
     data: {
       ...(input.itemName !== undefined ? { itemName: input.itemName } : {}),
@@ -333,9 +593,32 @@ export async function updateHargaReferensi(id: string, input: Partial<HargaRefer
       ...(input.validFrom !== undefined ? { validFrom: input.validFrom ? new Date(input.validFrom) : null } : {}),
       ...(input.validUntil !== undefined ? { validUntil: input.validUntil ? new Date(input.validUntil) : null } : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
+      ...(priceItemId !== undefined ? { priceItemId } : {}),
     },
     include: { region: true },
   });
+
+  // Jejak harga: catat hanya kalau harga benar-benar berubah. Perubahan
+  // metadata (mis. catatan) tidak boleh polluting tren harga.
+  const priceChanged =
+    input.price !== undefined && Number(existing.price) !== Number(updated.price);
+
+  if (priceChanged) {
+    await recordHargaHistory({
+      hargaReferensiId: updated.id,
+      itemName: updated.itemName,
+      itemCode: updated.itemCode,
+      unit: updated.unit,
+      price: updated.price,
+      previousPrice: existing.price,
+      region: { id: targetRegion.id, code: targetRegion.code, name: targetRegion.name },
+      source: updated.source,
+      changeType: "UPDATED",
+      changedById: options?.changedById ?? null,
+    });
+  }
+
+  return updated;
 }
 
 export async function deleteHargaReferensi(id: string) {
@@ -347,9 +630,12 @@ export async function deleteHargaReferensi(id: string) {
 // Region Management
 // ============================================================================
 
-export async function listRegions() {
+export async function listRegions(includeInactive = false) {
   return prisma.region.findMany({
-    where: { isActive: true },
+    // Default hanya region aktif. Parameter `includeInactive` dipakai halaman
+    // pengelolaan wilayah agar daerah yang dinonaktifkan tetap terlihat
+    // dan bisa diaktifkan kembali.
+    where: includeInactive ? {} : { isActive: true },
     orderBy: [{ island: "asc" }, { name: "asc" }],
   });
 }
@@ -357,8 +643,8 @@ export async function listRegions() {
 export async function createRegion(data: {
   code: string;
   name: string;
-  province?: string;
-  island?: string;
+  province?: string | null;
+  island?: string | null;
 }) {
   const existing = await prisma.region.findUnique({ where: { code: data.code } });
   if (existing) {
@@ -366,15 +652,21 @@ export async function createRegion(data: {
   }
 
   return prisma.region.create({
-    data,
+    data: {
+      ...data,
+      // Kolom `province`/`island` nullable di Prisma. Nilai kosong dari form
+      // (`""`) diubah jadi `null` supaya tidak tersimpan sebagai string kosong.
+      province: data.province?.trim() ? data.province : null,
+      island: data.island?.trim() ? data.island : null,
+    },
   });
 }
 
 export async function updateRegion(id: string, data: {
   code?: string;
   name?: string;
-  province?: string;
-  island?: string;
+  province?: string | null;
+  island?: string | null;
   isActive?: boolean;
 }) {
   // If updating code, check for uniqueness
@@ -388,7 +680,16 @@ export async function updateRegion(id: string, data: {
   }
   return prisma.region.update({
     where: { id },
-    data,
+    data: {
+      ...data,
+      // String kosong berarti "kosongkan field ini" — disimpan sebagai `null`.
+      ...(data.province !== undefined
+        ? { province: data.province?.trim() ? data.province : null }
+        : {}),
+      ...(data.island !== undefined
+        ? { island: data.island?.trim() ? data.island : null }
+        : {}),
+    },
   });
 }
 
@@ -400,6 +701,17 @@ export async function deleteRegion(id: string) {
       `Tidak dapat menghapus: region ini digunakan oleh ${usage} harga referensi`
     );
   }
+
+  // Master harga satuan yang terikat daerah ini juga jadi yatim kalau
+  // daerah dihapus (FK-nya SET NULL). Tolak hapus lebih dulu supaya
+  // harga master tak diam-diam kehilangan acuan daerahnya.
+  const priceItemUsage = await prisma.priceItem.count({ where: { regionId: id } });
+  if (priceItemUsage > 0) {
+    throw ApiError.badRequest(
+      `Tidak dapat menghapus: region ini dipakai sebagai acuan oleh ${priceItemUsage} harga satuan`
+    );
+  }
+
   await prisma.region.delete({ where: { id } });
 }
 
@@ -407,9 +719,11 @@ export async function deleteRegion(id: string) {
 // Source Management
 // ============================================================================
 
-export async function listSources() {
+export async function listSources(includeInactive = false) {
   return prisma.hargaSource.findMany({
-    where: { isActive: true },
+    // Sama seperti region: default hanya sumber aktif. Halaman pengelolaan
+    // wilayah meminta seluruhnya supaya sumber nonaktif bisa diaktifkan lagi.
+    where: includeInactive ? {} : { isActive: true },
     orderBy: { name: "asc" },
   });
 }
@@ -450,6 +764,13 @@ export async function deleteSource(id: string) {
 // Import from Excel
 // ============================================================================
 
+/**
+ * Import baris harga untuk satu region.
+ *
+ * Fungsi ini dipertahankan untuk kompatibilitas dengan pemanggil lama.
+ * Import multi-daerah (satu sheet per daerah / sheet perbandingan) ditangani
+ * oleh `hargaExcelImport.service` yang dipakai controller.
+ */
 export async function importFromExcel(
   items: Array<{
     kode?: string;
@@ -510,6 +831,8 @@ export async function importFromExcel(
             price: money(item.harga),
             regionId,
             source,
+            // Hubungkan ke master sumber harga bila namanya cocok.
+            hargaSourceId: await resolveHargaSourceId(source),
           },
         });
         results.success++;

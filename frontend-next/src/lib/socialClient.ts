@@ -17,6 +17,8 @@ import {
   type SocialPost,
   type SocialPostListParams,
   type SocialPublishResult,
+  type SocialScrapeHandleResult,
+  type SocialScrapePostResult,
   type SocialScrapeResult,
   type SocialSessionState,
   type SocialSyncResult,
@@ -135,6 +137,37 @@ export async function scrapeSocialUrl(input: {
   platform?: SocialPlatform;
 }): Promise<SocialScrapeResult> {
   const res = await adminFetch<{ data: SocialScrapeResult }>("/social/scrape", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/**
+ * Scraping profil + daftar post berdasarkan handle platform.
+ *
+ * Tidak memerlukan akun `SocialAccount` — cukup handle. Set `persist: true`
+ * untuk menyimpan hasilnya ke tabel `SocialPost`.
+ */
+export async function scrapeSocialByHandle(input: {
+  platform: SocialPlatform;
+  username: string;
+  limit?: number;
+  persist?: boolean;
+  accountId?: string | null;
+}): Promise<SocialScrapeHandleResult> {
+  const res = await adminFetch<{ data: SocialScrapeHandleResult }>("/social/scrape/handle", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return res.data;
+}
+
+/** Scraping detail satu halaman post (caption, like, komentar, tanggal, media). */
+export async function scrapeSocialPostDetail(input: {
+  url: string;
+}): Promise<SocialScrapePostResult> {
+  const res = await adminFetch<{ data: SocialScrapePostResult }>("/social/scrape/post", {
     method: "POST",
     body: JSON.stringify(input),
   });

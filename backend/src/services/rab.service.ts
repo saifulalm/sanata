@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { parsePagination, buildMeta } from "@/utils/pagination";
 import { money, percentOf, sum, toDecimal } from "@/utils/money";
+import { getAhspUnitPricesByRegion } from "@/services/ahsp.service";
 import type { RabInput, RabSectionInput, RabUpdateInput } from "@/validators/rab.validator";
 
 const withSections = {
@@ -11,6 +12,7 @@ const withSections = {
     include: { items: { orderBy: { order: "asc" } } },
   },
   createdBy: { select: { id: true, name: true, email: true } },
+  region: { select: { id: true, code: true, name: true } },
 } satisfies Prisma.RabInclude;
 
 type RabWithSections = Prisma.RabGetPayload<{ include: typeof withSections }>;
@@ -55,20 +57,72 @@ async function generateNumber(tx: Prisma.TransactionClient) {
   return `${prefix}${String(nextSeq).padStart(3, "0")}`;
 }
 
-function buildSectionCreate(sections: RabSectionInput[]) {
+/**
+ * Pastikan daerah acuan RAB benar-benar ada di master wilayah.
+ *
+ * Daerah yang tidak dikenal ditolak agar tidak ada RAB yang diam-diam
+ * memakai harga master padahal proyeknya di kota lain.
+ */
+async function assertRegionExists(regionId: string): Promise<void> {
+  const region = await prisma.region.findUnique({ where: { id: regionId } });
+  if (!region) throw ApiError.badRequest(`Daerah "${regionId}" tidak ditemukan`);
+}
+
+/**
+ * Harga satuan item RAB.
+ *
+ * Item yang bersumber dari AHSP (`ahspId` terisi) SELALU memakai harga AHSP:
+ * harga daerah bila proyek punya daerah acuan, atau harga master kalau tidak.
+ * Angka yang diketik user untuk item ini diabaikan — kalau tidak, RAB bisa
+ * menyimpan harga yang sama sekali tidak related dengan AHSP yang dipilih,
+ * dan totals jadi tidak bisa dipertanggungjawabkan.
+ *
+ * Item manual (tanpa AHSP) tetap memakai harga yang diketik user.
+ */
+async function resolveItemPrices(
+  sections: RabSectionInput[],
+  regionId?: string | null
+): Promise<Map<string, Prisma.Decimal>> {
+  const prices = new Map<string, Prisma.Decimal>();
+
+  const ahspIds = sections.flatMap((s) =>
+    s.items.map((i) => i.ahspId).filter((id): id is string => Boolean(id))
+  );
+  if (ahspIds.length === 0) return prices;
+
+  const ahspPrices = await getAhspUnitPricesByRegion(ahspIds, regionId);
+  for (const [ahspId, price] of ahspPrices) {
+    prices.set(ahspId, price);
+  }
+  return prices;
+}
+
+function buildSectionCreate(
+  sections: RabSectionInput[],
+  ahspPrices?: Map<string, Prisma.Decimal>
+) {
   return sections.map((section, sectionIndex) => ({
     name: section.name,
     order: section.order ?? sectionIndex,
     items: {
-      create: section.items.map((item, itemIndex) => ({
-        ahspId: item.ahspId || null,
-        description: item.description,
-        unit: item.unit,
-        volume: toDecimal(item.volume),
-        unitPrice: money(item.unitPrice),
-        amount: money(toDecimal(item.volume).mul(toDecimal(item.unitPrice))),
-        order: item.order ?? itemIndex,
-      })),
+      create: section.items.map((item, itemIndex) => {
+        // Harga daerah (dari AHSP) menggantikan harga yang dikirim klien
+        // untuk item yang memang bersumber dari AHSP.
+        const unitPrice =
+          item.ahspId && ahspPrices?.has(item.ahspId)
+            ? ahspPrices.get(item.ahspId)!
+            : money(item.unitPrice);
+
+        return {
+          ahspId: item.ahspId || null,
+          description: item.description,
+          unit: item.unit,
+          volume: toDecimal(item.volume),
+          unitPrice,
+          amount: money(toDecimal(item.volume).mul(unitPrice)),
+          order: item.order ?? itemIndex,
+        };
+      }),
     },
   }));
 }
@@ -78,8 +132,20 @@ export async function listRabs(query: {
   pageSize?: unknown;
   search?: string;
   status?: string;
+  regionId?: string;
 }) {
   const { page, pageSize, skip, take } = parsePagination(query as Record<string, unknown>);
+
+  // Daerah acuan yang tak dikenal harus ditolak, bukan diam-diam mengembalikan
+  // nol hasil. Konsisten dengan modul harga satuan — filter yang salah ketik
+  // lebih mudah dikenali kalau ditolak.
+  if (query.regionId) {
+    const region = await prisma.region.findUnique({
+      where: { id: query.regionId },
+      select: { id: true },
+    });
+    if (!region) throw ApiError.badRequest(`Daerah "${query.regionId}" tidak ditemukan`);
+  }
 
   const where: Prisma.RabWhereInput = {
     ...(query.search
@@ -92,6 +158,11 @@ export async function listRabs(query: {
         }
       : {}),
     ...(query.status ? { status: query.status as Prisma.EnumRabStatusFilter["equals"] } : {}),
+    // Filter daerah acuan: string kosong berarti "tanpa daerah acuan" (harga
+    // master), jadi harus dibedakan dari parameter yang tidak dikirim sama sekali.
+    ...(query.regionId !== undefined
+      ? { regionId: query.regionId === "" ? null : query.regionId }
+      : {}),
   };
 
   const [items, total] = await Promise.all([
@@ -103,6 +174,7 @@ export async function listRabs(query: {
       include: {
         createdBy: { select: { id: true, name: true } },
         _count: { select: { sections: true } },
+        region: { select: { id: true, code: true, name: true } },
       },
     }),
     prisma.rab.count({ where }),
@@ -118,19 +190,32 @@ export async function getRabById(id: string): Promise<RabWithSections> {
 }
 
 export async function createRab(input: RabInput, userId: string) {
+  // Daerah acuan dicek di luar transaksi supaya tidak menahan koneksi
+  // database lebih lama dari perlu.
+  if (input.regionId) await assertRegionExists(input.regionId);
+
+  // Harga item bersumber dari AHSP mengikuti daerah acuan proyek.
+  const ahspPrices = await resolveItemPrices(input.sections, input.regionId);
+
+  // Totalisasi memakai harga final (daerah bila ada), bukan harga yang
+  // dikirim klien — supaya angka tersimpan konsisten dengan rinciannya.
+  const pricedSections = input.sections.map((s) => ({
+    items: s.items.map((i) => {
+      const unitPrice =
+        i.ahspId && ahspPrices.has(i.ahspId)
+          ? ahspPrices.get(i.ahspId)!
+          : money(i.unitPrice);
+      return { volume: toDecimal(i.volume), unitPrice };
+    }),
+  }));
+
   return prisma.$transaction(async (tx) => {
     const number = input.number?.trim() || (await generateNumber(tx));
 
     const clash = await tx.rab.findUnique({ where: { number } });
     if (clash) throw ApiError.conflict(`RAB number "${number}" is already used`);
 
-    const totals = computeTotals(
-      input.sections.map((s) => ({
-        items: s.items.map((i) => ({ volume: toDecimal(i.volume), unitPrice: toDecimal(i.unitPrice) })),
-      })),
-      input.taxPct ?? 11,
-      input.discountPct ?? 0
-    );
+    const totals = computeTotals(pricedSections, input.taxPct ?? 11, input.discountPct ?? 0);
 
     return tx.rab.create({
       data: {
@@ -143,12 +228,13 @@ export async function createRab(input: RabInput, userId: string) {
         taxPct: toDecimal(input.taxPct ?? 11),
         discountPct: toDecimal(input.discountPct ?? 0),
         notes: input.notes ?? null,
+        regionId: input.regionId ?? null,
         subtotal: totals.subtotal,
         discountAmount: totals.discountAmount,
         taxAmount: totals.taxAmount,
         total: totals.total,
         createdById: userId,
-        sections: { create: buildSectionCreate(input.sections) },
+        sections: { create: buildSectionCreate(input.sections, ahspPrices) },
       },
       include: withSections,
     });
@@ -164,8 +250,25 @@ export async function updateRab(id: string, input: RabUpdateInput) {
     if (clash) throw ApiError.conflict(`RAB number "${input.number}" is already used`);
   }
 
+  // Daerah acuan: `null` = lepas (harga master), string = pasang baru,
+  // `undefined` = jangan diubah.
+  let regionId: string | null | undefined;
+  if (input.regionId === null) {
+    regionId = null;
+  } else if (input.regionId !== undefined) {
+    await assertRegionExists(input.regionId);
+    regionId = input.regionId;
+  }
+
+  const effectiveRegionId = regionId === undefined ? existing.regionId : regionId;
+
   const taxPct = input.taxPct ?? existing.taxPct;
   const discountPct = input.discountPct ?? existing.discountPct;
+
+  // Harga item bersumber dari AHSP mengikuti daerah acuan proyek.
+  const ahspPrices = input.sections
+    ? await resolveItemPrices(input.sections, effectiveRegionId)
+    : new Map<string, Prisma.Decimal>();
 
   // Struktur section/item diganti utuh bila dikirim — jauh lebih sederhana dan aman
   // daripada melakukan diff per baris, dan seluruhnya berjalan dalam satu transaksi.
@@ -179,15 +282,22 @@ export async function updateRab(id: string, input: RabUpdateInput) {
             name: section.name,
             order: section.order ?? sectionIndex,
             items: {
-              create: section.items.map((item, itemIndex) => ({
-                ahspId: item.ahspId || null,
-                description: item.description,
-                unit: item.unit,
-                volume: toDecimal(item.volume),
-                unitPrice: money(item.unitPrice),
-                amount: money(toDecimal(item.volume).mul(toDecimal(item.unitPrice))),
-                order: item.order ?? itemIndex,
-              })),
+              create: section.items.map((item, itemIndex) => {
+                const unitPrice =
+                  item.ahspId && ahspPrices.has(item.ahspId)
+                    ? ahspPrices.get(item.ahspId)!
+                    : money(item.unitPrice);
+
+                return {
+                  ahspId: item.ahspId || null,
+                  description: item.description,
+                  unit: item.unit,
+                  volume: toDecimal(item.volume),
+                  unitPrice,
+                  amount: money(toDecimal(item.volume).mul(unitPrice)),
+                  order: item.order ?? itemIndex,
+                };
+              }),
             },
           },
         });
@@ -196,10 +306,13 @@ export async function updateRab(id: string, input: RabUpdateInput) {
 
     const sectionsForTotals = input.sections
       ? input.sections.map((s) => ({
-          items: s.items.map((i) => ({
-            volume: toDecimal(i.volume),
-            unitPrice: toDecimal(i.unitPrice),
-          })),
+          items: s.items.map((i) => {
+            const unitPrice =
+              i.ahspId && ahspPrices.has(i.ahspId)
+                ? ahspPrices.get(i.ahspId)!
+                : money(i.unitPrice);
+            return { volume: toDecimal(i.volume), unitPrice };
+          }),
         }))
       : existing.sections;
 
@@ -217,6 +330,7 @@ export async function updateRab(id: string, input: RabUpdateInput) {
           : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        ...(regionId !== undefined ? { regionId } : {}),
         taxPct: toDecimal(taxPct),
         discountPct: toDecimal(discountPct),
         subtotal: totals.subtotal,

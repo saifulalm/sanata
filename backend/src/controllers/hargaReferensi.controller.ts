@@ -8,6 +8,10 @@ import { Request, Response } from "express";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { z } from "zod";
 import * as hargaReferensiService from "@/services/hargaReferensi.service";
+import * as hargaExcelImport from "@/services/hargaExcelImport.service";
+import * as hargaAggregator from "@/services/hargaAggregator.service";
+import * as scrapeScheduleService from "@/services/scrapeSchedule.service";
+import * as scrapeScheduler from "@/services/scrapeScheduler.service";
 import { recordAudit } from "@/services/auditLog.service";
 import {
   hargaReferensiSchema,
@@ -17,6 +21,13 @@ import {
   excelImportSchema,
   scrapeSchema,
   batchScrapeSchema,
+  priceTrendSchema,
+  resolvePriceSchema,
+  suggestPriceSchema,
+  comparisonReportSchema,
+  scrapeScheduleSchema,
+  scrapeScheduleUpdateSchema,
+  splitIds,
 } from "@/validators/hargaReferensi.validator";
 
 // ============================================================================
@@ -79,7 +90,11 @@ export const aggregate = asyncHandler(async (req: Request, res: Response) => {
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const input = hargaReferensiSchema.parse(req.body);
-  const item = await hargaReferensiService.createHargaReferensi(input);
+  // `changedById` diteruskan supaya jejak harga di `HargaHistory` tahu
+  // siapa yang mengubah harga.
+  const item = await hargaReferensiService.createHargaReferensi(input, {
+    changedById: req.user!.sub,
+  });
 
   await recordAudit({
     userId: req.user!.sub,
@@ -94,7 +109,11 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 
 export const bulkCreate = asyncHandler(async (req: Request, res: Response) => {
   const input = bulkHargaReferensiSchema.parse(req.body);
-  const result = await hargaReferensiService.bulkCreateHargaReferensi(input);
+  // `changedById` diteruskan supaya jejak harga di `HargaHistory` tahu siapa
+  // yang melakukan bulk import.
+  const result = await hargaReferensiService.bulkCreateHargaReferensi(input, {
+    changedById: req.user!.sub,
+  });
 
   await recordAudit({
     userId: req.user!.sub,
@@ -113,7 +132,9 @@ export const bulkCreate = asyncHandler(async (req: Request, res: Response) => {
 
 export const update = asyncHandler(async (req: Request, res: Response) => {
   const input = hargaReferensiSchema.partial().parse(req.body);
-  const item = await hargaReferensiService.updateHargaReferensi(req.params.id, input);
+  const item = await hargaReferensiService.updateHargaReferensi(req.params.id, input, {
+    changedById: req.user!.sub,
+  });
 
   await recordAudit({
     userId: req.user!.sub,
@@ -142,11 +163,98 @@ export const remove = asyncHandler(async (req: Request, res: Response) => {
 });
 
 // ============================================================================
+// Agregasi & Tren Harga
+// ============================================================================
+
+/**
+ * Tren harga sebuah item dari tabel `HargaHistory`.
+ *
+ * Berbeda dari `/compare` yang membandingkan antar-daerah pada satu
+ * snapshot, endpoint ini mencatat perubahan harga dari waktu ke waktu.
+ */
+export const priceTrend = asyncHandler(async (req: Request, res: Response) => {
+  const query = priceTrendSchema.parse(req.query);
+  const trend = await hargaAggregator.getPriceTrend({
+    itemName: query.itemName,
+    regionId: query.regionId ?? null,
+    limit: query.limit,
+  });
+  res.json({ success: true, data: trend });
+});
+
+/** Statistik harga (min/max/rata-rata) sebuah item. */
+export const priceStats = asyncHandler(async (req: Request, res: Response) => {
+  const query = suggestPriceSchema.parse(req.query);
+  const stats = await hargaAggregator.getPriceStats(query.itemName, query.regionId ?? null);
+  res.json({ success: true, data: stats });
+});
+
+/** Saran harga pakai untuk sebuah item pada daerah tertentu. */
+export const suggestPrice = asyncHandler(async (req: Request, res: Response) => {
+  const query = suggestPriceSchema.parse(req.query);
+  const suggestion = await hargaAggregator.suggestPrice(
+    query.itemName,
+    query.regionId ?? null
+  );
+  res.json({ success: true, data: suggestion });
+});
+
+/**
+ * Resolusi harga efektif sebuah price item untuk daerah tertentu.
+ *
+ * Inilah endpoint yang dipakai AHSP agar perhitungan memakai harga bahan
+ * sesuai lokasi proyek, bukan harga master tunggal.
+ */
+export const resolvePrice = asyncHandler(async (req: Request, res: Response) => {
+  const query = resolvePriceSchema.parse(req.query);
+  const resolved = await hargaAggregator.resolveEffectivePrice(
+    query.priceItemId,
+    query.regionId ?? null
+  );
+  if (!resolved) {
+    res.status(404).json({ success: false, message: "Harga satuan tidak ditemukan" });
+    return;
+  }
+  res.json({ success: true, data: resolved });
+});
+
+/** Laporan perbandingan harga antar-daerah. */
+export const comparisonReport = asyncHandler(async (req: Request, res: Response) => {
+  const query = comparisonReportSchema.parse(req.query);
+  const report = await hargaAggregator.generateComparisonReport({
+    itemNames: splitIds(query.itemNames),
+    regionIds: splitIds(query.regionIds),
+  });
+  res.json({ success: true, data: report });
+});
+
+/** Daftar riwayat harga terbaru — untuk halaman pemantauan. */
+export const listHistory = asyncHandler(async (req: Request, res: Response) => {
+  const query = z
+    .object({
+      itemName: z.string().optional(),
+      regionId: z.string().optional(),
+      limit: z.coerce.number().int().min(1).max(200).optional(),
+    })
+    .parse(req.query);
+
+  const rows = await hargaAggregator.listHistory({
+    itemName: query.itemName,
+    regionId: query.regionId,
+    limit: query.limit,
+  });
+  res.json({ success: true, data: rows });
+});
+
+// ============================================================================
 // Region Management
 // ============================================================================
 
-export const listRegions = asyncHandler(async (_req: Request, res: Response) => {
-  const regions = await hargaReferensiService.listRegions();
+export const listRegions = asyncHandler(async (req: Request, res: Response) => {
+  // `includeInactive=1` dipakai halaman pengelolaan wilayah supaya daerah
+  // yang dinonaktifkan tetap tampil dan bisa diaktifkan kembali.
+  const includeInactive = req.query.includeInactive === "1";
+  const regions = await hargaReferensiService.listRegions(includeInactive);
   res.json({ success: true, data: regions });
 });
 
@@ -173,6 +281,9 @@ export const updateRegion = asyncHandler(async (req: Request, res: Response) => 
   if (rawInput.code !== undefined) input.code = rawInput.code;
   if (rawInput.province !== undefined) input.province = rawInput.province;
   if (rawInput.island !== undefined) input.island = rawInput.island;
+  // `isActive` wajib diteruskan — tanpa ini tombol aktif/nonaktif di panel
+  // wilayah diam-diam tidak mengubah apa pun.
+  if (rawInput.isActive !== undefined) input.isActive = rawInput.isActive;
   const region = await hargaReferensiService.updateRegion(req.params.id, input as Parameters<typeof hargaReferensiService.updateRegion>[1]);
   res.json({ success: true, data: region });
 });
@@ -186,8 +297,9 @@ export const deleteRegion = asyncHandler(async (req: Request, res: Response) => 
 // Source Management
 // ============================================================================
 
-export const listSources = asyncHandler(async (_req: Request, res: Response) => {
-  const sources = await hargaReferensiService.listSources();
+export const listSources = asyncHandler(async (req: Request, res: Response) => {
+  const includeInactive = req.query.includeInactive === "1";
+  const sources = await hargaReferensiService.listSources(includeInactive);
   res.json({ success: true, data: sources });
 });
 
@@ -226,44 +338,74 @@ export const importExcel = asyncHandler(async (req: Request, res: Response) => {
 
   const { regionId, source } = excelImportSchema.parse(req.body);
 
-  // Parse Excel
-  const XLSX = await import("xlsx");
-  const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
-  const sheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[sheetName];
-  const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as unknown[][];
+  // Import bisa menyasar banyak daerah sekaligus. Kalau frontend mengirim
+  // `regionId`, daftar itu dipakai sebagai "fallback" untuk sheet yang tidak
+  // punya nama region sendiri; sheet berawalan "<KODE> - <Nama>" selalu
+  // mengikuti region yang tertera di nama sheetnya.
+  const fallbackRegionIds: string[] = regionId
+    ? String(regionId)
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean)
+    : [];
 
-  // Parse rows (skip header if present)
-  const headers = (data[0] as string[]) || [];
-  const hasHeader = headers.some((h) =>
-    typeof h === "string" &&
-    ["kode", "nama", "satuan", "harga", "sumber"].some((kw) =>
-      h.toLowerCase().includes(kw)
-    )
-  );
+  if (fallbackRegionIds.length > 0) {
+    // Region tidak valid harus ditolak sebelum baris apa pun ditulis.
+    await Promise.all(fallbackRegionIds.map((id) => hargaExcelImport.assertRegionExists(id)));
+  }
 
-  const rows = hasHeader ? data.slice(1) : data;
+  const parsed = await hargaExcelImport.parseWorkbook(req.file.buffer);
+  const groups = await hargaExcelImport.groupRowsByRegion(parsed, fallbackRegionIds[0]);
 
-  const items = rows
-    .filter((row) => row && row.length >= 3)
-    .map((row) => ({
-      kode: String(row[0] || ""),
-      nama: String(row[1] || ""),
-      satuan: String(row[2] || ""),
-      harga: Number(row[3]) || 0,
-      sumber: row[4] ? String(row[4]) : undefined,
-    }))
-    .filter((item) => item.nama && item.harga > 0);
-
-  if (items.length === 0) {
+  if (groups.length === 0) {
     res.status(400).json({
       success: false,
-      message: "Tidak ada data yang valid ditemukan di Excel",
+      message:
+        parsed.sheets.length === 0
+          ? "File Excel tidak berisi sheet yang bisa dibaca"
+          : "Tidak ada data harga yang valid di file Excel",
+      data: {
+        sheets: parsed.sheets.map((s) => ({
+          sheetName: s.sheetName,
+          rows: s.rows.length,
+          invalidRows: s.invalidRows,
+        })),
+      },
     });
     return;
   }
 
-  const result = await hargaReferensiService.importFromExcel(items, regionId, source || "EXCEL_IMPORT");
+  const sourceName = source || "EXCEL_IMPORT";
+
+  const totals = { success: 0, skipped: 0, failed: 0, errors: [] as string[] };
+  const perRegion: Array<{
+    regionId: string;
+    regionName: string;
+    sheetName: string;
+    success: number;
+    skipped: number;
+    failed: number;
+  }> = [];
+
+  for (const group of groups) {
+    const result = await hargaExcelImport.persistRows(group.rows, group.regionId, sourceName, {
+      changedById: req.user!.sub,
+    });
+
+    totals.success += result.success;
+    totals.skipped += result.skipped;
+    totals.failed += result.failed;
+    totals.errors.push(...result.errors);
+
+    perRegion.push({
+      regionId: group.regionId,
+      regionName: group.regionName,
+      sheetName: group.sheetName,
+      success: result.success,
+      skipped: result.skipped,
+      failed: result.failed,
+    });
+  }
 
   await recordAudit({
     userId: req.user!.sub,
@@ -273,14 +415,23 @@ export const importExcel = asyncHandler(async (req: Request, res: Response) => {
     meta: {
       regionId,
       filename: req.file.originalname,
-      ...result,
+      sheetCount: parsed.sheets.length,
+      regionCount: groups.length,
+      ...totals,
     },
   });
 
   res.json({
     success: true,
-    message: `Import selesai: ${result.success} dibuat, ${result.skipped} diupdate, ${result.failed} gagal`,
-    data: result,
+    message: `Import selesai: ${totals.success} dibuat, ${totals.skipped} diupdate, ${totals.failed} gagal`,
+    data: {
+      total: totals.success + totals.skipped + totals.failed,
+      success: totals.success,
+      skipped: totals.skipped,
+      failed: totals.failed,
+      errors: totals.errors,
+      regions: perRegion,
+    },
   });
 });
 
@@ -398,16 +549,12 @@ export const downloadComprehensiveTemplate = asyncHandler(async (_req: Request, 
   // ============================================================
   // SHEET 2: Template Import per Region
   // ============================================================
-  const regions = [
-    { code: "JKT", name: "Jakarta" },
-    { code: "BDG", name: "Bandung" },
-    { code: "SBY", name: "Surabaya" },
-    { code: "SMG", name: "Semarang" },
-    { code: "YOG", name: "Yogyakarta" },
-    { code: "MDN", name: "Medan" },
-    { code: "PLB", name: "Palembang" },
-    { code: "MKS", name: "Makassar" },
-  ];
+  // Region diambil dari master `Region` yang aktif, bukan daftar hardcode.
+  // Daftar hardcode membuat template tidak sinkron dengan daerah yang
+  // benar-benar dipakai perusahaan, sehingga user harus mengetik ulang
+  // nama sheet secara manual.
+  const activeRegions = await hargaReferensiService.listRegions(false);
+  const regions = activeRegions.map((r) => ({ code: r.code, name: r.name }));
 
   // ============================================================
   // Build Workbook
@@ -464,29 +611,41 @@ export const downloadComprehensiveTemplate = asyncHandler(async (_req: Request, 
   }
 
   // Sheet 3: Perbandingan Multi-Region
+  //
+  // Kolom harga ditulis sebagai "<KODE>-HARGA" supaya parser import bisa
+  // memetakan tiap kolom ke region tujuan. Jumlah region dibatasi supaya
+  // sheet tetap terbaca di Excel.
+  const comparisonRegions = regions.slice(0, 6);
+  const comparisonHeader: unknown[] = ["KODE", "NAMA", "SATUAN"];
+  const comparisonCols: Array<{ wch: number }> = [{ wch: 10 }, { wch: 30 }, { wch: 10 }];
+
+  for (const region of comparisonRegions) {
+    comparisonHeader.push(`${region.code}-HARGA`);
+    comparisonCols.push({ wch: 14 });
+  }
+
   const comparisonData: unknown[][] = [
     ["TEMPLATE PERBANDINGAN HARGA MULTI-REGION"],
     [""],
     ["Petunjuk:"],
-    ["1. Isi harga untuk setiap item di kolom region yang sesuai"],
-    ["2. Kolom SUMBER adalah opsional untuk mencatat asal data"],
-    ["3. Data yang diisi akan otomatis dibandingkan di sistem"],
+    ["1. Isi kolom <KODE>-HARGA untuk setiap item di daerah yang sesuai"],
+    ["2. Kosongkan kolom harga untuk daerah yang tidak dipakai"],
+    ["3. Baris tanpa harga akan diabaikan saat import"],
     [""],
-    ["KODE", "NAMA", "SATUAN", "JKT-HARGA", "JKT-SUMBER", "BDG-HARGA", "BDG-SUMBER", "SBY-HARGA", "SBY-SUMBER", "SMG-HARGA", "SMG-SUMBER"],
+    comparisonHeader,
   ];
 
   for (const mat of umumMaterials.slice(0, 30)) {
-    comparisonData.push([mat[0], mat[1], mat[2], "", "", "", "", "", "", "", ""]);
+    comparisonData.push([
+      mat[0],
+      mat[1],
+      mat[2],
+      ...comparisonRegions.map(() => ""),
+    ]);
   }
 
   const ws3 = XLSX.utils.aoa_to_sheet(comparisonData);
-  ws3["!cols"] = [
-    { wch: 10 }, { wch: 30 }, { wch: 10 },
-    { wch: 12 }, { wch: 15 },
-    { wch: 12 }, { wch: 15 },
-    { wch: 12 }, { wch: 15 },
-    { wch: 12 }, { wch: 15 },
-  ];
+  ws3["!cols"] = comparisonCols;
   XLSX.utils.book_append_sheet(wb, ws3, "3. Perbandingan");
 
   // Write file
@@ -725,16 +884,157 @@ export const onlineCompare = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const getOnlineSources = asyncHandler(async (_req: Request, res: Response) => {
-  const { getAllSources } = await import("@/services/hargaScraper.service");
+  const { getAllSourceEntries } = await import("@/services/hargaScraper.service");
 
-  const sources = getAllSources();
+  const sources = getAllSourceEntries();
 
   res.json({
     success: true,
-    data: sources.map(s => ({
-      name: s.name,
-      baseUrl: s.baseUrl,
-      description: `Cari dan bandingkan harga ${s.name}`,
+    // `key` wajib ikut dikembalikan: endpoint /online/search menerimanya
+    // sebagai daftar sumber yang ditelusuri. Tanpa key, frontend tidak
+    // bisa memetakan label sumber kembali ke kuncinya.
+    data: sources.map(({ key, config }) => ({
+      key,
+      name: config.name,
+      baseUrl: config.baseUrl,
+      description: `Cari dan bandingkan harga ${config.name}`,
     })),
   });
+});
+
+// ============================================================================
+// Jadwal Scraping Otomatis
+// ============================================================================
+
+/**
+ * Daftar seluruh jadwal scraping.
+ *
+ * Query `includeInactive=1` dipakai panel jadwal supaya jadwal yang
+ * dinonaktifkan tetap terlihat dan bisa diaktifkan kembali.
+ */
+export const listSchedules = asyncHandler(async (req: Request, res: Response) => {
+  const includeInactive = req.query.includeInactive === "1";
+  const regionId = typeof req.query.regionId === "string" ? req.query.regionId : undefined;
+
+  const [schedules, summary] = await Promise.all([
+    scrapeScheduleService.listSchedules({ includeInactive, regionId }),
+    scrapeScheduleService.getScheduleSummary(),
+  ]);
+
+  res.json({ success: true, data: schedules, meta: summary });
+});
+
+/** Detail satu jadwal beserta log eksekusi terakhirnya. */
+export const scheduleDetail = asyncHandler(async (req: Request, res: Response) => {
+  const schedule = await scrapeScheduleService.getScheduleById(req.params.id);
+  const runs = await scrapeScheduleService.listRuns({ scheduleId: schedule.id, limit: 20 });
+
+  res.json({ success: true, data: { ...schedule, runs } });
+});
+
+/** Buat jadwal baru. */
+export const createSchedule = asyncHandler(async (req: Request, res: Response) => {
+  const input = scrapeScheduleSchema.parse(req.body);
+
+  const schedule = await scrapeScheduleService.createSchedule(input, {
+    createdById: req.user!.sub,
+  });
+
+  // Daftarkan sebagai task cron supaya jadwal langsung aktif.
+  await scrapeScheduler.registerScheduleTask(schedule.id);
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "CREATE",
+    entity: "ScrapeSchedule",
+    entityId: schedule.id,
+    meta: { name: schedule.name, sourceKey: schedule.sourceKey },
+  });
+
+  res.status(201).json({ success: true, data: schedule });
+});
+
+/** Ubah jadwal. Perubahan cron/timezone langsung didaftarkan ulang. */
+export const updateSchedule = asyncHandler(async (req: Request, res: Response) => {
+  const input = scrapeScheduleUpdateSchema.parse(req.body);
+
+  const schedule = await scrapeScheduleService.updateSchedule(req.params.id, input);
+
+  // Mendaftarkan ulang: kalau jadwal dinonaktifkan, task cron-nya harus
+  // dilepas supaya tidak berjalan diam-diam.
+  if (schedule.isActive) {
+    await scrapeScheduler.registerScheduleTask(schedule.id);
+  } else {
+    scrapeScheduler.unregisterScheduleTask(schedule.id);
+  }
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "UPDATE",
+    entity: "ScrapeSchedule",
+    entityId: schedule.id,
+    meta: input,
+  });
+
+  res.json({ success: true, data: schedule });
+});
+
+/** Hapus jadwal beserta task cron-nya. */
+export const removeSchedule = asyncHandler(async (req: Request, res: Response) => {
+  await scrapeScheduleService.deleteSchedule(req.params.id);
+  scrapeScheduler.unregisterScheduleTask(req.params.id);
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "DELETE",
+    entity: "ScrapeSchedule",
+    entityId: req.params.id,
+    meta: {},
+  });
+
+  res.json({ success: true, data: null });
+});
+
+/**
+ * Jalankan jadwal sekarang (tanpa menunggu jadwal cron).
+ *
+ * Dipakai tombol "Jalankan sekarang" di panel jadwal.
+ */
+export const runScheduleNow = asyncHandler(async (req: Request, res: Response) => {
+  await scrapeScheduleService.getScheduleById(req.params.id);
+
+  // `manual: true` supaya jeda minimum antar eksekusi tidak menghalangi
+  // percobaan ulang dari panel.
+  await scrapeScheduler.runSchedule(req.params.id, { manual: true });
+
+  const schedule = await scrapeScheduleService.getScheduleById(req.params.id);
+  const runs = await scrapeScheduleService.listRuns({ scheduleId: schedule.id, limit: 1 });
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "SCRAPE",
+    entity: "ScrapeSchedule",
+    entityId: schedule.id,
+    meta: { name: schedule.name, status: schedule.lastStatus },
+  });
+
+  res.json({
+    success: true,
+    data: { schedule, lastRun: runs[0] ?? null },
+  });
+});
+
+/** Log eksekusi seluruh jadwal (atau satu jadwal tertentu). */
+export const listScheduleRuns = asyncHandler(async (req: Request, res: Response) => {
+  const scheduleId = typeof req.query.scheduleId === "string" ? req.query.scheduleId : undefined;
+  const limit = typeof req.query.limit === "string" ? Number(req.query.limit) : undefined;
+
+  const runs = await scrapeScheduleService.listRuns({ scheduleId, limit });
+  res.json({ success: true, data: runs });
+});
+
+/** Status runtime scheduler (jumlah task terdaftar, jadwal yang sedang jalan). */
+export const schedulerStatus = asyncHandler(async (_req: Request, res: Response) => {
+  const status = scrapeScheduler.getSchedulerStatus();
+  res.json({ success: true, data: status });
 });

@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { adminFetch, AdminApiError } from "@/lib/adminApi";
 import type {
+  BroadcastCampaignDeliveries,
   BroadcastChannel,
   BroadcastConnectionSession,
   BroadcastConnectionMode,
+  BroadcastDeliveryStatus,
   BroadcastProvider,
 } from "@/lib/adminResources";
 
@@ -45,6 +47,9 @@ function readConnectionForm(formData: FormData) {
     hourlyLimit: parseNumber(formData.get("hourlyLimit")),
     cooldownUntil: String(formData.get("cooldownUntil") ?? "").trim() || null,
     config: parseJsonConfig(String(formData.get("config") ?? "{}")),
+    // Akun media sosial opensource — wajib untuk provider INSTAGRAM_PRIVATE_API
+    // dan THREADS_API.
+    socialAccountId: String(formData.get("socialAccountId") ?? "").trim() || null,
   };
 }
 
@@ -78,10 +83,10 @@ export type WhatsAppConnectResult = {
 };
 
 /**
- * Jalur cepat: buat akun WhatsApp Baileys hanya dari nama perangkat, lalu
+ * Jalur cepat: buat akun WhatsApp OpenWA hanya dari nama perangkat, lalu
  * langsung kembalikan session (biasanya sudah berisi QR) untuk dipindai.
  *
- * Tidak ada URL gateway atau API key — socket Baileys berjalan di dalam
+ * Tidak ada URL gateway atau API key di sini — gateway OpenWA berdiri sendiri
  * proses backend.
  */
 export async function quickConnectWhatsAppAction(
@@ -168,6 +173,7 @@ export async function saveBroadcastConnectionAction(
         hourlyLimit: payload.hourlyLimit,
         cooldownUntil: payload.cooldownUntil,
         config: payload.config,
+        socialAccountId: payload.socialAccountId,
       }),
     });
     revalidatePath("/admin/broadcasts");
@@ -224,11 +230,11 @@ export async function startBroadcastConnectionSessionAction(
       body: JSON.stringify({}),
     });
     revalidatePath("/admin/broadcasts");
-    return { ok: true, data: result.data, message: "Session Baileys diproses" };
+    return { ok: true, data: result.data, message: "Session OpenWA diproses" };
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof AdminApiError ? error.message : "Gagal memulai session Baileys",
+      message: error instanceof AdminApiError ? error.message : "Gagal memulai session OpenWA",
     };
   }
 }
@@ -262,11 +268,11 @@ export async function disconnectBroadcastConnectionSessionAction(
       method: "DELETE",
     });
     revalidatePath("/admin/broadcasts");
-    return { ok: true, data: result.data, message: "Session Baileys diputus" };
+    return { ok: true, data: result.data, message: "Session OpenWA diputus" };
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof AdminApiError ? error.message : "Gagal memutus session Baileys",
+      message: error instanceof AdminApiError ? error.message : "Gagal memutus session OpenWA",
     };
   }
 }
@@ -353,6 +359,8 @@ function readCampaignForm(formData: FormData) {
     subject: String(formData.get("subject") ?? "").trim() || null,
     message: String(formData.get("message") ?? "").trim(),
     templateId: templateId || null,
+    // Gambar lampiran. Wajib untuk kanal Instagram opensource.
+    mediaUrl: String(formData.get("mediaUrl") ?? "").trim() || null,
   };
 }
 
@@ -454,6 +462,37 @@ export async function deleteBroadcastContactAction(
     return {
       ok: false,
       message: error instanceof AdminApiError ? error.message : "Gagal menonaktifkan kontak",
+    };
+  }
+}
+
+/**
+ * Ambil detail pengiriman (delivery) sebuah kampanye.
+ *
+ * Server action — bukan fetch dari browser — supaya sesi admin (cookie
+ * HTTP-only) tetap dipakai dan tidak ada token yang menyentuh kode klien.
+ */
+export async function getBroadcastCampaignDeliveriesAction(
+  campaignId: string,
+  status?: BroadcastDeliveryStatus
+): Promise<{ ok: boolean; data?: BroadcastCampaignDeliveries; message?: string }> {
+  try {
+    const query = new URLSearchParams();
+    if (status) query.set("status", status);
+    query.set("limit", "200");
+    const suffix = `?${query.toString()}`;
+
+    const result = await adminFetch<{ data: BroadcastCampaignDeliveries }>(
+      `/broadcasts/campaigns/${campaignId}/deliveries${suffix}`,
+    );
+    return { ok: true, data: result.data };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal memuat detail pengiriman",
     };
   }
 }

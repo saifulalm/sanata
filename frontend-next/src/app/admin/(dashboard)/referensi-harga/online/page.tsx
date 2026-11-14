@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Search, Globe, Loader2, ExternalLink, AlertCircle, XCircle, Save, CheckCircle } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
+import {
+  createHargaReferensi,
+  getOnlineSources,
+  getRegions,
+  searchOnlinePrices,
+  scrapeOnlineUrl,
+  type Region,
+} from "@/lib/hargaClient";
 
 interface ScrapedPrice {
   url: string;
@@ -24,13 +32,6 @@ const PREDEFINED_ITEMS = [
   "Pipa PVC 4inch",
 ];
 
-const SOURCES = [
-  { key: "tokopedia", name: "Tokopedia" },
-  { key: "shopee", name: "Shopee" },
-  { key: "bukalapak", name: "Bukalapak" },
-  { key: "blibli", name: "Blibli" },
-];
-
 export default function OnlineScrapingPage() {
   const router = useRouter();
   const [itemName, setItemName] = useState("");
@@ -41,6 +42,31 @@ export default function OnlineScrapingPage() {
   const [activeTab, setActiveTab] = useState<"search" | "custom">("search");
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
+  // Daftar sumber diambil dari backend supaya tidak ada daftar hardcode
+  // yang bisa usang kalau konfigurasi scraping berubah.
+  const [sources, setSources] = useState<Array<{ key: string; name: string }>>([]);
+  const [regions, setRegions] = useState<Region[]>([]);
+  // Region tujuan penyimpanan. Nilai lama memakai literal "default" yang
+  // tidak ada di tabel Region sehingga selalu gagal dengan FK violation.
+  const [targetRegionId, setTargetRegionId] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getOnlineSources()
+      .then((list) => {
+        setSources(list.map((s) => ({ key: s.key, name: s.name })));
+      })
+      .catch(() => setSources([]));
+
+    getRegions()
+      .then((list) => {
+        setRegions(list);
+        // Default ke region pertama yang tersedia supaya simpan tidak gagal.
+        if (list.length > 0) setTargetRegionId((prev) => prev || list[0].id);
+      })
+      .catch(() => setRegions([]));
+  }, []);
+
   const handleSearch = async () => {
     if (!itemName.trim()) return;
 
@@ -48,19 +74,11 @@ export default function OnlineScrapingPage() {
     setScrapedPrices([]);
 
     try {
-      const response = await fetch("/api/harga-referensi/online/search", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}`,
-        },
-        body: JSON.stringify({ itemName, sources: selectedSources }),
-      });
-
-      const data = await response.json();
-      if (data.success) setScrapedPrices(data.data || []);
+      const results = await searchOnlinePrices(itemName, selectedSources);
+      setScrapedPrices(results);
     } catch (error) {
       console.error("Search error:", error);
+      setScrapedPrices([]);
     } finally {
       setIsLoading(false);
     }
@@ -73,28 +91,22 @@ export default function OnlineScrapingPage() {
     setScrapedPrices([]);
 
     try {
-      const response = await fetch("/api/harga-referensi/online/scrape", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}`,
-        },
-        body: JSON.stringify({ url: customUrl }),
-      });
-
-      const data = await response.json();
-      if (data.success && data.data) {
-        setScrapedPrices([{
+      const data = await scrapeOnlineUrl(customUrl);
+      setScrapedPrices([
+        {
           url: customUrl,
           source: new URL(customUrl).hostname.replace("www.", ""),
-          name: data.data.name || "Item",
-          price: data.data.price || 0,
-          unit: data.data.unit || "unit",
-          currency: data.data.currency || "IDR",
+          name: data.name || "Item",
+          price: data.price || 0,
+          unit: data.unit || "unit",
+          currency: data.currency || "IDR",
           success: true,
-        }]);
-      } else {
-        setScrapedPrices([{
+        },
+      ]);
+    } catch (error) {
+      console.error("Scrape error:", error);
+      setScrapedPrices([
+        {
           url: customUrl,
           source: new URL(customUrl).hostname.replace("www.", ""),
           name: "Error",
@@ -102,11 +114,9 @@ export default function OnlineScrapingPage() {
           unit: "",
           currency: "IDR",
           success: false,
-          error: data.error || "Failed to scrape",
-        }]);
-      }
-    } catch (error) {
-      console.error("Scrape error:", error);
+          error: error instanceof Error ? error.message : "Gagal melakukan scraping",
+        },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -115,28 +125,26 @@ export default function OnlineScrapingPage() {
   const handleSaveToDatabase = async (price: ScrapedPrice, key: string) => {
     if (!price.success || savedIds.has(key)) return;
 
-    try {
-      const response = await fetch("/api/harga-referensi", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}`,
-        },
-        body: JSON.stringify({
-          itemName: price.name,
-          unit: price.unit,
-          price: price.price,
-          regionId: "default",
-          source: `SCRAPED - ${price.source}`,
-          sourceUrl: price.url,
-        }),
-      });
+    if (!targetRegionId) {
+      setSaveError("Pilih region tujuan terlebih dahulu sebelum menyimpan.");
+      return;
+    }
 
-      if (response.ok) {
-        setSavedIds((prev) => new Set([...prev, key]));
-      }
-    } catch (error) {
-      console.error("Save error:", error);
+    setSaveError(null);
+
+    try {
+      await createHargaReferensi({
+        itemName: price.name,
+        unit: price.unit,
+        price: price.price,
+        regionId: targetRegionId,
+        source: `SCRAPED - ${price.source}`,
+        sourceUrl: price.url,
+      });
+      setSavedIds((prev) => new Set([...prev, key]));
+    } catch (err) {
+      console.error("Save error:", err);
+      setSaveError(err instanceof Error ? err.message : "Gagal menyimpan ke database");
     }
   };
 
@@ -226,12 +234,12 @@ export default function OnlineScrapingPage() {
           <div>
             <p className="text-xs font-medium text-charcoal-400 mb-2">Pilih Toko Online:</p>
             <div className="flex flex-wrap gap-2">
-              {SOURCES.map((source) => (
+              {sources.map((source) => (
                 <label
                   key={source.key}
                   className={`flex items-center gap-2 px-3 py-2 rounded-lg border cursor-pointer transition-colors ${
                     selectedSources.includes(source.key)
-                      ? "bg-desert-400/10 border-blue-300 text-desert-200"
+                      ? "bg-desert-400/10 border-desert-400/40 text-desert-200"
                       : "border-white/10 hover:bg-charcoal-900/60"
                   }`}
                 >
@@ -252,6 +260,34 @@ export default function OnlineScrapingPage() {
               ))}
             </div>
           </div>
+
+          <div>
+            <label htmlFor="targetRegion" className="block text-sm font-medium text-charcoal-200 mb-2">
+              Region tujuan penyimpanan
+            </label>
+            <select
+              id="targetRegion"
+              value={targetRegionId}
+              onChange={(e) => setTargetRegionId(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3 py-2.5 text-sm focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10"
+            >
+              <option value="">Pilih Region</option>
+              {regions.map((region) => (
+                <option key={region.id} value={region.id}>
+                  {region.name} ({region.code})
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-xs text-charcoal-400">
+              Harga hasil scraping disimpan ke region ini sebagai referensi harga satuan.
+            </p>
+          </div>
+
+          {saveError && (
+            <div className="rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">
+              {saveError}
+            </div>
+          )}
         </div>
       )}
 

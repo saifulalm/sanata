@@ -93,8 +93,8 @@ Menu untuk mengelola akun pengguna admin panel. **Hanya accessible oleh ADMIN**.
 
 | Email | Password | Role | Nama |
 |-------|----------|------|------|
-| `admin@sanata.id` | `Admin123!` | ADMIN | Administrator |
-| `editor@sanata.id` | `Editor123!` | EDITOR | Editor |
+| `admin@sanatagroup.id` | `admin123` | ADMIN | Administrator |
+| `editor@sanatagroup.id` | `admin123` | EDITOR | Editor |
 
 ---
 

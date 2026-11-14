@@ -9,13 +9,18 @@ export type PriceItemActionState = {
 };
 
 function readForm(formData: FormData) {
+  // Daerah acuan dikirim sebagai `regionId` (id master `Region`).
+  // String kosong berarti "tidak terikat daerah" -> `null` (harga master
+  // berlaku umum), bukan `undefined` yang berarti "jangan diubah".
+  const regionId = String(formData.get("regionId") ?? "").trim();
+
   return {
     code: String(formData.get("code") ?? "").trim(),
     name: String(formData.get("name") ?? "").trim(),
     type: String(formData.get("type") ?? "MATERIAL"),
     unit: String(formData.get("unit") ?? "").trim(),
     unitPrice: String(formData.get("unitPrice") ?? "0").trim(),
-    region: String(formData.get("region") ?? "").trim() || null,
+    regionId: regionId || null,
     isActive: formData.get("isActive") === "on",
   };
 }

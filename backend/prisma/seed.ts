@@ -7,18 +7,19 @@ import { seedRabFull } from "./seed-rab-full";
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminPassword = await bcrypt.hash("Admin123!", 12);
+  const adminPassword = await bcrypt.hash("admin123", 12);
   const admin = await prisma.user.upsert({
-    where: { email: "admin@sanata.id" },
+    where: { email: "admin@sanatagroup.id" },
     update: {},
-    create: { name: "Sanata Admin", email: "admin@sanata.id", passwordHash: adminPassword, role: "ADMIN" },
+    create: { name: "Sanata Admin", email: "admin@sanatagroup.id", passwordHash: adminPassword, role: "ADMIN" },
   });
 
-  const editorPassword = await bcrypt.hash("Editor123!", 12);
+  // Password default untuk seluruh akun backoffice (admin & editor) diseragamkan.
+  const editorPassword = await bcrypt.hash("admin123", 12);
   await prisma.user.upsert({
-    where: { email: "editor@sanata.id" },
+    where: { email: "editor@sanatagroup.id" },
     update: {},
-    create: { name: "Sanata Editor", email: "editor@sanata.id", passwordHash: editorPassword, role: "EDITOR" },
+    create: { name: "Sanata Editor", email: "editor@sanatagroup.id", passwordHash: editorPassword, role: "EDITOR" },
   });
 
   const categoryNames = ["Residensial", "Komersial", "Renovasi", "Interior", "Insight"];
@@ -105,7 +106,7 @@ async function main() {
     const clientConfigs = [
       // deactivate=true → no access, kept for backward compat only
       { email: "demo@client.id",     password: "Demo123!",     name: "Budi Santoso",         phone: "081234567890", companyName: "PT Maju Jaya",             deactivate: true },
-      { email: "demo@sanata.id",     password: "Demo123!",     name: "Budi Santoso",         phone: "081234567890", companyName: "PT Maju Jaya Construction", deactivate: false },
+      { email: "demo@sanatagroup.id",     password: "Demo123!",     name: "Budi Santoso",         phone: "081234567890", companyName: "PT Maju Jaya Construction", deactivate: false },
       { email: "hendra@nusantara-realty.co.id", password: "Hendra123!", name: "Ir. Hendra Wijaya", phone: "081234567891", companyName: "PT Nusantara Realty",   deactivate: false },
       { email: "marketing@maju-jaya.co.id",      password: "Marketing123!", name: "Tim Marketing CV Maju Jaya", phone: "081234567892", companyName: "CV Maju Jaya", deactivate: false },
       { email: "client2@demo.id",   password: "Client123!",  name: "Siti Rahayu",         phone: "089876543210", companyName: "CV Berkah Konstruksi",    deactivate: false },
@@ -138,14 +139,14 @@ async function main() {
     }
 
     if (targetProjects.length > 0) {
-      // demo@sanata.id → ALL approved RABs (FULL)
-      const demoClient = await prisma.client.findUnique({ where: { email: "demo@sanata.id" } });
+      // demo@sanatagroup.id → ALL approved RABs (FULL)
+      const demoClient = await prisma.client.findUnique({ where: { email: "demo@sanatagroup.id" } });
       if (demoClient) {
         for (const rab of targetProjects.slice(0, 5)) {
           const existingAccess = await prisma.clientProjectAccess.findFirst({ where: { clientId: demoClient.id, rabId: rab.id } });
           if (!existingAccess) {
             await prisma.clientProjectAccess.create({ data: { clientId: demoClient.id, rabId: rab.id, status: "ACTIVE", accessLevel: "FULL", canViewProgress: true, canViewDailyReports: true, canViewPhotos: true, canViewQC: true, canViewDocuments: true, canViewFinancials: true } });
-            console.log(`  ✓ demo@sanata.id → ${rab.number || rab.title} (FULL)`);
+            console.log(`  ✓ demo@sanatagroup.id → ${rab.number || rab.title} (FULL)`);
           }
         }
       }
@@ -215,8 +216,8 @@ async function main() {
   }
 
   console.log("Seed complete.");
-  console.log("Admin login: admin@sanata.id / Admin123!");
-  console.log("Client demo login: demo@sanata.id / Demo123!");
+  console.log("Admin login: admin@sanatagroup.id / admin123");
+  console.log("Client demo login: demo@sanatagroup.id / Demo123!");
 }
 
 async function seedSignatories() {
@@ -249,7 +250,7 @@ async function seedBroadcast(adminId: string) {
       mode: "PRODUCTION" as const,
       accountKey: "smtp-primary",
       label: "Email SMTP",
-      senderIdentity: "halo@sanata.id",
+      senderIdentity: "halo@sanatagroup.id",
       isPrimary: true,
       priority: 10,
       weight: 1,
@@ -275,10 +276,10 @@ async function seedBroadcast(adminId: string) {
     },
     {
       channel: "WHATSAPP" as const,
-      provider: "WHATSAPP_BAILEYS" as const,
+      provider: "WHATSAPP_OPENWA" as const,
       mode: "EXPERIMENTAL" as const,
-      accountKey: "wa-baileys-a",
-      label: "WhatsApp Baileys A",
+      accountKey: "wa-openwa-a",
+      label: "WhatsApp OpenWA A",
       senderIdentity: "628111111111",
       isPrimary: true,
       priority: 10,
@@ -286,7 +287,7 @@ async function seedBroadcast(adminId: string) {
       dailyLimit: 250,
       hourlyLimit: 40,
       config: {
-        provider: "baileys",
+        provider: "openwa",
         baseUrl: "",
         apiKey: "",
         session: "sanata-a",
@@ -295,10 +296,10 @@ async function seedBroadcast(adminId: string) {
     },
     {
       channel: "WHATSAPP" as const,
-      provider: "WHATSAPP_BAILEYS" as const,
+      provider: "WHATSAPP_OPENWA" as const,
       mode: "EXPERIMENTAL" as const,
-      accountKey: "wa-baileys-b",
-      label: "WhatsApp Baileys B",
+      accountKey: "wa-openwa-b",
+      label: "WhatsApp OpenWA B",
       senderIdentity: "628122222222",
       isPrimary: false,
       priority: 20,
@@ -306,7 +307,7 @@ async function seedBroadcast(adminId: string) {
       dailyLimit: 200,
       hourlyLimit: 30,
       config: {
-        provider: "baileys",
+        provider: "openwa",
         baseUrl: "",
         apiKey: "",
         session: "sanata-b",
@@ -337,7 +338,7 @@ async function seedBroadcast(adminId: string) {
       mode: "PRODUCTION" as const,
       accountKey: "instagram-main",
       label: "Instagram Messaging API",
-      senderIdentity: "@sanata.id",
+      senderIdentity: "@sanatagroup.id",
       isPrimary: true,
       priority: 10,
       weight: 1,
@@ -416,7 +417,7 @@ async function seedBroadcast(adminId: string) {
       data: [
         {
           name: "Kontak Demo Email",
-          email: "demo-broadcast@sanata.id",
+          email: "demo-broadcast@sanatagroup.id",
           consent: true,
           consentSource: "seed",
           preferredChannel: "EMAIL",
@@ -1231,11 +1232,32 @@ async function seedEstimation() {
   ] as const;
 
   const priceByCode = new Map<string, string>();
+
+  // Daerah acuan master harga satuan: Jabodetabek. Master `Region` adalah
+  // sumber kebenaran, jadi region yang dipakai harus di-lookup (bukan
+  // menulis teks bebas seperti "Jabodetabek" yang tak dikenal master).
+  const jabodetabek =
+    (await prisma.region.findUnique({ where: { code: "JKT" } })) ??
+    (await prisma.region.create({
+      data: { code: "JKT", name: "Jakarta", province: "DKI Jakarta", island: "Jawa" },
+    }));
+
   for (const item of priceItems) {
     const saved = await prisma.priceItem.upsert({
       where: { code: item.code },
-      update: { name: item.name, type: item.type, unit: item.unit, unitPrice: item.unitPrice },
-      create: { ...item, region: "Jabodetabek" },
+      update: {
+        name: item.name,
+        type: item.type,
+        unit: item.unit,
+        unitPrice: item.unitPrice,
+        regionId: jabodetabek.id,
+        region: jabodetabek.code,
+      },
+      create: {
+        ...item,
+        regionId: jabodetabek.id,
+        region: jabodetabek.code,
+      },
     });
     priceByCode.set(item.code, saved.id);
   }
@@ -2537,7 +2559,7 @@ async function seedMarketing() {
     },
     {
       title: "Early Bird Discount",
-      description: "Diskon 10% untuk klien yang签合同 (SPK) sebelum akhir bulan ini. Tawaran terbatas!",
+      description: "Diskon 10% untuk klien yang menandatangani kontrak (SPK) sebelum akhir bulan ini. Tawaran terbatas!",
       discountType: "PERCENTAGE" as const,
       discountValue: 10,
       validFrom: new Date("2026-09-01"),

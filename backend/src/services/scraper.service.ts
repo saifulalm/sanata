@@ -53,7 +53,7 @@ export interface RssFeedItem {
 // Default options
 const DEFAULT_OPTIONS: Required<ScraperOptions> = {
   timeout: 30000,
-  userAgent: "SanataBot/1.0 (+https://sanata.id/bot)",
+  userAgent: "SanataBot/1.0 (+https://sanatagroup.id/bot)",
   respectRobots: true,
 };
 
@@ -564,7 +564,7 @@ export class RssScraperService {
         timeout: 15000,
         headers: {
           Accept: "application/rss+xml, application/xml, text/xml, application/atom+xml",
-          "User-Agent": "SanataBot/1.0 (+https://sanata.id)",
+          "User-Agent": "SanataBot/1.0 (+https://sanatagroup.id)",
         },
       });
 

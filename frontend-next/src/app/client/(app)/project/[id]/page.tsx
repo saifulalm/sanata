@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import clsx from "clsx";
 import {
   ArrowLeft,
@@ -85,6 +85,21 @@ import {
 // ============================================================================
 
 type TabId = "overview" | "progress" | "documents" | "team" | "chat" | "photos" | "updates";
+
+/**
+ * Daftar tab yang sah — dipakai untuk memvalidasi parameter `?tab=` dari
+ * tautan notifikasi. Nilai yang tidak dikenal diabaikan agar URL rusak
+ * tidak membuat halaman error.
+ */
+const VALID_TABS: TabId[] = [
+  "overview",
+  "progress",
+  "documents",
+  "team",
+  "chat",
+  "photos",
+  "updates",
+];
 
 interface ProjectWithDates {
   id: string;
@@ -1722,6 +1737,11 @@ function PhotosTab(props: {
 
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  // Notifikasi dari portal menautkan proyek dengan tab tertentu, mis.
+  // `/client/project/<id>?tab=chat`. Tanpa ini tautan notifikasi selalu
+  // mendarat di tab "overview" dan pengguna mengira notifikasinya salah.
+  const requestedTab = searchParams.get("tab");
   const [tab, setTab] = useState<TabId>("overview");
   const [project, setProject] = useState<Project | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -1779,6 +1799,15 @@ export default function ProjectDetail() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Tab yang diminta lewat query string diterapkan setelah komponen ter-mount.
+  // Pemeriksaan ini dilakukan manual (bukan `useState` initializer) supaya
+  // `useSearchParams` yang dipakai di Client Component Next.js tetap aman.
+  useEffect(() => {
+    if (!requestedTab) return;
+    if (!VALID_TABS.includes(requestedTab as TabId)) return;
+    setTab(requestedTab as TabId);
+  }, [requestedTab]);
 
   // Handle share
   const handleShare = useCallback(async () => {
@@ -1852,15 +1881,15 @@ export default function ProjectDetail() {
     name: "Ahmad Wijaya",
     role: "Project Manager",
     phone: "+62 812 3456 7890",
-    email: "ahmad.wijaya@santra.co.id",
+    email: "ahmad.wijaya@sanatagroup.id",
     isProjectManager: true,
   };
 
   const mockTeamMembers: TeamMember[] = team.members.length > 0 ? team.members : [
-    { id: "t1", name: "Budi Santoso", role: "Site Engineer", phone: "+62 812 3456 7891", email: "budi@santra.co.id" },
+    { id: "t1", name: "Budi Santoso", role: "Site Engineer", phone: "+62 812 3456 7891", email: "budi@sanatagroup.id" },
     { id: "t2", name: "Dewi Lestari", role: "QA Supervisor", phone: "+62 812 3456 7892" },
     { id: "t3", name: "Eko Prasetyo", role: "Foreman", phone: "+62 812 3456 7893" },
-    { id: "t4", name: "Fitri Handayani", role: "Quantity Surveyor", email: "fitri@santra.co.id" },
+    { id: "t4", name: "Fitri Handayani", role: "Quantity Surveyor", email: "fitri@sanatagroup.id" },
   ];
 
   // Loading state

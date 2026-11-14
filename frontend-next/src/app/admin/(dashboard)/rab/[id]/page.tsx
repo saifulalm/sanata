@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdminRole, AdminApiError } from "@/lib/adminApi";
-import { getAllAhsp, getRabById } from "@/lib/adminResources";
+import { getAllAhsp, getRabById, getAllRegions } from "@/lib/adminResources";
 import { ProjectTabs } from "@/components/admin/ProjectTabs";
 import { RabEditor } from "../RabEditor";
 
@@ -13,8 +13,13 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
 
   let rab: Awaited<ReturnType<typeof getRabById>>;
   let ahspOptions: Awaited<ReturnType<typeof getAllAhsp>>;
+  let regions: Awaited<ReturnType<typeof getAllRegions>>;
   try {
-    [rab, ahspOptions] = await Promise.all([getRabById(id), getAllAhsp()]);
+    [rab, ahspOptions, regions] = await Promise.all([
+      getRabById(id),
+      getAllAhsp(),
+      getAllRegions(),
+    ]);
   } catch (err) {
     if (err instanceof AdminApiError && err.status === 404) notFound();
     throw err;
@@ -26,7 +31,7 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
           hanya tab agar berpindah ke berkas proyek lain tidak menuntut mundur
           dulu ke daftar RAB. */}
       <ProjectTabs rabId={rab.id} />
-      <RabEditor rab={rab} ahspOptions={ahspOptions} />
+      <RabEditor rab={rab} ahspOptions={ahspOptions} regions={regions} />
     </div>
   );
 }

@@ -53,7 +53,7 @@ export async function EnhancedFooter() {
   const email = setting(content, "contact.email", "rumamesra@santarasbc.com");
   const phone = setting(content, "contact.phone", "+62 857 8888 2662");
   const whatsapp = setting(content, "contact.whatsapp", "6285788882662");
-  const website = setting(content, "contact.website", "www.sanata.id");
+  const website = setting(content, "contact.website", "www.sanatagroup.id");
   const address = setting(content, "contact.address", "Jl. Puring, Rengas, Ciputat Timur, Tangerang Selatan");
   // Nomor telepon dan WhatsApp dinormalkan agar tautannya benar-benar bisa
   // dipakai: `tel:` tanpa "+62" dan `wa.me` tanpa nomor international selalu mati.

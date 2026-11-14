@@ -155,10 +155,10 @@ export async function getConversationAdmin(
 ) {
   try {
     const { convId } = req.params;
-    const conv = await conversationService.getOrCreateConversation(
-      (req as any).user.sub,
-      convId
-    );
+    // `convId` di jalur admin adalah ID conversation — bukan ID RAB.
+    // Fungsi `getOrCreateConversation()` mengharapkan `(clientId, rabId)`
+    // dan memvalidasi `ClientProjectAccess`, jadi tidak boleh dipakai di sini.
+    const conv = await conversationService.getConversationForAdmin(convId);
     res.json({ success: true, data: conv });
   } catch (err) {
     next(err);
@@ -213,25 +213,21 @@ export async function markReadAdmin(
 ) {
   try {
     const { convId } = req.params;
-    const conv = await import("@/services/conversation.service")
-      .then((m) => m.getMessagesForAdmin(convId, { limit: 1 }))
-      .catch(() => null);
 
-    // Just mark as read via getMessagesForAdmin call
-    await import("@/services/conversation.service").then(
-      async (m) => {
-        // Mark all messages as read
-        const { prisma } = await import("@/lib/prisma");
-        await prisma.message.updateMany({
-          where: { convId, isReadPM: false, senderType: "CLIENT" },
-          data: { isReadPM: true, readAtPM: new Date() },
-        });
-        await prisma.conversation.update({
-          where: { id: convId },
-          data: { unreadPMCount: 0 },
-        });
-      }
-    );
+    // Tandai semua pesan dari klien sebagai sudah dibaca sisi PM/Admin.
+    // Perulasan pesan dari klien dibuat eksplisit di sini supaya endpoint ini
+    // tidak bergantung pada efek samping `getMessagesForAdmin()`.
+    const { prisma } = await import("@/lib/prisma");
+
+    await prisma.message.updateMany({
+      where: { convId, isReadPM: false, senderType: "CLIENT" },
+      data: { isReadPM: true, readAtPM: new Date() },
+    });
+
+    await prisma.conversation.update({
+      where: { id: convId },
+      data: { unreadPMCount: 0 },
+    });
 
     res.json({ success: true, data: { success: true } });
   } catch (err) {

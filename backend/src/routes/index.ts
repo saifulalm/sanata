@@ -27,10 +27,16 @@ import geoRoutes from "@/routes/geo.routes";
 import clientRoutes from "@/routes/client.routes";
 import marketingRoutes from "@/routes/marketing.routes";
 import conversationRoutes from "@/routes/conversation.routes";
+import conversationAdminRoutes from "@/routes/conversation-admin.routes";
 import hargaReferensiRoutes from "@/routes/hargaReferensi.routes";
 import whatsappTemplateRoutes from "@/routes/whatsappTemplate.routes";
 import socialRoutes from "@/routes/social.routes";
+import socialTopicRoutes from "@/routes/socialTopic.routes";
+import adminNotificationRoutes from "@/routes/adminNotification.routes";
 import apiCredentialRoutes from "@/routes/apiCredential.routes";
+import { createOpenwaEventsRouter } from "@/routes/openwaWebhook.routes";
+import { createSocialEventsRouter } from "@/routes/socialWebhook.routes";
+import { requireAuth, requireRole } from "@/middleware/auth";
 
 const router = Router();
 
@@ -74,7 +80,9 @@ router.use("/client", clientRoutes);
 router.use("/client", conversationRoutes);
 
 // Admin Conversation Routes
-router.use("/admin/conversations", conversationRoutes);
+// Router terpisah agar middleware admin tidak ikut terpasang pada jalur
+// `/client` (sebelumnya route admin bocor ke `/api/client/admin/...`).
+router.use("/admin/conversations", conversationAdminRoutes);
 
 // Marketing Routes (Admin)
 router.use("/admin/marketing", marketingRoutes);
@@ -88,7 +96,31 @@ router.use("/whatsapp-templates", whatsappTemplateRoutes);
 // Media sosial opensource (Instagram / Threads / Facebook) — Admin.
 router.use("/social", socialRoutes);
 
+// Riset topik lintas sumber (hashtag IG/Threads, Google News RSS, web).
+router.use("/social-topics", socialTopicRoutes);
+
+// Notifikasi untuk staf internal admin panel.
+router.use("/admin-notifications", adminNotificationRoutes);
+
 // Kredensial API terenkripsi (asisten virtual, gateway WhatsApp, email) — Admin.
 router.use("/api-credentials", apiCredentialRoutes);
+
+// Jejak event inbound WhatsApp OpenWA — Admin (JWT + role).
+// Endpoint penerimaan delivery-nya ada di app.ts (tanpa JWT, pakai HMAC).
+router.use(
+  "/webhooks/openwa/events",
+  requireAuth,
+  requireRole("ADMIN", "EDITOR"),
+  createOpenwaEventsRouter()
+);
+
+// Jejak event inbound kanal media sosial (Meta, Telegram) — Admin (JWT + role).
+// Endpoint penerimaan delivery-nya ada di app.ts (tanpa JWT, pakai tanda tangan).
+router.use(
+  "/webhooks/social/events",
+  requireAuth,
+  requireRole("ADMIN", "EDITOR"),
+  createSocialEventsRouter()
+);
 
 export default router;

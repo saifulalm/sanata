@@ -23,17 +23,17 @@ fi
 # ============================================================
 echo "=== STEP 1: Generate SSL Certificates ==="
 
-$SUDO mkdir -p /etc/nginx/ssl/sanata.id
+$SUDO mkdir -p /etc/nginx/ssl/sanatagroup.id
 $SUDO openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-    -keyout /etc/nginx/ssl/sanata.id/privkey.pem \
-    -out /etc/nginx/ssl/sanata.id/fullchain.pem \
-    -subj "/C=ID/ST=Jakarta/L=Jakarta/O=Sanata Construction/CN=sanata.id"
+    -keyout /etc/nginx/ssl/sanatagroup.id/privkey.pem \
+    -out /etc/nginx/ssl/sanatagroup.id/fullchain.pem \
+    -subj "/C=ID/ST=Jakarta/L=Jakarta/O=Sanata Construction/CN=sanatagroup.id"
 
-$SUDO chmod 600 /etc/nginx/ssl/sanata.id/privkey.pem
-$SUDO chmod 644 /etc/nginx/ssl/sanata.id/fullchain.pem
+$SUDO chmod 600 /etc/nginx/ssl/sanatagroup.id/privkey.pem
+$SUDO chmod 644 /etc/nginx/ssl/sanatagroup.id/fullchain.pem
 
-echo "SSL certificates generated at /etc/nginx/ssl/sanata.id/"
-ls -la /etc/nginx/ssl/sanata.id/
+echo "SSL certificates generated at /etc/nginx/ssl/sanatagroup.id/"
+ls -la /etc/nginx/ssl/sanatagroup.id/
 
 # ============================================================
 # STEP 2: Setup Nginx Configuration
@@ -126,7 +126,7 @@ echo "  - Frontend:     http://localhost:5001"
 echo "  - Nginx:        https://localhost (SSL)"
 echo ""
 echo "SSL Certificate Info:"
-echo "  - Location:     /etc/nginx/ssl/sanata.id/"
+echo "  - Location:     /etc/nginx/ssl/sanatagroup.id/"
 echo "  - Valid for:    365 days"
 echo "  - Note:         Self-signed (browser will show warning)"
 echo ""

@@ -585,12 +585,16 @@ export const previewImport = asyncHandler(async (req: Request, res: Response) =>
 
 /** POST /api/rab/import-confirm */
 export const confirmImport = asyncHandler(async (req: Request, res: Response) => {
-  const { number, title, client, location, scheduleStart, sections } = req.body as {
+  const { number, title, client, clientName, location, scheduleStart, regionId, sections } = req.body as {
     number: string;
     title: string;
+    /** Nama klien. `clientName` diterima sebagai alias agar tak perlu取决ensi nama field. */
     client?: string;
+    clientName?: string;
     location?: string;
     scheduleStart: string;
+    /** Daerah acuan harga proyek (id master `Region`). Kosong = harga master. */
+    regionId?: string;
     sections?: {
       name: string;
       items: {
@@ -610,6 +614,16 @@ export const confirmImport = asyncHandler(async (req: Request, res: Response) =>
   if (!title) throw ApiError.badRequest("Judul wajib diisi");
   if (!scheduleStart) throw ApiError.badRequest("Tanggal mulai wajib diisi");
 
+  const clientNameValue = (client ?? clientName ?? "").trim() || null;
+
+  // Daerah acuan harus benar-benar ada di master wilayah. Tanpa pengecekan
+  // ini, RAB hasil import diam-diam memakai harga master padahal proyeknya
+  // di kota lain — persis kesalahan yang fitur daerah acuan tuju.
+  if (regionId) {
+    const region = await prisma.region.findUnique({ where: { id: regionId } });
+    if (!region) throw ApiError.badRequest(`Daerah "${regionId}" tidak ditemukan`);
+  }
+
   const existing = await prisma.rab.findUnique({ where: { number } });
   if (existing) throw ApiError.badRequest(`RAB ${number} sudah ada`);
 
@@ -618,11 +632,12 @@ export const confirmImport = asyncHandler(async (req: Request, res: Response) =>
       data: {
         number,
         title,
-        clientName: client || null,
+        clientName: clientNameValue,
         location: location || null,
         scheduleStart: new Date(scheduleStart),
         restDays: [0],
         status: "DRAFT",
+        regionId: regionId || null,
         createdById: req.user!.sub,
       },
     });

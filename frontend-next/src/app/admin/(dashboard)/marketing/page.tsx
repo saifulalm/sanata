@@ -4,9 +4,6 @@ import {
   Plus,
   Search,
   ArrowRight,
-  MessageSquare,
-  Mail,
-  Instagram,
   Megaphone,
   BarChart3,
   FileUp,
@@ -35,6 +32,11 @@ import {
   getMarketingAnalytics,
   type MarketingCampaignRow,
 } from "@/lib/marketing";
+import {
+  MARKETING_CHANNELS,
+  marketingChannelLabel,
+  type MarketingChannelKey,
+} from "@/lib/marketingChannels";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Marketing Dashboard" };
@@ -47,32 +49,10 @@ export const metadata: Metadata = { title: "Marketing Dashboard" };
  * terhubung ke database sama sekali.
  */
 
-const CHANNEL_LABEL: Record<string, string> = {
-  EMAIL: "Email",
-  WHATSAPP: "WhatsApp",
-  INSTAGRAM: "Instagram",
-  FACEBOOK: "Facebook",
-  SMS: "SMS",
-  UNKNOWN: "Tidak Diketahui",
-};
-
 function ChannelIcon({ channel }: { channel: string }) {
-  const tone =
-    channel === "WHATSAPP"
-      ? "text-emerald-300"
-      : channel === "EMAIL"
-        ? "text-sky-300"
-        : channel === "INSTAGRAM"
-          ? "text-pink-300"
-          : "text-charcoal-400";
-  const Icon =
-    channel === "WHATSAPP"
-      ? MessageSquare
-      : channel === "EMAIL"
-        ? Mail
-        : channel === "INSTAGRAM"
-          ? Instagram
-          : Megaphone;
+  const meta = MARKETING_CHANNELS[channel as MarketingChannelKey];
+  const Icon = meta?.icon ?? Megaphone;
+  const tone = meta?.tone ?? "text-charcoal-400";
   return <Icon size={14} className={tone} />;
 }
 
@@ -309,7 +289,7 @@ export default async function MarketingDashboardPage({
                       <Td>
                         <div className="flex items-center gap-1.5">
                           <ChannelIcon channel={campaign.type} />
-                          <span>{CHANNEL_LABEL[campaign.type] ?? campaign.type}</span>
+                          <span>{marketingChannelLabel(campaign.type)}</span>
                         </div>
                       </Td>
                       <Td>
@@ -358,7 +338,7 @@ export default async function MarketingDashboardPage({
                       <div className="flex items-center gap-2">
                         <ChannelIcon channel={channel.channel} />
                         <span className="font-medium text-white">
-                          {CHANNEL_LABEL[channel.channel] ?? channel.channel}
+                          {marketingChannelLabel(channel.channel)}
                         </span>
                       </div>
                       <span className="text-sm text-charcoal-400">

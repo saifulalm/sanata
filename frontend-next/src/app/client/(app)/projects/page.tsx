@@ -130,7 +130,7 @@ function EmptyState() {
         Anda belum memiliki akses ke proyek manapun. Hubungi tim kami untuk informasi lebih lanjut.
       </p>
       <Link
-        href="/client/contact"
+        href="/contact"
         className="inline-flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-xl hover:shadow-lg hover:shadow-blue-500/25 transition-all"
       >
         <Phone className="w-4 h-4" />

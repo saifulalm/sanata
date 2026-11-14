@@ -6,6 +6,10 @@ import {
   createMarketingTemplateAction,
   type MarketingActionState,
 } from "../actions";
+import {
+  MARKETING_CHANNELS,
+  MARKETING_CHANNEL_KEYS,
+} from "@/lib/marketingChannels";
 
 const initialState: MarketingActionState = { status: "idle" };
 
@@ -55,11 +59,11 @@ export function TemplateForm() {
             defaultValue="WHATSAPP"
             className="w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
           >
-            <option value="WHATSAPP">WhatsApp</option>
-            <option value="EMAIL">Email</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="FACEBOOK">Facebook</option>
-            <option value="SMS">SMS</option>
+            {MARKETING_CHANNEL_KEYS.map((key) => (
+              <option key={key} value={key}>
+                {MARKETING_CHANNELS[key].label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="block">

@@ -8,6 +8,7 @@ import { parsePagination, buildMeta } from "@/utils/pagination";
 import { recordAudit } from "@/services/auditLog.service";
 import { notifyNewInquiry, sendInquiryAutoReply } from "@/lib/mailer";
 import { syncBroadcastContactFromInquiry } from "@/services/broadcast.service";
+import { createAdminNotification } from "@/services/adminNotification.service";
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
   const input = inquirySchema.parse(req.body);
@@ -34,6 +35,18 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
   // Tidak di-await: pesan sudah tersimpan, email tidak boleh menahan respons.
   notifyNewInquiry(inquiry);
   sendInquiryAutoReply(inquiry);
+
+  // Notifikasi untuk staf: inquiry baru harus langsung terlihat di panel.
+  // Ditunda (tidak di-await) supaya tidak menambah waktu respons API publik.
+  void createAdminNotification({
+    type: "INQUIRY",
+    title: "Pesan baru masuk",
+    message: `${inquiry.name} mengirim permintaan konsultasi${input.service ? ` untuk ${input.service}` : ""}.`,
+    link: `/admin/inquiries?status=NEW`,
+    actionLabel: "Balas",
+    entity: "Inquiry",
+    entityId: inquiry.id,
+  });
 
   res.status(201).json({ success: true, data: { id: inquiry.id } });
 });

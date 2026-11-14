@@ -23,6 +23,10 @@ router.post("/contacts", broadcastController.createContact);
 router.patch("/contacts/:id", broadcastController.updateContact);
 router.delete("/contacts/:id", broadcastController.deleteContact);
 router.get("/campaigns", broadcastController.listCampaigns);
+// PENTING: route prefix harus di atas baris `/:id` — Express mencocokkan
+// path berurutan, jadi `/campaigns/:id/deliveries` yang didaftarkan setelah
+// `/:id` akan dibalas 404 padahal handler-nya ada.
+router.get("/campaigns/:id/deliveries", broadcastController.listCampaignDeliveries);
 router.post("/campaigns", broadcastController.createCampaign);
 router.patch("/campaigns/:id", broadcastController.updateCampaign);
 router.delete("/campaigns/:id", broadcastController.deleteCampaign);

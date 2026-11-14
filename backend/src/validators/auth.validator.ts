@@ -4,7 +4,7 @@ import { z } from "zod";
  * Email disimpan dan dicari dalam huruf kecil.
  *
  * PostgreSQL membandingkan teks secara case-sensitive. Tanpa normalisasi ini
- * "Admin@sanata.id" akan lolos sebagai akun kedua, dan login dengan kapitalisasi
+ * "Admin@sanatagroup.id" akan lolos sebagai akun kedua, dan login dengan kapitalisasi
  * berbeda dari saat pendaftaran akan gagal.
  */
 const emailSchema = z

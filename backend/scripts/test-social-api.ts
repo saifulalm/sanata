@@ -12,8 +12,8 @@
  */
 
 const BASE = process.env.SOCIAL_TEST_BASE ?? "http://localhost:5000/api";
-const EMAIL = process.env.SOCIAL_TEST_EMAIL ?? "admin@sanata.id";
-const PASSWORD = process.env.SOCIAL_TEST_PASSWORD ?? "Admin123!";
+const EMAIL = process.env.SOCIAL_TEST_EMAIL ?? "admin@sanatagroup.id";
+const PASSWORD = process.env.SOCIAL_TEST_PASSWORD ?? "admin123";
 
 async function request(path, { method = "GET", body, token } = {}) {
   const res = await fetch(`${BASE}${path}`, {

@@ -263,6 +263,10 @@ model BroadcastChannelConnection {
   /// Akun media sosial opensource yang dipakai koneksi ini (opsional).
   socialAccountId String?
   campaigns       BroadcastCampaign[]
+  /// Kampanye marketing yang memakai koneksi ini — modul Marketing memakai
+  /// pool koneksi yang sama dengan Broadcast supaya tidak ada dua sistem
+  /// pengiriman yang terpisah.
+  marketingCampaigns MarketingCampaign[]
   socialAccount   SocialAccount?            @relation(fields: [socialAccountId], references: [id])
   deliveries      BroadcastDelivery[]
 
@@ -292,6 +296,13 @@ model BroadcastCampaign {
   templateId      String?
   /// Akun media sosial yang dipakai kampanye ini (untuk kanal opensource).
   socialAccountId String?
+  /// URL media (gambar) yang dilampirkan pada pengiriman.
+  ///
+  /// Instagram opensource hanya bisa mempublikasikan foto, jadi kampanye
+  /// kanal INSTAGRAM wajib punya media. Kanal lain boleh kosong — WhatsApp
+  /// memakai gambar sebagai lampiran tambahan, sedangkan email/Threads cukup
+  /// teks.
+  mediaUrl         String?
   connection      BroadcastChannelConnection? @relation(fields: [connectionId], references: [id])
   createdBy       User                        @relation(fields: [createdById], references: [id])
   socialAccount   SocialAccount?              @relation(fields: [socialAccountId], references: [id])
@@ -304,7 +315,7 @@ model BroadcastCampaign {
   @@index([templateId])
 }
 
-/// Template pesan WhatsApp (opensource via Baileys).
+/// Template pesan WhatsApp (lewat gateway OpenWA).
 ///
 /// Dipisah dari `MarketingTemplate` karena template ini khusus kanal WhatsApp
 /// dan dipakai bersama oleh seluruh perangkat yang tertaut.
@@ -357,6 +368,9 @@ model SocialAccount {
   platform       SocialPlatform
   /// Handle tanpa "@", contoh "sanata.construction".
   username       String
+  /// Catatan internal milik admin, mis. "Akun kampanye Konstruksi".
+  /// Dipisah dari `statusMessage` yang hanya berisi keterangan status sesi.
+  label          String?
   /// User id numerik dari Meta — dipakai sebagai penerima pesan.
   externalUserId String?
   displayName    String?
@@ -379,6 +393,49 @@ model SocialAccount {
   @@unique([platform, username])
   @@index([platform, sessionStatus])
   @@index([isEnabled])
+}
+
+/// Event inbound dari seluruh kanal media sosial.
+///
+/// WhatsApp punya tabel sendiri (`WhatsAppInboundEvent`) karena eventnya
+/// datang dari gateway OpenWA dengan kontrak HMAC khusus. Kanal lain
+/// (Meta Messenger/Instagram, Telegram, Threads) memakai tabel ini dengan
+/// kontrak verifikasi masing-masing, tapi bentuk datanya diseragamkan
+/// supaya panel admin bisa menampilkan satu daftar "pesan masuk".
+model SocialInboundEvent {
+  id String @id @default(cuid())
+
+  /// Kanal asal: INSTAGRAM | FACEBOOK | THREADS | TELEGRAM.
+  platform SocialInboundPlatform
+
+  /// Idempotensi delivery. Untuk Meta itu `X-Hub-Signature-256`-terkunci
+  /// message id, untuk Telegram itu `update_id`. UNIQUE supaya delivery
+  /// kembar tidak pernah diproses dua kali.
+  idempotencyKey String @unique
+
+  /// Id pengirim pada platform asal (PSID Meta, chat id Telegram, ...).
+  senderId String?
+  /// Nama tampilan pengirim bila platform menyediakannya.
+  senderName String?
+  /// Id percakapan/thread asal.
+  chatId String?
+  /// Isi pesan masuk.
+  body String? @db.Text
+  /// Tipe pesan: text, image, audio, ... (bebas format per platform).
+  messageType String?
+  /// Payload mentah — disimpan untuk audit & debugging.
+  rawPayload Json?
+
+  /// RECEIVED | HANDLED | IGNORED | FAILED.
+  status String @default("RECEIVED")
+  errorMessage String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([platform, createdAt])
+  @@index([senderId])
+  @@index([status])
 }
 
 /// Postingan media sosial yang terambil dari scraper opensource.
@@ -413,6 +470,182 @@ model SocialPost {
   @@index([platform, publishedAt])
   @@index([accountId])
   @@index([authorHandle])
+}
+
+/// Topik/berita yang ditemukan lewat pencarian lintas sumber.
+///
+/// Berbeda dari `SocialPost` (postingan milik akun yang登记), tabel ini
+/// berisi hasil pencarian topik dari sumber mana pun — hashtag Instagram,
+/// pencarian Threads, Google News RSS, atau halaman publik. Dipakai untuk
+/// riset konten & monitoring topik kompetitor.
+model SocialTopic {
+  id           String         @id @default(cuid())
+  /// Sumber tempat topik ditemukan: "INSTAGRAM", "THREADS", "FACEBOOK",
+  /// "GOOGLE_NEWS", atau "WEB".
+  platform     SocialTopicSource
+  /// Judul topik hasil scraping.
+  title        String
+  /// Tautan ke sumber asli.
+  url          String
+  description  String?
+  imageUrl     String?
+  /// Nama penulis / sumber berita.
+  author       String?
+  /// Kata kunci yang dipakai saat pencarian.
+  keyword      String?
+  /// Skor relevansi sederhana (0-100) — makin tinggi makin cocok dengan keyword.
+  relevance    Int            @default(0)
+  /// Tanggal publikasi menurut sumber.
+  publishedAt  DateTime?
+  /// Payload mentah untuk re-parse.
+  raw          Json?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@unique([platform, url])
+  @@index([platform, createdAt])
+  @@index([keyword])
+  @@index([relevance])
+}
+
+/// Konfigurasi jadwal scraping topik media sosial otomatis.
+///
+/// Dipisah dari `ScrapeSchedule` (jadwal scraping harga) karena domainnya
+/// berbeda: jadwal ini tidak punya daerah acuan, tapi punya **kata kunci**
+/// dan **sumber riset** (Instagram / Threads / Google News). Memakai satu
+/// tabel untuk dua domain memaksa kolom foreign key yang tak relevan ada
+/// di salah satunya.
+///
+/// Status eksekusi terakhir disimpan di tabel ini supaya panel admin bisa
+/// menampilkan kesehatan jadwal tanpa perlu menjalankan apa pun.
+model SocialTopicSchedule {
+  id          String   @id @default(cuid())
+  /// Nama jadwal yang tampil di panel admin.
+  name        String
+  /// Catatan bebas untuk admin.
+  description String?
+  /// Kata kunci yang dicari tiap eksekusi.
+  keyword     String
+  /// Sumber riset yang dipakai. Disimpan sebagai JSON array enum
+  /// ("INSTAGRAM", "THREADS", "GOOGLE_NEWS").
+  sources     Json
+  /// Jumlah maksimum topik per sumber per eksekusi.
+  limitPerSource Int   @default(10)
+  /// Ekspresi cron (node-cron, 5 field).
+  cronExpression String
+  /// Zona waktu IANA untuk menghitung jadwal eksekusi.
+  timezone   String   @default("Asia/Jakarta")
+  /// Simpan hasil ke tabel `SocialTopic` secara otomatis.
+  saveTopics Boolean  @default(true)
+  isActive   Boolean  @default(true)
+
+  lastRunAt   DateTime?
+  /// "SUCCESS" | "FAILED".
+  lastStatus  String?
+  lastMessage String?
+  /// Jumlah topik yang ditemukan pada eksekusi terakhir.
+  lastTopicCount Int?
+  /// Waktu eksekusi berikutnya (dihitung server, disimpan agar UI konsisten).
+  nextRunAt   DateTime?
+
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  runs SocialTopicScheduleRun[]
+
+  @@index([isActive])
+  @@index([nextRunAt])
+  @@index([keyword])
+}
+
+/// Log tiap eksekusi jadwal topik.
+///
+/// Dipisah dari jadwal supaya riwayat tidak hilang saat jadwal dihapus —
+/// pola yang sama dipakai `ScrapeRun` untuk jadwal scraping harga.
+model SocialTopicScheduleRun {
+  id         String   @id @default(cuid())
+  scheduleId String?
+  /// "SUCCESS" | "FAILED".
+  status     String
+  /// Jumlah topik yang ditemukan.
+  topicCount Int?
+  /// Jumlah topik yang baru tersimpan.
+  savedCount Int?
+  message    String?
+  startedAt  DateTime @default(now())
+  finishedAt DateTime?
+
+  schedule SocialTopicSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId])
+  @@index([startedAt])
+}
+
+/// Notifikasi untuk pengguna internal admin panel.
+///
+/// Dipisah dari `ClientNotification` karena relasi dan semantiknya berbeda:
+/// notifikasi ini untuk staf Sanata (bukan klien), dan tautannya menuju
+/// menu admin — misalnya `/admin/inquiries` atau `/admin/qc`.
+model AdminNotification {
+  id        String   @id @default(cuid())
+  /// Kategori: "INQUIRY", "QC", "PROGRESS", "CONTENT", "BROADCAST", "SYSTEM".
+  type      String
+  title     String
+  message   String   @db.Text
+  /// Tautan ke menu admin terkait.
+  link      String?
+  /// Label tombol aksi, mis. "Balas".
+  actionLabel String?
+  isRead    Boolean  @default(false)
+  readAt    DateTime?
+  /// Entitas asal(notifikasi), mis. "Inquiry" atau "QcRecord".
+  entity    String?
+  entityId  String?
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+  @@index([type])
+  @@index([entity, entityId])
+}
+
+/// Log event inbound dari gateway WhatsApp OpenWA.
+///
+/// OpenWA mengirim event lewat webhook dan bisa mengirim ulang event yang
+/// sama (retry / replay setelah restart). Karena itu `idempotencyKey` — yang
+/// berasal dari header `X-OpenWA-Idempotency-Key` — menjadi UNIQUE: satu
+/// event hanya boleh tercatat satu kali.
+model WhatsAppInboundEvent {
+  id             String   @id @default(cuid())
+  /// Kunci idempotensi dari header `X-OpenWA-Idempotency-Key`.
+  idempotencyKey String   @unique
+  /// Id session OpenWA yang mengirim event.
+  sessionId      String
+  /// Nama event, mis. "message.received" atau "session.status".
+  event          String
+  /// JID chat asal, mis. `628123456789@c.us`.
+  chatId         String?
+  /// JID pengirim, mis. `628123456789@c.us`.
+  senderId       String?
+  /// Nama tampilan pengirim (pushName) bila ada.
+  senderName     String?
+  /// Isi pesan (hanya untuk event pesan).
+  body           String?  @db.Text
+  /// Tipe pesan: text, image, video, audio, document, dan seterusnya.
+  messageType    String?
+  /// True bila pesan berasal dari grup WhatsApp.
+  isGroup        Boolean  @default(false)
+  /// Payload mentah — disimpan untuk keperluan audit.
+  rawPayload     Json?
+  /// RECEIVED | HANDLED | IGNORED | FAILED.
+  status         String   @default("RECEIVED")
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([sessionId, createdAt])
+  @@index([senderId])
+  @@index([status])
 }
 
 /// Nilai tunggal (headline, nomor telepon, alamat) yang diacu lewat key.
@@ -459,7 +692,19 @@ model PriceItem {
   type         ResourceType
   unit         String
   unitPrice    Decimal         @db.Decimal(15, 2)
+  /// Kode daerah acuan (mis. "JKT") — disimpan sebagai salinan dari
+  /// `regionId` supaya pembaca lama (laporan, ekspor) tetap berfungsi.
+  ///
+  /// Sumber kebenaran adalah `regionId`; kolom teks ini tidak boleh diisi
+  /// bebas karena bisa berisi nilai yang tidak dikenal master `Region`.
   region       String?
+  /// Daerah acuan master harga satuan (FK ke master `Region`).
+  ///
+  /// Master harga satuan bersifat regional: harga untuk Jabodetabek tidak
+  /// boleh dipakai diam-diam untuk proyek di kota lain. `null` berarti harga
+  /// master bersifat umum (tidak terikat daerah).
+  regionId     String?
+  regionRef    Region?         @relation(fields: [regionId], references: [id], onDelete: SetNull)
   isActive     Boolean         @default(true)
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
@@ -467,10 +712,89 @@ model PriceItem {
   /// "manual", "excel", "scrape"
   updateSource String?
   components   AhspComponent[]
+  /// Harga referensi daerah yang ditautkan ke harga satuan ini.
+  ///
+  /// Satu harga satuan dapat punya banyak baris referensi (satu per daerah),
+  /// sehingga perhitungan AHSP bisa memakai harga bahan sesuai lokasi proyek.
+  hargaReferensis HargaReferensi[]
 
   @@index([type])
   @@index([isActive])
   @@index([region])
+  @@index([regionId])
+}
+
+/// Jadwal scraping otomatis untuk harga referensi.
+///
+/// Satu baris = satu tugas scraping terjadwal: sumber online, item yang
+/// dicari, daerah tujuan, dan ekspresi cron yang menentukan kapan dijalankan.
+/// Status eksekusi terakhir disimpan di baris yang sama supaya UI bisa
+/// menampilkan kesehatan jadwal tanpa menjalankan apa pun.
+model ScrapeSchedule {
+  id            String    @id @default(cuid())
+  /// Nama jadwal yang tampil di panel, mis. "Semen Portland — Jakarta".
+  name          String
+  description   String?
+  /// Kunci sumber dari `CONSTRUCTION_MATERIAL_SOURCES` (mis. "tokopedia").
+  sourceKey     String
+  /// Item yang dicari di sumber.
+  itemName      String
+  /// Kode item opsional — dipakai untuk menautkan ke master harga satuan.
+  itemCode      String?
+  /// Daerah tujuan hasil scraping.
+  regionId      String
+  /// URL kustom (opsional). Kalau kosong, URL searching dibangun dari
+  /// konfigurasi sumber + nama item.
+  url           String?
+  /// CSS selector untuk harga (opsional).
+  ///
+  /// Marketplace besar merender halaman di sisi klien dengan class hasil
+  /// obfuscation yang berubah sewaktu-waktu, sehingga selector bawaan tak
+  /// bisa dipakai. Kolom ini membiarkan user menentukan selector sendiri
+  /// per jadwal.
+  priceSelector String?
+  /// CSS selector untuk satuan (opsional).
+  unitSelector  String?
+  /// Ekspresi cron 5 field, mis. "0 6 * * *" (setiap hari 06:00).
+  cronExpression String
+  timezone      String    @default("Asia/Jakarta")
+  isActive      Boolean   @default(true)
+  lastRunAt     DateTime?
+  /// "SUCCESS" | "FAILED" | "SKIPPED"
+  lastStatus    String?
+  lastMessage   String?
+  lastPrice     Decimal?  @db.Decimal(15, 2)
+  nextRunAt     DateTime?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  region        Region    @relation(fields: [regionId], references: [id], onDelete: Cascade)
+  runs          ScrapeRun[]
+
+  @@index([isActive])
+  @@index([regionId])
+  @@index([nextRunAt])
+}
+
+/// Log satu eksekusi jadwal scraping.
+///
+/// Dipisah dari `ScrapeSchedule` supaya riwayat tidak hilang saat jadwal
+/// dihapus, dan supaya beberapa eksekusi bisa dibandingkan.
+model ScrapeRun {
+  id         String    @id @default(cuid())
+  scheduleId String?
+  /// "SUCCESS" | "FAILED"
+  status     String
+  price      Decimal?  @db.Decimal(15, 2)
+  unit       String?
+  sourceUrl  String?
+  message    String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  schedule   ScrapeSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId])
+  @@index([startedAt])
 }
 
 /// Master daerah/wilayah untuk harga referensi
@@ -487,6 +811,12 @@ model Region {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   hargaReferensis HargaReferensi[]
+  /// Jadwal scraping otomatis yang menyimpan hasil ke daerah ini.
+  scrapeSchedules ScrapeSchedule[]
+  /// Master harga satuan yang memakai daerah ini sebagai acuan.
+  priceItems       PriceItem[]
+  /// Proyek (RAB) yang memakai daerah ini sebagai acuan harga.
+  rabs             Rab[]
 
   @@index([isActive])
 }
@@ -534,13 +864,57 @@ model HargaReferensi {
   notes         String?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  /// Tautan ke master harga satuan (PriceItem) — opsional.
+  ///
+  /// Saat diisi, baris ini menjadi sumber harga daerah untuk price item
+  /// tersebut dan ikut dipakai perhitungan AHSP per daerah.
+  priceItemId   String?
   hargaSource   HargaSource? @relation(fields: [hargaSourceId], references: [id])
   region        Region       @relation(fields: [regionId], references: [id])
+  priceItem     PriceItem?   @relation(fields: [priceItemId], references: [id])
+  history       HargaHistory[]
 
   @@unique([itemName, regionId, source])
   @@index([regionId])
   @@index([itemName])
   @@index([source])
+  @@index([priceItemId])
+}
+
+/// Riwayat perubahan harga referensi.
+///
+/// Setiap kali harga suatu item di daerah tertentu berubah, nilai lama dan
+/// baru dicatat di sini. Tanpa tabel ini, import Excel berikutnya menimpa
+/// harga lama tanpa jejak sehingga tren harga tidak bisa digali.
+model HargaHistory {
+  id              String    @id @default(cuid())
+  /// Baris harga referensi asal. Null kalau baris induknya dihapus —
+  /// riwayat tetap disimpan karena memuat snapshot nilai sendiri.
+  hargaReferensiId String?
+  /// Snapshot item — disimpan terpisah supaya riwayat tetap bermakna
+  /// meski baris induknya sudah dihapus.
+  itemName        String
+  itemCode        String?
+  unit            String
+  price           Decimal   @db.Decimal(15, 2)
+  /// Harga sebelum perubahan. Null saat baris pertama kali dibuat.
+  previousPrice   Decimal?  @db.Decimal(15, 2)
+  regionId        String
+  regionCode      String
+  regionName      String
+  source          String?
+  /// "CREATED" | "UPDATED" | "IMPORTED" | "SCRAPED"
+  changeType      String
+  changedAt       DateTime  @default(now())
+  /// Id user yang melakukan perubahan (kalau ada).
+  changedById     String?
+  catatan         String?
+  hargaReferensi  HargaReferensi? @relation(fields: [hargaReferensiId], references: [id], onDelete: SetNull)
+
+  @@index([itemName])
+  @@index([regionId])
+  @@index([changedAt])
+  @@index([hargaReferensiId])
 }
 
 /// Analisa Harga Satuan Pekerjaan — resep koefisien untuk satu satuan pekerjaan.
@@ -597,6 +971,13 @@ model Rab {
   /// PPN dalam persen (default 11).
   taxPct         Decimal               @default(11) @db.Decimal(5, 2)
   discountPct    Decimal               @default(0) @db.Decimal(5, 2)
+  /// Daerah acuan harga proyek.
+  ///
+  /// Master harga satuan (`PriceItem`) hanya menyimpan satu harga. Untuk
+  /// proyek di luar daerah acuan master, harga bahan harus diambil dari
+  /// `HargaReferensi` per daerah. Kolom ini yang menentukan daerah mana
+  /// yang dipakai saat menghitung AHSP, RAB, dan rekap kebutuhan bahan.
+  regionId       String?
   notes          String?
   subtotal       Decimal               @default(0) @db.Decimal(18, 2)
   discountAmount Decimal               @default(0) @db.Decimal(18, 2)
@@ -615,6 +996,7 @@ model Rab {
   submissions    ProjectSubmission[]
   quotations     Quotation[]
   createdBy      User                  @relation(fields: [createdById], references: [id])
+  region         Region?               @relation(fields: [regionId], references: [id], onDelete: SetNull)
   holidays       RabHoliday[]
   baselines      RabScheduleBaseline[]
   sections       RabSection[]
@@ -622,6 +1004,7 @@ model Rab {
 
   @@index([status])
   @@index([createdById])
+  @@index([regionId])
 }
 
 /// Client account for project monitoring portal
@@ -1683,6 +2066,10 @@ model MarketingContact {
   phone              String?
   instagramHandle    String?
   telegramChatId     String?
+  /// Handle Threads tanpa "@" — dipakai kanal Threads.
+  threadsHandle      String?
+  /// Id halaman Facebook (page scoped id) — dipakai kanal Messenger.
+  facebookPageScopedId String?
   /// How this contact was acquired
   source             String?
   /// Tags for segmentation and filtering
@@ -1750,6 +2137,13 @@ model MarketingCampaign {
   /// [{ type: "image", url: "..." }]
   media             Json?
   templateId        String?
+  /// Koneksi akun pengirim yang dipakai (WhatsApp OpenWA, SMTP, Meta, bot
+  /// Telegram, atau akun media sosial opensource). Null berarti memakai
+  /// koneksi aktif otomatis yang dipilih per kanal.
+  connectionId      String?
+  /// Koneksi yang dipakai kampanye ini. Dengan begitu admin bisa memilih
+  /// akun tertentu (mis. akun Instagram Sanata) untuk satu kampanye saja.
+  connection        BroadcastChannelConnection? @relation(fields: [connectionId], references: [id])
   /// Scheduling
   scheduledAt       DateTime?
   sentAt            DateTime?
@@ -1775,6 +2169,7 @@ model MarketingCampaign {
   @@index([type])
   @@index([status])
   @@index([scheduledAt])
+  @@index([connectionId])
 }
 
 /// Individual recipient tracking per campaign
@@ -1827,6 +2222,9 @@ model Offer {
   id             String       @id @default(cuid())
   title          String
   description    String
+  /// Jenis penawaran — penandaan internal supaya admin bisa memisahkan
+  /// "Diskon", "Paket", dan "Uji coba gratis" saat memfilter.
+  type           OfferType    @default(DISCOUNT)
   /// Media
   imageUrl       String?
   /// Additional images or videos
@@ -1848,6 +2246,10 @@ model Offer {
   usageLimit     Int?
   usageCount     Int          @default(0)
   status         OfferStatus  @default(DRAFT)
+  /// Label tombol ajakan bertindak, mis. "Klaim Promo".
+  ctaText        String?
+  /// Tautan tujuan tombol ajakan bertindak.
+  ctaUrl         String?
   /// 关联项目
   projectId      String?
   projectName    String?
@@ -1857,6 +2259,7 @@ model Offer {
   @@index([status])
   @@index([validUntil])
   @@index([offerCode])
+  @@index([type])
 }
 
 /// Conversation per proyek — 1 conversation per RAB project.
@@ -1937,7 +2340,7 @@ model Message {
 enum ApiCredentialProvider {
   /// Layanan AI untuk asisten virtual (OpenAI-compatible).
   AI
-  /// Gateway WhatsApp berbasis Baileys.
+  /// Gateway WhatsApp OpenWA (self-hosted, REST API + webhook).
   WHATSAPP_GATEWAY
   /// Pengiriman email (SMTP / transactional mail).
   EMAIL
@@ -2013,7 +2416,9 @@ enum BroadcastConnectionStatus {
 enum BroadcastProvider {
   EMAIL_SMTP
   TELEGRAM_BOT
-  WHATSAPP_BAILEYS
+  /// WhatsApp lewat gateway OpenWA (self-hosted, REST API + webhook).
+  /// Generasi lama memakai socket Baileys embedded — sudah dihapus.
+  WHATSAPP_OPENWA
   INSTAGRAM_META
   FACEBOOK_META
   /// Instagram lewat modul opensource `instagram-private-api` (login sesi lokal).
@@ -2050,11 +2455,34 @@ enum SocialPlatform {
   FACEBOOK
 }
 
+/// Kanal yang bisa mengirim event inbound ke backend.
+///
+/// Terpisah dari `SocialPlatform` karena kanal inbound mencakup Telegram,
+/// sedangkan `SocialPlatform` hanya untuk akun media sosial yang punya
+/// profil/postingan (akun bot Telegram bukan "akun media sosial").
+enum SocialInboundPlatform {
+  INSTAGRAM
+  THREADS
+  FACEBOOK
+  TELEGRAM
+}
+
 /// Status sesi login untuk modul opensource (Instagram/Threads/Facebook).
 enum SocialSessionStatus {
   DISCONNECTED
   CONNECTED
   ERROR
+}
+
+/// Sumber tempat topik ditemukan saat pencarian riset.
+enum SocialTopicSource {
+  INSTAGRAM
+  THREADS
+  FACEBOOK
+  /// Google News RSS — sumber berita terstruktur, paling stabil untuk riset.
+  GOOGLE_NEWS
+  /// Halaman web umum yang di-scrape lewat Chromium headless.
+  WEB
 }
 
 enum ContentStatus {
@@ -2322,12 +2750,23 @@ enum MaintenanceType {
   INSPECTION
 }
 
-/// Marketing campaign types
+/// Marketing campaign types.
+///
+/// Nilainya sengaja selaras dengan `BroadcastChannel` supaya satu kampanye
+/// marketing bisa memakai akun pengirim yang sama dengan modul Broadcast —
+/// termasuk akun media sosial (Instagram / Threads / Facebook). `OFFER` dipakai
+/// untuk kampanye yang materinya memakai penawaran promo.
 enum MarketingCampaignType {
   WHATSAPP
   INSTAGRAM
   EMAIL
   OFFER
+  /// Kirim lewat Graph API Messenger.
+  FACEBOOK
+  /// Kirim lewat bot Telegram.
+  TELEGRAM
+  /// Threads — modul media sosial opensource.
+  THREADS
 }
 
 /// Marketing campaign status
@@ -2338,6 +2777,10 @@ enum MarketingCampaignStatus {
   SENT
   PAUSED
   CANCELLED
+  /// Sebagian besar penerima berhasil, sisanya gagal.
+  PARTIAL
+  /// Semua penerima gagal — kampanye tidak menghasilkan pengiriman apa pun.
+  FAILED
 }
 
 /// Marketing contact status
@@ -2373,4 +2816,18 @@ enum DiscountType {
   FIXED_AMOUNT
   FREE_SERVICE
   BUNDLE
+}
+
+/// Jenis penawaran — pengelompokan internal untuk filter di panel admin.
+enum OfferType {
+  /// Diskon nominal atau persentase.
+  DISCOUNT
+  /// Promo musiman / event.
+  PROMO
+  /// Paket gabungan beberapa layanan.
+  BUNDLE
+  /// Penawaran masa percobaan.
+  FREE_TRIAL
+  /// Harga khusus untuk segmen tertentu.
+  SPECIAL_PRICE
 }

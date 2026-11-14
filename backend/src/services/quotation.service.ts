@@ -15,6 +15,15 @@ export interface QuotationSnapshot {
   rabNumber: string;
   rabTitle: string;
   location: string | null;
+  /**
+   * Daerah acuan harga proyek saat penawaran dibuat.
+   *
+   * Angka harga di snapshot sudah beku, tapi asal acuannya juga perlu
+   * disimpan supaya dokumen penawaran bisa menyebutkan daerah harga yang
+   * dipakai — tanpa itu penerima penawaran tak tahu harga mana yang dipakai.
+   * `null` = RAB memakai harga master.
+   */
+  region: { id: string; code: string; name: string } | null;
   taxPct: string;
   discountPct: string;
   sections: {
@@ -110,7 +119,10 @@ export async function getQuotationById(id: string) {
 export async function createQuotation(input: QuotationCreateInput, userId: string) {
   const rab = await prisma.rab.findUnique({
     where: { id: input.rabId },
-    include: { sections: { orderBy: { order: "asc" }, include: { items: { orderBy: { order: "asc" } } } } },
+    include: {
+      sections: { orderBy: { order: "asc" }, include: { items: { orderBy: { order: "asc" } } } },
+      region: { select: { id: true, code: true, name: true } },
+    },
   });
   if (!rab) throw ApiError.notFound("RAB not found");
   if (rab.sections.every((s) => s.items.length === 0)) {
@@ -121,6 +133,7 @@ export async function createQuotation(input: QuotationCreateInput, userId: strin
     rabNumber: rab.number,
     rabTitle: rab.title,
     location: rab.location,
+    region: rab.region,
     taxPct: String(rab.taxPct),
     discountPct: String(rab.discountPct),
     sections: rab.sections.map((section) => ({

@@ -32,10 +32,27 @@ export const rabSchema = z.object({
   taxPct: percent.optional(),
   discountPct: percent.optional(),
   notes: z.string().max(5000).optional().nullable(),
+  /// Daerah acuan harga proyek — menentukan harga bahan yang dipakai.
+  regionId: z.string().min(1).optional().nullable(),
   sections: z.array(rabSectionSchema).default([]),
 });
 
 export const rabUpdateSchema = rabSchema.partial();
+
+/**
+ * Query parameter daftar RAB.
+ *
+ * `regionId` kosong (`?regionId=`) berarti "RAB tanpa daerah acuan" — harus
+ * dibedakan dari parameter yang tidak dikirim sama sekali, karena keduanya
+ * menghasilkan filter yang berbeda.
+ */
+export const rabListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+  search: z.string().trim().max(200).optional(),
+  status: z.enum(["DRAFT", "REVIEW", "APPROVED", "REJECTED", "ARCHIVED"]).optional(),
+  regionId: z.string().trim().optional(),
+});
 
 export type RabInput = z.infer<typeof rabSchema>;
 export type RabUpdateInput = z.infer<typeof rabUpdateSchema>;

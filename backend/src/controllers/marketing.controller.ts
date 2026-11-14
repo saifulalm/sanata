@@ -22,8 +22,14 @@ import {
 // ============== Campaign Controllers =============
 
 export const listCampaigns = asyncHandler(async (req: Request, res: Response) => {
-  const { page, limit, status } = req.query as any;
-  const result = await marketingService.listCampaigns({ page, limit, status });
+  const { page, limit, status, search, channel } = req.query as any;
+  const result = await marketingService.listCampaigns({
+    page: page ? Number(page) : undefined,
+    limit: limit ? Number(limit) : undefined,
+    status,
+    search,
+    channel,
+  });
   res.json({ success: true, ...result });
 });
 

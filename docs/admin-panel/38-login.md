@@ -77,8 +77,8 @@ Saat access token expired:
 
 | Role | Email | Password |
 |------|-------|----------|
-| **ADMIN** | `admin@sanata.id` | `Admin123!` |
-| **EDITOR** | `editor@sanata.id` | `Editor123!` |
+| **ADMIN** | `admin@sanatagroup.id` | `admin123` |
+| **EDITOR** | `editor@sanatagroup.id` | `admin123` |
 
 ---
 

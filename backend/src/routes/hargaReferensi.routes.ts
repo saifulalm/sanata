@@ -39,6 +39,31 @@ router.get("/compare", controller.compare);
 router.get("/aggregate", controller.aggregate);
 router.get("/template", controller.downloadTemplate);
 router.get("/template/comprehensive", controller.downloadComprehensiveTemplate);
+
+// Agregasi & tren harga.
+//
+// Route ini harus didaftarkan SEBELUM "/:id" — kalau tidak, Express
+// menganggap "/trend" sebagai id dan never sampai ke handler-nya.
+router.get("/trend", controller.priceTrend);
+router.get("/price-stats", controller.priceStats);
+router.get("/suggest", controller.suggestPrice);
+router.get("/resolve", controller.resolvePrice);
+router.get("/report", controller.comparisonReport);
+router.get("/history", controller.listHistory);
+
+// Jadwal Scraping Otomatis
+//
+// Route ini harus didaftarkan SEBELUM "/:id" — kalau tidak, Express
+// menganggap "/schedules" sebagai id dan never sampai ke handler-nya.
+router.get("/schedules", controller.listSchedules);
+router.get("/schedules/status", controller.schedulerStatus);
+router.get("/schedules/runs", controller.listScheduleRuns);
+router.get("/schedules/:id", controller.scheduleDetail);
+router.post("/schedules", writeLimiter, controller.createSchedule);
+router.put("/schedules/:id", writeLimiter, controller.updateSchedule);
+router.post("/schedules/:id/run", writeLimiter, controller.runScheduleNow);
+router.delete("/schedules/:id", requireRole("ADMIN"), controller.removeSchedule);
+
 router.get("/:id", controller.detail);
 router.post("/", writeLimiter, controller.create);
 router.post("/bulk", writeLimiter, controller.bulkCreate);

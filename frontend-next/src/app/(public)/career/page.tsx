@@ -44,7 +44,7 @@ export default async function CareerPage() {
 
   // Tujuan lamaran sebelumnya dipaku ke alamat yang tidak ada di CMS, jadi
   // e-mail perusahaan yang dikelola admin dipakai sebagai sumber kebenaran.
-  const applyEmail = setting(content, "contact.email", "halo@sanata.id");
+  const applyEmail = setting(content, "contact.email", "halo@sanatagroup.id");
 
   return (
     <>

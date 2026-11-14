@@ -87,7 +87,7 @@
 | Login Threads/Instagram dari IP server | ⚠️ | Meta memblokir IP datacenter. Butuh IP residential. Kredensial uji (`hermes.test.*`) menghasilkan `Sync login experiment failed` — perilaku normal, bukan bug kode. |
 | Halaman yang memaksa login | ⚠️ | Scraping hanya bisa mengambil metadata `og:` + tautan post publik. |
 | Endpoint `/api/social/scrape` | ⚠️ | Perlu allowlist domain untuk deployment internet-facing (anti-SSRF). |
-| Jadwal scraping otomatis | ❌ | Belum diimplementasikan (publish manual dari panel). |
+| Jadwal scraping otomatis | ✅ | Terimplementasikan (13 Nov 2026) — cron per jadwal, eksekusi manual + otomatis, log riwayat. Lihat `progress-jadwal-topik-sosial-2026-11-13.md`. |
 | Analitik engagement | ❌ | Metrik hanya dari snapshot saat sinkronisasi. |
 
 ---

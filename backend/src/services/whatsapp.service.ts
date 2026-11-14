@@ -1,9 +1,10 @@
 /**
- * WhatsApp Service (Baileys)
+ * WhatsApp Service (OpenWA)
  *
  * Satu-satunya jalur pengiriman WhatsApp di aplikasi ini. Semua permintaan
- * dikirim lewat socket Baileys yang berjalan di dalam proses backend — tidak
- * ada Meta Cloud API, WAHA, maupun Evolution API.
+ * dikirim lewat gateway OpenWA — layanan self-hosted yang berdiri sendiri dan
+ * mengekspos REST API + webhook. Tidak ada Meta Cloud API, WAHA, Evolution API,
+ * maupun socket Baileys embedded di generasi lama.
  *
  * Modul ini juga menerjemahkan status internal gateway ke bentuk session yang
  * dipakai panel admin, sehingga UI cukup menampilkan satu tipe data.
@@ -40,7 +41,7 @@ export interface WhatsappSession {
 }
 
 /**
- * Umur QR WhatsApp sangat pendek (sekitar 20 detik di Baileys). Nilai ini
+ * Umur QR WhatsApp sangat pendek (OpenWA merotasi QR-nya sendiri). Nilai ini
  * hanya panduan hitung mundur di UI — sumber kebenaran tetap status gateway.
  */
 const QR_TTL_SECONDS = 45;
@@ -70,19 +71,45 @@ function toSession(
   sessionKey: string,
   state: GatewaySession
 ): WhatsappSession {
+  let pairing = pairingCodes.get(sessionKey);
+
+  // Perangkat sudah terhubung — kode pairing lama tidak berlaku lagi dan
+  // harus dibuang supaya panel admin tidak menampilkan kode basi.
+  if (state.state === "CONNECTED" && pairing) {
+    pairingCodes.delete(sessionKey);
+    pairing = undefined;
+  }
+
+  // Status PAIRING harus menang selama kode pairing masih hidup.
+  //
+  // OpenWA terus merotasi QR (tiap ±20 detik) dan status gateway bisa
+  // menimpa `state` menjadi "QR_READY". Padahal admin sudah berada di jalur
+  // "kode pairing" dan menunggu kode. Akibatnya UI menampilkan badge
+  // "menunggu pemindaian" padahal yang ditunggu sebenarnya adalah kode —
+  // membingungkan dan membuat admin mengira pairing gagal.
+  const pairingActive =
+    state.state !== "CONNECTED" && Boolean(pairing?.code);
+  const effectiveState = pairingActive ? "PAIRING" : mapState(state.state);
+
   return {
     sessionKey,
-    state: mapState(state.state),
+    state: effectiveState,
     qrCodeDataUrl: state.qrCode ?? null,
     qrCodeText: state.qrCodeText ?? null,
-    pairingCode: pairingCodes.get(sessionKey)?.code ?? null,
-    phoneNumber: state.phoneNumber ?? pairingCodes.get(sessionKey)?.phoneNumber ?? null,
+    pairingCode: pairing?.code ?? null,
+    phoneNumber: state.phoneNumber ?? pairing?.phoneNumber ?? null,
     displayName: state.displayName ?? null,
-    message: state.message ?? null,
+    message: pairingActive
+      ? `Kode pairing ${pairing!.code} siap. Masukkan di WhatsApp › Perangkat Tertaut › Tautkan dengan nomor telepon.`
+      : state.message ?? null,
     canScanQr: state.state === "QR_READY" && Boolean(state.qrCode),
+    // Pakai `expiresAt` yang sudah dihitung saat QR terbit di gateway.
+    // Kalau dihitung ulang (`now + TTL`) di sini, hitung mundur di UI
+    // tidak pernah habis — tiap polling menambah 45 detik baru — sehingga
+    // auto-refresh QR tidak pernah terjadi dan admin memindai QR mati.
     qrExpiresAt:
       state.state === "QR_READY" && state.qrCode
-        ? new Date(Date.now() + QR_TTL_SECONDS * 1000).toISOString()
+        ? (state.expiresAt ?? new Date(Date.now() + QR_TTL_SECONDS * 1000)).toISOString()
         : null,
     lastSyncedAt: new Date().toISOString(),
   };
@@ -132,9 +159,8 @@ export async function refreshSession(sessionKey: string): Promise<WhatsappSessio
 /**
  * Meminta kode pairing 8 karakter.
  *
- * Memakai `requestPairingCode()` native Baileys, jadi kode yang dihasilkan
- * benar-benar bisa diketik di WhatsApp › Perangkat Tertaut › Tautkan dengan
- * nomor telepon.
+ * Kode dibuat oleh gateway OpenWA, jadi yang dikembalikan benar-benar bisa
+ * diketik di WhatsApp › Perangkat Tertaut › Tautkan dengan nomor telepon.
  */
 export async function requestPairingCode(
   sessionKey: string,
@@ -164,7 +190,7 @@ export async function requestPairingCode(
     ...session,
     pairingCode: result.code,
     phoneNumber: result.phoneNumber,
-    message: `Masukkan kode ${result.code} di WhatsApp › Perangkat Tertaut › Tautkan dengan nomor telepon.`,
+    message: `Kode pairing ${result.code} siap. Masukkan di WhatsApp › Perangkat Tertaut › Tautkan dengan nomor telepon.`,
   };
 }
 
@@ -176,7 +202,7 @@ export async function disconnectSession(sessionKey: string): Promise<WhatsappSes
 }
 
 /**
- * Menghapus seluruh jejak session dari disk.
+ * Menghapus seluruh jejak session di gateway.
  *
  * Dipakai saat perangkat dihapus, supaya accountKey yang sama bisa dipakai
  * ulang tanpa mewarisi kredensial setengah jadi (yang memicu 401 dari
@@ -197,6 +223,22 @@ export async function sendText(
   text: string
 ): Promise<string> {
   return gateway.sendMessage(sessionKey, { to, text });
+}
+
+/**
+ * Mengirim gambar lewat perangkat yang tertaut.
+ *
+ * `imageUrl` dibaca gateway OpenWA sendiri, jadi harus berupa URL absolut yang
+ * bisa dijangkau gateway (http/https). Caption bersifat opsional.
+ */
+export async function sendImage(
+  sessionKey: string,
+  to: string,
+  imageUrl: string,
+  caption?: string | null,
+  filename?: string | null
+): Promise<string> {
+  return gateway.sendImage(sessionKey, { to, url: imageUrl, caption, filename });
 }
 
 /** Health check gateway — dipakai endpoint /gateway/health. */

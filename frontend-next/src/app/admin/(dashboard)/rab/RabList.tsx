@@ -8,6 +8,7 @@ import { deleteRabAction } from "./actions";
 import { RAB_STATUS_LABEL, type RabListRow, type RabStatus } from "@/lib/estimation";
 import { formatDate, formatRupiah } from "@/lib/format";
 import type { PaginatedMeta } from "@/lib/api";
+import type { Region } from "@/lib/hargaClient";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
 import { StatCard } from "@/components/admin/StatCard";
 import { Badge, EmptyState, PageHeader, Panel, Toolbar, TableWrap, Th, Td } from "@/components/admin/ui";
@@ -20,17 +21,25 @@ const STATUS_META: Record<RabStatus, { tone: "success" | "warning" | "danger" | 
   ARCHIVED: { tone: "neutral" },
 };
 
+/** Nilai khusus filter: RAB tanpa daerah acuan (harga master). */
+const NO_REGION = "__NO_REGION__";
+
 export function RabList({
   items,
   meta,
   search,
   status,
+  regionId,
+  regions,
   isAdmin,
 }: {
   items: RabListRow[];
   meta: PaginatedMeta;
   search: string;
   status: string;
+  /** Filter daerah aktif. `undefined` = tanpa filter, `""` = tanpa daerah acuan. */
+  regionId?: string;
+  regions: Region[];
   isAdmin: boolean;
 }) {
   const router = useRouter();
@@ -44,6 +53,23 @@ export function RabList({
     if (value) params.set(key, value);
     else params.delete(key);
     if (key !== "page") params.delete("page");
+    router.push(`/admin/rab?${params.toString()}`);
+  };
+
+  /**
+   * Filter daerah acuan.
+   *
+   * Nilai `NO_REGION` berarti "hanya RAB tanpa daerah acuan" — harus dikirim
+   * sebagai `regionId=` (string kosong) supaya backend bisa membedakan dari
+   * "filter tidak dipakai". Karena itu key `regionId` tidak boleh dihapus
+   * seperti parameter lain.
+   */
+  const setRegionFilter = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === NO_REGION) params.set("regionId", "");
+    else if (value) params.set("regionId", value);
+    else params.delete("regionId");
+    params.delete("page");
     router.push(`/admin/rab?${params.toString()}`);
   };
 
@@ -134,6 +160,33 @@ export function RabList({
         </div>
       </Toolbar>
 
+      {/* Filter daerah acuan harga — tiap RAB memakai harga daerah berbeda-beda,
+          jadi user butuh memisahkannya saat mereview anggaran. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-charcoal-500">Daerah acuan harga:</span>
+        <button
+          onClick={() => setRegionFilter("")}
+          className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${regionId === undefined ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+        >
+          Semua
+        </button>
+        <button
+          onClick={() => setRegionFilter(NO_REGION)}
+          className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${regionId === "" ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+        >
+          Harga master
+        </button>
+        {regions.map((rg) => (
+          <button
+            key={rg.id}
+            onClick={() => setRegionFilter(rg.id)}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${regionId === rg.id ? "border-desert-400/30 bg-desert-400/10 text-desert-400" : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"}`}
+          >
+            {rg.name} ({rg.code})
+          </button>
+        ))}
+      </div>
+
       {error && (
         <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
           {error}
@@ -144,8 +197,8 @@ export function RabList({
         {items.length === 0 ? (
           <EmptyState
             icon={<Calculator size={20} />}
-            title={search || status ? "Tidak ada hasil" : "Belum ada RAB"}
-            description={search || status ? "Coba ubah kata kunci atau filter." : "RAB akan muncul di sini setelah dibuat."}
+            title={search || status || regionId !== undefined ? "Tidak ada hasil" : "Belum ada RAB"}
+            description={search || status || regionId !== undefined ? "Coba ubah kata kunci atau filter." : "RAB akan muncul di sini setelah dibuat."}
           />
         ) : (
           <TableWrap>
@@ -155,6 +208,7 @@ export function RabList({
                   <Th>Nomor</Th>
                   <Th>Pekerjaan</Th>
                   <Th>Pemilik</Th>
+                  <Th>Daerah Acuan</Th>
                   <Th>Status</Th>
                   <Th className="text-right">Nilai</Th>
                   <Th>Dibuat</Th>
@@ -177,6 +231,13 @@ export function RabList({
                       </Td>
                       <Td>
                         <span className="text-sm text-charcoal-400">{rab.clientName ?? "—"}</span>
+                      </Td>
+                      <Td>
+                        {rab.region ? (
+                          <Badge tone="info">{rab.region.code}</Badge>
+                        ) : (
+                          <span className="text-xs text-charcoal-500">Harga master</span>
+                        )}
                       </Td>
                       <Td>
                         <Badge tone={sm.tone}>{RAB_STATUS_LABEL[rab.status]}</Badge>

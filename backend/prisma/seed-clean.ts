@@ -39,12 +39,12 @@ async function hashPassword(password: string): Promise<string> {
 const CONFIG = {
   admin: {
     name: "Sanata Administrator",
-    email: "admin@sanata.id",
-    password: "Admin123!",
+    email: "admin@sanatagroup.id",
+    password: "admin123",
   },
   client: {
     name: "Hendra Wijaya",
-    email: "client@sanata.id",
+    email: "client@sanatagroup.id",
     password: "Client123!",
     phone: "081234567890",
     companyName: "PT Nusantara Realty Indonesia",

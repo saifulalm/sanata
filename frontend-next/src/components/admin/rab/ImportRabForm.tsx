@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Upload, FileSpreadsheet, Check, AlertCircle, X, Download, ArrowRight } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
+import { getRegions, type Region } from "@/lib/hargaClient";
 
 const ACCESS_COOKIE = "admin_access";
 
@@ -41,6 +42,8 @@ interface ImportData {
   scheduleStart: string;
   restDays: number[];
   notes?: string;
+  /** Daerah acuan harga proyek (id master `Region`). Kosong = harga master. */
+  regionId?: string;
   sections: ImportSection[];
 }
 
@@ -84,6 +87,24 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [formData, setFormData] = useState<Partial<ImportData>>({});
   const [error, setError] = useState<string | null>(null);
+  // Daftar daerah acuan untuk dropdown. Dimuat sekali saat komponen mount.
+  const [regions, setRegions] = useState<Region[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getRegions()
+      .then((rows) => {
+        if (!cancelled) setRegions(rows);
+      })
+      .catch(() => {
+        // Gagal memuat daftar daerah tidak boleh memblokir import — user
+        // tetap bisa mengimpor dengan harga master.
+        if (!cancelled) setRegions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Handle file selection
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -169,12 +190,16 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
         body: JSON.stringify({
           number: formData.number || `RAB-${Date.now()}`,
           title: formData.title,
+          // Backend membaca `client` — kirim kedua nama agar aman terhadap
+          // perubahan nama field di sisi server.
+          client: formData.clientName,
           clientName: formData.clientName,
           location: formData.location,
           projectDate: formData.projectDate,
           scheduleStart: formData.scheduleStart,
           restDays: formData.restDays || [0],
           notes: formData.notes,
+          regionId: formData.regionId || null,
           sections: preview?.data?.sections || [],
         }),
       });
@@ -421,6 +446,22 @@ export function ImportRabForm({ onSuccess, onCancel }: ImportFormProps) {
                 onChange={(e) => setFormData({ ...formData, scheduleStart: e.target.value })}
                 className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white focus:border-desert-400 focus:outline-none"
               />
+            </FormField>
+            {/* Daerah acuan harga — menentukan harga bahan yang dipakai RAB.
+                Kosong = harga master (perilaku lama). */}
+            <FormField label="Daerah Acuan Harga">
+              <select
+                value={formData.regionId || ""}
+                onChange={(e) => setFormData({ ...formData, regionId: e.target.value })}
+                className="w-full rounded-lg bg-charcoal-900 border border-charcoal-700 px-3 py-2 text-sm text-white focus:border-desert-400 focus:outline-none"
+              >
+                <option value="">Harga master (tanpa daerah)</option>
+                {regions.map((rg) => (
+                  <option key={rg.id} value={rg.id}>
+                    {rg.name} ({rg.code})
+                  </option>
+                ))}
+              </select>
             </FormField>
           </div>
 

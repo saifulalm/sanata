@@ -87,6 +87,16 @@ export default async function RabPrintPage({ params }: { params: Promise<{ id: s
               <td className="py-0.5 text-neutral-500">Status</td>
               <td className="py-0.5">: {rab.status}</td>
             </tr>
+            {/* Daerah acuan harga — penerima dokumen perlu tahu harga daerah
+                mana yang dipakai, bukan sekadar "harga master". */}
+            <tr>
+              <td className="py-0.5 text-neutral-500">Daerah Acuan Harga</td>
+              <td className="py-0.5">
+                : {rab.region ? `${rab.region.name} (${rab.region.code})` : "Harga master"}
+              </td>
+              <td className="py-0.5 text-neutral-500">Diskon</td>
+              <td className="py-0.5">: {rab.discountPct}%</td>
+            </tr>
           </tbody>
         </table>
 

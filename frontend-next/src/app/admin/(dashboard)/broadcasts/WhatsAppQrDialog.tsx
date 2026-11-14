@@ -1,16 +1,21 @@
 "use client";
 
-import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
+  Copy,
+  Download,
+  Keyboard,
   Loader2,
+  LogOut,
   QrCode,
   RefreshCw,
   Smartphone,
   X,
 } from "lucide-react";
 import {
+  disconnectBroadcastConnectionSessionAction,
   getBroadcastConnectionSessionAction,
   quickConnectWhatsAppAction,
   refreshBroadcastConnectionQrAction,
@@ -19,19 +24,64 @@ import {
 } from "./actions";
 import type { BroadcastConnection, BroadcastConnectionSession } from "@/lib/adminResources";
 
-/** Jeda polling status session. Cukup cepat untuk terasa langsung, cukup lambat
- *  agar tidak membanjiri gateway saat dialog dibiarkan terbuka. */
-const POLL_MS = 3000;
+/**
+ * Jeda polling status session.
+ *
+ * Cukup cepat supaya admin langsung tahu QR berhasil dipindai, cukup
+ * lambat supaya tidak membanjiri gateway saat dialog dibiarkan terbuka.
+ */
+const POLL_MS = 2500;
 
 export type WhatsAppDialogTarget =
   | { mode: "new" }
   | { mode: "existing"; connection: BroadcastConnection };
+
+type TabKey = "qr" | "pairing";
 
 const STEP_HINTS = [
   "Buka WhatsApp di ponsel yang akan dipakai mengirim.",
   "Ketuk Menu (⋮) atau Pengaturan › Perangkat Tertaut.",
   "Ketuk Tautkan Perangkat, lalu arahkan kamera ke QR di layar ini.",
 ];
+
+/**
+ * Metadata tampilan per status session.
+ *
+ * Admin harus selalu tahu keadaan sebenarnya — bukan spinner yang berputar
+ * tanpa penjelasan.
+ */
+const STATE_META: Record<string, { label: string; tone: string; hint: string }> = {
+  QR_READY: {
+    label: "Menunggu pemindaian",
+    tone: "text-desert-200",
+    hint: "Pindai QR ini dari WhatsApp di ponsel.",
+  },
+  PAIRING: {
+    label: "Menunggu kode pairing",
+    tone: "text-emerald-200",
+    hint: "Masukkan kode pairing di WhatsApp › Perangkat Tertaut.",
+  },
+  CONNECTED: {
+    label: "Terhubung",
+    tone: "text-emerald-200",
+    hint: "Perangkat siap dipakai untuk mengirim pesan.",
+  },
+  DISCONNECTED: {
+    label: "Terputus",
+    tone: "text-charcoal-300",
+    hint: "Belum tertaut. Minta QR baru untuk menautkan.",
+  },
+  ERROR: {
+    label: "Gagal",
+    tone: "text-red-200",
+    hint: "Terjadi kesalahan. Coba lagi atau periksa log gateway.",
+  },
+  UNKNOWN: {
+    label: "Belum diketahui",
+    tone: "text-charcoal-300",
+    hint: "Status session belum tersedia.",
+  },
+};
 
 function secondsLeft(expiresAt: string | null, now: number) {
   if (!expiresAt) return null;
@@ -54,6 +104,8 @@ export function WhatsAppQrDialog({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pairingPhone, setPairingPhone] = useState("");
+  const [tab, setTab] = useState<TabKey>("qr");
+  const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [now, setNow] = useState(() => Date.now());
   // Mencegah beberapa permintaan refresh berjalan bersamaan saat QR kedaluwarsa.
@@ -61,6 +113,15 @@ export function WhatsAppQrDialog({
 
   const connected = session?.state === "CONNECTED";
   const remaining = secondsLeft(session?.qrExpiresAt ?? null, now);
+  const stateMeta = useMemo(() => {
+    // Saat tab pairing aktif dan kode sudah terbit, tampilkan status pairing
+    // — bukan "menunggu pemindaian". Admin harus tahu langkah mana yang
+    // sedang diaunggu darinya.
+    if (tab === "pairing" && session?.pairingCode) {
+      return STATE_META.PAIRING;
+    }
+    return STATE_META[session?.state ?? "UNKNOWN"] ?? STATE_META.UNKNOWN;
+  }, [session?.state, session?.pairingCode, tab]);
 
   const loadStatus = useCallback(async (id: string) => {
     const result = await getBroadcastConnectionSessionAction(id);
@@ -75,6 +136,7 @@ export function WhatsAppQrDialog({
       const result = await refreshBroadcastConnectionQrAction(id);
       if (result.data) setSession(result.data);
       if (!result.ok && result.message) setError(result.message);
+      else setError(null);
     } finally {
       refreshingRef.current = false;
     }
@@ -103,12 +165,16 @@ export function WhatsAppQrDialog({
     };
   }, [connectionId, connected, loadStatus]);
 
-  // QR WhatsApp kedaluwarsa cepat — perbarui sendiri agar admin tidak melihat
-  // kode mati yang gagal terus saat dipindai.
-  useEffect(() => {
-    if (!connectionId || connected || remaining === null || remaining > 0) return;
-    void refreshQr(connectionId);
-  }, [connectionId, connected, remaining, refreshQr]);
+  // QR tidak perlu di-refresh manual dari sisi peramban.
+  //
+  // OpenWA sudah merotasi QR-nya sendiri (tiap ±20 detik) dan gateway pun
+  // menyambung ulang engine ketika ref QR habis. Kalau peramban ikut
+  // memanggil endpoint refresh, sesi bisa dibutakan ulang di tengah admin
+  // sedang memindai — jadi frontend hanya mem-TAMPILKAN QR terbaru dari
+  // polling.
+  //
+  // `remaining` sengaja tidak dipakai sebagai pemicu aksi: nilai itu hanya
+  // panduan tampilan hitung mundur.
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -153,10 +219,47 @@ export function WhatsAppQrDialog({
     }
 
     setError(null);
+    setTab("pairing");
     startTransition(async () => {
       const result = await requestWhatsAppPairingCodeAction(connectionId, phone);
       if (result.data) setSession(result.data);
       if (!result.ok) setError(result.message ?? "Gagal meminta kode pairing.");
+    });
+  }
+
+  /** Salin kode pairing ke clipboard — admin sering butuh menyalin manual. */
+  async function handleCopyPairing() {
+    const code = session?.pairingCode;
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Browser menolak akses clipboard. Catat manual kode di layar.");
+    }
+  }
+
+  /** Unduh QR sebagai PNG — berguna saat admin mau memindai dari laptop lain. */
+  function handleDownloadQr() {
+    const src = session?.qrCodeDataUrl;
+    if (!src) return;
+    const link = document.createElement("a");
+    link.href = src;
+    link.download = `whatsapp-qr-${session.sessionKey}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  /** Putuskan perangkat dari WhatsApp tanpa menghapus koneksinya. */
+  function handleDisconnect() {
+    if (!connectionId) return;
+    startTransition(async () => {
+      const result = await disconnectBroadcastConnectionSessionAction(connectionId);
+      if (result.data) setSession(result.data);
+      if (!result.ok) setError(result.message ?? "Gagal memutus perangkat.");
+      else setNotice("Perangkat diputus dari WhatsApp.");
     });
   }
 
@@ -184,7 +287,7 @@ export function WhatsAppQrDialog({
             <div>
               <h2 className="text-lg font-semibold text-white">{heading}</h2>
               <p className="text-sm text-charcoal-400">
-                Cukup beri nama perangkat, lalu pindai QR — tanpa menyentuh konfigurasi JSON.
+                Beri nama perangkat, lalu pindai QR atau pakai kode pairing.
               </p>
             </div>
           </div>
@@ -271,55 +374,204 @@ export function WhatsAppQrDialog({
             <p className="text-sm text-charcoal-300">
               {session?.displayName ?? "Perangkat"} · {session?.phoneNumber ?? "nomor tersembunyi"}
             </p>
-            <button
-              type="button"
-              onClick={onClose}
-              className="mt-3 rounded-full border border-emerald-300/30 bg-emerald-400/10 px-6 py-2.5 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-100"
-            >
-              Selesai
-            </button>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleDisconnect}
+                disabled={isPending}
+                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-charcoal-300 hover:text-white disabled:opacity-60"
+              >
+                {isPending ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <LogOut size={14} />
+                )}
+                Putuskan Perangkat
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-6 py-2.5 text-sm font-semibold uppercase tracking-[0.16em] text-emerald-100"
+              >
+                Selesai
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,260px),1fr]">
+          <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,280px),1fr]">
             <div>
-              {session?.qrCodeDataUrl ? (
-                <div className="rounded-[1.5rem] border border-white/10 bg-white p-3">
-                  {/* QR wajib berlatar putih agar modul pemindai bisa membacanya. */}
-                  <Image
-                    src={session.qrCodeDataUrl}
-                    alt="QR pairing WhatsApp"
-                    width={236}
-                    height={236}
-                    unoptimized
-                    className="mx-auto h-[236px] w-[236px] object-contain"
-                  />
-                </div>
-              ) : (
-                <div className="flex h-[260px] flex-col items-center justify-center gap-3 rounded-[1.5rem] border border-dashed border-white/12 bg-white/[0.03] px-6 text-center text-xs text-charcoal-400">
-                  <Loader2 size={22} className="animate-spin text-desert-200" />
-                  Menunggu QR dari gateway...
-                </div>
-              )}
-
-              <div className="mt-3 flex items-center justify-between gap-2 text-xs text-charcoal-400">
-                <span>
-                  {remaining !== null && remaining > 0
-                    ? `QR berlaku ${remaining} detik`
-                    : "Menyegarkan QR..."}
-                </span>
+              {/* Tab: pindai QR atau pakai kode pairing 8 karakter. */}
+              <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
                 <button
                   type="button"
-                  disabled={isPending}
-                  onClick={() => connectionId && void refreshQr(connectionId)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-semibold uppercase tracking-[0.16em] text-white disabled:opacity-60"
+                  onClick={() => setTab("qr")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                    tab === "qr"
+                      ? "bg-desert-400/20 text-desert-100"
+                      : "text-charcoal-400 hover:text-white"
+                  }`}
                 >
-                  <RefreshCw size={12} />
-                  QR baru
+                  <QrCode size={13} />
+                  Pindai QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("pairing")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                    tab === "pairing"
+                      ? "bg-desert-400/20 text-desert-100"
+                      : "text-charcoal-400 hover:text-white"
+                  }`}
+                >
+                  <Keyboard size={13} />
+                  Kode Pairing
                 </button>
               </div>
+
+              {tab === "qr" ? (
+                <>
+                  {session?.qrCodeDataUrl ? (
+                    <div className="rounded-[1.5rem] border border-white/10 bg-white p-3">
+                      {/* QR wajib berlatar putih agar modul pemindai bisa membacanya.
+                          Sumbernya data URL dari server, jadi <img> biasa dipakai
+                          (next/image tidak memoptimasi data URL). */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={session.qrCodeDataUrl}
+                        alt="QR pairing WhatsApp"
+                        width={512}
+                        height={512}
+                        className="mx-auto h-[236px] w-[236px] object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-[260px] flex-col items-center justify-center gap-3 rounded-[1.5rem] border border-dashed border-white/12 bg-white/[0.03] px-6 text-center text-xs text-charcoal-400">
+                      <Loader2 size={22} className="animate-spin text-desert-200" />
+                      Menunggu QR dari gateway...
+                    </div>
+                  )}
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-charcoal-400">
+                    <span>
+                      {remaining !== null && remaining > 0
+                        ? `QR berlaku ${remaining} detik`
+                        : "Menunggu QR baru dari gateway..."}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={!session?.qrCodeDataUrl}
+                        onClick={handleDownloadQr}
+                        aria-label="Unduh QR"
+                        title="Unduh QR sebagai PNG"
+                        className="rounded-full border border-white/10 bg-white/[0.04] p-2 text-charcoal-300 hover:text-white disabled:opacity-40"
+                      >
+                        <Download size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => connectionId && void refreshQr(connectionId)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-semibold uppercase tracking-[0.16em] text-white disabled:opacity-60"
+                      >
+                        <RefreshCw size={12} />
+                        QR baru
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-[1.5rem] border border-white/10 bg-white/[0.03] p-4">
+                  {session?.pairingCode ? (
+                    <>
+                      <p className="text-center text-[11px] uppercase tracking-[0.18em] text-charcoal-500">
+                        Kode pairing Anda
+                      </p>
+                      <p className="mt-2 rounded-2xl border border-emerald-300/20 bg-emerald-400/10 px-4 py-3 text-center font-mono text-2xl tracking-[0.28em] text-emerald-100">
+                        {session.pairingCode}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleCopyPairing}
+                        className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white hover:bg-white/[0.08]"
+                      >
+                        {copied ? <CheckCircle2 size={13} /> : <Copy size={13} />}
+                        {copied ? "Tersalin" : "Salin kode"}
+                      </button>
+                      <p className="mt-3 text-[11px] leading-relaxed text-charcoal-400">
+                        Di WhatsApp: Perangkat Tertaut › Tautkan dengan nomor
+                        telepon › masukkan kode di atas.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">
+                        Nomor WhatsApp
+                      </p>
+                      <input
+                        value={pairingPhone}
+                        onChange={(event) => setPairingPhone(event.target.value)}
+                        inputMode="numeric"
+                        placeholder="6281234567890"
+                        className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={handlePairingCode}
+                        className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full border border-desert-400/30 bg-desert-400/10 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-desert-200 disabled:opacity-60"
+                      >
+                        {isPending ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <Keyboard size={13} />
+                        )}
+                        Minta kode pairing
+                      </button>
+                      <p className="mt-3 text-[11px] leading-relaxed text-charcoal-400">
+                        Cara ini paling mudah kalau panel admin dibuka di ponsel
+                        yang sama dengan WhatsApp.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="space-y-5">
+              {/* Status session — selalu terlihat supaya admin tahu keadaan sebenarnya. */}
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">
+                    Status perangkat
+                  </p>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${stateMeta.tone}`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        connected
+                          ? "bg-emerald-400"
+                          : session?.state === "ERROR"
+                            ? "bg-red-400"
+                            : "bg-desert-300"
+                      }`}
+                    />
+                    {stateMeta.label}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-charcoal-300">{stateMeta.hint}</p>
+                {session?.message && (
+                  <p className="mt-1 text-[11px] text-charcoal-500">{session.message}</p>
+                )}
+                {session?.phoneNumber && (
+                  <p className="mt-1 text-[11px] text-charcoal-500">
+                    Nomor: {session.phoneNumber}
+                    {session.displayName ? ` · ${session.displayName}` : ""}
+                  </p>
+                )}
+              </div>
+
               <ol className="space-y-2.5">
                 {STEP_HINTS.map((hint, index) => (
                   <li key={hint} className="flex gap-3 text-sm text-charcoal-300">
@@ -331,44 +583,23 @@ export function WhatsAppQrDialog({
                 ))}
               </ol>
 
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="text-xs uppercase tracking-[0.16em] text-charcoal-500">
-                  Tidak bisa memindai?
-                </p>
-                <p className="mt-1.5 text-sm text-charcoal-300">
-                  Pakai kode 8 karakter — di WhatsApp pilih Tautkan dengan nomor telepon.
-                </p>
-
-                {session?.pairingCode ? (
-                  <p className="mt-3 rounded-2xl border border-emerald-300/20 bg-emerald-400/10 px-4 py-3 text-center font-mono text-2xl tracking-[0.28em] text-emerald-100">
-                    {session.pairingCode}
-                  </p>
-                ) : (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <input
-                      value={pairingPhone}
-                      onChange={(event) => setPairingPhone(event.target.value)}
-                      inputMode="numeric"
-                      placeholder="6281234567890"
-                      className="min-w-[180px] flex-1 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white focus:border-desert-400/40 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={handlePairingCode}
-                      className="rounded-full border border-desert-400/30 bg-desert-400/10 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] text-desert-200 disabled:opacity-60"
-                    >
-                      Minta kode
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 text-xs text-charcoal-500">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-charcoal-500">
                 <Loader2 size={13} className="animate-spin text-desert-200" />
                 Memantau status setiap {POLL_MS / 1000} detik · status sekarang:{" "}
-                <span className="text-charcoal-300">{session?.state.replaceAll("_", " ") ?? "MEMUAT"}</span>
+                <span className="text-charcoal-300">
+                  {session?.state.replaceAll("_", " ") ?? "MEMUAT"}
+                </span>
               </div>
+
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={handleDisconnect}
+                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-charcoal-400 hover:text-white disabled:opacity-50"
+              >
+                <LogOut size={13} />
+                Putuskan Perangkat
+              </button>
             </div>
           </div>
         )}

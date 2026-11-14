@@ -10,6 +10,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/prisma";
 import { redis } from "@/lib/redis";
 import { env } from "@/config/env";
+import { createCorsOriginDelegate } from "@/config/cors";
 import { logger } from "@/lib/logger";
 
 // Types
@@ -38,7 +39,9 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
 
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: env.clientUrl,
+      // Resolver yang sama dengan HTTP — Socket.IO memakai daftar origin
+      // yang sama supaya perilaku konsisten di kedua kanal.
+      origin: createCorsOriginDelegate(),
       credentials: true,
       methods: ["GET", "POST"],
     },
