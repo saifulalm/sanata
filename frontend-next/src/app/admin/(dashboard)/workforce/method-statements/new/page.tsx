@@ -10,7 +10,7 @@ import {
   type MethodStatement,
   type WbsStage,
 } from "@/lib/workforceApi";
-import { Badge, Button, Card, Toast, useToast } from "@/components/admin/ExtendedUI";
+import { Badge, Button, Card, useToast } from "@/components/admin/ExtendedUI";
 
 export default function NewMethodStatementPage() {
   const router = useRouter();

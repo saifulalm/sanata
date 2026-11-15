@@ -4,16 +4,21 @@ import Link from "next/link";
 /**
  * Primitif tampilan panel admin - Dark Theme (charcoal-*)
  * Menggunakan charcoal-800/900 sebagai base dengan desert-400 sebagai accent
+ *
+ * Warna permukaan, garis, dan teks memakai TOKEN SEMANTIK dari blok
+ * `@theme` di `src/app/globals.css` (`surface-*`, `line*`, `ink*`).
+ * JANGAN menulis hex literal warna charcoal di sini — supaya ada satu
+ * sumber token dan redesign cukup menyentuh satu file.
  */
 
 export const PANEL_SURFACE =
-  "rounded-2xl border border-white/10 bg-charcoal-800/80 backdrop-blur-xl shadow-[0_18px_50px_rgba(2,6,23,0.28)]";
+  "rounded-2xl border border-line bg-surface-base/80 backdrop-blur-xl shadow-[0_18px_50px_rgba(2,6,23,0.28)]";
 
 export const inputClass =
-  "w-full rounded-xl border border-white/10 bg-charcoal-900/80 px-3.5 py-2.5 text-sm text-charcoal-100 placeholder:text-charcoal-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10";
+  "w-full rounded-xl border border-line bg-surface-sunken/80 px-3.5 py-2.5 text-sm text-ink-strong placeholder:text-ink-faint transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10";
 
 export const selectClass =
-  "w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10";
+  "w-full rounded-xl border border-line bg-surface-sunken px-3.5 py-2.5 text-sm text-ink-strong transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10";
 
 export const textareaClass = `${inputClass} min-h-[96px] leading-relaxed`;
 
@@ -41,7 +46,7 @@ export function btn(variant: ButtonVariant = "secondary", size: ButtonSize = "md
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  neutral: "border-white/10 bg-charcoal-700/60 text-charcoal-300",
+  neutral: "border-line bg-surface-raised/60 text-ink-muted",
   success: "border-emerald-400/25 bg-emerald-500/12 text-emerald-200",
   warning: "border-amber-400/25 bg-amber-500/12 text-amber-200",
   danger: "border-red-400/25 bg-red-500/12 text-red-200",

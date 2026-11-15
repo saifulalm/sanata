@@ -11,7 +11,7 @@ import {
   type WbsStage,
   type QcTemplateItem,
 } from "@/lib/workforceApi";
-import { Badge, Button, Card, Toast, useToast } from "@/components/admin/ExtendedUI";
+import { Badge, Button, Card, useToast } from "@/components/admin/ExtendedUI";
 
 interface Props {
   params: Promise<{ id: string }>;

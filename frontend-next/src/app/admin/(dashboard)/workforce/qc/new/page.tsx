@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, ArrowLeft, Save, CheckCircle, XCircle, RefreshCw, AlertTriangle } from "lucide-react";
 import { createQcRecord, getAssignments, getAvailableWorkers } from "@/lib/workforceApi";
-import { Badge, Button, Card, Toast, useToast } from "@/components/admin/ExtendedUI";
+import { Badge, Button, Card, useToast } from "@/components/admin/ExtendedUI";
 
 export default function NewQcPage() {
   const router = useRouter();

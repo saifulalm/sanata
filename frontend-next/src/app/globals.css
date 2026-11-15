@@ -38,6 +38,21 @@
   --color-brand-light: #F2E6D6;
   --color-brand-accent: #C9AD82;
 
+  /* ── Token semantik panel admin ──────────────────────────────────
+   * Satu-satunya sumber warna permukaan & garis untuk panel admin.
+   * Primitive di `components/admin/ui.tsx` WAJIB memakai token ini —
+   * bukan hex literal — supaya redesign terpusat di satu tempat. */
+  --color-surface-base:   #12181B;   /* panel */
+  --color-surface-raised: #192023;   /* kartu di dalam panel */
+  --color-surface-sunken: #0C1012;   /* kolom/table header */
+  --color-line:           rgb(255 255 255 / 0.10);
+  --color-line-soft:      rgb(255 255 255 / 0.07);
+  --color-line-strong:    rgb(255 255 255 / 0.18);
+  --color-ink:            #C8CED0;
+  --color-ink-strong:     #E8ECED;
+  --color-ink-muted:      #9AA9AD;
+  --color-ink-faint:      #6C848A;
+
   /*
    * Brand typography — Brand Guideline: font Avenir.
    * "Avenir" didahulukan (dipakai bila tersedia di perangkat); fallback ke
@@ -127,32 +142,46 @@ body {
   color: #C8CED0;
 }
 
-/* ── Admin Theme Bridge ──────────────────────────────────────────── */
+/* ── Panel admin ──────────────────────────────────────────────────────
+ * `.admin-theme` HANYA menetapkan latar dan warna teks dasar.
+ * Warna komponen (tombol, input, tabel) TIDAK boleh di-hardcode di sini —
+ * semuanya berasal dari primitive di `components/admin/ui.tsx` yang
+ * memakai token `@theme`. Inilah yang membuat ada SATU sistem visual. */
 .admin-theme {
   background:
     radial-gradient(ellipse at top left, rgba(201, 173, 130, 0.06), transparent 40%),
     radial-gradient(ellipse at 80% 20%, rgba(201, 173, 130, 0.04), transparent 35%),
     linear-gradient(180deg, #1A1F22 0%, #1E2428 100%);
-  color: #C8CED0;
+  color: var(--color-ink);
 }
 
-.admin-theme input,
-.admin-theme select,
-.admin-theme textarea {
-  background: rgba(255, 255, 255, 0.04) !important;
-  color: #C8CED0 !important;
-  border-color: rgba(201, 173, 130, 0.2) !important;
-}
-
-.admin-theme input::placeholder,
-.admin-theme textarea::placeholder {
-  color: #6C848A;
-}
-
+/* Opsi dropdown: perlu `background` eksplisit karena elemen `<option>`
+ * tidak mewarisi latar elemen induk di semua browser. */
 .admin-theme option,
 .public-theme option {
-  background: #1A1F22;
-  color: #F2E6D6;
+  background: var(--color-surface-sunken);
+  color: var(--color-ink-strong);
+}
+
+/* ── Dasar elemen form ────────────────────────────────────────────────
+ * Hampir 300 `<input>`/`<select>`/`<textarea>` di panel admin ditulis
+ * polos tanpa `className` — mereka mengandalkan gaya dasar ini. Karena itu
+ * aturannya tetap ada, tapi:
+ *   1. memakai TOKEN yang sama dengan primitive (`ui.tsx`), jadi tetap
+ *      satu sistem visual;
+ *   2. dibungkus `:where()` supaya specificity-nya NOL — utility class
+ *      dari primitive/ExtendedUI tetap menang dan tidak tertimpa.
+ *
+ * Checkbox/radio dikecualikan: keduanya punya bentuk bawaan browser
+ * yang tidak boleh diwarnai ulang. */
+:where(.admin-theme) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background-color: var(--color-surface-sunken);
+  color: var(--color-ink-strong);
+  border-color: var(--color-line);
+}
+
+:where(.admin-theme) :where(input, textarea)::placeholder {
+  color: var(--color-ink-faint);
 }
 
 /* ── Prose Content (HTML from CMS) ──────────────────────────────── */

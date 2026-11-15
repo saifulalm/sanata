@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save } from "lucide-react";
 import { getAssignments, getAvailableWorkers, createExecution, type JobAssignment } from "@/lib/workforceApi";
-import { Button, Card, Toast, useToast } from "@/components/admin/ExtendedUI";
+import { Button, Card, useToast } from "@/components/admin/ExtendedUI";
 import { GpsInput } from "@/components/admin/GpsInput";
 
 interface WorkerOption {

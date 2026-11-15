@@ -25,7 +25,7 @@ import {
   type ToolCategory,
   type EnhancedTool,
 } from "@/lib/workforceApi";
-import { Badge, Button, Card, Dialog, EmptyState, Toast, useToast } from "@/components/admin/ExtendedUI";
+import { Badge, Button, Card, Dialog, EmptyState, useToast } from "@/components/admin/ExtendedUI";
 
 const CONDITION_COLORS: Record<ToolCondition, string> = {
   GOOD: "text-emerald-400",

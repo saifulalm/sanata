@@ -9,7 +9,7 @@ import {
   WBS_STAGES,
   type WbsStage,
 } from "@/lib/workforceApi";
-import { Badge, Button, Card, Toast, useToast } from "@/components/admin/ExtendedUI";
+import { Badge, Button, Card, useToast } from "@/components/admin/ExtendedUI";
 
 interface QcTemplateItem {
   itemDesc: string;

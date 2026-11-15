@@ -1,6 +1,7 @@
 import type { ReactNode, ButtonHTMLAttributes } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { inputClass, selectClass, textareaClass } from "./ui";
 
 // Re-export from ui.tsx
 export { Badge, EmptyState, PageHeader, Panel, Toolbar, TableWrap, Th, Td, Tr } from "./ui";
@@ -113,7 +114,7 @@ export function Input({ label, error, className, ...props }: InputProps) {
       )}
       <input
         className={cn(
-          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
+          inputClass,
           error && "border-rose-500/40",
           className
         )}
@@ -141,7 +142,7 @@ export function Select({ label, error, options, className, ...props }: SelectPro
       )}
       <select
         className={cn(
-          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
+          selectClass,
           error && "border-rose-500/40",
           className
         )}
@@ -174,7 +175,7 @@ export function Textarea({ label, error, className, ...props }: TextareaProps) {
       )}
       <textarea
         className={cn(
-          "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white placeholder:text-charcoal-500 transition focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10",
+          textareaClass,
           error && "border-rose-500/40",
           className
         )}
@@ -298,5 +299,3 @@ export function Tabs({ tabs, activeTab, onTabChange }: TabsProps) {
   );
 }
 
-// Legacy Toast component
-export function Toast() { return null; }
