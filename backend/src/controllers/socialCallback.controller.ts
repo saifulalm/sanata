@@ -16,7 +16,7 @@ import { listInboundEvents } from "@/services/socialInbound.service";
  * Daftar URL callback per kanal beserta status konfigurasinya.
  */
 export const listCallbacks = asyncHandler(async (_req: Request, res: Response) => {
-  res.json({ success: true, data: listCallbackEndpoints() });
+  res.json({ success: true, data: await listCallbackEndpoints() });
 });
 
 /**

@@ -11,17 +11,27 @@
  * 7. Delivery Telegram dengan secret salah → 401.
  * 8. Body rusak → 400.
  *
+ * KREDENSIAL DI-PROVISION LEWAT PANEL ADMIN
+ * ---------------------------------------
+ * Sejak konsolidasi kredensial, `meta.app_secret`, `meta.verify_token`, dan
+ * `telegram.webhook_secret` dibaca lewat resolver terpusat dengan prioritas:
+ * panel admin → environment. Skrip ini sengaja menaruh nilainya di PANEL
+ * (bukan env) supaya jalur yang paling sering dipakai di produksi ikut
+ * teruji — termasuk penurunan provider dari slot dan pembersihan data uji.
+ *
  * Jalankan: cd backend && npx tsx scripts/verify-social-webhook.ts
  */
 
 import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 
-const BASE_URL = process.env.VERIFY_BASE_URL ?? "http://localhost:5099";
-const META_SECRET = process.env.META_APP_SECRET ?? "uji-rahasia-meta-1234567890";
-const META_VERIFY = process.env.META_VERIFY_TOKEN ?? "uji-token-meta-123456";
-const TELEGRAM_SECRET =
-  process.env.TELEGRAM_WEBHOOK_SECRET ?? "uji-rahasia-telegram-1234567890";
+const BASE_URL = process.env.VERIFY_BASE_URL ?? "http://localhost:5000";
+const ADMIN_EMAIL = process.env.VERIFY_ADMIN_EMAIL ?? "admin@sanatagroup.id";
+const ADMIN_PASSWORD = process.env.VERIFY_ADMIN_PASSWORD ?? "admin123";
+
+const META_SECRET = "uji-rahasia-meta-1234567890";
+const META_VERIFY = "uji-token-meta-123456";
+const TELEGRAM_SECRET = "uji-rahasia-telegram-1234567890";
 
 let passed = 0;
 let failed = 0;
@@ -55,10 +65,101 @@ async function post(
   return { status: response.status, text };
 }
 
+/**
+ * Simpan kredensial uji di panel admin lewat API.
+ *
+ * Provider sengaja dikirim "OTHER" — server harus MENURUNKAN provider dari
+ * slot, bukan mempercayai nilai kiriman.
+ */
+async function provisionSlot(
+  token: string,
+  slot: string,
+  secret: string
+): Promise<boolean> {
+  const response = await fetch(`${BASE_URL}/api/api-credentials`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      provider: "OTHER",
+      key: slot,
+      label: `Verifikasi Callback Sosial (${slot})`,
+      secret,
+      isEnabled: true,
+    }),
+  });
+
+  if (response.status !== 201) {
+    const text = await response.text();
+    console.log(
+      `  ! Gagal menyimpan slot ${slot}: HTTP ${response.status} ${text.slice(0, 160)}`
+    );
+    return false;
+  }
+  return true;
+}
+
+/** Hapus kredensial uji dari panel admin. */
+async function cleanupSlot(token: string, slot: string): Promise<void> {
+  const list = await fetch(`${BASE_URL}/api/api-credentials`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!list.ok) return;
+
+  const payload = (await list.json()) as {
+    data?: { key?: string | null; id: string }[];
+  };
+  const target = (payload.data ?? []).find((item) => item.key === slot && item.id);
+  if (!target) return;
+
+  await fetch(`${BASE_URL}/api/api-credentials/${target.id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
 async function main() {
   console.log(`Menguji callback di ${BASE_URL}\n`);
 
-  /* ----------------------------- Meta ----------------------------- */
+  // --- Login admin untuk memasang kredensial uji ---
+  const login = await fetch(`${BASE_URL}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
+  });
+
+  if (!login.ok) {
+    console.log(`FAIL — login admin: HTTP ${login.status}`);
+    failed += 1;
+    console.log(`\n=== ${passed} lulus, ${failed} gagal ===`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const loginBody = (await login.json()) as {
+    data: { accessToken: string };
+  };
+  const token = loginBody.data.accessToken;
+
+  const provisioned = [
+    await provisionSlot(token, "meta.app_secret", META_SECRET),
+    await provisionSlot(token, "meta.verify_token", META_VERIFY),
+    await provisionSlot(token, "telegram.webhook_secret", TELEGRAM_SECRET),
+  ];
+
+  if (provisioned.some((ok) => !ok)) {
+    console.log(
+      "\nFAIL — kredensial uji tak bisa dipasang di panel; uji callback dilewati."
+    );
+    failed += 1;
+  } else {
+    console.log("Kredensial uji terpasang di panel admin (3 slot).");
+  }
+
+  try {
+    /* ----------------------------- Meta ----------------------------- */
 
   // 1. Verifikasi callback (GET) dengan verify token benar.
   const verifyOk = await fetch(
@@ -177,7 +278,7 @@ async function main() {
     "Halo dari uji callback Telegram"
   );
   check("nama pengirim Telegram tersimpan", tgEvents[0]?.senderName, "Penguji Telegram");
-
+  } finally {
   // Bersihkan data uji.
   await prisma.socialInboundEvent.deleteMany({
     where: { idempotencyKey: { in: ["meta:mid.uji.meta.1", "telegram:998877"] } },
@@ -188,6 +289,12 @@ async function main() {
       entityId: { in: ["meta:mid.uji.meta.1", "telegram:998877"] },
     },
   });
+
+  // Kredensial uji juga dibersihkan dari panel.
+  await cleanupSlot(token, "meta.app_secret");
+  await cleanupSlot(token, "meta.verify_token");
+  await cleanupSlot(token, "telegram.webhook_secret");
+  }
 
   console.log(`\n=== ${passed} lulus, ${failed} gagal ===`);
   if (failed > 0) process.exitCode = 1;

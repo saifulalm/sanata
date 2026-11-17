@@ -16,7 +16,7 @@
  * admin tetap dipakai dan kredensial tidak pernah menyentuh kode klien.
  */
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -32,6 +32,10 @@ import {
   formatDateTime,
 } from "./broadcastMeta";
 import { getBroadcastCampaignDeliveriesAction } from "./actions";
+import {
+  ResponsiveTable,
+  type ResponsiveColumn,
+} from "@/components/admin/ResponsiveTable";
 import type {
   BroadcastCampaignRow,
   BroadcastDeliveryRow,
@@ -103,6 +107,82 @@ export function CampaignDeliveryPanel({
   }, [load]);
 
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+
+  /**
+   * Definisi kolom tabel penerima kampanye.
+   *
+   * Satu definisi untuk tabel (md+) dan kartu (ponsel).
+   */
+  const deliveryColumns = useMemo<ResponsiveColumn<BroadcastDeliveryRow>[]>(
+    () => [
+      {
+        key: "penerima",
+        header: "Penerima",
+        primary: true,
+        render: (delivery) => (
+          <>
+            <p className="font-medium text-charcoal-100">
+              {delivery.contact?.name ?? delivery.recipient}
+            </p>
+            <p className="font-mono text-[11px] text-charcoal-500">
+              {delivery.recipient}
+            </p>
+          </>
+        ),
+      },
+      {
+        key: "status",
+        header: "Status",
+        render: (delivery) => {
+          const tone = DELIVERY_STATUS_TONES[delivery.status];
+          const Icon = STATUS_ICONS[delivery.status];
+          return (
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] ${tone.badge}`}
+            >
+              <Icon size={11} />
+              {DELIVERY_STATUS_LABELS[delivery.status]}
+            </span>
+          );
+        },
+        mobileLabel: "Status",
+      },
+      {
+        key: "pengirim",
+        header: "Akun Pengirim",
+        render: (delivery) => (
+          <span className="text-xs text-charcoal-300">
+            {delivery.connection?.label ?? "-"}
+          </span>
+        ),
+        mobileLabel: "Akun Pengirim",
+      },
+      {
+        key: "waktu",
+        header: "Waktu",
+        render: (delivery) => (
+          <span className="text-xs text-charcoal-400">
+            {formatDateTime(delivery.sentAt ?? delivery.createdAt)}
+          </span>
+        ),
+        mobileLabel: "Waktu",
+      },
+      {
+        key: "catatan",
+        header: "Catatan",
+        render: (delivery) =>
+          delivery.errorMessage ? (
+            <span className="text-red-200">{delivery.errorMessage}</span>
+          ) : delivery.externalId ? (
+            <span className="font-mono text-charcoal-500">{delivery.externalId}</span>
+          ) : (
+            <span className="text-charcoal-500">-</span>
+          ),
+        mobileLabel: "Catatan",
+      },
+    ],
+    []
+  );
 
   return (
     <div className="rounded-2xl border border-white/10 bg-charcoal-900/50 p-4">
@@ -185,61 +265,13 @@ export function CampaignDeliveryPanel({
       )}
 
       {deliveries.length > 0 && (
-        <div className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-white/10 bg-white/[0.03] text-[11px] uppercase tracking-[0.16em] text-charcoal-400">
-                <th className="px-3 py-2.5 font-semibold">Penerima</th>
-                <th className="px-3 py-2.5 font-semibold">Status</th>
-                <th className="px-3 py-2.5 font-semibold">Akun Pengirim</th>
-                <th className="px-3 py-2.5 font-semibold">Waktu</th>
-                <th className="px-3 py-2.5 font-semibold">Catatan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.05]">
-              {deliveries.map((delivery) => {
-                const tone = DELIVERY_STATUS_TONES[delivery.status];
-                const Icon = STATUS_ICONS[delivery.status];
-                return (
-                  <tr key={delivery.id} className="align-top">
-                    <td className="px-3 py-2.5">
-                      <p className="font-medium text-charcoal-100">
-                        {delivery.contact?.name ?? delivery.recipient}
-                      </p>
-                      <p className="font-mono text-[11px] text-charcoal-500">
-                        {delivery.recipient}
-                      </p>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] ${tone.badge}`}
-                      >
-                        <Icon size={11} />
-                        {DELIVERY_STATUS_LABELS[delivery.status]}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-charcoal-300">
-                      {delivery.connection?.label ?? "-"}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-charcoal-400">
-                      {formatDateTime(delivery.sentAt ?? delivery.createdAt)}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs">
-                      {delivery.errorMessage ? (
-                        <span className="text-red-200">{delivery.errorMessage}</span>
-                      ) : delivery.externalId ? (
-                        <span className="font-mono text-charcoal-500">
-                          {delivery.externalId}
-                        </span>
-                      ) : (
-                        <span className="text-charcoal-500">-</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="mt-4">
+          <ResponsiveTable
+            ariaLabel="Daftar penerima kampanye"
+            columns={deliveryColumns}
+            rows={deliveries}
+            rowKey={(delivery) => delivery.id}
+          />
         </div>
       )}
     </div>

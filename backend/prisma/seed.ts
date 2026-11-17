@@ -316,7 +316,9 @@ async function seedBroadcast(adminId: string) {
     },
     {
       channel: "WHATSAPP" as const,
-      provider: "WHATSAPP_OFFICIAL" as const,
+      // Provider WhatsApp resmi sudah dihapus dari enum (migrasi
+      // 20261112120000). Kanal WhatsApp kini hanya dilayani OpenWA.
+      provider: "WHATSAPP_OPENWA" as const,
       mode: "PRODUCTION" as const,
       accountKey: "wa-official-main",
       label: "WhatsApp Official",
@@ -411,50 +413,10 @@ async function seedBroadcast(adminId: string) {
     }
   }
 
-  const existingContacts = await prisma.broadcastContact.count();
-  if (existingContacts === 0) {
-    await prisma.broadcastContact.createMany({
-      data: [
-        {
-          name: "Kontak Demo Email",
-          email: "demo-broadcast@sanatagroup.id",
-          consent: true,
-          consentSource: "seed",
-          preferredChannel: "EMAIL",
-          tags: ["demo", "email"],
-        },
-        {
-          name: "Kontak Demo Telegram",
-          telegramChatId: "123456789",
-          consent: false,
-          consentSource: "seed",
-          preferredChannel: "TELEGRAM",
-          tags: ["demo", "telegram"],
-        },
-      ],
-    });
-  }
-
-  const existingCampaigns = await prisma.broadcastCampaign.count();
-  if (existingCampaigns === 0) {
-    const emailConnection = await prisma.broadcastChannelConnection.findFirst({
-      where: { channel: "EMAIL", accountKey: "smtp-primary" },
-    });
-    if (emailConnection) {
-      await prisma.broadcastCampaign.create({
-        data: {
-          title: "Perkenalan Broadcast Center",
-          channel: "EMAIL",
-          subject: "Sanata Broadcast Center siap digunakan",
-          message:
-            "Halo,\n\nBroadcast Center SANATA GROUP sudah aktif. Silakan lengkapi konfigurasi channel sebelum mengirim kampanye produksi.\n\nSalam,\nTim Sanata",
-          connectionId: emailConnection.id,
-          createdById: adminId,
-        },
-      });
-    }
-  }
-
+  // CATATAN (Nov 2026): kontak demo dan kampanye perkenalan broadcast tidak
+  // lagi di-seed. Data fake ini membuat panel Broadcast menampilkan penerima
+  // palsu dan ikut ter-push ke produksi. Penghapusan data lama yang sudah
+  // terlanjur ada dilakukan oleh `backend/scripts/cleanup-marketing-dummy.ts`.
   console.log(`Seeded ${channels.length} broadcast channel accounts.`);
 }
 
@@ -2243,265 +2205,19 @@ async function seedLessonLearned() {
  * Seed Marketing Data - Contacts, Templates, Campaigns, Offers
  */
 async function seedMarketing() {
-  const existingContacts = await prisma.marketingContact.count();
-  if (existingContacts > 0) {
-    console.log("Skipping marketing seed — contacts already exist.");
-    return;
-  }
+  // CATATAN (Nov 2026): data contoh marketing (kontak demo, template demo,
+  // daftar broadcast, kampanye contoh) TIDAK lagi di-seed. Data fake seperti
+  // ini membuat panel admin menampilkan angka palsu dan ikut ter-push ke
+  // produksi. Kontak & kampanye yang benar-benar dipakai tetap aman karena
+  // hanya diisi lewat aplikasi.
+  //
+  // Penghapusan data lama yang sudah terlanjur ada dilakukan oleh skrip
+  // `backend/scripts/cleanup-marketing-dummy.ts`.
 
-  // ============================================
-  // MARKETING CONTACTS - 15 sample contacts
-  // ============================================
-  const contactsData = [
-    { name: "Dr. Andika Pratama", email: "andika.pratama@email.com", phone: "6281234567001", source: "Website Inquiry", tags: ["hot-lead", "commercial"], leadScore: 85, consentMarketing: true },
-    { name: "Siti Nuraini", email: "siti.nuraini@corp.co.id", phone: "6281234567002", source: "Referral", tags: ["warm-lead", "residential"], leadScore: 72, consentMarketing: true },
-    { name: "PT Borneo Property Indonesia", email: "info@borneo-property.id", phone: "6281234567003", source: "LinkedIn", tags: ["corporate", "hot-lead"], leadScore: 90, consentMarketing: true },
-    { name: "Hendra Wijaya", email: "hendra.wijaya@gmail.com", phone: "6281234567004", source: "Website Inquiry", tags: ["warm-lead", "renovation"], leadScore: 65, consentMarketing: true },
-    { name: "CV Maju Bersama", email: "admin@majubersama.co.id", phone: "6281234567005", source: "Trade Show", tags: ["corporate", "commercial"], leadScore: 78, consentMarketing: true },
-    { name: "Rina Hartati", email: "rina.hartati@properti.co.id", phone: "6281234567006", source: "Website Inquiry", tags: ["warm-lead", "residential"], leadScore: 68, consentMarketing: true },
-    { name: "PT Sentosa Realty", email: "marketing@sentosa-realty.com", phone: "6281234567007", source: "Email Campaign", tags: ["corporate", "commercial", "hot-lead"], leadScore: 82, consentMarketing: true },
-    { name: "Budi Santoso", email: "budi.santoso@email.com", phone: "6281234567008", source: "Website Inquiry", tags: ["residential", "new-client"], leadScore: 55, consentMarketing: true },
-    { name: "PT Cempaka Development", email: "projects@cempaka-dev.co.id", phone: "6281234567009", source: "LinkedIn", tags: ["corporate", "commercial"], leadScore: 88, consentMarketing: true },
-    { name: "Dewi Susilowati", email: "dewi.susilowati@rumah.com", phone: "6281234567010", source: "Referral", tags: ["residential", "warm-lead"], leadScore: 62, consentMarketing: true },
-    { name: "PT Nusantara Properti", email: "info@nusantara-properti.id", phone: "6281234567011", source: "Trade Show", tags: ["corporate", "hot-lead"], leadScore: 91, consentMarketing: true },
-    { name: "Ahmad Fauzi", email: "ahmad.fauzi@email.com", phone: "6281234567012", source: "Website Inquiry", tags: ["residential", "renovation"], leadScore: 48, consentMarketing: true },
-    { name: "PT Graha Timur Property", email: "marketing@graha-timur.co.id", phone: "6281234567013", source: "Email Campaign", tags: ["corporate", "commercial"], leadScore: 75, consentMarketing: true },
-    { name: "Mega Property Group", email: "corp@mega-property.co.id", phone: "6281234567014", source: "LinkedIn", tags: ["corporate", "hot-lead"], leadScore: 95, consentMarketing: true },
-    { name: "Wati Indriyani", email: "wati.indriyani@gmail.com", phone: "6281234567015", source: "Website Inquiry", tags: ["residential"], leadScore: 42, consentMarketing: true },
-  ];
+  // Kontak, template, daftar broadcast, dan kampanye contoh tidak lagi
+  // di-seed (lihat catatan di atas). Penawaran (offers) tetap karena
+  // berisi materi promosi yang bisa dipakai tim sebagai acuan.
 
-  const contacts = [];
-  for (const c of contactsData) {
-    const contact = await prisma.marketingContact.create({
-      data: {
-        name: c.name,
-        email: c.email,
-        phone: c.phone,
-        source: c.source,
-        tags: c.tags,
-        leadScore: c.leadScore,
-        consentMarketing: c.consentMarketing,
-        consentDate: c.consentMarketing ? new Date() : null,
-        status: "ACTIVE",
-      },
-    });
-    contacts.push(contact);
-  }
-  console.log(`Seeded ${contacts.length} marketing contacts.`);
-
-  // ============================================
-  // MARKETING TEMPLATES - Sample templates
-  // ============================================
-  const templatesData = [
-    {
-      name: "WhatsApp Welcome Message",
-      type: "WHATSAPP" as const,
-      content: "Halo {{name}}! Terima kasih telah menghubungi Sanata Construction. Kami siap membantu Anda dengan kebutuhan konstruksi Anda. Ada yang bisa kami bantu hari ini?",
-      variables: ["{{name}}"],
-      category: "Welcome",
-    },
-    {
-      name: "WhatsApp Offer Follow-up",
-      type: "WHATSAPP" as const,
-      content: "Hallo {{name}}, hope you are doing well! Kami ingin mengingatkan tentang penawaran khusus dari Sanata Construction. Hubungi kami untuk info lebih lanjut ya!",
-      variables: ["{{name}}"],
-      category: "Follow-up",
-    },
-    {
-      name: "Email Newsletter",
-      type: "EMAIL" as const,
-      subject: "Newsletter Sanata Construction - {{month}} {{year}}",
-      content: "<h1>Newsletter Sanata Construction</h1><p>Halo {{name}},</p><p>Berikut update terbaru dari kami...</p><p>Salam,<br/>Tim Sanata</p>",
-      variables: ["{{name}}", "{{month}}", "{{year}}"],
-      category: "Newsletter",
-    },
-    {
-      name: "Email Project Update",
-      type: "EMAIL" as const,
-      subject: "Update Proyek - {{project_name}}",
-      content: "<h2>Update Proyek {{project_name}}</h2><p>Halo {{name}},</p><p>Berikut progres terbaru proyek Anda...</p>",
-      variables: ["{{name}}", "{{project_name}}"],
-      category: "Project Update",
-    },
-    {
-      name: "Instagram Story Template",
-      type: "INSTAGRAM" as const,
-      content: "🏗️ Update proyek {{project_name}} - Progress {{progress}}%\n\n#SanataConstruction #ConstructionUpdate",
-      variables: ["{{project_name}}", "{{progress}}"],
-      category: "Social Media",
-    },
-    {
-      name: "Special Offer Template",
-      type: "OFFER" as const,
-      subject: "Penawaran Spesial dari Sanata Construction!",
-      content: "🎉 {{offer_title}}\n\n{{offer_description}}\n\nDiskon hingga {{discount_value}}!\n\nHubungi kami sekarang: bit.ly/sanata-contact",
-      variables: ["{{offer_title}}", "{{offer_description}}", "{{discount_value}}"],
-      category: "Promotion",
-    },
-    {
-      name: "WhatsApp Survey Request",
-      type: "WHATSAPP" as const,
-      content: "Hallo {{name}}! Bagaimana pengalaman Anda bersama Sanata Construction? Mohon luangkan waktu 2 menit untuk mengisi survey kami: {{survey_link}}\n\nFeedback Anda sangat berarti untuk peningkatan layanan kami! 🙏",
-      variables: ["{{name}}", "{{survey_link}}"],
-      category: "Survey",
-    },
-    {
-      name: "Email Thank You",
-      type: "EMAIL" as const,
-      subject: "Terima Kasih dari Sanata Construction",
-      content: "<h2>Terima Kasih, {{name}}!</h2><p>Kami appreciate kepercayaan Anda kepada Sanata Construction. Tim kami akan segera menghubungi Anda.</p>",
-      variables: ["{{name}}"],
-      category: "Thank You",
-    },
-  ];
-
-  const templates = [];
-  for (const t of templatesData) {
-    const template = await prisma.marketingTemplate.create({
-      data: {
-        name: t.name,
-        type: t.type,
-        subject: t.subject || null,
-        content: t.content,
-        variables: t.variables,
-        category: t.category,
-        isActive: true,
-      },
-    });
-    templates.push(template);
-  }
-  console.log(`Seeded ${templates.length} marketing templates.`);
-
-  // ============================================
-  // BROADCAST LISTS - Sample lists
-  // ============================================
-  const hotLeads = contacts.filter(c => c.leadScore >= 80);
-  const warmLeads = contacts.filter(c => c.leadScore >= 50 && c.leadScore < 80);
-  const corporate = contacts.filter(c => c.tags?.includes("corporate") || c.tags?.includes("commercial"));
-
-  const broadcastListsData = [
-    {
-      name: "Hot Leads",
-      description: "Kontak dengan lead score tinggi (80+), siap ditindaklanjuti",
-      contactIds: hotLeads.map(c => c.id),
-    },
-    {
-      name: "Warm Leads",
-      description: "Kontak dengan lead score menengah (50-79), perlu nurturing",
-      contactIds: warmLeads.map(c => c.id),
-    },
-    {
-      name: "Corporate Clients",
-      description: "Kontak dari perusahaan/corporate",
-      contactIds: corporate.map(c => c.id),
-    },
-    {
-      name: "All Active Contacts",
-      description: "Semua kontak aktif yang consent marketing",
-      contactIds: contacts.filter(c => c.consentMarketing).map(c => c.id),
-    },
-  ];
-
-  for (const list of broadcastListsData) {
-    await prisma.broadcastList.create({
-      data: {
-        name: list.name,
-        description: list.description,
-        contactIds: list.contactIds,
-        contactCount: list.contactIds.length,
-      },
-    });
-  }
-  console.log(`Seeded ${broadcastListsData.length} broadcast lists.`);
-
-  // ============================================
-  // CAMPAIGNS - Sample campaigns
-  // ============================================
-  const waTemplate = templates.find(t => t.name === "WhatsApp Welcome Message");
-  const emailTemplate = templates.find(t => t.name === "Email Newsletter");
-
-  const campaignsData = [
-    {
-      name: "Q3 2026 Newsletter",
-      type: "EMAIL" as const,
-      status: "SENT" as const,
-      content: "Newsletter triwulanan dengan update proyek dan tips konstruksi",
-      subject: "Sanata Construction Newsletter - Q3 2026",
-      templateId: emailTemplate?.id,
-      statsSent: 12,
-      statsDelivered: 11,
-      statsFailed: 1,
-      statsClicked: 4,
-      statsConverted: 1,
-      sentAt: new Date("2026-07-15"),
-    },
-    {
-      name: "Summer Promo WhatsApp Blast",
-      type: "WHATSAPP" as const,
-      status: "SENT" as const,
-      content: "Mengirim penawaran spesial musim panas untuk residential projects",
-      templateId: waTemplate?.id,
-      statsSent: 15,
-      statsDelivered: 14,
-      statsFailed: 1,
-      statsClicked: 0,
-      statsConverted: 2,
-      sentAt: new Date("2026-08-01"),
-    },
-    {
-      name: "Follow-up Hot Leads",
-      type: "WHATSAPP" as const,
-      status: "SENT" as const,
-      content: "Follow-up khusus untuk hot leads yang belum conversion",
-      templateId: waTemplate?.id,
-      statsSent: 6,
-      statsDelivered: 6,
-      statsFailed: 0,
-      statsClicked: 0,
-      statsConverted: 1,
-      sentAt: new Date("2026-08-20"),
-    },
-    {
-      name: "Project Update to Active Clients",
-      type: "EMAIL" as const,
-      status: "SENT" as const,
-      content: "Mengirim update progres proyek kepada klien aktif",
-      subject: "Update Proyek Sanata Construction - Agustus 2026",
-      statsSent: 8,
-      statsDelivered: 8,
-      statsFailed: 0,
-      statsClicked: 6,
-      statsConverted: 0,
-      sentAt: new Date("2026-08-25"),
-    },
-    {
-      name: "New Offer Announcement",
-      type: "OFFER" as const,
-      status: "DRAFT" as const,
-      content: "Mengumumkan paket spesial untuk renovasi rumah dengan diskon 15%",
-      subject: "Penawaran Spesial Renovasi dari Sanata!",
-    },
-  ];
-
-  for (const c of campaignsData) {
-    await prisma.marketingCampaign.create({
-      data: {
-        name: c.name,
-        type: c.type,
-        status: c.status,
-        content: c.content,
-        subject: c.subject,
-        templateId: c.templateId,
-        statsSent: c.statsSent || 0,
-        statsDelivered: c.statsDelivered || 0,
-        statsFailed: c.statsFailed || 0,
-        statsClicked: c.statsClicked || 0,
-        statsConverted: c.statsConverted || 0,
-        sentAt: c.sentAt,
-      },
-    });
-  }
-  console.log(`Seeded ${campaignsData.length} marketing campaigns.`);
 
   // ============================================
   // OFFERS - Sample promotional offers
@@ -2570,9 +2286,24 @@ async function seedMarketing() {
     },
   ];
 
+  // Penawaran memakai upsert supaya seed aman dijalankan berkali-kali —
+  // `offerCode` punya constraint UNIQUE.
   for (const o of offersData) {
-    await prisma.offer.create({
-      data: {
+    await prisma.offer.upsert({
+      where: { offerCode: o.offerCode },
+      update: {
+        title: o.title,
+        description: o.description,
+        discountType: o.discountType,
+        discountValue: o.discountValue,
+        minimumOrder: o.minimumOrder || null,
+        validFrom: o.validFrom,
+        validUntil: o.validUntil,
+        usageLimit: o.usageLimit || null,
+        status: o.status,
+        terms: o.terms,
+      },
+      create: {
         title: o.title,
         description: o.description,
         discountType: o.discountType,

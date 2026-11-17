@@ -7,6 +7,11 @@ import axios from "axios";
 import { ApiCredentialProvider } from "@prisma/client";
 import { env } from "@/config/env";
 import { getActiveSecret, markUsed } from "@/services/apiCredential.service";
+import {
+  CREDENTIAL_SLOTS,
+  invalidateCredentialCache,
+  resolveCredentialDetailed,
+} from "@/services/credentialResolver.service";
 
 /**
  * Konfigurasi layanan AI yang sedang dipakai.
@@ -95,8 +100,10 @@ class AIService {
   private cacheStamp = 0;
 
   /**
-   * Sumber kredensial: kredensial yang dikelola admin di panel
-   * "Perangkat Tertaut" lebih diutamakan daripada variabel environment.
+   * Sumber kredensial: aturan tunggal dari resolver pusat.
+   *
+   * Kredensial yang dikelola admin di panel "Perangkat Tertaut" (slot
+   * `ai.primary`) lebih diutamakan daripada variabel environment.
    * Environment tetap dipakai sebagai cadangan supaya server tetap jalan
    * walau admin belum pernah mengisi panel.
    */
@@ -108,21 +115,29 @@ class AIService {
 
     this.cacheStamp = now;
 
-    const stored = await getActiveSecret(ApiCredentialProvider.AI);
-    if (stored?.secret) {
-      this.cached = {
-        secret: stored.secret,
-        baseUrl: stored.baseUrl?.trim() || env.ai.apiUrl,
-        model: stored.model?.trim() || env.ai.model,
-        credentialId: stored.id,
-      };
-      return this.cached;
+    // Resolver pusat sudah menerapkan urutan panel → environment, jadi modul
+    // ini tidak perlu tahu lagi dari mana nilainya berasal.
+    const resolved = await resolveCredentialDetailed(CREDENTIAL_SLOTS.AI_PRIMARY);
+
+    // Base URL dan model boleh ikut dikonfigurasi di baris kredensial yang
+    // sama (kolom `baseUrl` / `model`) — tapi hanya kalau nilai Slot itu
+    // memang datang dari panel.
+    let baseUrl = env.ai.apiUrl;
+    let model = env.ai.model;
+
+    if (resolved.credentialId) {
+      const stored = await getActiveSecret(ApiCredentialProvider.AI);
+      if (stored && stored.id === resolved.credentialId) {
+        baseUrl = stored.baseUrl?.trim() || baseUrl;
+        model = stored.model?.trim() || model;
+      }
     }
 
     this.cached = {
-      secret: env.ai.apiKey,
-      baseUrl: env.ai.apiUrl,
-      model: env.ai.model,
+      secret: resolved.value ?? "",
+      baseUrl,
+      model,
+      credentialId: resolved.credentialId ?? undefined,
     };
     return this.cached;
   }
@@ -131,6 +146,8 @@ class AIService {
   invalidate(): void {
     this.cached = undefined;
     this.cacheStamp = 0;
+    // Cache resolver pusat juga harus dibuang — sumber kredensialnya sama.
+    invalidateCredentialCache();
   }
 
   /**

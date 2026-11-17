@@ -18,7 +18,7 @@
  * (koneksi broadcast), bukan lewat panel ini.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -30,7 +30,11 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { Badge, btn, EmptyState, inputClass, Panel, selectClass, TableWrap, Td, Th, Toolbar } from "@/components/admin/ui";
+import { Badge, btn, EmptyState, inputClass, Panel, selectClass, Toolbar } from "@/components/admin/ui";
+import {
+  ResponsiveTable,
+  type ResponsiveColumn,
+} from "@/components/admin/ResponsiveTable";
 import { scrapeSocialByHandle, scrapeSocialPostDetail } from "@/lib/socialClient";
 import type {
   SocialPlatform,
@@ -100,6 +104,76 @@ export function SocialScrapePanel() {
   const notify = useCallback((tone: "success" | "error", text: string) => {
     setMessage({ tone, text });
   }, []);
+
+  /**
+   * Definisi kolom tabel post hasil scraping.
+   *
+   * Satu definisi untuk tabel (md+) dan kartu (ponsel).
+   */
+  const scrapePostColumns = useMemo<
+    ResponsiveColumn<SocialScrapeHandleResult["posts"][number]>[]
+  >(
+    () => [
+      {
+        key: "post",
+        header: "Post",
+        primary: true,
+        render: (post) => (
+          <span className="font-mono text-xs text-charcoal-300">{post.externalId}</span>
+        ),
+      },
+      {
+        key: "caption",
+        header: "Caption",
+        render: (post) => (
+          <>
+            <p className="max-w-[320px] truncate text-xs text-charcoal-200">
+              {post.caption ?? "—"}
+            </p>
+            {post.mediaUrl && <Badge tone="info">Ada media</Badge>}
+          </>
+        ),
+        mobileLabel: "Caption",
+      },
+      {
+        key: "like",
+        header: "Like",
+        render: (post) => formatCount(post.likeCount),
+        mobileLabel: "Like",
+      },
+      {
+        key: "komentar",
+        header: "Komentar",
+        render: (post) => formatCount(post.commentCount),
+        mobileLabel: "Komentar",
+      },
+      {
+        key: "tanggal",
+        header: "Tanggal",
+        render: (post) => <span className="text-xs">{formatDate(post.postedAt)}</span>,
+        mobileLabel: "Tanggal",
+      },
+      {
+        key: "tautan",
+        header: "",
+        align: "right",
+        mobileLabel: "Tautan",
+        mobileFullWidth: true,
+        render: (post) => (
+          <a
+            href={post.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-charcoal-400 transition hover:text-desert-400"
+            aria-label="Buka post"
+          >
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        ),
+      },
+    ],
+    []
+  );
 
   /** Jalankan scraping berdasarkan handle platform. */
   const handleScrapeHandle = useCallback(async () => {
@@ -179,9 +253,11 @@ export function SocialScrapePanel() {
             cukup handle.
           </p>
           <p className="text-xs text-charcoal-400">
-            Publikasi post tidak dilakukan lewat panel ini. Untuk publish ke
-            Instagram/Threads dipakai Meta Graph API resmi melalui menu Broadcast
-            (koneksi FACEBOOK_META).
+            Publikasi post dilakukan lewat tab <strong>Akun Terdaftar</strong>
+            di atas: tekan <strong>Masuk</strong> untuk mengambil cookie sesi
+            lewat Chromium headless, lalu <strong>Publish</strong> untuk
+            mengirim post memakai endpoint GraphQL web Meta — tanpa API key
+            berbayar. Facebook belum didukung publish di modul opensource ini.
           </p>
         </div>
       </Panel>
@@ -357,53 +433,12 @@ export function SocialScrapePanel() {
                   description="Akun mungkin privat, tidak ada post, atau handle salah."
                 />
               ) : (
-                <TableWrap>
-                  <table className="w-full min-w-[760px] text-sm">
-                    <thead>
-                      <tr>
-                        <Th>Post</Th>
-                        <Th>Caption</Th>
-                        <Th>Like</Th>
-                        <Th>Komentar</Th>
-                        <Th>Tanggal</Th>
-                        <Th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {handleResult.posts.map((post) => (
-                        <tr key={post.externalId}>
-                          <Td>
-                            <span className="font-mono text-xs text-charcoal-300">
-                              {post.externalId}
-                            </span>
-                          </Td>
-                          <Td>
-                            <p className="max-w-[320px] truncate text-xs text-charcoal-200">
-                              {post.caption ?? "—"}
-                            </p>
-                            {post.mediaUrl && (
-                              <Badge tone="info">Ada media</Badge>
-                            )}
-                          </Td>
-                          <Td>{formatCount(post.likeCount)}</Td>
-                          <Td>{formatCount(post.commentCount)}</Td>
-                          <Td className="text-xs">{formatDate(post.postedAt)}</Td>
-                          <Td>
-                            <a
-                              href={post.url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-charcoal-400 transition hover:text-desert-400"
-                              aria-label="Buka post"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                            </a>
-                          </Td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableWrap>
+                <ResponsiveTable
+                  ariaLabel="Daftar post hasil scraping"
+                  columns={scrapePostColumns}
+                  rows={handleResult.posts}
+                  rowKey={(post) => post.externalId}
+                />
               )}
             </div>
           )}

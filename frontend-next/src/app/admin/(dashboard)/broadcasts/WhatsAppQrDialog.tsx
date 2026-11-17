@@ -125,9 +125,28 @@ export function WhatsAppQrDialog({
 
   const loadStatus = useCallback(async (id: string) => {
     const result = await getBroadcastConnectionSessionAction(id);
-    if (result.data) setSession(result.data);
-    else if (result.message) setError(result.message);
-  }, []);
+    if (!result.data) {
+      if (result.message) setError(result.message);
+      return;
+    }
+
+    const next = result.data;
+
+    // Backend menyalakan engine OpenWA di latar. Selama sesi belum ada
+    // di gateway, status masih "terputus" — itu bukan kegagalan, cuma belum
+    // siap. Jangan turunkan status yang sedang "menyiapkan" jadi "terputus",
+    // cukup tunggu sampai QR benar-benar terbit.
+    const preparing =
+      next.state === "DISCONNECTED" &&
+      !next.qrCodeDataUrl &&
+      !next.pairingCode &&
+      session?.state === "QR_READY" &&
+      !session?.qrCodeDataUrl;
+
+    if (preparing) return;
+
+    setSession(next);
+  }, [session?.state, session?.qrCodeDataUrl, session?.pairingCode]);
 
   const refreshQr = useCallback(async (id: string) => {
     if (refreshingRef.current) return;
@@ -156,6 +175,10 @@ export function WhatsAppQrDialog({
   // Polling status + jam untuk hitung mundur QR.
   useEffect(() => {
     if (!connectionId || connected) return;
+
+    // Poll pertama langsung jalan supaya QR tidak perlu menunggu 2,5 detik
+    // penuh setelah perangkat dibuat.
+    void loadStatus(connectionId);
 
     const poll = setInterval(() => void loadStatus(connectionId), POLL_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);
@@ -205,7 +228,30 @@ export function WhatsAppQrDialog({
       }
 
       setConnectionId(result.connectionId ?? null);
-      if (result.data) setSession(result.data);
+
+      if (result.data) {
+        setSession(result.data);
+      } else {
+        // Backend menyalakan engine OpenWA di latar supaya request cepat.
+        // QR belum terbit — tampilkan status "menyiapkan" dan biarkan
+        // polling mengambil QR begitu OpenWA menerbitkannya.
+        setSession({
+          connectionId: result.connectionId ?? "",
+          provider: "WHATSAPP_OPENWA",
+          sessionKey: result.connectionId ?? "",
+          state: "QR_READY",
+          qrCodeDataUrl: null,
+          qrCodeText: null,
+          pairingCode: null,
+          phoneNumber: null,
+          displayName: null,
+          message: "Menyiapkan sesi WhatsApp. Tunggu sebentar...",
+          canScanQr: false,
+          qrExpiresAt: null,
+          lastSyncedAt: new Date().toISOString(),
+        });
+      }
+
       setNotice(result.message ?? null);
     });
   }

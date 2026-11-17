@@ -16,6 +16,10 @@
 import { useMemo, useState, useTransition } from "react";
 import { Plus, Search, UserRound, X } from "lucide-react";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
+import {
+  ResponsiveTable,
+  type ResponsiveColumn,
+} from "@/components/admin/ResponsiveTable";
 import { CHANNEL_LABELS, formatDate } from "./broadcastMeta";
 import {
   createBroadcastContactAction,
@@ -225,6 +229,115 @@ export function AudiencePanel({
 
   const consentedCount = contacts.filter((contact) => contact.consent).length;
 
+  /**
+   * Definisi kolom tabel kontak broadcast.
+   *
+   * Satu definisi dipakai tabel (md+) dan kartu (ponsel) — supaya isi
+   * keduanya tak pernah berbeda.
+   */
+  const contactColumns = useMemo<ResponsiveColumn<BroadcastContact>[]>(
+    () => [
+      {
+        key: "nama",
+        header: "Nama",
+        primary: true,
+        render: (contact) => (
+          <>
+            <p className="font-medium text-charcoal-100">{contact.name}</p>
+            <p className="mt-0.5 text-[11px] text-charcoal-500">
+              Diperbarui {formatDate(contact.updatedAt)}
+            </p>
+          </>
+        ),
+      },
+      {
+        key: "identitas",
+        header: "Identitas",
+        render: (contact) => (
+          <div className="text-xs text-charcoal-400">
+            {contact.email && <p>Email: {contact.email}</p>}
+            {contact.phone && <p>WA: {contact.phone}</p>}
+            {contact.telegramChatId && <p>Telegram: {contact.telegramChatId}</p>}
+            {contact.instagramHandle && <p>IG: {contact.instagramHandle}</p>}
+            {!contact.email &&
+              !contact.phone &&
+              !contact.telegramChatId &&
+              !contact.instagramHandle && <p>-</p>}
+          </div>
+        ),
+        mobileLabel: "Identitas",
+      },
+      {
+        key: "kanal",
+        header: "Kanal utama",
+        render: (contact) => (
+          <span className="text-xs text-charcoal-300">
+            {contact.preferredChannel ? CHANNEL_LABELS[contact.preferredChannel] : "-"}
+          </span>
+        ),
+        mobileLabel: "Kanal Utama",
+      },
+      {
+        key: "tag",
+        header: "Tag",
+        render: (contact) =>
+          contact.tags.length > 0 ? (
+            <span className="flex flex-wrap gap-1">
+              {contact.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-desert-400/20 bg-desert-400/10 px-2 py-0.5 text-[10px] text-desert-200"
+                >
+                  {tag}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-xs text-charcoal-500">-</span>
+          ),
+        mobileLabel: "Tag",
+      },
+      {
+        key: "consent",
+        header: "Consent",
+        render: (contact) => (
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${
+              contact.consent
+                ? "border-emerald-400/25 bg-emerald-500/12 text-emerald-200"
+                : "border-white/10 bg-white/[0.05] text-charcoal-400"
+            }`}
+          >
+            {contact.consent ? "Ya" : "Tidak"}
+          </span>
+        ),
+        mobileLabel: "Consent",
+      },
+      {
+        key: "riwayat",
+        header: "Riwayat",
+        render: (contact) => (
+          <span className="text-xs text-charcoal-400">{contact.metrics.deliveries} kiriman</span>
+        ),
+        mobileLabel: "Riwayat",
+      },
+      {
+        key: "aksi",
+        header: "Aksi",
+        align: "right",
+        mobileLabel: "Aksi",
+        // Area aksi selebar kartu di ponsel supaya tombolnya mudah ditekan.
+        mobileFullWidth: true,
+        render: (contact) => (
+          <div className="flex flex-wrap justify-end gap-1.5">
+            <ContactActions contact={contact} onNotice={onNotice} />
+          </div>
+        ),
+      },
+    ],
+    [onNotice]
+  );
+
   return (
     <div className="space-y-5">
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
@@ -290,85 +403,12 @@ export function AudiencePanel({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-white/10 bg-white/[0.03] text-[11px] uppercase tracking-[0.16em] text-charcoal-400">
-                <th className="px-4 py-3 font-semibold">Nama</th>
-                <th className="px-4 py-3 font-semibold">Identitas</th>
-                <th className="px-4 py-3 font-semibold">Kanal utama</th>
-                <th className="px-4 py-3 font-semibold">Tag</th>
-                <th className="px-4 py-3 font-semibold">Consent</th>
-                <th className="px-4 py-3 font-semibold">Riwayat</th>
-                <th className="px-4 py-3 text-right font-semibold">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.05]">
-              {filtered.map((contact) => (
-                <tr key={contact.id} className="align-top">
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-charcoal-100">{contact.name}</p>
-                    <p className="mt-0.5 text-[11px] text-charcoal-500">
-                      Diperbarui {formatDate(contact.updatedAt)}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-charcoal-400">
-                    {contact.email && <p>Email: {contact.email}</p>}
-                    {contact.phone && <p>WA: {contact.phone}</p>}
-                    {contact.telegramChatId && (
-                      <p>Telegram: {contact.telegramChatId}</p>
-                    )}
-                    {contact.instagramHandle && (
-                      <p>IG: {contact.instagramHandle}</p>
-                    )}
-                    {!contact.email &&
-                      !contact.phone &&
-                      !contact.telegramChatId &&
-                      !contact.instagramHandle && <p>-</p>}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-charcoal-300">
-                    {contact.preferredChannel
-                      ? CHANNEL_LABELS[contact.preferredChannel]
-                      : "-"}
-                  </td>
-                  <td className="px-4 py-3">
-                    {contact.tags.length > 0 ? (
-                      <span className="flex flex-wrap gap-1">
-                        {contact.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="rounded-full border border-desert-400/20 bg-desert-400/10 px-2 py-0.5 text-[10px] text-desert-200"
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-charcoal-500">-</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] ${
-                        contact.consent
-                          ? "border-emerald-400/25 bg-emerald-500/12 text-emerald-200"
-                          : "border-white/10 bg-white/[0.05] text-charcoal-400"
-                      }`}
-                    >
-                      {contact.consent ? "Ya" : "Tidak"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-charcoal-400">
-                    {contact.metrics.deliveries} kiriman
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <ContactActions contact={contact} onNotice={onNotice} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ResponsiveTable
+          ariaLabel="Daftar kontak broadcast"
+          columns={contactColumns}
+          rows={filtered}
+          rowKey={(contact) => contact.id}
+        />
       )}
     </div>
   );

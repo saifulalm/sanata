@@ -299,6 +299,11 @@ async function testTelegram(config: JsonRecord) {
  */
 async function testOpenwaGateway(sessionKey: string) {
   const session = await whatsappService.readSession(sessionKey);
+  if (!session) {
+    throw new Error(
+      "Belum ada sesi WhatsApp di gateway untuk akun ini. Mulai sesi lalu pindai QR."
+    );
+  }
   if (session.state === "CONNECTED") {
     return `Perangkat WhatsApp ${session.phoneNumber ?? ""} tersambung dan siap mengirim.`.trim();
   }
@@ -1165,12 +1170,26 @@ async function nextAvailableAccountKey(channel: BroadcastChannel, base: string) 
  * Gateway OpenWA berdiri sendiri — jadi TIDAK ada URL
  * gateway atau API key yang perlu diisi. Form cukup minta nama perangkat,
  * lalu QR (atau kode pairing) langsung terbit.
+ *
+ * PENTING — jangan menunggu engine siap di dalam request ini.
+ *
+ * Boot engine WhatsApp Web di sisi OpenWA butuh 7-60 detik. Kalau request
+ * HTTP ikut menunggu, admin terkunci di tombol "Menyiapkan..." selama itu, dan
+ * server action frontend bisa kena batas waktu 15 detik. Jadi:
+ *
+ * 1. Akun dibuat di database dan langsung dikembalikan.
+ * 2. Penyalaan engine dijalankan di latar (fire-and-forget).
+ * 3. Panel admin mem-poll status session (yang read-only) dan QR muncul
+ *    begitu OpenWA menerbitkannya.
  */
 export async function quickConnectWhatsApp(input: {
   label: string;
   senderIdentity?: string | null;
   isPrimary?: boolean;
-}) {
+}): Promise<{
+  connection: ReturnType<typeof mapConnectionMetrics>;
+  session: BroadcastConnectionSession | null;
+}> {
   const accountKey = await nextAvailableAccountKey(
     BroadcastChannel.WHATSAPP,
     slugifyAccountKey(input.label)
@@ -1188,7 +1207,7 @@ export async function quickConnectWhatsApp(input: {
         isEnabled: true,
         isPrimary: input.isPrimary ?? false,
         status: BroadcastConnectionStatus.DISCONNECTED,
-        statusMessage: "Menunggu pemindaian QR.",
+        statusMessage: "Menyiapkan sesi WhatsApp. Tunggu sebentar...",
         // Gateway bersifat lokal — hanya nama session yang perlu disimpan.
         config: { session: accountKey } as Prisma.InputJsonValue,
       },
@@ -1205,24 +1224,35 @@ export async function quickConnectWhatsApp(input: {
     return created;
   });
 
-  // Gateway yang belum siap tidak boleh membatalkan pembuatan akun — QR bisa
-  // dicoba lagi dari kartu koneksi.
-  let session: BroadcastConnectionSession | null = null;
-  try {
-    session = await startOpenwaSession(connection);
-    await syncConnectionSessionStatus(connection.id, session);
-  } catch (error) {
-    await prisma.broadcastChannelConnection.update({
-      where: { id: connection.id },
-      data: {
-        status: BroadcastConnectionStatus.ERROR,
-        statusMessage: error instanceof Error ? error.message : "Gateway OpenWA tidak merespons.",
-        lastCheckedAt: new Date(),
-      },
+  // Penyalaan engine dijalankan di latar supaya request ini selesai cepat.
+  // Kegagalan dicatat di status koneksi — akun tetap ada dan admin bisa
+  // menekan "Mulai" lagi dari kartu perangkat.
+  void startOpenwaSession(connection)
+    .then(async (session) => {
+      await syncConnectionSessionStatus(connection.id, session);
+    })
+    .catch(async (error) => {
+      const message =
+        error instanceof Error ? error.message : "Gateway OpenWA tidak merespons.";
+      logger.error(`[Broadcast] Gagal menyiapkan session OpenWA ${accountKey}:`, error);
+      await prisma.broadcastChannelConnection
+        .update({
+          where: { id: connection.id },
+          data: {
+            status: BroadcastConnectionStatus.ERROR,
+            statusMessage: message,
+            lastCheckedAt: new Date(),
+          },
+        })
+        .catch((updateError) => {
+          logger.error(
+            "[Broadcast] Gagal menyimpan status error session OpenWA:",
+            updateError
+          );
+        });
     });
-  }
 
-  return { connection: mapConnectionMetrics(connection), session };
+  return { connection: mapConnectionMetrics(connection), session: null };
 }
 
 export async function deleteConnection(id: string) {
@@ -1290,6 +1320,14 @@ export async function getConnectionSession(id: string) {
 
   try {
     const session = await readOpenwaSessionState(connection);
+
+    // Sesi belum ada di gateway = engine belum naik (dinyalakan di latar).
+    // Balas placeholder "menyiapkan" supaya panel admin tidak salah
+    // menampilkan "terputus" lalu membuat admin mengira pairing gagal.
+    if (!session) {
+      return preparingSession(connection.accountKey);
+    }
+
     await syncConnectionSessionStatus(connection.id, session);
     return session;
   } catch (error) {
@@ -1300,28 +1338,110 @@ export async function getConnectionSession(id: string) {
   }
 }
 
+/**
+ * Sesi placeholder untuk perangkat yang engine-nya sedang dinyalakan.
+ *
+ * Dipakai saat session belum ada di gateway (engine belum naik). Statusnya
+ * `QR_READY` dengan pesan "menyiapkan" — bukan `DISCONNECTED`, karena
+ * "terputus" akan membuat admin mengira pairing gagal.
+ */
+function preparingSession(sessionKey: string): BroadcastConnectionSession {
+  return {
+    sessionKey,
+    state: "QR_READY",
+    qrCodeDataUrl: null,
+    qrCodeText: null,
+    pairingCode: null,
+    phoneNumber: null,
+    displayName: null,
+    message: "Menyiapkan sesi WhatsApp. Tunggu sebentar...",
+    canScanQr: false,
+    qrExpiresAt: null,
+    lastSyncedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Memulai engine OpenWA untuk sebuah koneksi.
+ *
+ * Boot engine butuh 7-60 detik, jadi request ini TIDAK menunggu engine siap.
+ * Penyalaan berjalan di latar; admin mem-poll status (jalur baca) sampai QR
+ * muncul. Status awal yang dikembalikan apa adanya — supaya panel admin
+ * bisa langsung menampilkan "Menyiapkan sesi...".
+ */
 export async function startConnectionSession(id: string) {
   const connection = await requireOpenwaConnection(id);
 
-  try {
-    const session = await startOpenwaSession(connection);
-    await syncConnectionSessionStatus(connection.id, session);
-    return session;
-  } catch (error) {
-    throw toGatewayApiError(error, "Gagal memulai session WhatsApp.");
-  }
+  // Status saat ini dibaca dulu supaya UI tidak menunggu apa pun. Kalau
+  // session belum ada di gateway, pakai placeholder "menyiapkan".
+  const current = await readOpenwaSessionState(connection).catch(() => null);
+  const snapshot =
+    current && (current.qrCodeDataUrl || current.pairingCode)
+      ? current
+      : preparingSession(connection.accountKey);
+
+  void startOpenwaSession(connection)
+    .then(async (session) => {
+      await syncConnectionSessionStatus(connection.id, session);
+    })
+    .catch(async (error) => {
+      const message =
+        error instanceof Error ? error.message : "Gagal memulai session WhatsApp.";
+      logger.error(`[Broadcast] Gagal memulai session OpenWA ${connection.accountKey}:`, error);
+      await prisma.broadcastChannelConnection
+        .update({
+          where: { id: connection.id },
+          data: {
+            status: BroadcastConnectionStatus.ERROR,
+            statusMessage: message,
+            lastCheckedAt: new Date(),
+          },
+        })
+        .catch(() => undefined);
+    });
+
+  return snapshot;
 }
 
+/**
+ * Meminta QR baru.
+ *
+ * Seperti `startConnectionSession`, penyalaan engine berjalan di latar —
+ * permintaan tidak menunggu QR terbit.
+ */
 export async function refreshConnectionSessionQr(id: string) {
   const connection = await requireOpenwaConnection(id);
 
-  try {
-    const session = await refreshOpenwaSessionQr(connection);
-    await syncConnectionSessionStatus(connection.id, session);
-    return session;
-  } catch (error) {
-    throw toGatewayApiError(error, "Gagal memperbarui QR WhatsApp.");
-  }
+  const current = await readOpenwaSessionState(connection).catch(() => null);
+  const snapshot =
+    current && (current.qrCodeDataUrl || current.pairingCode)
+      ? current
+      : preparingSession(connection.accountKey);
+
+  void refreshOpenwaSessionQr(connection)
+    .then(async (session) => {
+      await syncConnectionSessionStatus(connection.id, session);
+    })
+    .catch(async (error) => {
+      const message =
+        error instanceof Error ? error.message : "Gagal memperbarui QR WhatsApp.";
+      logger.error(
+        `[Broadcast] Gagal memperbarui QR session ${connection.accountKey}:`,
+        error
+      );
+      await prisma.broadcastChannelConnection
+        .update({
+          where: { id: connection.id },
+          data: {
+            status: BroadcastConnectionStatus.ERROR,
+            statusMessage: message,
+            lastCheckedAt: new Date(),
+          },
+        })
+        .catch(() => undefined);
+    });
+
+  return snapshot;
 }
 
 export async function requestConnectionPairingCode(id: string, phoneNumber: string) {

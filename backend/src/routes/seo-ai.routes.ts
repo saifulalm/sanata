@@ -52,20 +52,24 @@ const generatePostSchema = z.object({
  */
 // Catatan: router ini di-mount di "/ai/seo", jadi path di bawah ini adalah
 // relatif — "/status" menjadi "/api/ai/seo/status" (sesuai panggilan frontend).
-router.get("/status", (_req: Request, res: Response) => {
+router.get("/status", asyncHandler(async (_req: Request, res: Response) => {
+  // `isEnabled()` async karena sumber kredensialnya bisa database
+  // (kredensial panel admin), bukan hanya environment.
+  const aiEnabled = await seoAIService.isEnabled();
+
   res.json({
     success: true,
     data: {
-      aiEnabled: seoAIService.isEnabled(),
+      aiEnabled,
       provider: "sanata-ai",
       features: {
         seoAnalysis: true,
-        contentOptimization: seoAIService.isEnabled(),
+        contentOptimization: aiEnabled,
         socialPostGeneration: true,
       },
     },
   });
-});
+}));
 
 /**
  * POST /api/ai/seo/analyze

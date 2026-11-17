@@ -33,6 +33,10 @@ import {
   verifyMetaSignature,
   verifyTelegramSecret,
 } from "@/services/socialInbound.service";
+import {
+  CREDENTIAL_SLOTS,
+  resolveCredential,
+} from "@/services/credentialResolver.service";
 
 /**
  * Parser body khusus callback.
@@ -68,7 +72,7 @@ export function createSocialWebhookRouter(): Router {
    * dan `hub.challenge=<angka>`. Server harus membalas challenge apa adanya.
    * Kalau verify token tidak cocok → 403.
    */
-  router.get("/meta", (req: Request, res: Response) => {
+  router.get("/meta", async (req: Request, res: Response) => {
     const mode = req.query["hub.mode"];
     const token = req.query["hub.verify_token"];
     const challenge = req.query["hub.challenge"];
@@ -81,7 +85,9 @@ export function createSocialWebhookRouter(): Router {
       return;
     }
 
-    if (!env.social.metaVerifyToken) {
+    const verifyToken = await resolveCredential(CREDENTIAL_SLOTS.META_VERIFY_TOKEN);
+
+    if (!verifyToken) {
       logger.error(
         "[Meta] META_VERIFY_TOKEN belum diisi — verifikasi callback ditolak."
       );
@@ -92,7 +98,7 @@ export function createSocialWebhookRouter(): Router {
       return;
     }
 
-    if (token !== env.social.metaVerifyToken) {
+    if (token !== verifyToken) {
       logger.warn("[Meta] Verify token tidak cocok — verifikasi callback ditolak.");
       res.status(403).json({
         success: false,
@@ -114,7 +120,9 @@ export function createSocialWebhookRouter(): Router {
     const rawBody = readRawBody(req);
     const signature = req.header(SOCIAL_WEBHOOK_HEADERS.metaSignature);
 
-    if (!env.social.metaAppSecret) {
+    const appSecret = await resolveCredential(CREDENTIAL_SLOTS.META_APP_SECRET);
+
+    if (!appSecret) {
       logger.error(
         "[Meta] META_APP_SECRET belum diisi — delivery callback ditolak."
       );
@@ -125,7 +133,7 @@ export function createSocialWebhookRouter(): Router {
       return;
     }
 
-    if (!verifyMetaSignature(rawBody, signature, env.social.metaAppSecret)) {
+    if (!verifyMetaSignature(rawBody, signature, appSecret)) {
       logger.warn("[Meta] Signature callback tidak valid — delivery ditolak.");
       res.status(401).json({
         success: false,
@@ -192,7 +200,11 @@ export function createSocialWebhookRouter(): Router {
     const rawBody = readRawBody(req);
     const secret = req.header(SOCIAL_WEBHOOK_HEADERS.telegramSecret);
 
-    if (!env.social.telegramSecret) {
+    const telegramSecret = await resolveCredential(
+      CREDENTIAL_SLOTS.TELEGRAM_WEBHOOK_SECRET
+    );
+
+    if (!telegramSecret) {
       logger.error(
         "[Telegram] TELEGRAM_WEBHOOK_SECRET belum diisi — delivery ditolak."
       );
@@ -203,7 +215,7 @@ export function createSocialWebhookRouter(): Router {
       return;
     }
 
-    if (!verifyTelegramSecret(secret, env.social.telegramSecret)) {
+    if (!verifyTelegramSecret(secret, telegramSecret)) {
       logger.warn(
         "[Telegram] Secret token tidak valid — delivery ditolak."
       );

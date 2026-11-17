@@ -1,10 +1,21 @@
 /**
  * SEO AI Enhancement Service
  * Uses BluePack AI to optimize SEO content, meta descriptions, and suggestions
+ *
+ * Kredensial diambil dari resolver kredensial terpusat (slot `ai.primary`),
+ * jadi aturan prioritas panel → environment berlaku sama seperti modul AI
+ * utama. Sebelumnya modul ini membaca `env.ai.apiKey` langsung, sehingga
+ * kredensial yang diisi admin di panel tidak pernah terpakai di sini.
  */
 
 import { env } from "@/config/env";
 import axios from "axios";
+import { ApiCredentialProvider } from "@prisma/client";
+import { getActiveSecret } from "@/services/apiCredential.service";
+import {
+  CREDENTIAL_SLOTS,
+  resolveCredentialDetailed,
+} from "@/services/credentialResolver.service";
 
 export interface SEOAnalysisRequest {
   title: string;
@@ -49,16 +60,77 @@ export interface SocialPostResult {
 }
 
 class SEOAIService {
+  /**
+   * Konfigurasi AI aktif.
+   *
+   * Diisi lazy lewat `resolveConfig()` — sumbernya resolver kredensial
+   * terpusat (slot `ai.primary`), bukan `env.ai.apiKey` anymore.
+   */
+  private config: { apiKey: string; baseUrl: string; model: string } | null = null;
+
+  /** Umur cache konfigurasi (detik). */
+  private static readonly CACHE_TTL_MS = 60_000;
+  private cacheStamp = 0;
+
   private get baseUrl(): string {
-    return env.ai.apiUrl;
+    return this.config?.baseUrl ?? env.ai.apiUrl;
   }
 
   private get apiKey(): string {
-    return env.ai.apiKey;
+    return this.config?.apiKey ?? "";
   }
 
-  isEnabled(): boolean {
-    return Boolean(this.apiKey && this.baseUrl);
+  private get model(): string {
+    return this.config?.model ?? env.ai.model;
+  }
+
+  /**
+   * Ambil konfigurasi AI aktif.
+   *
+   * Base URL dan model boleh ikut disimpan di baris kredensial yang sama —
+   * sama seperti modul AI utama.
+   */
+  private async resolveConfig(): Promise<{
+    apiKey: string;
+    baseUrl: string;
+    model: string;
+  }> {
+    const now = Date.now();
+    if (this.config && now - this.cacheStamp < SEOAIService.CACHE_TTL_MS) {
+      return this.config;
+    }
+
+    this.cacheStamp = now;
+
+    const resolved = await resolveCredentialDetailed(CREDENTIAL_SLOTS.AI_PRIMARY);
+
+    let baseUrl = env.ai.apiUrl;
+    let model = env.ai.model;
+
+    if (resolved.credentialId) {
+      const stored = await getActiveSecret(ApiCredentialProvider.AI);
+      if (stored && stored.id === resolved.credentialId) {
+        baseUrl = stored.baseUrl?.trim() || baseUrl;
+        model = stored.model?.trim() || model;
+      }
+    }
+
+    this.config = {
+      apiKey: resolved.value ?? "",
+      baseUrl,
+      model,
+    };
+    return this.config;
+  }
+
+  /**
+   * Apakah layanan AI siap dipakai.
+   *
+   * Async karena sumber kredensialnya bisa database (kredensial panel).
+   */
+  async isEnabled(): Promise<boolean> {
+    const config = await this.resolveConfig();
+    return Boolean(config.apiKey && config.baseUrl);
   }
 
   private getHeaders() {
@@ -176,7 +248,8 @@ class SEOAIService {
     hashtags?: string[];
     socialPost?: string;
   }> {
-    if (!this.isEnabled()) {
+    const config = await this.resolveConfig();
+    if (!config.apiKey || !config.baseUrl) {
       // Return basic optimization without AI
       return {
         optimizedTitle: request.title,
@@ -187,9 +260,9 @@ class SEOAIService {
 
     try {
       const response = await axios.post(
-        `${this.baseUrl}/chat/completions`,
+        `${config.baseUrl}/chat/completions`,
         {
-          model: env.ai.model,
+          model: config.model,
           messages: [
             {
               role: "system",
@@ -260,16 +333,17 @@ URL: ${request.url || "N/A"}`
 
     // Generate basic post without AI
     const basicPost = this.generateBasicPost(platform, title, content);
-    
-    if (!this.isEnabled()) {
+
+    const config = await this.resolveConfig();
+    if (!config.apiKey || !config.baseUrl) {
       return basicPost;
     }
 
     try {
       const response = await axios.post(
-        `${this.baseUrl}/chat/completions`,
+        `${config.baseUrl}/chat/completions`,
         {
-          model: env.ai.model,
+          model: config.model,
           messages: [
             {
               role: "system",

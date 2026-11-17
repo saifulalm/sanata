@@ -19,6 +19,14 @@ import "dotenv/config";
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:5000";
 const WEBHOOK_SECRET = process.env.OPENWA_WEBHOOK_SECRET ?? "";
 
+/**
+ * Suffix unik per eksekusi.
+ *
+ * Dipakai agar data uji (kontak, kampanye) tidak bentrok dengan sisa
+ * pengujian sebelumnya — dan agar skrip boleh dijalankan berkali-kali.
+ */
+const RUN_SUFFIX = String(Date.now()).slice(-10);
+
 type Result = { name: string; status: string; detail: string };
 
 const results: Result[] = [];
@@ -142,6 +150,35 @@ async function main() {
   // ---------- 4. Kirim kampanye uji ke kanal yang bisa diuji tanpa akun eksternal ----------
   const emailConnection = byProvider("EMAIL_SMTP");
   if (emailConnection) {
+    // Kontak uji dibuat sendiri.
+    //
+    // PENTING: skrip ini harus mandiri — tidak boleh bergantung pada
+    // data seed/dummy yang sudah dibersihkan. Audiens "ALL_CONTACTS"
+    // butuh minimal satu kontak, kalau tidak backend menolak dengan
+    // 400 "Belum ada kontak yang cocok" dan uji gagal bukan karena
+    // broadcast rusak, tapi karena prasyaratnya hilang.
+    //
+    // Email uji memakai domain contoh (`example.com`) — RESMI tidak bisa
+    // dikirim, jadi tidak pernah menjangkau orang sungguhan.
+    const contactEmail = `uji-broadcast-${RUN_SUFFIX}@example.com`;
+    const createContact = await call("POST", "/api/broadcasts/contacts", {
+      token,
+      body: {
+        name: "Uji Broadcast Otomatis",
+        email: contactEmail,
+        preferredChannel: "EMAIL",
+        consent: true,
+        tags: ["verifikasi-broadcast"],
+      },
+    });
+    const contactId = (createContact.body?.data as { id?: string } | undefined)?.id;
+    const contactCreated = createContact.status === 200 || createContact.status === 201;
+    record(
+      "Buat kontak broadcast uji",
+      contactCreated,
+      `HTTP ${createContact.status}`
+    );
+
     const create = await call("POST", "/api/broadcasts/campaigns", {
       token,
       body: {
@@ -183,6 +220,12 @@ async function main() {
       );
       await call("DELETE", `/api/broadcasts/campaigns/${campaignId}`, { token });
       record("Bersihkan kampanye uji", true, "dihapus");
+      // Kontak uji ikut dibersihkan — kalau tidak, kontak pengujian
+      // menumpuk di panel admin tiap kali skrip dijalankan.
+      if (contactId) {
+        await call("DELETE", `/api/broadcasts/contacts/${contactId}`, { token });
+        record("Bersihkan kontak broadcast uji", true, "dihapus");
+      }
       // Kembalikan koneksi ke status semula supaya panel admin tidak berubah.
       const restore = await call(
         "PATCH",

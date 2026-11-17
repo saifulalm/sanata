@@ -9,6 +9,7 @@
     "build": "prisma generate && tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:studio": "prisma studio",

@@ -20,8 +20,12 @@ import {
   Eye,
   Pencil,
 } from "lucide-react";
-import { Badge, btn, EmptyState, inputClass, Panel, PageHeader, selectClass, TableWrap, Td, Th, Toolbar, Tr } from "@/components/admin/ui";
+import { Badge, btn, EmptyState, inputClass, Panel, PageHeader, selectClass, Toolbar } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import {
+  ResponsiveTable,
+  type ResponsiveColumn,
+} from "@/components/admin/ResponsiveTable";
 import {
   createSocialAccount,
   deleteSocialAccount,
@@ -159,6 +163,84 @@ export function SocialMediaCenter({
       byPlatform,
     };
   }, [accounts, posts, postsMeta]);
+
+  /**
+   * Definisi kolom tabel post tersimpan.
+   *
+   * Sama seperti `accountColumns` — satu definisi dipakai tabel dan kartu.
+   */
+  const postColumns = useMemo<ResponsiveColumn<SocialPost>[]>(
+    () => [
+      {
+        key: "platform",
+        header: "Platform",
+        render: (post) => {
+          const meta = PLATFORM_META[post.platform];
+          const Icon = meta.icon;
+          return (
+            <span className={`inline-flex items-center gap-2 ${meta.accent}`}>
+              <Icon size={15} /> {meta.label}
+            </span>
+          );
+        },
+        mobileLabel: "Platform",
+      },
+      {
+        key: "penulis",
+        header: "Penulis",
+        primary: true,
+        render: (post) => `@${post.authorHandle ?? "—"}`,
+      },
+      {
+        key: "caption",
+        header: "Caption",
+        render: (post) => (
+          <span className="line-clamp-2 text-charcoal-300">{post.caption ?? "—"}</span>
+        ),
+        mobileLabel: "Caption",
+        className: "max-w-[320px]",
+      },
+      {
+        key: "engagement",
+        header: "Engagement",
+        render: (post) => (
+          <span className="text-xs text-charcoal-400">
+            ♥ {post.likeCount ?? 0} · 💬 {post.commentCount ?? 0}
+            {post.repostCount != null && ` · ↻ ${post.repostCount}`}
+          </span>
+        ),
+        mobileLabel: "Engagement",
+      },
+      {
+        key: "waktu",
+        header: "Waktu",
+        render: (post) => (
+          <span className="text-xs text-charcoal-400">
+            {post.postedAt ? new Date(post.postedAt).toLocaleString("id-ID") : "—"}
+          </span>
+        ),
+        mobileLabel: "Waktu",
+      },
+      {
+        key: "tautan",
+        header: "Tautan",
+        align: "right",
+        mobileLabel: "Tautan",
+        mobileFullWidth: true,
+        render: (post) => (
+          <a
+            href={post.url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex items-center gap-1 text-xs text-desert-200 hover:underline"
+          >
+            <ExternalLink size={12} /> Buka
+          </a>
+        ),
+      },
+    ],
+    []
+  );
 
   const handleCreate = async () => {
     if (!formUsername.trim()) {
@@ -298,6 +380,160 @@ export function SocialMediaCenter({
       return "Scraping selesai.";
     });
   };
+
+  /**
+   * Definisi kolom tabel akun media sosial.
+   *
+   * TABEL dan KARTU dibangun dari definisi yang sama — bukan dua implementasi
+   * terpisah. Kalau dipisah, isinya pasti berbeda someday dan admin akan
+   * melihat data berbeda di layar berbeda.
+   */
+  const accountColumns = useMemo<ResponsiveColumn<SocialAccount>[]>(
+    () => [
+      {
+        key: "platform",
+        header: "Platform",
+        render: (account) => {
+          const meta = PLATFORM_META[account.platform];
+          const Icon = meta.icon;
+          return (
+            <span className={`inline-flex items-center gap-2 ${meta.accent}`}>
+              <Icon size={15} />
+              {meta.label}
+            </span>
+          );
+        },
+        mobileLabel: "Platform",
+      },
+      {
+        key: "username",
+        header: "Username",
+        primary: true,
+        render: (account) => (
+          <>
+            <span className="font-medium">@{account.username}</span>
+            {account.displayName && (
+              <span className="ml-2 text-xs text-charcoal-500">{account.displayName}</span>
+            )}
+          </>
+        ),
+      },
+      {
+        key: "sesi",
+        header: "Sesi",
+        render: (account) => (
+          <Badge tone={sessionTone(account.sessionStatus)}>{account.sessionStatus}</Badge>
+        ),
+        mobileLabel: "Sesi",
+      },
+      {
+        key: "kredensial",
+        header: "Kredensial",
+        render: (account) => (
+          <Badge tone={account.hasCredentials ? "success" : "warning"}>
+            {account.hasCredentials ? "Tersimpan" : "Belum ada"}
+          </Badge>
+        ),
+        mobileLabel: "Kredensial",
+      },
+      {
+        key: "post",
+        header: "Post",
+        align: "right",
+        render: (account) => (
+          <span className="text-xs tabular-nums text-charcoal-400">{account.postCount ?? 0}</span>
+        ),
+        mobileLabel: "Jumlah Post",
+      },
+      {
+        key: "aktif",
+        header: "Aktif",
+        render: (account) => (
+          <Badge tone={account.isEnabled ? "info" : "neutral"}>
+            {account.isEnabled ? "Ya" : "Tidak"}
+          </Badge>
+        ),
+        mobileLabel: "Aktif",
+      },
+      {
+        key: "sinkron",
+        header: "Sinkron Terakhir",
+        render: (account) => (
+          <span className="text-xs text-charcoal-400">
+            {account.lastSyncedAt
+              ? new Date(account.lastSyncedAt).toLocaleString("id-ID")
+              : "—"}
+          </span>
+        ),
+        mobileLabel: "Sinkron Terakhir",
+      },
+      {
+        key: "aksi",
+        header: "Aksi",
+        align: "right",
+        mobileLabel: "Aksi",
+        // Di kartu, area aksi dibuat selebar kartu supaya tombolnya mudah ditekan.
+        mobileFullWidth: true,
+        render: (account) => (
+          <div className="flex flex-wrap justify-end gap-1.5">
+            <IconAction
+              label="Login"
+              icon={LogIn}
+              busy={pending === `login:${account.id}`}
+              onClick={() => handleLogin(account)}
+            />
+            <IconAction
+              label="Sinkron"
+              icon={Download}
+              busy={pending === `sync:${account.id}`}
+              onClick={() => handleSync(account)}
+            />
+            <IconAction
+              label="Publish"
+              icon={Send}
+              busy={pending === `publish:${account.id}`}
+              onClick={() => setPublishTarget(account)}
+            />
+            <IconAction
+              label={account.isEnabled ? "Nonaktifkan" : "Aktifkan"}
+              icon={RefreshCw}
+              busy={pending === `toggle:${account.id}`}
+              onClick={() => handleToggleEnabled(account)}
+            />
+            <IconAction
+              label="Ubah"
+              icon={Pencil}
+              busy={pending === `edit:${account.id}`}
+              onClick={() => handleOpenEdit(account)}
+            />
+            {account.sessionStatus !== "DISCONNECTED" && (
+              <IconAction
+                label="Logout"
+                icon={LogOut}
+                busy={pending === `logout:${account.id}`}
+                onClick={() => handleLogout(account)}
+              />
+            )}
+            <IconAction
+              label="Hapus"
+              icon={Trash2}
+              tone="danger"
+              busy={pending === `delete:${account.id}`}
+              onClick={() => setDeleteTarget(account)}
+            />
+          </div>
+        ),
+      },
+    ],
+    [
+      pending,
+      handleLogin,
+      handleSync,
+      handleToggleEnabled,
+      handleOpenEdit,
+      handleLogout,
+    ]
+  );
 
   const capability = useMemo(
     () => platforms.find((p) => p.platform === formPlatform),
@@ -489,116 +725,12 @@ export function SocialMediaCenter({
             />
           </div>
         ) : (
-          <TableWrap>
-            <table className="w-full min-w-[900px] text-sm">
-              <thead>
-                <tr>
-                  <Th>Platform</Th>
-                  <Th>Username</Th>
-                  <Th>Sesi</Th>
-                  <Th>Kredensial</Th>
-                  <Th>Post</Th>
-                  <Th>Aktif</Th>
-                  <Th>Sinkron Terakhir</Th>
-                  <Th className="text-right">Aksi</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map((account) => {
-                  const meta = PLATFORM_META[account.platform];
-                  const Icon = meta.icon;
-                  return (
-                    <tr key={account.id}>
-                      <Td>
-                        <span className={`inline-flex items-center gap-2 ${meta.accent}`}>
-                          <Icon size={15} />
-                          {meta.label}
-                        </span>
-                      </Td>
-                      <Td>
-                        <span className="font-medium">@{account.username}</span>
-                        {account.displayName && (
-                          <span className="ml-2 text-xs text-charcoal-500">{account.displayName}</span>
-                        )}
-                      </Td>
-                      <Td>
-                        <Badge tone={sessionTone(account.sessionStatus)}>
-                          {account.sessionStatus}
-                        </Badge>
-                      </Td>
-                      <Td>
-                        <Badge tone={account.hasCredentials ? "success" : "warning"}>
-                          {account.hasCredentials ? "Tersimpan" : "Belum ada"}
-                        </Badge>
-                      </Td>
-                      <Td className="text-xs tabular-nums text-charcoal-400">
-                        {account.postCount ?? 0}
-                      </Td>
-                      <Td>
-                        <Badge tone={account.isEnabled ? "info" : "neutral"}>
-                          {account.isEnabled ? "Ya" : "Tidak"}
-                        </Badge>
-                      </Td>
-                      <Td className="text-xs text-charcoal-400">
-                        {account.lastSyncedAt
-                          ? new Date(account.lastSyncedAt).toLocaleString("id-ID")
-                          : "—"}
-                      </Td>
-                      <Td>
-                        <div className="flex flex-wrap justify-end gap-1.5">
-                          <IconAction
-                            label="Login"
-                            icon={LogIn}
-                            busy={pending === `login:${account.id}`}
-                            onClick={() => handleLogin(account)}
-                          />
-                          <IconAction
-                            label="Sinkron"
-                            icon={Download}
-                            busy={pending === `sync:${account.id}`}
-                            onClick={() => handleSync(account)}
-                          />
-                          <IconAction
-                            label="Publish"
-                            icon={Send}
-                            busy={pending === `publish:${account.id}`}
-                            onClick={() => setPublishTarget(account)}
-                          />
-                          <IconAction
-                            label={account.isEnabled ? "Nonaktifkan" : "Aktifkan"}
-                            icon={RefreshCw}
-                            busy={pending === `toggle:${account.id}`}
-                            onClick={() => handleToggleEnabled(account)}
-                          />
-                          <IconAction
-                            label="Ubah"
-                            icon={Pencil}
-                            busy={pending === `edit:${account.id}`}
-                            onClick={() => handleOpenEdit(account)}
-                          />
-                          {account.sessionStatus !== "DISCONNECTED" && (
-                            <IconAction
-                              label="Logout"
-                              icon={LogOut}
-                              busy={pending === `logout:${account.id}`}
-                              onClick={() => handleLogout(account)}
-                            />
-                          )}
-                          <IconAction
-                            label="Hapus"
-                            icon={Trash2}
-                            tone="danger"
-                            busy={pending === `delete:${account.id}`}
-                            onClick={() => setDeleteTarget(account)}
-                          />
-                        </div>
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ResponsiveTable
+            ariaLabel="Daftar akun media sosial"
+            columns={accountColumns}
+            rows={accounts}
+            rowKey={(account) => account.id}
+          />
         )}
       </Panel>
 
@@ -876,56 +1008,12 @@ export function SocialMediaCenter({
             />
           </div>
         ) : (
-          <TableWrap>
-            <table className="w-full min-w-[900px] text-sm">
-              <thead>
-                <tr>
-                  <Th>Platform</Th>
-                  <Th>Penulis</Th>
-                  <Th>Caption</Th>
-                  <Th>Engagement</Th>
-                  <Th>Waktu</Th>
-                  <Th className="text-right">Tautan</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {posts.map((post) => {
-                  const meta = PLATFORM_META[post.platform];
-                  const Icon = meta.icon;
-                  return (
-                    <tr key={post.id}>
-                      <Td>
-                        <span className={`inline-flex items-center gap-2 ${meta.accent}`}>
-                          <Icon size={15} /> {meta.label}
-                        </span>
-                      </Td>
-                      <Td>@{post.authorHandle ?? "—"}</Td>
-                      <Td className="max-w-[320px]">
-                        <span className="line-clamp-2 text-charcoal-300">{post.caption ?? "—"}</span>
-                      </Td>
-                      <Td className="text-xs text-charcoal-400">
-                        ♥ {post.likeCount ?? 0} · 💬 {post.commentCount ?? 0}
-                        {post.repostCount != null && ` · ↻ ${post.repostCount}`}
-                      </Td>
-                      <Td className="text-xs text-charcoal-400">
-                        {post.postedAt ? new Date(post.postedAt).toLocaleString("id-ID") : "—"}
-                      </Td>
-                      <Td className="text-right">
-                        <a
-                          href={post.url}
-                          target="_blank"
-                          rel="noreferrer noopener"
-                          className="inline-flex items-center gap-1 text-xs text-desert-200 hover:underline"
-                        >
-                          <ExternalLink size={12} /> Buka
-                        </a>
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ResponsiveTable
+            ariaLabel="Daftar post tersimpan"
+            columns={postColumns}
+            rows={posts}
+            rowKey={(post) => post.id}
+          />
         )}
       </Panel>
 

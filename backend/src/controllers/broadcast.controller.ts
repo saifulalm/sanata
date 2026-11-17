@@ -74,7 +74,9 @@ export const quickConnectWhatsApp = asyncHandler(async (req: Request, res: Respo
       channel: "WHATSAPP",
       provider: "WHATSAPP_OPENWA",
       accountKey: result.connection.accountKey,
-      state: result.session?.state ?? "UNKNOWN",
+      // Engine OpenWA dinyalakan di latar, jadi belum ada state QR saat
+      // request ini dijawab — statusnya masih "menyiapkan sesi".
+      state: result.session?.state ?? "PREPARING",
     },
   });
 

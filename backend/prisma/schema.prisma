@@ -389,6 +389,8 @@ model SocialAccount {
   campaigns      BroadcastCampaign[]
   connections    BroadcastChannelConnection[]
   posts          SocialPost[]
+  /// Akun Growth Engine yang memakai akun ini untuk scraping/publish.
+  automationAccounts SocialAutomationAccount[]
 
   @@unique([platform, username])
   @@index([platform, sessionStatus])
@@ -580,6 +582,302 @@ model SocialTopicScheduleRun {
 
   @@index([scheduleId])
   @@index([startedAt])
+}
+
+/// Platform yang dipakai Growth Engine (scraping + broadcast).
+///
+/// Terpisah dari `SocialPlatform` karena Growth Engine menambah kanal
+/// `WHATSAPP` (untuk-device) dan `FACEBOOK_GROUP` yang tidak punya akun
+/// profil publish seperti `SocialAccount`.
+enum GrowthEnginePlatform {
+  THREADS
+  FACEBOOK
+  INSTAGRAM
+  WHATSAPP
+}
+
+/// Cara kredensial akun Growth Engine diperoleh.
+enum SocialAutomationAuthType {
+  /// Token resmi dari Meta Graph API / Instagram Basic Display.
+  OFFICIAL_API
+  /// Cookie sesi privat (`sessionid`, `csrftoken`, `c_user`, `xs`).
+  PRIVATE_COOKIE
+  /// Sesi WhatsApp milik gateway OpenWA yang sudah terhubung.
+  WA_SESSION
+}
+
+/// Status koneksi sebuah akun Growth Engine.
+enum SocialAutomationAccountStatus {
+  ACTIVE
+  /// Akun terkena limitasi sementara — jangan dipakai sampai cooldown lewat.
+  RATE_LIMITED
+  /// Facebook/Instagram memaksa checkpoint (verifikasi ulang / login).
+  CHECKPOINT
+  /// Sesi kedaluwarsa, perlu login ulang.
+  EXPIRED
+}
+
+/// Sumber data profil prospek.
+enum LeadProfileSourceType {
+  /// Penulis post trending.
+  POST_AUTHOR
+  /// Orang yang mengomentari post trending.
+  COMMENTER
+}
+
+/// Klasifikasi minat prospek berdasarkan isi bio/komentar.
+enum LeadIntentLabel {
+  /// Intensi beli/butuh info produk — prioritas follow-up tertinggi.
+  HOT_LEAD
+  /// Menanyakan informasi (harga, lokasi, rekomendasikan).
+  ASKING_INFO
+  /// Komentar umum tanpa tanda minat.
+  GENERAL_DISCUSSION
+}
+
+/// Status tindak lanjut prospek.
+enum LeadFollowupStatus {
+  PENDING
+  /// Pesan WhatsApp sudah dikirim.
+  WA_SENT
+  /// Sudah dibalas lewat komentar/balasan media sosial.
+  SOCIAL_REPLIED
+  /// Sudah menjadi pelanggan/lead masuk.
+  CONVERTED
+  /// Dilewatkan dengan sengaja (mis. bukan target).
+  SKIPPED
+}
+
+/// Kanal broadcast Growth Engine.
+enum OmnichannelChannel {
+  WHATSAPP
+  THREADS
+  FACEBOOK_PAGE
+  FACEBOOK_GROUP
+  INSTAGRAM
+}
+
+/// Jenis kampanye Growth Engine.
+enum OmnichannelCampaignType {
+  /// Penyebaran konten SEO (post + injeksi link di komentar pertama).
+  SEO_SYNDICATION
+  /// Broadcast promosi massal via WhatsApp.
+  WA_PROMO_BLAST
+  /// Follow-up satu-satu ke prospek hasil scraping.
+  LEAD_FOLLOWUP
+  /// Gabungan semua kanal dalam satu eksekusi.
+  ALL_IN_ONE
+}
+
+/// Status lifecycle kampanye.
+enum OmnichannelCampaignStatus {
+  DRAFT
+  QUEUED
+  RUNNING
+  COMPLETED
+  /// Sebagian target berhasil, sebagian gagal.
+  PARTIAL
+  FAILED
+  CANCELLED
+}
+
+/// Status satu baris log broadcast (satu target).
+enum OmnichannelLogStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+/// Akun Growth Engine — kredensial cookies/token privat untuk scraping & publish.
+///
+/// Kredensial disimpan terenkripsi AES-256-GCM (lihat
+/// `backend/src/lib/secretCrypto.ts`) supaya cookie mentah tidak pernah
+/// tertulis di database atau bocor ke log. `socialAccountId` bridging ke
+/// `SocialAccount` dipakai kalau akun ini juga dipakai untuk publish post.
+model SocialAutomationAccount {
+  id         String                        @id @default(cuid())
+  platform   GrowthEnginePlatform
+  /// Handle / nama akun, contoh "sanata.construction".
+  username   String
+  /// Label tampilan di panel admin.
+  label      String?
+  authType   SocialAutomationAuthType
+  status     SocialAutomationAccountStatus @default(ACTIVE)
+  /// Kredensial terenkripsi (JSON: cookies, dynamic tokens, user agent, proxy).
+  credentialsEncrypted String?
+  /// Status terakhir yang diketahui ( pesan error gateway, checkpoint, dll).
+  statusMessage String?
+  /// Koneksi WhatsApp milik gateway OpenWA (dipakai platform WHATSAPP).
+  waSessionKey String?
+  /// Akun `SocialAccount` yang dipasangkan (opsional, untuk publish).
+  socialAccountId String?
+  /// Sisa cooldown bila status RATE_LIMITED (epoch ms).
+  cooldownUntil DateTime?
+  lastCheckedAt DateTime?
+  lastUsedAt    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  socialAccount SocialAccount? @relation(fields: [socialAccountId], references: [id])
+
+  @@unique([platform, username])
+  @@index([platform, status])
+  @@map("social_automation_accounts")
+}
+
+/// Post trending yang ditemukan oleh Social Radar.
+model ScrapedSocialTrend {
+  id                String   @id @default(cuid())
+  platform          String
+  /// Kata kunci yang dipakai saat pencarian.
+  keywordQuery      String
+  /// Id post eksternal dari platform.
+  postExternalId    String
+  postUrl           String
+  authorUsername    String?
+  authorProfileUrl  String?
+  contentText       String?  @db.Text
+  /// URL media (JSON array).
+  mediaUrls         Json?
+  likesCount        Int      @default(0)
+  commentsCount     Int      @default(0)
+  sharesCount       Int      @default(0)
+  /// Skor kecepatan tren = (like + komentar) / umur posting (jam).
+  trendVelocityScore Float   @default(0)
+  /// Umur post dalam jam saat scraping — dipakai sebagai pembagi skor.
+  postAgeHours      Float?
+  /// Payload mentah dari jaringan, untuk debugging.
+  rawPayload        Json?
+  scrapedAt         DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  leads ScrapedLeadProfile[]
+
+  @@unique([platform, postExternalId])
+  @@index([platform, scrapedAt])
+  @@index([keywordQuery])
+  @@index([trendVelocityScore])
+  @@map("scraped_social_trends")
+}
+
+/// Profil prospek hasil scraping — bahan follow-up.
+///
+/// `extractedWhatsapp` dinormalisasi ke format `628xxxxxxxxxx` supaya siap
+/// dipakai langsung oleh adapter WhatsApp.
+model ScrapedLeadProfile {
+  id          String   @id @default(cuid())
+  platform    String
+  username    String
+  fullName    String?
+  profileUrl  String?
+  bioText     String?  @db.Text
+  externalUrl String?
+  followersCount Int   @default(0)
+  /// Nomor WhatsApp hasil ekstraksi regex, format `628xxx`.
+  extractedWhatsapp String?
+  extractedEmail String?
+  /// Post sumber tempat profil ditemukan.
+  sourcePostId String?
+  sourceType LeadProfileSourceType @default(POST_AUTHOR)
+  /// Cuplikan post/komentar untuk bahan sapaan personalisasi.
+  contextSnippet String? @db.Text
+  intentLabel LeadIntentLabel @default(GENERAL_DISCUSSION)
+  followupStatus LeadFollowupStatus @default(PENDING)
+  /// Alasan ekstraksi / klasifikasi ( transparansi untuk audit).
+  notes String? @db.Text
+  /// Lead sudah ditindaklanjuti pada kampanye mana.
+  lastCampaignId String?
+  lastContactedAt DateTime?
+  scrapedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sourcePost ScrapedSocialTrend? @relation(fields: [sourcePostId], references: [id], onDelete: SetNull)
+
+  @@unique([platform, username])
+  @@index([platform, intentLabel])
+  @@index([followupStatus])
+  @@index([extractedWhatsapp])
+  @@map("scraped_lead_profiles")
+}
+
+/// Kampanye omnichannel (WA blast + SEO syndication + follow-up lead).
+model OmnichannelCampaign {
+  id            String                  @id @default(cuid())
+  title         String
+  campaignType  OmnichannelCampaignType
+  status        OmnichannelCampaignStatus @default(DRAFT)
+  /// Kanal yang dipakai (JSON array enum `OmnichannelChannel`).
+  channels      Json
+  /// URL target untuk strategi First-Comment Link Injection.
+  targetSeoUrl  String?
+  /// Anchor keyword yang disisipkan bersama URL di komentar pertama.
+  anchorKeyword String?
+  /// Template pesan — mendukung spintax `{Halo|Hai}` dan variabel
+  /// `{{full_name}}`, `{{username}}`, `{{topic_keyword}}`, `{{context_snippet}}`.
+  messageTemplate String @db.Text
+  /// Aktifkan injeksi link di komentar/balasan pertama.
+  firstCommentLinkMode Boolean @default(false)
+  /// Jeda sebelum injeksi komentar pertama (detik, acak dalam rentang).
+  firstCommentDelayMinSec Int @default(15)
+  firstCommentDelayMaxSec Int @default(45)
+  /// Rentang jeda antar pesan WhatsApp (detik) — Gaussian random.
+  waDelayMinSec Int @default(25)
+  waDelayMaxSec Int @default(90)
+  /// Simulasi "sedang mengetik" sebelum kirim pesan WA.
+  humanPresenceEnabled Boolean @default(true)
+  humanPresenceMinSec Int @default(3)
+  humanPresenceMaxSec Int @default(7)
+  /// Gambar yang dilampirkan pada pesan (WA / post IG).
+  mediaUrl String?
+  /// Filter audiens (JSON) — mis. `{ "platform": "THREADS" }`.
+  audienceFilter Json?
+  /// Total target yang diproses.
+  totalTargets Int @default(0)
+  sentCount Int @default(0)
+  failedCount Int @default(0)
+  startedAt DateTime?
+  finishedAt DateTime?
+  createdById String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  logs OmnichannelBroadcastLog[]
+
+  @@index([status, createdAt])
+  @@index([campaignType])
+  @@map("omnichannel_campaigns")
+}
+
+/// Log per-target eksekusi kampanye.
+model OmnichannelBroadcastLog {
+  id          String               @id @default(cuid())
+  campaignId  String
+  channel     OmnichannelChannel
+  /// Nomor / username / id grup tujuan.
+  target      String
+  /// Label recipient yang mudah dibaca (mis. nama lead).
+  targetLabel String?
+  status      OmnichannelLogStatus @default(PENDING)
+  /// Id hasil kirim dari platform (message id / post url).
+  externalId  String?
+  /// URL post / komentar pertama yang berhasil diterbitkan.
+  postUrl     String?
+  commentUrl  String?
+  errorMessage String?
+  /// Isi pesan final yang dikirim (setelah spintax + variabel).
+  renderedMessage String? @db.Text
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  campaign OmnichannelCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([channel, status])
+  @@map("omnichannel_broadcast_logs")
 }
 
 /// Notifikasi untuk pengguna internal admin panel.
@@ -2072,6 +2370,12 @@ model MarketingContact {
   facebookPageScopedId String?
   /// How this contact was acquired
   source             String?
+  /// Nama perusahaan / organisasi kontak.
+  companyName        String?
+  /// Jabatan atau posisi kontak di perusahaannya.
+  position           String?
+  /// Catatan bebas milik tim marketing (mis. hasil telepon, riwayat kunjungan).
+  notes              String?  @db.Text
   /// Tags for segmentation and filtering
   tags               Json?
   /// Lead scoring for prioritization (0-100)
@@ -2083,18 +2387,99 @@ model MarketingContact {
   consentDate        DateTime?
   /// Tracking
   lastContactedAt    DateTime?
+  /// Pesan masuk terakhir dari kontak ini (dipakai untuk mengurutkan thread).
+  lastChatAt         DateTime?
+  /// Jumlah pesan masuk yang belum dibaca admin.
+  unreadChatCount    Int                    @default(0)
   createdAt          DateTime               @default(now())
   updatedAt          DateTime               @updatedAt
   /// Link to original inquiry if imported
   inquiryId          String?                @unique
   campaignRecipients CampaignRecipient[]
   inquiry            Inquiry?               @relation(fields: [inquiryId], references: [id])
+  /// Percakapan WhatsApp marketing dengan kontak ini.
+  chatThreads        MarketingChatThread[]
 
   @@index([email])
   @@index([phone])
   @@index([status])
   @@index([source])
   @@index([leadScore])
+  @@index([lastChatAt])
+}
+
+/// Satu percakapan WhatsApp antara admin dan sebuah kontak marketing.
+///
+/// Thread diidentifikasi per (kontak + kanal). Nomor WhatsApp disimpan
+/// terpisah dari kontak supaya percakapan tetap bisa berjalan untuk kontak
+/// yang hanya punya nomor (tanpa surel) dan supaya nomor yang dipakai saat
+/// kirim pesan tidak ikut berubah saat kontak diperbarui.
+model MarketingChatThread {
+  id                String                  @id @default(cuid())
+  /// Kontak pemilik percakapan.
+  contactId         String
+  contact           MarketingContact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  /// Kanal percakapan. Saat ini hanya WhatsApp yang punya percakapan 2 arah.
+  channel           MarketingCampaignType
+  /// Nomor tujuan dalam format internasional tanpa "+" (mis. 628123456789).
+  ///
+  /// Nullable karena WhatsApp modern mengirim identitas sebagai LID
+  /// (privacy id), bukan nomor telepon. Kalau pemetaan LID -> nomor
+  /// belum berhasil, thread tetap dibuat dengan `waChatId` sehingga
+  /// balasan admin tetap bisa dikirim ke chat yang benar.
+  phone             String?
+  /// JID chat WhatsApp tempat percakapan ini terjadi (mis.
+  /// `230528410251287@lid` atau `628123456789@c.us`).
+  ///
+  /// Ini adalah alamat SEBENARNYA di WhatsApp — nomor telepon bisa
+  /// berubah atau tidak diketahui, tapi chat JID selalu ada dan menjadi
+  /// target yang dipakai gateway saat mengirim balasan.
+  waChatId          String?
+  /// Cuplikan pesan terakhir — dipakai daftar thread tanpa query pesan.
+  lastMessagePreview String?
+  /// Waktu pesan terakhir (masuk maupun keluar).
+  lastMessageAt     DateTime?
+  /// Jumlah pesan masuk yang belum dibaca admin.
+  unreadCount       Int                     @default(0)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  messages          MarketingChatMessage[]
+
+  @@unique([contactId, channel])
+  @@index([phone])
+  @@index([waChatId])
+  @@index([lastMessageAt])
+}
+
+/// Satu pesan dalam percakapan WhatsApp marketing.
+model MarketingChatMessage {
+  id          String              @id @default(cuid())
+  threadId    String
+  thread      MarketingChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  /// INBOUND = dari kontak, OUTBOUND = dari admin.
+  direction   String
+  /// Isi pesan.
+  body        String              @db.Text
+  /// Tipe pesan: text, image, document, dan seterusnya.
+  messageType String              @default("text")
+  /// PENDING | SENT | FAILED.
+  status      String              @default("PENDING")
+  /// Id pesan dari gateway OpenWA (untuk penelusuran).
+  externalId  String?
+  /// Id pesan NATIVE dari gateway (mis. `true_<jid>_<hash>_out`).
+  ///
+  /// Dipakai sebagai kunci idempotensi tingkat Database: gateway bisa
+  /// mengirim ulang event yang sama dengan kunci idempotensi berbeda,
+  /// dan tanpa kolom ini pesan yang sama akan muncul dua kali di panel.
+  waMessageId String?
+  /// Alasan gagal bila status FAILED.
+  errorMessage String?
+  /// Waktu pesan benar-benar terkirim (untuk OUTBOUND).
+  sentAt      DateTime?
+  createdAt   DateTime            @default(now())
+
+  @@index([threadId, createdAt])
+  @@index([status])
 }
 
 /// Reusable message templates for campaigns
@@ -2344,6 +2729,13 @@ enum ApiCredentialProvider {
   WHATSAPP_GATEWAY
   /// Pengiriman email (SMTP / transactional mail).
   EMAIL
+  /// Callback Meta (Messenger/Instagram): app secret + verify token.
+  ///
+  /// Nilai app secret dan verify token bisa berbeda, jadi keduanya
+  /// disimpan sebagai dua kredensial terpisah dengan label berbeda.
+  META_WEBHOOK
+  /// Secret token webhook bot Telegram.
+  TELEGRAM_WEBHOOK
   /// Placeholder untuk integrator lain, mis. pemetaan atau analitik.
   OTHER
 }
@@ -2358,6 +2750,12 @@ enum ApiCredentialProvider {
 model ApiCredential {
   id        String                @id @default(cuid())
   provider  ApiCredentialProvider
+  /// Slot kredensial yang stabil, mis. `ai.primary`, `openwa.api_key`.
+  ///
+  /// Ini yang jadi kunci lookup di resolver pusat: satu slot = satu baris.
+  /// NULL berarti baris tidak terikat ke slot tertentu — baris seperti ini
+  /// hanya bisa ditemukan lewat pencarian berbasis provider.
+  key       String?               @unique
   /// Nama tampilan, mis. "Asisten AI Utama".
   label     String
   /// Rahasia terenkripsi (API key, token, password).

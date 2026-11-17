@@ -13,6 +13,11 @@
  */
 
 import { env } from "@/config/env";
+import { logger } from "@/lib/logger";
+import {
+  CREDENTIAL_SLOTS,
+  resolveCredential,
+} from "@/services/credentialResolver.service";
 
 /** Satu entri URL callback. */
 export interface CallbackEndpoint {
@@ -37,12 +42,45 @@ export interface CallbackEndpoint {
 /**
  * Susun daftar URL callback yang aktif.
  *
- * Base URL diambil dari `OPENWA_WEBHOOK_URL` supaya hanya ada satu sumber
- * kebenaran. Bila env itu kosong, callback tetap bisa dibaca dari
- * `CLIENT_URL` sebagai tebakan untuk pengembangan lokal.
+ * `OPENWA_WEBHOOK_URL` berisi URL callback LENGKAP untuk kanal WhatsApp
+ * (mis. `http://host:5000/api/webhooks/openwa`) — bukan origin polos.
+ * Karena itu path-nya harus dibuang dulu sebelum origin dipakai untuk
+ * menyusun URL kanal lain. Sebelumnya path itu tidak dibuang, sehingga
+ * URL WhatsApp tampil ganda:
+ * `http://host:5000/api/webhooks/openwa/api/webhooks/openwa`.
+ *
+ * Bila env itu kosong, callback tetap bisa dibaca dari `CLIENT_URL` sebagai
+ * tebakan untuk pengembangan lokal.
+ *
+ * Status konfigurasi secret dibaca lewat resolver kredensial terpusat, jadi
+ * kredensial yang diisi di panel admin ikut terhitung sebagai "terkonfigurasi"
+ * — bukan hanya yang berasal dari environment.
  */
-export function listCallbackEndpoints(): CallbackEndpoint[] {
-  const base = (env.openwa.webhookUrl || env.clientUrl).replace(/\/+$/, "");
+export async function listCallbackEndpoints(): Promise<CallbackEndpoint[]> {
+  // Ambil origin saja: skema + host + port. Path pada `OPENWA_WEBHOOK_URL`
+  // bukan bagian dari "base" — tiap kanal punya path sendiri.
+  // Nilai env bisa rusak (mis. tanpa skema), jadi ditolak dengan aman dan
+  // dipakai `CLIENT_URL` sebagai cadangan — halaman admin tak boleh gagal
+  // hanya karena satu variabel salah ketik.
+  let base = env.clientUrl;
+  if (env.openwa.webhookUrl) {
+    try {
+      base = new URL(env.openwa.webhookUrl).origin;
+    } catch {
+      logger.warn(
+        "[Callback] OPENWA_WEBHOOK_URL bukan URL valid — memakai CLIENT_URL sebagai dasar."
+      );
+    }
+  }
+  base = base.replace(/\/+$/, "");
+
+  const [openwaSecret, metaVerifyToken, metaAppSecret, telegramSecret] =
+    await Promise.all([
+      resolveCredential(CREDENTIAL_SLOTS.OPENWA_WEBHOOK_SECRET),
+      resolveCredential(CREDENTIAL_SLOTS.META_VERIFY_TOKEN),
+      resolveCredential(CREDENTIAL_SLOTS.META_APP_SECRET),
+      resolveCredential(CREDENTIAL_SLOTS.TELEGRAM_WEBHOOK_SECRET),
+    ]);
 
   return [
     {
@@ -52,7 +90,7 @@ export function listCallbackEndpoints(): CallbackEndpoint[] {
       registrationHint:
         "Otomatis — backend mendaftarkan webhook ke gateway OpenWA saat sesi dibuat. " +
         "Tidak perlu didaftarkan manual.",
-      isConfigured: Boolean(env.openwa.webhookSecret) && env.openwa.webhookSecret.length >= 16,
+      isConfigured: Boolean(openwaSecret) && openwaSecret!.length >= 16,
       secretEnvVar: "OPENWA_WEBHOOK_SECRET",
       events: ["message.received", "session.status"],
       notes:
@@ -67,7 +105,7 @@ export function listCallbackEndpoints(): CallbackEndpoint[] {
       registrationHint:
         "Daftarkan manual di Meta for Developers → App → Webhooks → Callback URL. " +
         "Isi Verify Token dengan META_VERIFY_TOKEN, lalu subscribe event messages dan messaging_postbacks.",
-      isConfigured: Boolean(env.social.metaVerifyToken) && Boolean(env.social.metaAppSecret),
+      isConfigured: Boolean(metaVerifyToken) && Boolean(metaAppSecret),
       secretEnvVar: "META_VERIFY_TOKEN + META_APP_SECRET",
       events: ["messages", "messaging_postbacks"],
       notes:
@@ -81,7 +119,7 @@ export function listCallbackEndpoints(): CallbackEndpoint[] {
       registrationHint:
         "Daftarkan manual lewat @BotFather → /setwebhook, atau API: " +
         "POST https://api.telegram.org/bot<TOKEN>/setWebhook?url=<URL>&secret_token=<SECRET>",
-      isConfigured: Boolean(env.social.telegramSecret),
+      isConfigured: Boolean(telegramSecret),
       secretEnvVar: "TELEGRAM_WEBHOOK_SECRET",
       events: ["message", "edited_message", "channel_post"],
       notes:

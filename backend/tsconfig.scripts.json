@@ -1,0 +1,29 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": [
+    "src",
+    "scripts/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "scripts/_archive/**",
+    "scripts/probe-*.ts",
+    "scripts/test-*.ts",
+    "scripts/check-ssr-auth-hypothesis.ts",
+    "scripts/check-topic-regex.ts",
+    "scripts/ensure-openwa-webhooks.ts",
+    "scripts/verify-broadcast-media.ts",
+    "scripts/verify-client-auth-limits.ts",
+    "scripts/verify-growth-engine.ts",
+    "scripts/verify-harga-daerah-api.ts",
+    "scripts/verify-harga-referensi-api.ts",
+    "scripts/verify-social-account-onboarding.ts",
+    "scripts/verify-social-api.ts",
+    "scripts/verify-social.ts"
+  ]
+}

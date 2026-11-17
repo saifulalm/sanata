@@ -27,6 +27,16 @@ import {
   fetchPublicPostLinks,
   fetchThreadsPublicProfile,
 } from "@/services/socialPublicFallback.service";
+import {
+  browserLogin,
+  type BrowserLoginPlatform,
+} from "@/services/socialBrowserAuth.service";
+import {
+  publishInstagramViaBrowser,
+  publishThreadsViaBrowser,
+  type BrowserPublishResult,
+  type BrowserPublishSession,
+} from "@/services/socialBrowserPublish.service";
 
 /* -------------------------------------------------------------------------
  * Tipe & konstanta
@@ -420,7 +430,103 @@ export async function fetchThreadsPosts(username: string, limit = 20): Promise<S
   return items;
 }
 
-/** Mempublikasikan post baru ke Threads. */
+/**
+ * Mengecek apakah state sesi adalah sesi browser (cookie).
+ *
+ * Sesi pustaka lama (threads-api) punya bentuk `{ token, userID }`, sedangkan
+ * sesi browser punya bentuk `{ platform, cookie, csrfToken, ... }`. Keduanya
+ * bisa ada pada tabel yang sama karena akun bisa dibuat sebelum modul
+ * browser ada — makanya bentuknya harus diperiksa, bukan diasumsikan.
+ */
+function parseBrowserSession(
+  sessionState: unknown
+): BrowserPublishSession | null {
+  if (!sessionState || typeof sessionState !== "object") return null;
+
+  const record = sessionState as Record<string, unknown>;
+  const cookie = record.cookie;
+  if (typeof cookie !== "string" || cookie.length === 0) return null;
+
+  const platform = record.platform;
+  if (platform !== "INSTAGRAM" && platform !== "THREADS" && platform !== "FACEBOOK") {
+    return null;
+  }
+
+  return {
+    platform,
+    username: typeof record.username === "string" ? record.username : "",
+    cookie,
+    csrfToken: typeof record.csrfToken === "string" ? record.csrfToken : null,
+    userId: typeof record.userId === "string" ? record.userId : null,
+    userAgent:
+      typeof record.userAgent === "string"
+        ? record.userAgent
+        : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    loggedInAt: typeof record.loggedInAt === "number" ? record.loggedInAt : 0,
+  };
+}
+
+/**
+ * Mempublikasikan post memakai sesi cookie browser.
+ *
+ * Threads menerima teks biasa. Instagram membutuhkan media — unggahan
+ * gambar lewat GraphQL web belum stabil, jadi error-nya dijelaskan jelas
+ * supaya admin tahu batas modul ini.
+ */
+async function publishViaBrowserSession(
+  account: { id: string; username: string; platform: SocialPlatform; displayName: string | null },
+  session: BrowserPublishSession,
+  input: { text: string; imageUrl?: string | null; linkUrl?: string | null }
+): Promise<{ externalId: string; url: string; platform: SocialPlatform }> {
+  let result: BrowserPublishResult;
+
+  if (session.platform === "THREADS") {
+    result = await publishThreadsViaBrowser(session, { text: input.text });
+  } else if (session.platform === "INSTAGRAM") {
+    if (!input.imageUrl) {
+      throw ApiError.badRequest(
+        "Publish Instagram lewat sesi browser memerlukan gambar (URL media publik)."
+      );
+    }
+    result = await publishInstagramViaBrowser(session, {
+      text: input.text,
+      mediaUrl: input.imageUrl,
+    });
+  } else {
+    throw ApiError.badRequest(
+      "Publish Facebook belum didukung modul opensource. Gunakan token Graph API melalui koneksi FACEBOOK_META."
+    );
+  }
+
+  await prisma.socialAccount.update({
+    where: { id: account.id },
+    data: { lastUsedAt: new Date() },
+  });
+
+  // Simpan juga ke daftar post agar riwayat terlihat di panel.
+  await persistPosts(account.platform, account.id, [
+    {
+      externalId: result.externalId,
+      url: result.url,
+      authorHandle: account.username,
+      authorName: account.displayName,
+      caption: input.text,
+      mediaUrl: input.imageUrl ?? null,
+      thumbnailUrl: input.imageUrl ?? null,
+      likeCount: null,
+      commentCount: null,
+      repostCount: null,
+      viewCount: null,
+      postedAt: new Date(),
+      raw: { publishedBy: "sanata-panel", channel: "browser-session" },
+    },
+  ]);
+
+  return { externalId: result.externalId, url: result.url, platform: account.platform };
+}
+
+/**
+ * Mempublikasikan post baru ke Threads. */
 export async function publishThreadsPost(
   credentials: { username: string; password?: string; token?: string; deviceId?: string },
   input: SocialPublishInput
@@ -1299,7 +1405,32 @@ export async function deleteAccount(id: string): Promise<{ id: string; deletedPo
 }
 
 /**
+ * Mengambil profil publik sebuah akun sesuai platformnya.
+ *
+ * Dipakai setelah login browser berhasil — profil diambil terpisah supaya
+ * kegagalan scraping profil tidak membatalkan status login yang sudah sah.
+ */
+async function fetchProfileForPlatform(
+  platform: SocialPlatform,
+  username: string
+): Promise<SocialProfile> {
+  if (platform === "THREADS") return fetchThreadsProfile(username);
+  if (platform === "INSTAGRAM") return fetchInstagramProfile(username);
+  return fetchFacebookProfile(username);
+}
+
+/**
  * Menjalankan login untuk sebuah akun.
+ *
+ * Jalur utama adalah **login berbasis Chromium headless**
+ * (`socialBrowserAuth.service.ts`). Pustaka reverse-engineered lama
+ * (`instagram-private-api`, `threads-api`) sudah tidak bisa dipakai — Meta
+ * membalas "Your version of Instagram is out of date" resp. `qe/sync` 404
+ * (terverifikasi 2026-11-15 pada 10 nomor versi aplikasi berbeda).
+ *
+ * Pustaka lama tetap dipertahankan sebagai jalur cadangan (fallback), supaya
+ * kalau Meta sewaktu-waktu mengembalikan kompatibilitas lama, kita tidak
+ * kehilangan jalur yang tidak butuh browser.
  *
  * Instagram & Threads memerlukan sesi; Facebook tidak mendukung publish lewat
  * modul opensource sehingga tetap berstatus DISCONNECTED dengan penjelasan.
@@ -1316,6 +1447,72 @@ export async function loginAccount(
     let profile: SocialProfile;
     let sessionState: unknown = null;
     let externalUserId: string | null = account.externalUserId;
+
+    //_Jalur utama: browser headless. Berhasil ⇒ sesi cookie tersimpan.
+    if (password) {
+      const browserResult = await browserLogin(
+        account.platform as BrowserLoginPlatform,
+        account.username,
+        password
+      );
+
+      if (browserResult.status === "SUCCESS" && browserResult.sessionState) {
+        sessionState = browserResult.sessionState;
+        externalUserId = browserResult.externalUserId || externalUserId;
+
+        await prisma.socialAccount.update({
+          where: { id },
+          data: {
+            externalUserId,
+            sessionState: encryptJson(sessionState),
+            sessionStatus: "CONNECTED",
+            statusMessage: null,
+            lastSyncedAt: new Date(),
+          },
+        });
+
+        // Profil diambil terpisah — kegagalan di sini TIDAK membatalkan
+        // login, karena sesi sudah sah.
+        try {
+          profile = await fetchProfileForPlatform(account.platform, account.username);
+        } catch (error) {
+          logger.warn(
+            `Pengambilan profil ${account.platform}/${account.username} gagal setelah login: ${safeErrorMessage(error)}`
+          );
+          profile = {
+            username: account.username,
+            externalUserId,
+            displayName: null,
+            avatarUrl: null,
+            followers: null,
+            following: null,
+            postCount: null,
+            bio: null,
+            url: `https://www.${account.platform.toLowerCase()}.com/${account.username}/`,
+          };
+        }
+
+        await prisma.socialAccount.update({
+          where: { id },
+          data: {
+            displayName: profile.displayName,
+            avatarUrl: profile.avatarUrl,
+          },
+        });
+
+        const session = await readAccountSession(id);
+        return { account: await getAccount(id), session };
+      }
+
+      // Login browser gagal ⇒ coba pustaka lama sebagai cadangan.
+      logger.warn(
+        `Login browser ${account.platform}/${account.username} gagal (${browserResult.status}): ${browserResult.message}. Mencoba pustaka lama.`
+      );
+
+      if (browserResult.status === "INVALID_CREDENTIALS") {
+        throw ApiError.badRequest(browserResult.message);
+      }
+    }
 
     if (account.platform === "THREADS") {
       if (!password) {
@@ -1476,32 +1673,53 @@ export async function publishPost(
   const password = account.credentials ? decryptSecret(account.credentials) : null;
   const sessionState = account.sessionState ? decryptJson(account.sessionState) : null;
 
+  const browserSession = parseBrowserSession(sessionState);
+  if (browserSession) {
+    return publishViaBrowserSession(account, browserSession, input);
+  }
+
+  // Tanpa sesi browser, hanya pustaka reverse-engineered lama yang bisa
+  // dipakai — dan keduanya sudah ditolak Meta (versi app usang / endpoint
+  // 404). Jalur ini tetap dipertahankan sebagai cadangan, tapi kegagalannya
+  // dibungkus jadi pesan 400 yang bisa ditampilkan admin, bukan 500 generik.
   let result: SocialPublishResult;
 
-  if (account.platform === "THREADS") {
-    if (!password && !sessionState) {
-      throw ApiError.badRequest("Threads memerlukan login sebelum publish.");
+  try {
+    if (account.platform === "THREADS") {
+      if (!password && !sessionState) {
+        throw ApiError.badRequest(
+          "Threads memerlukan login sebelum publish. Tekan tombol Masuk pada akun ini terlebih dahulu."
+        );
+      }
+      result = await publishThreadsPost(
+        {
+          username: account.username,
+          password: password ?? undefined,
+          token: (sessionState as { token?: string } | null)?.token,
+          deviceId: (sessionState as { deviceId?: string } | null)?.deviceId,
+        },
+        { text: input.text, imageUrl: input.imageUrl, linkUrl: input.linkUrl }
+      );
+    } else if (account.platform === "INSTAGRAM") {
+      if (!password && !sessionState) {
+        throw ApiError.badRequest(
+          "Instagram memerlukan login sebelum publish. Tekan tombol Masuk pada akun ini terlebih dahulu."
+        );
+      }
+      result = await publishInstagramPost(
+        { username: account.username, password: password ?? undefined, sessionState },
+        { text: input.text, imageUrl: input.imageUrl }
+      );
+    } else {
+      throw ApiError.badRequest(
+        "Publish Facebook belum didukung modul opensource. Gunakan token Graph API melalui koneksi FACEBOOK_META."
+      );
     }
-    result = await publishThreadsPost(
-      {
-        username: account.username,
-        password: password ?? undefined,
-        token: (sessionState as { token?: string } | null)?.token,
-        deviceId: (sessionState as { deviceId?: string } | null)?.deviceId,
-      },
-      { text: input.text, imageUrl: input.imageUrl, linkUrl: input.linkUrl }
-    );
-  } else if (account.platform === "INSTAGRAM") {
-    if (!password && !sessionState) {
-      throw ApiError.badRequest("Instagram memerlukan login sebelum publish.");
-    }
-    result = await publishInstagramPost(
-      { username: account.username, password: password ?? undefined, sessionState },
-      { text: input.text, imageUrl: input.imageUrl }
-    );
-  } else {
+  } catch (error) {
+    // ApiError dari dalam blok sengaja diteruskan apa adanya.
+    if (error instanceof ApiError) throw error;
     throw ApiError.badRequest(
-      "Publish Facebook belum didukung modul opensource. Gunakan token Graph API melalui koneksi FACEBOOK_META."
+      `Publikasi gagal: ${safeErrorMessage(error)}`
     );
   }
 
@@ -1677,22 +1895,22 @@ export function listPlatforms(): Array<{
     {
       platform: "THREADS",
       label: "Threads",
-      module: "puppeteer (Apache-2.0) + threads-api (MIT, legacy)",
+      module: "puppeteer (Apache-2.0) + GraphQL web Meta (cookie sesi)",
       canRead: true,
-      canPublish: false,
-      requiresLogin: false,
+      canPublish: true,
+      requiresLogin: true,
       notes:
-        "Baca profil & post lewat halaman publik (Chromium headless): caption, tanggal, media, jumlah like. Publish produksi wajib lewat Meta Graph API (Threads API).",
+        "Baca profil & post lewat halaman publik (Chromium headless). Publish memakai cookie sesi browser + endpoint GraphQL web Meta (tanpa API key berbayar). Login lewat `threads-api` versi lama sudah mati (endpoint 404), jadi kredensial diambil lewat Chromium headless.",
     },
     {
       platform: "INSTAGRAM",
       label: "Instagram",
-      module: "puppeteer (Apache-2.0) + instagram-private-api (MIT, legacy)",
+      module: "puppeteer (Apache-2.0) + GraphQL web Meta (cookie sesi)",
       canRead: true,
-      canPublish: false,
-      requiresLogin: false,
+      canPublish: true,
+      requiresLogin: true,
       notes:
-        "Baca profil & post lewat halaman publik (Chromium headless): caption, like, komentar, tanggal, media. Publish produksi wajib lewat Instagram Graph API.",
+        "Baca profil & post lewat halaman publik (Chromium headless). Publish memakai cookie sesi browser + endpoint GraphQL web Meta. Login lewat `instagram-private-api` versi lama ditolak Meta ('Your version of Instagram is out of date'), jadi kredensial diambil lewat Chromium headless.",
     },
     {
       platform: "FACEBOOK",
@@ -1700,9 +1918,9 @@ export function listPlatforms(): Array<{
       module: "puppeteer (Apache-2.0)",
       canRead: true,
       canPublish: false,
-      requiresLogin: false,
+      requiresLogin: true,
       notes:
-        "Hanya metadata profil — timeline Facebook berada di balik login wall. Publish lewat Graph API (koneksi FACEBOOK_META).",
+        "Hanya metadata profil — timeline Facebook berada di balik login wall. Publish lewat Graph API (koneksi FACEBOOK_META) atau Postiz; jalur cookie browser untuk publish belum tersedia.",
     },
   ];
 }
