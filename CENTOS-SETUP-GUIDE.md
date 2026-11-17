@@ -51,9 +51,11 @@ git clone https://github.com/saifulalm/sanata.git .
 # Install dependencies
 npm install
 
-# Setup environment
-cp .env.example .env  # jika ada
-# Edit .env dengan credentials yang benar
+# Setup environment — SATU TEMPAT: `backend/.env`.
+# Backend membaca konfigurasi hanya dari file ini (lihat
+# `backend/src/config/env.ts`), jadi tidak ada `.env` di root repo.
+cp backend/.env.example backend/.env
+# Edit backend/.env dengan credentials yang benar
 
 # Generate Prisma client
 npm run prisma:generate --workspace backend

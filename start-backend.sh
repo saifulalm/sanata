@@ -16,15 +16,22 @@ log "=========================================="
 
 cd "$APP_DIR"
 
-# Load env
-if [[ ! -f .env ]]; then
-    log "ERROR: .env not found"
-    cp .env.example .env 2>/dev/null || true
+# Load env — SATU TEMPAT: `backend/.env`.
+#
+# Dulu skrip ini me-load `.env` di root repo. Tapi backend membaca
+# `backend/.env` (lihat `backend/src/config/env.ts`), sehingga di server
+# kedua file harus ada — dan isinya bisa berbeda tanpa terdeteksi.
+# Sekarang hanya `backend/.env` yang jadi sumber kebenaran.
+ENV_FILE="$BACKEND_DIR/.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+    log "ERROR: $ENV_FILE not found"
+    cp "$BACKEND_DIR/.env.example" "$ENV_FILE" 2>/dev/null || true
     exit 1
 fi
 
-log "Loading environment..."
-set -a && source .env && set +a
+log "Loading environment from $ENV_FILE..."
+set -a && source "$ENV_FILE" && set +a
 
 if [[ -z "${DATABASE_URL:-}" ]]; then
     log "ERROR: DATABASE_URL not set"

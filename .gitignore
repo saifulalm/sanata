@@ -24,8 +24,35 @@ next-env.d.ts
 scratchpad/MS-PADEL-ALL-Rev01.html
 scratchpad/padel-method-analysis.html
 scratchpad/test.html
+# Spreadsheet RAB contoh (isi proyek nyata, tidak boleh publik).
+/*.xlsx
+
+# Sisa skrip sekali pakai di root repo — alat bantu impor RAB lama.
+# Datanya sudah masuk ke database; berkasnya hanya sisa kerja lokal dan
+# tidak boleh ikut ter-push ke produksi.
 api-import-ready.json
-.gitignore
 import_timeline.py
+import_tahfiz.js
+parse_all_rab.py
+parse_tahfiz.js
+parse_tahfiz.py
+parse_tahfiz2.py
+parse_tahfiz3.py
+parse_tahfiz_clean.js
+parse_tahfiz_final.js
+parse_tahfiz_final.py
+tahfiz_import_payload.json
+test_import_payload.json
+dbquick.js
+fix_auth.py
+startDatabase.js
 nul
-SANATA Company Profile 2026 (Updated Aug 2026).pdf
+
+# Sisa skrip sekali pakai di folder lain.
+frontend-next/write_file.ps1
+frontend-next/src/components/admin/ImageAnnotator.tsx.new
+backend/scripts/tmp-*.ts
+
+# Workspace superpowers (ledger & brief eksekusi plan).
+.superpowers/
+
