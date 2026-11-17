@@ -191,6 +191,40 @@ const sessionIdCache = new Map<string, string>();
 const pairingCodes = new Map<string, { code: string; phoneNumber: string }>();
 
 /**
+ * Melihat session OpenWA untuk sebuah accountKey TANPA membuatnya.
+ *
+ * Dipakai oleh jalur baca status (`getSession`). Polling panel admin
+ * berjalan tiap ~2,5 detik — kalau jalur baca ikut membuat session, maka
+ * session yang sudah dihapus admin akan diam-diam dibuatkan lagi, dan
+ * device yang di-purge bisa "hidup" tanpa sepengetahuan admin.
+ */
+async function lookupOpenwaSession(
+  accountKey: string
+): Promise<OpenwaSession | null> {
+  assertSafeSessionName(accountKey);
+
+  const cachedId = sessionIdCache.get(accountKey);
+  if (cachedId) {
+    try {
+      return await openwa.getSession(cachedId);
+    } catch (error) {
+      // Session hilang di sisi OpenWA (mis. dihapus manual). Cache dibuang
+      // supaya alur berikut mencari ulang lewat nama.
+      sessionIdCache.delete(accountKey);
+      if (!(error instanceof OpenwaError) || error.statusCode !== 404) {
+        throw error;
+      }
+    }
+  }
+
+  const found = await openwa.findSessionByName(accountKey);
+  if (found.length === 0) return null;
+
+  sessionIdCache.set(accountKey, found[0].id);
+  return found[0];
+}
+
+/**
  * Menemukan (atau membuat) session OpenWA untuk sebuah accountKey.
  *
  * `accountKey` menjadi `name` session OpenWA. Bila session dengan nama itu
@@ -226,9 +260,24 @@ async function ensureOpenwaSession(
     return session;
   }
 
-  const created = await openwa.createSession(accountKey);
-  sessionIdCache.set(accountKey, created.id);
-  return created;
+  // Pembuatan bisa balapan dengan pemanggil lain (mis. polling status yang
+  // jalan bersamaan dengan start engine). Kalau OpenWA menolak karena nama
+  // sudah dipakai, session yang baru dibuat pemanggil lain itu yang dipakai —
+  // bukan error.
+  try {
+    const created = await openwa.createSession(accountKey);
+    sessionIdCache.set(accountKey, created.id);
+    return created;
+  } catch (error) {
+    if (error instanceof OpenwaError && error.statusCode === 400) {
+      const retry = await openwa.findSessionByName(accountKey);
+      if (retry.length > 0) {
+        sessionIdCache.set(accountKey, retry[0].id);
+        return retry[0];
+      }
+    }
+    throw error;
+  }
 }
 
 /**
@@ -349,9 +398,11 @@ export async function getSession(
 ): Promise<GatewaySession | null> {
   const accountKey = assertSafeSessionName(sessionId);
 
-  let openwaSession: OpenwaSession;
+  let openwaSession: OpenwaSession | null;
   try {
-    openwaSession = await ensureOpenwaSession(accountKey);
+    // Jalur baca TIDAK boleh membuat session — kalau iya, polling panel
+    // admin akan menghidupkan kembali device yang sengaja sudah dihapus.
+    openwaSession = await lookupOpenwaSession(accountKey);
   } catch (error) {
     // Tidak ada session sama sekali di OpenWA untuk perangkat ini — belum
     // pernah dibuat. Ini kondisi normal, bukan error.
@@ -360,6 +411,8 @@ export async function getSession(
     }
     throw error;
   }
+
+  if (!openwaSession) return null;
 
   let state = mapOpenwaStatus(openwaSession.status);
   let message = statusMessage(openwaSession, state);
@@ -456,7 +509,10 @@ export async function refreshQR(sessionId: string): Promise<GatewaySession> {
  *
  * `requestPairingCode()` di OpenWA hanya berhasil kalau session sudah
  * berstatus `qr_ready` — kalau engine masih booting, OpenWA membalas 409.
- * Karena itu session dipastikan start lebih dulu.
+ *
+ * Boot engine bisa memakan 15-60 detik, jadi engine dinyalakan di latar
+ * dan statusnya dipoll sampai `qr_ready` (dengan batas waktu jelas).
+ * Dengan begitu pemanggil tidak ikut menggantung di boot engine.
  */
 export async function requestPairingCode(
   sessionId: string,
@@ -475,11 +531,40 @@ export async function requestPairingCode(
 
   // Pastikan engine hidup supaya statusnya `qr_ready` (syarat OpenWA).
   if (session.status !== "ready" && session.status !== "qr_ready") {
-    try {
-      await openwa.startSession(session.id);
-    } catch (error) {
-      if (!(error instanceof OpenwaError) || error.statusCode !== 400) {
-        throw error;
+    // Nyalakan di latar — boot engine bisa lama, tidak boleh memblokir.
+    void openwa.startSession(session.id).catch((error) => {
+      logger.warn(
+        `[OpenWA] Penyalaan engine untuk pairing ${accountKey} gagal:`,
+        error
+      );
+    });
+
+    // Tunggu status naik ke `qr_ready` (batas ±15 detik).
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      let latest: OpenwaSession | null = null;
+      try {
+        latest = await openwa.getSession(session.id);
+      } catch (error) {
+        logger.warn(
+          `[OpenWA] Gagal membaca status session ${accountKey} saat menunggu pairing:`,
+          error
+        );
+        continue;
+      }
+      if (
+        latest.status === "qr_ready" ||
+        latest.status === "ready" ||
+        latest.status === "authenticating"
+      ) {
+        break;
+      }
+      if (latest.status === "failed" || latest.status === "action_required") {
+        throw new Error(
+          latest.lastError ??
+            "Sesi WhatsApp gagal dimulai. Minta QR baru lalu coba lagi."
+        );
       }
     }
   }
@@ -492,10 +577,14 @@ export async function requestPairingCode(
     });
     return { code: result.pairingCode, phoneNumber: digits };
   } catch (error) {
+    // Pesan dari gateway sudah diawali "Gagal membuat kode pairing:"
+    // oleh openwaClient — jangan di-prefix dua kali.
+    const detail =
+      error instanceof Error ? error.message : "Gagal membuat kode pairing.";
     throw new Error(
-      error instanceof Error
-        ? `Gagal membuat kode pairing: ${error.message}`
-        : "Gagal membuat kode pairing."
+      detail.startsWith("Gagal membuat kode pairing")
+        ? detail
+        : `Gagal membuat kode pairing: ${detail}`
     );
   }
 }
@@ -668,10 +757,23 @@ async function updateConnectionStatus(
     });
 
     if (connection) {
+      // Status ERROR tidak boleh diturunkan jadi DISCONNECTED oleh polling.
+      // Boot engine yang gagal dicatat sebagai ERROR; polling berikutnya
+      // masih melihat status gateway "created", dan kalau itu menimpa,
+      // admin kehilangan informasi kegagalan.
+      const nextStatus =
+        state.state === "CONNECTED"
+          ? "CONNECTED"
+          : state.state === "ERROR"
+            ? "ERROR"
+            : connection.status === "ERROR"
+              ? "ERROR"
+              : "DISCONNECTED";
+
       await prisma.broadcastChannelConnection.update({
         where: { id: connection.id },
         data: {
-          status: state.state === "CONNECTED" ? "CONNECTED" : "DISCONNECTED",
+          status: nextStatus,
           statusMessage: state.message || null,
           lastCheckedAt: new Date(),
         },

@@ -25,6 +25,11 @@
 
 import { env } from "@/config/env";
 import { logger } from "@/lib/logger";
+import {
+  CREDENTIAL_SLOTS,
+  markCredentialUsed,
+  resolveCredential,
+} from "@/services/credentialResolver.service";
 
 /** Status session menurut OpenWA (selalu lowercase di wire). */
 export type OpenwaSessionStatus =
@@ -111,36 +116,26 @@ interface OpenwaErrorBody {
 /**
  * Ambil kunci API OpenWA.
  *
- * Urutan sumber:
- * 1. `OPENWA_API_KEY` di environment.
- * 2. `ApiCredential` terenkripsi di panel admin (provider `WHATSAPP_GATEWAY`).
+ * Urutan sumber (aturan tunggal untuk seluruh aplikasi, lihat
+ * `services/credentialResolver.service.ts`):
+ * 1. Kredensial admin di panel, slot `openwa.api_key` (disimpan terenkripsi).
+ * 2. Variabel environment `OPENWA_API_KEY` sebagai cadangan.
  *
- * Credential admin sengaja dibaca lewat helper terpisah supaya modul ini
- * tidak Depending langsung ke Prisma — menjaga lapisan transport tetap murni.
+ * Catatan: versi sebelumnya memakai fungsi `setApiKeyResolver()` yang
+ * diekspor dari modul ini, tapi tidak pernah didaftarkan di titik boot —
+ * sehingga kredensial dari panel praktis tidak pernah dipakai. Sekarang
+ * pembacaan dilakukan langsung lewat resolver pusat, jadi tidak ada lagi
+ * langkah registrasi yang bisa terlewat.
  */
-let apiKeyResolver: (() => Promise<string | null>) | null = null;
-
-/**
- * Mendaftarkan resolver kunci API.
- *
- * Dipanggil sekali saat boot aplikasi (`src/index.ts`) supaya layer gateway
- * tetap bisa memakai kunci dari credential admin tanpa mengimpor Prisma.
- */
-export function setApiKeyResolver(resolver: () => Promise<string | null>): void {
-  apiKeyResolver = resolver;
-}
-
 async function resolveApiKey(): Promise<string> {
-  if (apiKeyResolver) {
-    try {
-      const fromAdmin = await apiKeyResolver();
-      if (fromAdmin) return fromAdmin;
-    } catch (error) {
-      logger.error("[OpenWA] Gagal membaca kunci API dari kredensial admin:", error);
-    }
-  }
+  const apiKey = await resolveCredential(CREDENTIAL_SLOTS.OPENWA_API_KEY);
 
-  if (env.openwa.apiKey) return env.openwa.apiKey;
+  if (apiKey) {
+    // Tandai baris kredensial panel sebagai baru dipakai — hanya berpengaruh
+    // kalau nilainya datang dari panel, bukan dari environment.
+    await markCredentialUsed(CREDENTIAL_SLOTS.OPENWA_API_KEY);
+    return apiKey;
+  }
 
   throw new OpenwaError(
     "Kunci API OpenWA belum dikonfigurasi. Isi OPENWA_API_KEY di backend/.env atau simpan lewat menu Perangkat Tertaut.",
@@ -169,17 +164,23 @@ function formatErrorMessage(body: OpenwaErrorBody, fallback: string): string {
  *
  * Timeout dipakai `AbortController` supaya proses backend tidak menggantung
  * kalau OpenWA mati — error dilempar sebagai `OpenwaError` 503.
+ *
+ * `timeoutMs` bisa dioverride per permintaan. Boot engine WhatsApp Web
+ * butuh 8-15 detik, jadi ada pemanggilan yang memang butuh tenggat lebih
+ * longgar daripada default.
  */
 async function request<T>(
   method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
-  body?: unknown
+  body?: unknown,
+  options?: { timeoutMs?: number }
 ): Promise<T> {
   const apiKey = await resolveApiKey();
   const url = `${env.openwa.baseUrl}/api${path}`;
+  const timeoutMs = options?.timeoutMs ?? env.openwa.timeoutMs;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), env.openwa.timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -232,7 +233,7 @@ async function request<T>(
 
     if (error instanceof Error && error.name === "AbortError") {
       throw new OpenwaError(
-        `OpenWA tidak merespons dalam ${env.openwa.timeoutMs} ms. Periksa OPENWA_BASE_URL dan status service OpenWA.`,
+        `OpenWA tidak merespons dalam ${timeoutMs} ms. Periksa OPENWA_BASE_URL dan status service OpenWA.`,
         503
       );
     }
@@ -263,6 +264,17 @@ export async function findSessionByName(name: string): Promise<OpenwaSession[]> 
   return Array.isArray(result) ? result : [];
 }
 
+/**
+ * Daftar semua session OpenWA.
+ *
+ * Dipakai untuk memetakan `sessionId` (UUID) menjadi nama session. Nama
+ * session inilah yang disimpan sebagai `accountKey` di tabel koneksi.
+ */
+export async function listOpenwaSessions(): Promise<OpenwaSession[]> {
+  const result = await request<OpenwaSession[]>("GET", "/sessions");
+  return Array.isArray(result) ? result : [];
+}
+
 /** Ambil satu session berdasarkan id OpenWA. */
 export async function getSession(sessionId: string): Promise<OpenwaSession> {
   return request<OpenwaSession>("GET", `/sessions/${encodeURIComponent(sessionId)}`);
@@ -273,11 +285,19 @@ export async function createSession(name: string): Promise<OpenwaSession> {
   return request<OpenwaSession>("POST", "/sessions", { name });
 }
 
-/** Jalankan engine dan kembalikan QR sebagai data URL PNG. */
+/**
+ * Jalankan engine dan kembalikan QR sebagai data URL PNG.
+ *
+ * Boot engine WhatsApp Web bisa memakan 10-60 detik, jadi tenggat default
+ * (20 detik) tidak cukup. Endpoint ini diberi tenggat sendiri yang lebih
+ * longgar supaya sesi tidak dianggap gagal padahal engine sedang naik.
+ */
 export async function startSession(sessionId: string): Promise<OpenwaSession> {
   return request<OpenwaSession>(
     "POST",
-    `/sessions/${encodeURIComponent(sessionId)}/start`
+    `/sessions/${encodeURIComponent(sessionId)}/start`,
+    undefined,
+    { timeoutMs: env.openwa.startTimeoutMs }
   );
 }
 
@@ -420,6 +440,44 @@ export async function deleteWebhook(
     "DELETE",
     `/sessions/${encodeURIComponent(sessionId)}/webhooks/${encodeURIComponent(webhookId)}`
   );
+}
+
+/**
+ * Resolusi identitas kontak (LID -> nomor telepon).
+ *
+ * WhatsApp modern mengalamatkan kontak sebagai LID (privacy id), bukan
+ * nomor telepon. Gateway menyimpan pemetaan LID -> nomor di contact
+ * store-nya dan mengekspos endpoint ini.
+ *
+ * Best-effort: 404 berarti pemetaan tidak ada, 400 "Session is not
+ * started" berarti session belum siap. Keduanya adalah kondisi normal
+ * dan pemanggil harus menanganinya tanpa melempar error.
+ */
+export async function resolveContactPhone(
+  sessionId: string,
+  contactId: string
+): Promise<{ contactId: string; phone: string | null }> {
+  return request<{ contactId: string; phone: string | null }>(
+    "GET",
+    `/sessions/${encodeURIComponent(sessionId)}/contacts/${encodeURIComponent(contactId)}/phone`
+  );
+}
+
+/**
+ * Cari nomor telepon dari daftar kontak gateway.
+ *
+ * Dipakai sebagai cadangan ketika endpoint resolusi LID gagal — daftar
+ * kontak memuat nomor untuk LID yang sudah pernah chatted.
+ */
+export async function listContacts(
+  sessionId: string,
+  limit = 100
+): Promise<Array<{ id: string; number?: string | null }>> {
+  const result = await request<Array<{ id: string; number?: string | null }>>(
+    "GET",
+    `/sessions/${encodeURIComponent(sessionId)}/contacts?limit=${limit}`
+  );
+  return Array.isArray(result) ? result : [];
 }
 
 /** Health check OpenWA — dipakai endpoint `/gateway/health`. */

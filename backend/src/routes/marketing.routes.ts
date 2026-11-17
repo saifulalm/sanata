@@ -1,6 +1,8 @@
 import { Router } from "express";
 import * as marketingController from "@/controllers/marketing.controller";
+import * as marketingChatController from "@/controllers/marketingChat.controller";
 import { requireAuth, requireRole } from "@/middleware/auth";
+import { writeLimiter } from "@/middleware/rateLimiters";
 
 const router = Router();
 
@@ -46,8 +48,19 @@ router.post("/broadcast-lists", marketingController.createBroadcastList);
 router.put("/broadcast-lists/:id", marketingController.updateBroadcastList);
 router.post("/broadcast-lists/:id/contacts", marketingController.addContactsToBroadcastList);
 
-// ============== Analytics Route =============
+// ============== Analytics Route ==============
 
 router.get("/analytics", marketingController.getAnalytics);
+
+// ============== Chat Route (percakapan WhatsApp 2 arah) =============
+//
+// Route statis didaftarkan SEBELUM route dengan parameter `:id` supaya
+// `/chat/summary` tidak tertangkap sebagai `/chat/:id`.
+
+router.get("/chat/summary", marketingChatController.getSummary);
+router.get("/chat/threads", marketingChatController.listThreads);
+router.post("/chat/threads/read-all", writeLimiter, marketingChatController.markAllRead);
+router.get("/chat/threads/:id/messages", marketingChatController.listMessages);
+router.post("/chat/threads/:id/messages", writeLimiter, marketingChatController.sendMessage);
 
 export default router;

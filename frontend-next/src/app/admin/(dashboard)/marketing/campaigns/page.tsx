@@ -59,6 +59,33 @@ function StatusBadge({ status }: { status: string }) {
   }
 }
 
+/**
+ * Badge status koneksi akun pengirim.
+ *
+ * Menampilkan apakah akun yang dipakai kampanye benar-benar tersambung ke
+ * gateway — supaya admin langsung tahu kalau kampanye memakai akun yang
+ * bermasalah.
+ */
+function ConnectionBadge({ status }: { status: string | null }) {
+  if (!status) {
+    return <Badge tone="neutral">Otomatis</Badge>;
+  }
+  switch (status) {
+    case "CONNECTED":
+      return <Badge tone="success">Tersambung</Badge>;
+    case "CONNECTING":
+      return <Badge tone="info">Menyambung</Badge>;
+    case "QR_READY":
+      return <Badge tone="info">Siap-taut QR</Badge>;
+    case "ERROR":
+      return <Badge tone="danger">Perlu perhatian</Badge>;
+    case "DISCONNECTED":
+      return <Badge tone="warning">Terputus</Badge>;
+    default:
+      return <Badge tone="neutral">{status}</Badge>;
+  }
+}
+
 export default async function CampaignsPage({
   searchParams,
 }: {
@@ -158,6 +185,7 @@ export default async function CampaignsPage({
                   <Th>Kampanye</Th>
                   <Th>Kanal</Th>
                   <Th>Status</Th>
+                  <Th>Akun Pengirim</Th>
                   <Th className="text-right">Terkirim</Th>
                   <Th className="text-right">Gagal</Th>
                   <Th className="text-right">Penerima</Th>
@@ -189,6 +217,16 @@ export default async function CampaignsPage({
                     </Td>
                     <Td>
                       <StatusBadge status={campaign.status} />
+                    </Td>
+                    <Td>
+                      <div className="space-y-1">
+                        {campaign.connectionLabel ? (
+                          <p className="text-xs text-charcoal-200">
+                            {campaign.connectionLabel}
+                          </p>
+                        ) : null}
+                        <ConnectionBadge status={campaign.connectionStatus} />
+                      </div>
                     </Td>
                     <Td className="text-right tabular-nums">
                       {campaign.statsSent.toLocaleString("id-ID")}

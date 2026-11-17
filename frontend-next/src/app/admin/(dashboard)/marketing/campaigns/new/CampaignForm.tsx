@@ -14,6 +14,10 @@ import {
   type MarketingChannelKey,
 } from "@/lib/marketingChannels";
 import type { MarketingConnection } from "@/lib/marketing";
+import {
+  connectionStatusLabel,
+  isUsableForSending,
+} from "@/lib/marketingConnections";
 
 /**
  * Formulir pembuatan kampanye.
@@ -38,7 +42,7 @@ export function NewCampaignForm({
   connections,
 }: {
   templates: Array<{ id: string; name: string; type: string }>;
-  /** Koneksi akun pengirim yang aktif, dikelompokkan per kanal. */
+  /** Semua koneksi akun pengirim, dikelompokkan per kanal. */
   connections: MarketingConnection[];
 }) {
   const [state, formAction, pending] = useActionState(
@@ -56,6 +60,22 @@ export function NewCampaignForm({
     },
     {}
   );
+
+  // Hanya koneksi yang benar-benar tersambung yang boleh dipilih sebagai
+  // pengirim. Koneksi bermasalah tetap ditampilkan (agar admin tahu akunnya
+  // ada) tapi tidak bisa dipilih supaya kampanye tidak gagal saat dikirim.
+  const usableConnections = connections.filter(isUsableForSending);
+  const unusableConnections = connections.filter(
+    (connection) => !isUsableForSending(connection)
+  );
+
+  // Pengelompokan per kanal untuk koneksi yang benar-benar bisa dipakai.
+  const usableConnectionsByChannel = usableConnections.reduce<
+    Record<string, MarketingConnection[]>
+  >((acc, connection) => {
+    (acc[connection.channel] ??= []).push(connection);
+    return acc;
+  }, {});
 
   return (
     <form action={formAction} className="space-y-6">
@@ -153,6 +173,7 @@ export function NewCampaignForm({
               {MARKETING_CHANNEL_KEYS.map((key) => {
                 const meta = MARKETING_CHANNELS[key];
                 const hasConnection = (connectionsByChannel[key]?.length ?? 0) > 0;
+                const hasUsable = (usableConnectionsByChannel[key]?.length ?? 0) > 0;
                 return (
                   <label
                     key={key}
@@ -174,7 +195,13 @@ export function NewCampaignForm({
                       </span>
                       {!hasConnection && (
                         <span className="mt-1 block text-[11px] text-amber-300/90">
-                          Belum ada akun pengirim aktif untuk kanal ini.
+                          Belum ada akun pengirim untuk kanal ini.
+                        </span>
+                      )}
+                      {hasConnection && !hasUsable && (
+                        <span className="mt-1 block text-[11px] text-amber-300/90">
+                          Akun kanal ini belum tersambung — pengiriman gagal
+                          sampai akunnya disambung.
                         </span>
                       )}
                     </span>
@@ -196,17 +223,37 @@ export function NewCampaignForm({
                 className="w-full rounded-xl border border-white/10 bg-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-100 focus:border-desert-400/40 focus:outline-none"
               >
                 <option value="">Otomatis (pilih akun aktif)</option>
-                {connections.map((connection) => (
+                {usableConnections.map((connection) => (
                   <option key={connection.id} value={connection.id}>
-                    {connection.label} — {MARKETING_CHANNELS[connection.channel as MarketingChannelKey]?.label ?? connection.channel}
+                    {connection.label} —{" "}
+                    {MARKETING_CHANNELS[connection.channel as MarketingChannelKey]?.label ?? connection.channel}
+                    {" "}({connectionStatusLabel(connection)})
                   </option>
                 ))}
               </select>
-              {connections.length === 0 && (
+              {usableConnections.length === 0 && (
                 <p className="mt-2 text-[11px] text-amber-300/90">
-                  Belum ada akun pengirim aktif. Hubungkan akun lewat menu Broadcast
-                  atau Perangkat Tertaut sebelum mengirim kampanye.
+                  Belum ada akun pengirim yang tersambung. Hubungkan akun lewat
+                  menu Broadcast atau Perangkat Tertaut sebelum mengirim kampanye.
                 </p>
+              )}
+              {unusableConnections.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  <p className="text-[11px] font-medium text-charcoal-400">
+                    Akun belum bisa dipakai:
+                  </p>
+                  {unusableConnections.map((connection) => (
+                    <p
+                      key={connection.id}
+                      className="text-[11px] text-charcoal-500"
+                    >
+                      {connection.label} — {connectionStatusLabel(connection)}
+                      {connection.statusMessage
+                        ? `: ${connection.statusMessage}`
+                        : ""}
+                    </p>
+                  ))}
+                </div>
               )}
             </div>
           </section>

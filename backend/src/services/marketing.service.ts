@@ -331,7 +331,15 @@ export async function listCampaigns(params?: {
   const [campaigns, total] = await Promise.all([
     prisma.marketingCampaign.findMany({
       where, orderBy: { createdAt: "desc" }, skip, take: limit,
-      include: { template: true, _count: { select: { recipients: true } } },
+      include: {
+        template: true,
+        // Relasi koneksi ikut diambil supaya daftar kampanye bisa menampilkan
+        // akun pengirim yang dipakai beserta statusnya.
+        connection: {
+          select: { id: true, label: true, channel: true, status: true, statusMessage: true },
+        },
+        _count: { select: { recipients: true } },
+      },
     }),
     prisma.marketingCampaign.count({ where }),
   ]);
@@ -343,6 +351,9 @@ export async function listCampaigns(params?: {
       statsFailed: c.statsFailed, statsClicked: c.statsClicked, createdAt: c.createdAt,
       updatedAt: c.updatedAt, recipientCount: c._count.recipients,
       connectionId: c.connectionId,
+      connectionLabel: c.connection?.label ?? null,
+      connectionStatus: c.connection?.status ?? null,
+      connectionStatusMessage: c.connection?.statusMessage ?? null,
     })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };

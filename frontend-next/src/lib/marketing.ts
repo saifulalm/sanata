@@ -54,6 +54,12 @@ export interface MarketingCampaignRow {
   createdAt: string;
   updatedAt: string;
   recipientCount: number;
+  /** Label akun pengirim yang dipakai kampanye (null = otomatis). */
+  connectionLabel: string | null;
+  /** Status koneksi akun pengirim: CONNECTED, DISCONNECTED, ERROR, ... */
+  connectionStatus: string | null;
+  /** Penjelasan status koneksi, mis. alasan koneksi gagal. */
+  connectionStatusMessage: string | null;
 }
 
 export interface MarketingCampaignDetail extends MarketingCampaignRow {
@@ -185,19 +191,30 @@ export interface MarketingConnection {
   senderIdentity: string | null;
   isEnabled: boolean;
   isPrimary: boolean;
+  /** Status koneksi menurut gateway (CONNECTED, DISCONNECTED, ERROR, ...). */
+  status: string;
+  /** Penjelasan status terakhir, mis. alasan koneksi gagal. */
+  statusMessage: string | null;
+  /** Waktu terakhir status koneksi diperiksa. */
+  lastCheckedAt: string | null;
 }
 
 /**
- * Daftar koneksi akun pengirim yang aktif.
+ * Daftar koneksi akun pengirim.
  *
- * Koneksi yang tidak aktif tidak pernah dikembalikan karena tidak bisa
- * dipakai untuk mengirim pesan.
+ * SEMUA koneksi dikembalikan — termasuk yang nonaktif atau bermasalah.
+ * Sebelumnya hanya `isEnabled` yang dikembalikan sehingga admin melihat
+ * "Belum ada akun pengirim aktif" padahal akun WhatsApp-nya sebenarnya
+ * tersambung.
+ *
+ * Helper pemilihan akun ada di `@/lib/marketingConnections` supaya bisa
+ * dipakai komponen client (modul ini `server-only`).
  */
 export async function getMarketingConnections(): Promise<MarketingConnection[]> {
   const res = await adminFetch<{ data: MarketingConnection[] }>(
     "/broadcasts/connections"
   );
-  return (res.data ?? []).filter((connection) => connection.isEnabled);
+  return res.data ?? [];
 }
 
 /** Daftar kampanye dengan paginasi. */

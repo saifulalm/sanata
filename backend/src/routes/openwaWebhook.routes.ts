@@ -27,6 +27,10 @@ import {
   type OpenwaWebhookEvent,
   verifyOpenwaSignature,
 } from "@/services/openwaWebhook.service";
+import {
+  CREDENTIAL_SLOTS,
+  resolveCredential,
+} from "@/services/credentialResolver.service";
 
 /**
  * Parser body khusus webhook.
@@ -61,7 +65,15 @@ export function createOpenwaWebhookRouter(): Router {
 
       // Tanpa secret yang benar, signature tidak bisa diverifikasi. Menolak
       // seluruh delivery lebih aman daripada menerima request palsu.
-      if (!env.openwa.webhookSecret) {
+      //
+      // Secret dibaca lewat resolver kredensial terpusat: kredensial panel
+      // (slot `openwa.webhook_secret`) lebih diutamakan daripada variabel
+      // environment `OPENWA_WEBHOOK_SECRET`.
+      const webhookSecret = await resolveCredential(
+        CREDENTIAL_SLOTS.OPENWA_WEBHOOK_SECRET
+      );
+
+      if (!webhookSecret) {
         logger.error(
           "[OpenWA] OPENWA_WEBHOOK_SECRET belum diisi — delivery webhook ditolak."
         );
@@ -72,7 +84,7 @@ export function createOpenwaWebhookRouter(): Router {
         return;
       }
 
-      if (!verifyOpenwaSignature(rawBody, signature, env.openwa.webhookSecret)) {
+      if (!verifyOpenwaSignature(rawBody, signature, webhookSecret)) {
         logger.warn("[OpenWA] Signature webhook tidak valid — delivery ditolak.");
         res.status(401).json({
           success: false,

@@ -5,9 +5,34 @@
  */
 
 import crypto from "node:crypto";
+import { readOpenwaWebhookSecret } from "./lib/openwaWebhookSecret";
 
 const BASE = process.env.VERIFY_BASE_URL ?? "http://localhost:5000";
-const SECRET = process.env.OPENWA_WEBHOOK_SECRET ?? "";
+
+/**
+ * Secret webhook — dibaca lewat resolver yang SAMA dengan backend.
+ *
+ * PENTING: backend memprioritaskan kredensial dari panel admin
+ * (`ApiCredential` slot `openwa.webhook_secret`) daripada environment.
+ * Skrip yang membaca `.env` saja akan menandatangani dengan secret yang
+ * salah begitu admin memindahkan secret ke panel — seluruh delivery 401
+ * dan uji gagal padahal fiturnya baik.
+ *
+ * Nilai diambil lazy supaya kegagalan resolver tidak menggagalkan skrip
+ * sebelum bagian yang tak butuh secret dijalankan.
+ */
+let SECRET = "";
+
+/** Ambil secret; kembalikan pesan bila tidak tersedia. */
+async function loadSecret(): Promise<string | null> {
+  if (SECRET) return SECRET;
+  try {
+    SECRET = await readOpenwaWebhookSecret();
+    return SECRET;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Secret tidak tersedia.";
+  }
+}
 
 type Result = { name: string; status: string; detail: string };
 const results: Result[] = [];
@@ -124,6 +149,11 @@ async function main() {
   }
 
   // --- Kode pairing ---
+  //
+  // Kode pairing HANYA bermakna saat device belum tertaut. Kalau device
+  // sudah `CONNECTED`, OpenWA menolak dengan "already authenticated" —
+  // itu kondisi yang benar, bukan kegagalan. Test dilewati (skip) supaya
+  // ringkasan tidak menandai GAGAL untuk hal yang memang tak bisa diuji.
   const first = waConnections[0];
   if (first) {
     const pair = await call(
@@ -133,15 +163,34 @@ async function main() {
     );
     const pairData = pair.body?.data as { pairingCode?: string | null } | undefined;
     const code = pairData?.pairingCode;
-    record(
-      `Kode pairing ${first.accountKey}`,
-      pair.status === 200 && typeof code === "string" && code.length === 8,
-      `HTTP ${pair.status} kode=${code ?? "-"}`
+    const message = String(
+      (pair.body?.message as string) ?? (pair.body?.error as string) ?? ""
     );
+
+    if (pair.status === 200 && typeof code === "string" && code.length === 8) {
+      record(
+        `Kode pairing ${first.accountKey}`,
+        true,
+        `kode 8 karakter diperoleh`
+      );
+    } else if (/already authenticated|sudah tertaut|no pairing needed/i.test(message)) {
+      record(
+        `Kode pairing ${first.accountKey}`,
+        true,
+        "dilewati — device sudah tertaut (tidak butuh pairing)"
+      );
+    } else {
+      record(
+        `Kode pairing ${first.accountKey}`,
+        false,
+        `HTTP ${pair.status} kode=${code ?? "-"} — ${message.slice(0, 120)}`
+      );
+    }
   }
 
   // --- Idempotensi webhook: delivery kembar harus DUPLICATE ---
-  if (SECRET) {
+  const secretResult = await loadSecret();
+  if (secretResult) {
     const payload = JSON.stringify({
       event: "message.received",
       sessionId: "uji-idempotensi",
@@ -174,7 +223,11 @@ async function main() {
       `HTTP ${second.status} status=${secondData?.status ?? "?"}`
     );
   } else {
-    record("Webhook idempotensi", true, "OPENWA_WEBHOOK_SECRET kosong — dilewati");
+    record(
+      "Webhook idempotensi",
+      true,
+      `Secret webhook tidak tersedia — dilewati (${secretResult})`
+    );
   }
 
   // --- Ringkasan ---

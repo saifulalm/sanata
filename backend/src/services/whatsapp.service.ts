@@ -129,24 +129,18 @@ export async function startSession(
   return toSession(sessionKey, state);
 }
 
-/** Membaca status terkini sesi tanpa memulai ulang socket. */
-export async function readSession(sessionKey: string): Promise<WhatsappSession> {
+/**
+ * Membaca status terkini sesi tanpa memulai ulang socket.
+ *
+ * Mengembalikan `null` kalau sesi belum ada sama sekali di gateway. Ini
+ * kondisi normal saat engine baru dinyalakan di latar — pemanggil yang
+ * boleh membedakan "belum ada" dari "gagal" tinggal mengecek `null`.
+ */
+export async function readSession(
+  sessionKey: string
+): Promise<WhatsappSession | null> {
   const state = await gateway.getSession(sessionKey);
-  if (!state) {
-    return {
-      sessionKey,
-      state: "DISCONNECTED",
-      qrCodeDataUrl: null,
-      qrCodeText: null,
-      pairingCode: null,
-      phoneNumber: null,
-      displayName: null,
-      message: "Belum ada sesi WhatsApp untuk akun ini.",
-      canScanQr: false,
-      qrExpiresAt: null,
-      lastSyncedAt: new Date().toISOString(),
-    };
-  }
+  if (!state) return null;
   return toSession(sessionKey, state);
 }
 

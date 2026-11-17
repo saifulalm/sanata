@@ -12,9 +12,35 @@ import { redis } from "@/lib/redis";
 import { env } from "@/config/env";
 import { createCorsOriginDelegate } from "@/config/cors";
 import { logger } from "@/lib/logger";
+import { GROWTH_ENGINE_ROOM } from "@/services/socialRadar/constants";
+import { MARKETING_CHAT_ROOM } from "@/services/marketingChat/constants";
 
 // Types
-type SenderType = "CLIENT" | "PROJECT_MANAGER" | "ADMIN";
+type SenderType = "CLIENT" | "PROJECT_MANAGER" | "ADMIN" | "USER";
+
+/**
+ * Petakan payload JWT menjadi tipe pengguna socket.
+ *
+ * Token klien selalu membawa `type: "client"` (lihat
+ * `issueClientTokens` di `clientPortal.service.ts`), sedangkan token admin
+ * membawa `role`. Role `USER` dipetakan ke tipe `USER` — tipe ini TIDAK
+ * diberi akses ke room proyek, sehingga kanal realtime tidak lebih longgar
+ * daripada jalur REST (`requireRole("ADMIN", "EDITOR")`).
+ */
+function resolveSenderType(payload: {
+  type?: string;
+  role?: string;
+}): SenderType {
+  if (payload.type === "client" || payload.role === "CLIENT") return "CLIENT";
+  switch (payload.role) {
+    case "ADMIN":
+      return "ADMIN";
+    case "EDITOR":
+      return "PROJECT_MANAGER";
+    default:
+      return "USER";
+  }
+}
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
@@ -69,9 +95,20 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
         return next(new Error("Token tidak valid atau sudah expired"));
       }
 
-      // Determine user type from token
-      const userType: SenderType =
-        payload.type === "client" ? "CLIENT" : "PROJECT_MANAGER";
+      // Tentukan tipe pengguna dari token.
+      //
+      // Sebelumnya kode ini hanya memeriksa `payload.type === "client"`, dan
+      // semua token lainnya dianggap `PROJECT_MANAGER`. Akibatnya user dengan
+      // role `USER` (staff tanpa akses panel admin) lolos ke room proyek
+      // mana pun lewat kanal realtime — lebih longgar dari jalur REST yang
+      // memakai `requireRole("ADMIN", "EDITOR")`.
+      //
+      // Pemetaan sekarang mengikuti role nyata:
+      // - `CLIENT`  → portal klien (client token selalu punya `type: "client"`)
+      // - `ADMIN`   → admin penuh
+      // - `EDITOR`  → Setara PM untuk akses room proyek
+      // - `USER`    → staff tanpa akses proyek (tak boleh masuk room)
+      const userType: SenderType = resolveSenderType(payload);
 
       const userId = payload.sub || payload.id;
       if (!userId) {
@@ -114,8 +151,76 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
     }
   });
 
-  // Connection handler
-  io.on("connection", (socket: AuthenticatedSocket) => {
+/**
+ * Room percakapan marketing hanya boleh dimasuki ADMIN dan EDITOR.
+ *
+ * Jalur REST-nya memakai `requireRole("ADMIN", "EDITOR")`, jadi kanal realtime
+ * tidak boleh lebih longgar. Tanpa penjagaan ini, token portal klien bisa
+ * bergabung dan membaca seluruh percakapan prospek marketing — nama, nomor,
+ * dan isi pesan.
+ */
+function canJoinMarketingChat(userType: SenderType | undefined): boolean {
+  return userType === "ADMIN" || userType === "PROJECT_MANAGER";
+}
+
+/**
+ * Cek apakah pengguna berhak mengakses room proyek.
+ *
+ * - CLIENT: wajib punya `ClientProjectAccess` berstatus ACTIVE. Tanpa cek
+ *   ini, klien bisa masuk room proyek mana saja hanya dengan mengetahui
+ *   `rabId` (misalnya lewat URL atau tebakan).
+ * - PROJECT_MANAGER / ADMIN: bebas — jalur REST mereka sudah dilindungi
+ *   `requireAuth` + `requireRole`.
+ */
+async function assertProjectAccess(
+  userId: string,
+  userType: SenderType | undefined,
+  rabId: string
+): Promise<boolean> {
+  // Tipe `undefined` secara praktis tidak terjadi (middleware auth selalu
+  // mengisinya), tapi bila terjadi perlakukan sebagai pihak yang belum
+  // terotorisasi — jangan beri akses.
+  if (userType !== "CLIENT") {
+    if (userType === "PROJECT_MANAGER" || userType === "ADMIN") return true;
+    return false;
+  }
+
+  const access = await prisma.clientProjectAccess.findUnique({
+    where: { clientId_rabId: { clientId: userId, rabId } },
+    select: { status: true, expiresAt: true },
+  });
+
+  if (access?.status !== "ACTIVE") return false;
+
+  // Akses yang sudah kedaluwarsa tidak boleh dipakai. Tanpa cek ini,
+  // kanal realtime lebih longgar dari jalur REST: `getClientProjects`
+  // memfilter `expiresAt: null OR expiresAt > now`, sementara socket hanya
+  // melihat `status === "ACTIVE"`. Klien dengan akses kedaluwarsa masih
+  // bisa join room, kirim pesan, dan menerima broadcast.
+  if (access.expiresAt && access.expiresAt.getTime() <= Date.now()) {
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Ambil `rabId` dari sebuah percakapan.
+ *
+ * Room proyek memakai `project:<rabId>`, bukan `project:<convId>`. Karena
+ * itu broadcast typing indicator harus memakai `rabId` — kalau memakai
+ * `convId`, room tujuan tidak pernah ada dan indikator tidak pernah sampai.
+ */
+async function resolveRabIdFromConversation(convId: string): Promise<string | null> {
+  const conv = await prisma.conversation.findUnique({
+    where: { id: convId },
+    select: { rabId: true },
+  });
+  return conv?.rabId ?? null;
+}
+
+// Connection handler
+io.on("connection", (socket: AuthenticatedSocket) => {
     const { userId, userType, userName } = socket;
     logger.info(`Socket.IO: ${userType} ${userId} (${userName}) connected`);
 
@@ -135,6 +240,22 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
      */
     socket.on("join:project", async (data: { rabId: string }) => {
       if (!data?.rabId) return;
+
+      // Klien hanya boleh masuk room proyek yang memang di-access-nya.
+      // Tanpa guard ini, siapa pun yang mengetahui `rabId` bisa ikut
+      // menyimak (dan mengirim pesan ke) percakapan proyek tersebut.
+      const allowed = await assertProjectAccess(userId!, userType, data.rabId);
+      if (!allowed) {
+        logger.warn(
+          `Socket.IO: ${userType} ${userId} ditolak join room project:${data.rabId} (tanpa akses)`
+        );
+        socket.emit("error", {
+          code: "FORBIDDEN",
+          message: "Akses ditolak. Anda tidak memiliki akses ke proyek ini.",
+        });
+        return;
+      }
+
       const roomName = `project:${data.rabId}`;
       socket.join(roomName);
       logger.info(`Socket.IO: ${userType} ${userId} joined room ${roomName}`);
@@ -198,6 +319,22 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
           return;
         }
 
+        // Klien hanya boleh mengirim pesan ke percakapan proyek yang
+        // di-access-nya. Conversation yang ada saja tidak cukup — tanpa cek
+        // ini, `convId` yang bocor cukup untuk menyuntik pesan ke
+        // percakapan orang lain.
+        const allowed = await assertProjectAccess(userId!, userType, conv.rabId);
+        if (!allowed) {
+          logger.warn(
+            `Socket.IO: ${userType} ${userId} ditolak kirim pesan ke conv ${data.convId} (tanpa akses)`
+          );
+          socket.emit("error", {
+            code: "FORBIDDEN",
+            message: "Akses ditolak. Anda tidak memiliki akses ke percakapan ini.",
+          });
+          return;
+        }
+
         // Save message to database
         const message = await prisma.message.create({
           data: {
@@ -223,18 +360,28 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
           data: { updatedAt: new Date() },
         });
 
-        // Update unread count
-        if (userType === "CLIENT") {
-          await prisma.conversation.update({
-            where: { id: data.convId },
-            data: { unreadPMCount: { increment: 1 } },
-          });
-        } else {
-          await prisma.conversation.update({
-            where: { id: data.convId },
-            data: { unreadClientCount: { increment: 1 } },
-          });
-        }
+        // Update unread count.
+        //
+        // Nilai counter dibaca SETELAH increment supaya payload broadcast
+        // tidak lagi off-by-one (sebelumnya broadcast memakai nilai lama
+        // yang dibaca sebelum increment).
+        const counterField =
+          userType === "CLIENT" ? "unreadPMCount" : "unreadClientCount";
+        //
+        // `update` mengembalikan baris SETELAH perubahan, jadi tidak perlu
+        // query kedua (`findUnique`) untuk membaca counter terbaru. Dua query
+        // sebelumnya menambah beban DB per pesan dan membuka celah skew
+        // counter saat pengiriman paralel.
+        const updatedConv = await prisma.conversation.update({
+          where: { id: data.convId },
+          data: { [counterField]: { increment: 1 } },
+          select: {
+            id: true,
+            rabId: true,
+            unreadClientCount: true,
+            unreadPMCount: true,
+          },
+        });
 
         // Broadcast to ALL clients in the project room (including sender)
         const roomName = `project:${conv.rabId}`;
@@ -255,10 +402,10 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
             createdAt: message.createdAt,
           },
           conversation: {
-            id: conv.id,
-            rabId: conv.rabId,
-            unreadClientCount: userType === "CLIENT" ? conv.unreadClientCount : conv.unreadClientCount + 1,
-            unreadPMCount: userType !== "CLIENT" ? conv.unreadPMCount : conv.unreadPMCount + 1,
+            id: updatedConv?.id ?? conv.id,
+            rabId: updatedConv?.rabId ?? conv.rabId,
+            unreadClientCount: updatedConv?.unreadClientCount ?? 0,
+            unreadPMCount: updatedConv?.unreadPMCount ?? 0,
           },
         });
 
@@ -271,6 +418,17 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
             content: data.content.substring(0, 100),
             senderType: userType,
             senderId: userId!,
+          });
+        } else {
+          // PM/Admin yang mengirim lewat SOCKET harus membuat notifikasi
+          // klien yang sama seperti jalur REST (`sendAdminMessage`).
+          // Tanpa ini, jalur socket dan REST tidak konsisten: klien yang
+          // pesananya dikirim via socket tidak punya baris notifikasi dan
+          // loncengnya tidak pernah naik.
+          await notifyClientsOfNewMessage({
+            rabId: conv.rabId,
+            senderName: userName!,
+            content: data.content.substring(0, 100),
           });
         }
 
@@ -295,6 +453,28 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
 
         if (!message) return;
 
+        // Guard akses: klien hanya boleh menandai pesan di percakapan
+        // proyek yang memang di-access-nya. Tanpa cek ini, klien yang
+        // mengetahui `messageId` milik orang lain bisa:
+        // - menandai pesan itu dibaca,
+        // - menurunkan counter unread percakapan yang bukan miliknya,
+        // - memicu broadcast `message:read` ke room proyek asing.
+        const allowed = await assertProjectAccess(
+          userId!,
+          userType,
+          message.conv.rab.id
+        );
+        if (!allowed) {
+          logger.warn(
+            `Socket.IO: ${userType} ${userId} ditolak message:read untuk percakapan ${message.convId} (tanpa akses)`
+          );
+          socket.emit("error", {
+            code: "FORBIDDEN",
+            message: "Akses ditolak. Anda tidak memiliki akses ke percakapan ini.",
+          });
+          return;
+        }
+
         const now = new Date();
 
         // Update read status based on who is reading
@@ -312,16 +492,21 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
           data: updateData,
         });
 
-        // Update unread count
+        // Update unread count.
+        //
+        // Counter yang diturunkan adalah counter milik pihak yang SEDANG
+        // membaca. Klien yang membaca pesan PM menurunkan `unreadClientCount`
+        // (pesan untuk klien); PM yang membaca pesan klien menurunkan
+        // `unreadPMCount` (pesan untuk PM).
         if (userType === "CLIENT" && !message.isReadClient) {
           await prisma.conversation.update({
             where: { id: message.convId },
-            data: { unreadPMCount: { decrement: 1 } },
+            data: { unreadClientCount: { decrement: 1 } },
           });
         } else if (userType !== "CLIENT" && !message.isReadPM) {
           await prisma.conversation.update({
             where: { id: message.convId },
-            data: { unreadClientCount: { decrement: 1 } },
+            data: { unreadPMCount: { decrement: 1 } },
           });
         }
 
@@ -348,6 +533,20 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
           where: { id: data.convId },
         });
         if (!conv) return;
+
+        // Guard akses: sama seperti `message:read` — klien hanya boleh
+        // menandai pesan dibaca pada percakapan proyek yang di-access-nya.
+        const allowed = await assertProjectAccess(userId!, userType, conv.rabId);
+        if (!allowed) {
+          logger.warn(
+            `Socket.IO: ${userType} ${userId} ditolak messages:read-all untuk percakapan ${data.convId} (tanpa akses)`
+          );
+          socket.emit("error", {
+            code: "FORBIDDEN",
+            message: "Akses ditolak. Anda tidak memiliki akses ke percakapan ini.",
+          });
+          return;
+        }
 
         if (userType === "CLIENT") {
           await prisma.message.updateMany({
@@ -385,10 +584,32 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
 
     /**
      * User started typing
+     *
+     * Broadcast dikirim ke `project:<rabId>` — room proyek memakai rabId,
+     * bukan convId. Kalau memakai convId, room tujuan tidak pernah ada dan
+     * indikator "s sedang mengetik" tidak pernah sampai ke lawan bicara.
      */
-    socket.on("typing:start", (data: { convId: string }) => {
+    socket.on("typing:start", async (data: { convId: string }) => {
       if (!data?.convId) return;
-      socket.to(`project:${data.convId}`).emit("typing:update", {
+      const rabId = await resolveRabIdFromConversation(data.convId);
+      if (!rabId) return;
+
+      // Guard akses: tanpa cek ini, klien yang mengetahui `convId` milik
+      // orang lain bisa menyuntik indikator "s sedang mengetik" ke room
+      // proyek yang bukan haknya — event itu sampai ke PM/admin di sana.
+      const allowed = await assertProjectAccess(userId!, userType, rabId);
+      if (!allowed) {
+        logger.warn(
+          `Socket.IO: ${userType} ${userId} ditolak typing:start untuk percakapan ${data.convId} (tanpa akses)`
+        );
+        socket.emit("error", {
+          code: "FORBIDDEN",
+          message: "Akses ditolak. Anda tidak memiliki akses ke percakapan ini.",
+        });
+        return;
+      }
+
+      socket.to(`project:${rabId}`).emit("typing:update", {
         userId,
         userType,
         userName,
@@ -400,9 +621,21 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
     /**
      * User stopped typing
      */
-    socket.on("typing:stop", (data: { convId: string }) => {
+    socket.on("typing:stop", async (data: { convId: string }) => {
       if (!data?.convId) return;
-      socket.to(`project:${data.convId}`).emit("typing:update", {
+      const rabId = await resolveRabIdFromConversation(data.convId);
+      if (!rabId) return;
+
+      // Guard akses: sama seperti `typing:start`.
+      const allowed = await assertProjectAccess(userId!, userType, rabId);
+      if (!allowed) {
+        logger.warn(
+          `Socket.IO: ${userType} ${userId} ditolak typing:stop untuk percakapan ${data.convId} (tanpa akses)`
+        );
+        return;
+      }
+
+      socket.to(`project:${rabId}`).emit("typing:update", {
         userId,
         userType,
         userName,
@@ -440,6 +673,75 @@ export function initSocketIO(httpServer: HttpServer): SocketIOServer {
     socket.on("error", (err) => {
       logger.error(`Socket.IO error for ${userId}:`, err);
     });
+
+    // ============================================================
+    // GROWTH ENGINE
+    // ============================================================
+
+    // Room khusus Growth Engine untuk memantau progres scraping &
+    // broadcast secara real-time. Klien bergabung dengan emit
+    // `growth-engine:join`.
+    socket.on("growth-engine:join", () => {
+      void socket.join(GROWTH_ENGINE_ROOM);
+      logger.debug(
+        `Socket.IO: ${userType} ${userId} joined room ${GROWTH_ENGINE_ROOM}`
+      );
+    });
+
+    socket.on("growth-engine:leave", () => {
+      void socket.leave(GROWTH_ENGINE_ROOM);
+    });
+
+    // ============================================================
+    // MARKETING CHAT
+    // ============================================================
+
+    // Room percakapan WhatsApp marketing. Semua admin/editor yang
+    // membuka panel chat bergabung ke sini supaya pesan masuk dari
+    // gateway OpenWA langsung terlihat tanpa refresh.
+    //
+    // PENJAGAAN ROLE: room ini hanya untuk ADMIN dan EDITOR. Tanpa
+    // penjagaan, token klien (portal klien) bisa bergabung dan membaca
+    // seluruh percakapan prospek marketing — termasuk nama, nomor, dan
+    // isi pesan. Jalur REST-nya sudah memakai `requireRole("ADMIN",
+    // "EDITOR")`, jadi kanal realtime tidak boleh lebih longgar.
+    socket.on("marketing-chat:join", () => {
+      // Penjagaan role WAJIB aktif. Tanpa ini, token portal klien bisa
+      // bergabung dan membaca seluruh percakapan prospek marketing.
+      if (!canJoinMarketingChat(userType)) {
+        logger.warn(
+          `Socket.IO: ${userType} ${userId} ditolak join room ${MARKETING_CHAT_ROOM}`
+        );
+        return;
+      }
+
+      void socket.join(MARKETING_CHAT_ROOM);
+      logger.debug(
+        `Socket.IO: ${userType} ${userId} joined room ${MARKETING_CHAT_ROOM}`
+      );
+    });
+
+    socket.on("marketing-chat:leave", () => {
+      void socket.leave(MARKETING_CHAT_ROOM);
+    });
+
+    // ============================================================
+    // ROOM NOTIFIKASI KLIEN
+    // ============================================================
+
+    /**
+     * Klien bergabung ke room notifikasi pribadinya.
+     *
+     * Room bersifat privat per klien (format `client:<clientId>`), sehingga
+     * notifikasi milik satu klien tidak pernah bocor ke klien lain.
+     */
+    socket.on("client:notifications:join", () => {
+      if (userType !== "CLIENT") return;
+      void socket.join(`client:${userId}`);
+      logger.debug(
+        `Socket.IO: CLIENT ${userId} joined room client:${userId}`
+      );
+    });
   });
 
   logger.info("Socket.IO server initialized");
@@ -467,6 +769,84 @@ export function isUserOnline(userId: string): boolean {
 export function broadcastToProject(rabId: string, event: string, data: any) {
   if (!io) return;
   io.to(`project:${rabId}`).emit(event, data);
+}
+
+/**
+ * Pancarkan notifikasi ke room klien tertentu.
+ *
+ * Room notifikasi bersifat privat per klien (`client:<clientId>`) — hanya
+ * klien itu yang menjadi anggota, sehingga isi notifikasi tidak bocor ke
+ * klien lain. Dipanggil dari service setiap kali `ClientNotification`
+ * dibuat.
+ */
+export function emitClientNotification(
+  clientId: string,
+  payload: {
+    id: string;
+    type: string;
+    title: string;
+    message: string;
+    link?: string | null;
+    rabId?: string | null;
+    createdAt: Date | string;
+  }
+) {
+  if (!io) return;
+  io.to(`client:${clientId}`).emit("client:notification", payload);
+}
+
+/**
+ * Buat notifikasi klien untuk pesan baru dari PM/Admin.
+ *
+ * Dipakai oleh jalur socket (`message:send`) agar konsisten dengan jalur
+ * REST di `conversation.service.ts` — keduanya membuat baris
+ * `ClientNotification` dan memancarkan event realtime ke room klien.
+ */
+async function notifyClientsOfNewMessage(params: {
+  rabId: string;
+  senderName: string;
+  content: string;
+}) {
+  try {
+    const access = await prisma.clientProjectAccess.findMany({
+      where: { rabId: params.rabId, status: "ACTIVE" },
+      select: {
+        clientId: true,
+        expiresAt: true,
+        client: { select: { notifyMessages: true } },
+      },
+    });
+
+    for (const a of access) {
+      if (!a.client.notifyMessages) continue;
+
+      // Akses kedaluwarsa tidak boleh menerima notifikasi proyek ini.
+      if (a.expiresAt && a.expiresAt.getTime() <= Date.now()) continue;
+
+      const notification = await prisma.clientNotification.create({
+        data: {
+          clientId: a.clientId,
+          type: "MESSAGE",
+          title: `Pesan dari ${params.senderName}`,
+          message: params.content,
+          link: `/client/project/${params.rabId}?tab=chat`,
+          rabId: params.rabId,
+        },
+      });
+
+      emitClientNotification(a.clientId, {
+        id: notification.id,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        link: notification.link,
+        rabId: notification.rabId,
+        createdAt: notification.createdAt,
+      });
+    }
+  } catch (err) {
+    logger.error("notifyClientsOfNewMessage error:", err);
+  }
 }
 
 /**
@@ -504,7 +884,11 @@ async function sendPushNotification(params: {
       // The PM user should be notified via admin dashboard notification
     }
 
-    // Also notify all authorized clients for this project who are not online
+    // Notifikasi untuk klien yang berwenang di proyek ini.
+    //
+    // Hanya dibuat bila klien sedang OFFLINE. Jalur "klien kirim pesan" tidak
+    // membuat notifikasi untuk klien lain — yang perlu diberi tahu saat itu
+    // adalah PM, bukan klien.
     for (const access of conv.rab.clientAccess) {
       if (access.client.notifyMessages && !isUserOnline(access.clientId)) {
         await prisma.clientNotification.create({
