@@ -11,56 +11,64 @@ last_updated: 2026-09-29
 
 | No | Menu | Lokasi | Peran |
 |----|------|--------|-------|
-| 1 | [Dashboard](#1-dashboard) | `/admin` | Semua |
-| 2 | [Proyek & RAB](#2-proyek--rab) | `/admin/rab` | Admin, Editor |
-| 3 | [Import RAB dari Excel](#3-import-rab-dari-excel) | `/admin/rab/import` | Admin, Editor |
-| 4 | [Perbandingan Kurva S](#4-perbandingan-kurva-s) | `/admin/rab/multi-schedule` | Admin, Editor |
-| 5 | [Surat Penawaran](#5-surat-penawaran) | `/admin/quotations` | Admin, Editor |
-| 6 | [Pengajuan](#6-pengajuan) | `/admin/submissions` | Admin, Editor |
-| 7 | [Workforce Dashboard](#7-workforce-dashboard) | `/admin/workforce` | Semua |
-| 8 | [Database Worker](#8-database-worker) | `/admin/workforce/workers` | Admin, Editor |
-| 9 | [Assessment](#9-assessment) | `/admin/workforce/assessments` | Admin, Editor |
-| 10 | [Penugasan (Assignments)](#10-penugasan-assignments) | `/admin/workforce/assignments` | Admin, Editor |
-| 11 | [Execution & Dokumentasi](#11-execution--dokumentasi) | `/admin/workforce/executions` | Admin, Editor |
-| 12 | [Quality Control](#12-quality-control-qc) | `/admin/workforce/qc` | Admin, Editor |
-| 13 | [Method Statements](#13-method-statements) | `/admin/workforce/method-statements` | Admin, Editor |
-| 14 | [QC Templates](#14-qc-templates) | `/admin/workforce/qc-templates` | Admin, Editor |
-| 15 | [Lesson Learned](#15-lesson-learned) | `/admin/workforce/lesson-learned` | Semua |
-| 16 | [KPI Performance](#16-kpi-performance) | `/admin/workforce/kpi` | Admin, Editor |
-| 17 | [Tools & Inventory](#17-tools--inventory) | `/admin/workforce/tools` | Admin, Editor |
-| 18 | [AHSP](#18-ahsp) | `/admin/ahsp` | Admin, Editor |
-| 19 | [Harga Satuan](#19-harga-satuan) | `/admin/price-items` | Admin, Editor |
-| 20 | [Konten Situs](#20-konten-situs) | `/admin/site-content` | Admin, Editor |
-| 21 | [Artikel & Halaman](#21-artikel--halaman) | `/admin/contents` | Admin, Editor |
-| 22 | [Article Scraper](#22-article-scraper) | `/admin/scraper` | Admin, Editor |
-| 23 | [Pustaka Media](#23-pustaka-media) | `/admin/media` | Admin, Editor |
-| 24 | [SEO](#24-seo) | `/admin/seo` | Admin, Editor |
-| 25 | [Layanan](#25-layanan) | `/admin/products` | Admin, Editor |
-| 26 | [Kategori](#26-kategori) | `/admin/categories` | Admin, Editor |
-| 27 | [Pengguna](#27-pengguna) | `/admin/users` | Admin |
-| 28 | [Jabatan & Penanda Tangan](#28-jabatan--penanda-tangan) | `/admin/roles` | Admin |
-| 29 | [Keamanan](#29-keamanan) | `/admin/security` | Admin, Editor |
-| 30 | [Audit Log](#30-audit-log) | `/admin/audit-log` | Admin |
-| 31 | [Laporan Harian](#31-laporan-harian) | `/admin/daily-reports` | Admin, Editor |
-| 32 | [Marketing Dashboard](#32-marketing-dashboard) | `/admin/marketing` | Admin, Editor |
-| 33 | [Campaigns](#33-campaigns) | `/admin/marketing/campaigns` | Admin, Editor |
-| 34 | [Contacts](#34-contacts) | `/admin/marketing/contacts` | Admin, Editor |
-| 35 | [Broadcast Lists](#35-broadcast-lists) | `/admin/marketing/broadcast` | Admin, Editor |
-| 36 | [Broadcast](#36-broadcast) | `/admin/broadcasts` | Admin, Editor |
-| 37 | [Pesan Masuk](#37-pesan-masuk) | `/admin/inquiries` | Admin, Editor |
-| 38 | [Login Admin](#38-login-admin) | `/admin/login` | Semua |
-| 39 | [Media Sosial](#39-media-sosial) | `/admin/social-media` | Admin, Editor |
-| 40 | [Riset Topik](#40-riset-topik-media-sosial) | `/admin/social-topics` | Admin, Editor |
-| 41 | [Notifikasi Admin](#41-notifikasi-admin) | `/admin/admin-notifications` | Admin, Editor |
-| 42 | [Percakapan Klien](#42-percakapan-klien) | `/admin/conversations` | Admin, Editor |
-| 43 | [Wilayah & Sumber Harga](#43-wilayah--sumber-harga) | `/admin/referensi-harga/wilayah` | Admin, Editor |
-| 44 | [Harga Daerah pada AHSP](#44-harga-daerah-pada-ahsp) | `/admin/ahsp?regionId=<id>` | Admin, Editor |
-| 45 | [Jadwal Scraping Harga](#45-jadwal-scraping-harga) | `/admin/referensi-harga/jadwal` | Admin, Editor |
-| 46 | [Master Harga Satuan per Daerah](#46-master-harga-satuan-daerah) | `/admin/price-items?regionId=<id>` | Admin, Editor |
-| 47 | [Harga Daerah pada RAB & Takeoff](#47-harga-daerah-pada-rab--takeoff) | `/admin/rab/[id]` | Admin, Editor |
-| 48 | [Daerah Acuan Harga di Alur RAB](#48-daerah-acuan-harga-di-alur-rab) | `/admin/rab?regionId=<id>` | Admin, Editor |
+| 1 | [Dashboard](#1-dashboard) | `/admin` | Semua (ADMIN, EDITOR, USER) |
+| 2 | [Proyek & RAB](#2-proyek--rab) | `/admin/rab` | ADMIN, EDITOR |
+| 3 | [Import RAB dari Excel](#3-import-rab-dari-excel) | `/admin/rab/import` | ADMIN, EDITOR |
+| 4 | [Perbandingan Kurva S](#4-perbandingan-kurva-s) | `/admin/rab/multi-schedule` | ADMIN, EDITOR |
+| 5 | [Surat Penawaran](#5-surat-penawaran) | `/admin/quotations` | ADMIN, EDITOR |
+| 6 | [Pengajuan](#6-pengajuan) | `/admin/submissions` | ADMIN, EDITOR |
+| 7 | [Workforce Dashboard](#7-workforce-dashboard) | `/admin/workforce` | Semua (ADMIN, EDITOR, USER) |
+| 8 | [Database Worker](#8-database-worker) | `/admin/workforce/workers` | ADMIN, EDITOR |
+| 9 | [Assessment](#9-assessment) | `/admin/workforce/assessments` | ADMIN, EDITOR |
+| 10 | [Penugasan (Assignments)](#10-penugasan-assignments) | `/admin/workforce/assignments` | ADMIN, EDITOR |
+| 11 | [Execution & Dokumentasi](#11-execution--dokumentasi) | `/admin/workforce/executions` | ADMIN, EDITOR |
+| 12 | [Quality Control (QC)](#12-quality-control-qc) | `/admin/workforce/qc` | ADMIN, EDITOR |
+| 13 | [Method Statements](#13-method-statements) | `/admin/workforce/method-statements` | ADMIN, EDITOR |
+| 14 | [QC Templates](#14-qc-templates) | `/admin/workforce/qc-templates` | ADMIN, EDITOR |
+| 15 | [Lesson Learned](#15-lesson-learned) | `/admin/workforce/lesson-learned` | Semua (ADMIN, EDITOR, USER) |
+| 16 | [KPI Performance](#16-kpi-performance) | `/admin/workforce/kpi` | ADMIN, EDITOR |
+| 17 | [Tools & Inventory](#17-tools--inventory) | `/admin/workforce/tools` | ADMIN, EDITOR |
+| 18 | [AHSP](#18-ahsp) | `/admin/ahsp` | ADMIN, EDITOR |
+| 19 | [Harga Satuan](#19-harga-satuan) | `/admin/price-items` | ADMIN, EDITOR |
+| 20 | [Konten Situs](#20-konten-situs) | `/admin/site-content` | ADMIN, EDITOR |
+| 21 | [Artikel & Halaman](#21-artikel--halaman) | `/admin/contents` | ADMIN, EDITOR |
+| 22 | [Article Scraper](#22-article-scraper) | `/admin/scraper` | ADMIN, EDITOR |
+| 23 | [Pustaka Media](#23-pustaka-media) | `/admin/media` | ADMIN, EDITOR |
+| 24 | [SEO](#24-seo) | `/admin/seo` | ADMIN, EDITOR |
+| 25 | [Layanan](#25-layanan) | `/admin/products` | ADMIN, EDITOR |
+| 26 | [Kategori](#26-kategori) | `/admin/categories` | ADMIN, EDITOR |
+| 27 | [Pengguna](#27-pengguna) | `/admin/users` | ADMIN only |
+| 28 | [Jabatan & Penanda Tangan](#28-jabatan--penanda-tangan) | `/admin/roles` | ADMIN only |
+| 29 | [Keamanan](#29-keamanan) | `/admin/security` | ADMIN, EDITOR |
+| 30 | [Audit Log](#30-audit-log) | `/admin/audit-log` | ADMIN only |
+| 31 | [Laporan Harian](#31-laporan-harian) | `/admin/daily-reports` | ADMIN, EDITOR |
+| 32 | [Marketing Dashboard](#32-marketing-dashboard) | `/admin/marketing` | ADMIN, EDITOR |
+| 33 | [Campaigns](#33-campaigns) | `/admin/marketing/campaigns` | ADMIN, EDITOR |
+| 34 | [Contacts](#34-contacts) | `/admin/marketing/contacts` | ADMIN, EDITOR |
+| 35 | [Broadcast Lists](#35-broadcast-lists) | `/admin/marketing/broadcast` | ADMIN, EDITOR |
+| 36 | [Broadcast Center](#36-broadcast-center) | `/admin/broadcasts` | ADMIN, EDITOR |
+| 37 | [Pesan Masuk](#37-pesan-masuk) | `/admin/inquiries` | ADMIN, EDITOR |
+| 38 | [Login Admin](#38-login-admin) | `/admin/login` | Semua (public page) |
+| 39 | [Media Sosial](#39-media-sosial) | `/admin/social-media` | ADMIN, EDITOR |
+| 40 | [Riset Topik Media Sosial](#40-riset-topik-media-sosial) | `/admin/social-topics` | ADMIN, EDITOR |
+| 41 | [Notifikasi Admin](#41-notifikasi-admin) | `/admin/admin-notifications` | ADMIN, EDITOR |
+| 42 | [Percakapan Klien](#42-percakapan-klien) | `/admin/conversations` | ADMIN, EDITOR |
+| 43 | [Wilayah & Sumber Harga](#43-wilayah--sumber-harga) | `/admin/referensi-harga/wilayah` | ADMIN, EDITOR |
+| 44 | [Harga Daerah pada AHSP](#44-harga-daerah-pada-ahsp) | `/admin/ahsp?regionId=<regionId> · /admin/referensi-harga/new · /admin/referensi-harga/[id]/edit` | ADMIN, EDITOR |
+| 45 | [Jadwal Scraping Harga](#45-jadwal-scraping-harga) | `/admin/referensi-harga/jadwal` | ADMIN, EDITOR |
+| 46 | [Master Harga Satuan per Daerah](#46-master-harga-satuan-per-daerah) | `-` | - |
+| 47 | [Harga Daerah pada RAB & Takeoff](#47-harga-daerah-pada-rab--takeoff) | `/admin/rab · /admin/rab/[id] · /admin/rab/[id]/takeoff` | ADMIN, EDITOR |
+| 48 | [Daerah Acuan Harga di Seluruh Alur RAB](#48-daerah-acuan-harga-di-seluruh-alur-rab) | `/admin/rab · /admin/rab/new · /admin/rab/import · /admin/print/rab/[id] · /admin/print/quotation/[id]` | ADMIN, EDITOR |
+| 49 | [Percakapan WhatsApp (Marketing Chat)](#49-percakapan-whatsapp-marketing-chat) | `/admin/marketing/chat` | ADMIN, EDITOR |
 
 ---
+
+Bagian ini dipakai bersama oleh semua menu: penjelasan otentikasi, struktur
+navigasi, konvensi UI, daftar status, dan tips troubleshooting. Berkas ini
+disisipkan otomatis oleh `backend/scripts/build-admin-docs.ts` ke dokumen
+konsolidasi (`.md`/`.html`) dan ke `README.md`.
+
+
 
 ## Otentikasi & Autorisasi
 
@@ -233,4 +241,10 @@ Jika perubahan tidak terlihat setelah restart backend:
 
 ---
 
-*Untuk detail setiap menu, lihat section masing-masing di bawah.*
+---
+
+---
+
+*Untuk detail setiap menu, lihat berkas per-menu di folder ini, atau dokumen
+konsolidasi `SANATA_ADMIN_PANEL_DOKUMENTASI.md` / `.html` (dibangun otomatis
+oleh `backend/scripts/build-admin-docs.ts`).*

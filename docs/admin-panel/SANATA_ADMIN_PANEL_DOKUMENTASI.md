@@ -7,50 +7,73 @@ last_updated: 2026-09-29
 
 # Dokumentasi Admin Panel — Sanata Construction
 
+> Dokumen ini **dibangun otomatis** oleh `backend/scripts/build-admin-docs.ts`
+> dari 49 berkas per-menu di folder `docs/admin-panel/`.
+> Jangan mengedit berkas ini secara manual — edit berkas per-menu lalu jalankan
+> ulang publisher.
+
 ## Daftar Isi
 
 | No | Menu | Lokasi | Peran |
 |----|------|--------|-------|
-| 1 | [Dashboard](#1-dashboard) | `/admin` | Semua |
-| 2 | [Proyek & RAB](#2-proyek--rab) | `/admin/rab` | Admin, Editor |
-| 3 | [Import RAB dari Excel](#3-import-rab-dari-excel) | `/admin/rab/import` | Admin, Editor |
-| 4 | [Perbandingan Kurva S](#4-perbandingan-kurva-s) | `/admin/rab/multi-schedule` | Admin, Editor |
-| 5 | [Surat Penawaran](#5-surat-penawaran) | `/admin/quotations` | Admin, Editor |
-| 6 | [Pengajuan](#6-pengajuan) | `/admin/submissions` | Admin, Editor |
-| 7 | [Workforce Dashboard](#7-workforce-dashboard) | `/admin/workforce` | Semua |
-| 8 | [Database Worker](#8-database-worker) | `/admin/workforce/workers` | Admin, Editor |
-| 9 | [Assessment](#9-assessment) | `/admin/workforce/assessments` | Admin, Editor |
-| 10 | [Penugasan (Assignments)](#10-penugasan-assignments) | `/admin/workforce/assignments` | Admin, Editor |
-| 11 | [Execution & Dokumentasi](#11-execution--dokumentasi) | `/admin/workforce/executions` | Admin, Editor |
-| 12 | [Quality Control](#12-quality-control-qc) | `/admin/workforce/qc` | Admin, Editor |
-| 13 | [Method Statements](#13-method-statements) | `/admin/workforce/method-statements` | Admin, Editor |
-| 14 | [QC Templates](#14-qc-templates) | `/admin/workforce/qc-templates` | Admin, Editor |
-| 15 | [Lesson Learned](#15-lesson-learned) | `/admin/workforce/lesson-learned` | Semua |
-| 16 | [KPI Performance](#16-kpi-performance) | `/admin/workforce/kpi` | Admin, Editor |
-| 17 | [Tools & Inventory](#17-tools--inventory) | `/admin/workforce/tools` | Admin, Editor |
-| 18 | [AHSP](#18-ahsp) | `/admin/ahsp` | Admin, Editor |
-| 19 | [Harga Satuan](#19-harga-satuan) | `/admin/price-items` | Admin, Editor |
-| 20 | [Konten Situs](#20-konten-situs) | `/admin/site-content` | Admin, Editor |
-| 21 | [Artikel & Halaman](#21-artikel--halaman) | `/admin/contents` | Admin, Editor |
-| 22 | [Article Scraper](#22-article-scraper) | `/admin/scraper` | Admin, Editor |
-| 23 | [Pustaka Media](#23-pustaka-media) | `/admin/media` | Admin, Editor |
-| 24 | [SEO](#24-seo) | `/admin/seo` | Admin, Editor |
-| 25 | [Layanan](#25-layanan) | `/admin/products` | Admin, Editor |
-| 26 | [Kategori](#26-kategori) | `/admin/categories` | Admin, Editor |
-| 27 | [Pengguna](#27-pengguna) | `/admin/users` | Admin |
-| 28 | [Jabatan & Penanda Tangan](#28-jabatan--penanda-tangan) | `/admin/roles` | Admin |
-| 29 | [Keamanan](#29-keamanan) | `/admin/security` | Admin, Editor |
-| 30 | [Audit Log](#30-audit-log) | `/admin/audit-log` | Admin |
-| 31 | [Laporan Harian](#31-laporan-harian) | `/admin/daily-reports` | Admin, Editor |
-| 32 | [Marketing Dashboard](#32-marketing-dashboard) | `/admin/marketing` | Admin, Editor |
-| 33 | [Campaigns](#33-campaigns) | `/admin/marketing/campaigns` | Admin, Editor |
-| 34 | [Contacts](#34-contacts) | `/admin/marketing/contacts` | Admin, Editor |
-| 35 | [Broadcast Lists](#35-broadcast-lists) | `/admin/marketing/broadcast` | Admin, Editor |
-| 36 | [Broadcast](#36-broadcast) | `/admin/broadcasts` | Admin, Editor |
-| 37 | [Pesan Masuk](#37-pesan-masuk) | `/admin/inquiries` | Admin, Editor |
-| 38 | [Login Admin](#38-login-admin) | `/admin/login` | Semua |
+| 1 | [Dashboard](#1-dashboard) | `/admin` | Semua (ADMIN, EDITOR, USER) |
+| 2 | [Proyek & RAB](#2-proyek--rab) | `/admin/rab` | ADMIN, EDITOR |
+| 3 | [Import RAB dari Excel](#3-import-rab-dari-excel) | `/admin/rab/import` | ADMIN, EDITOR |
+| 4 | [Perbandingan Kurva S](#4-perbandingan-kurva-s) | `/admin/rab/multi-schedule` | ADMIN, EDITOR |
+| 5 | [Surat Penawaran](#5-surat-penawaran) | `/admin/quotations` | ADMIN, EDITOR |
+| 6 | [Pengajuan](#6-pengajuan) | `/admin/submissions` | ADMIN, EDITOR |
+| 7 | [Workforce Dashboard](#7-workforce-dashboard) | `/admin/workforce` | Semua (ADMIN, EDITOR, USER) |
+| 8 | [Database Worker](#8-database-worker) | `/admin/workforce/workers` | ADMIN, EDITOR |
+| 9 | [Assessment](#9-assessment) | `/admin/workforce/assessments` | ADMIN, EDITOR |
+| 10 | [Penugasan (Assignments)](#10-penugasan-assignments) | `/admin/workforce/assignments` | ADMIN, EDITOR |
+| 11 | [Execution & Dokumentasi](#11-execution--dokumentasi) | `/admin/workforce/executions` | ADMIN, EDITOR |
+| 12 | [Quality Control (QC)](#12-quality-control-qc) | `/admin/workforce/qc` | ADMIN, EDITOR |
+| 13 | [Method Statements](#13-method-statements) | `/admin/workforce/method-statements` | ADMIN, EDITOR |
+| 14 | [QC Templates](#14-qc-templates) | `/admin/workforce/qc-templates` | ADMIN, EDITOR |
+| 15 | [Lesson Learned](#15-lesson-learned) | `/admin/workforce/lesson-learned` | Semua (ADMIN, EDITOR, USER) |
+| 16 | [KPI Performance](#16-kpi-performance) | `/admin/workforce/kpi` | ADMIN, EDITOR |
+| 17 | [Tools & Inventory](#17-tools--inventory) | `/admin/workforce/tools` | ADMIN, EDITOR |
+| 18 | [AHSP](#18-ahsp) | `/admin/ahsp` | ADMIN, EDITOR |
+| 19 | [Harga Satuan](#19-harga-satuan) | `/admin/price-items` | ADMIN, EDITOR |
+| 20 | [Konten Situs](#20-konten-situs) | `/admin/site-content` | ADMIN, EDITOR |
+| 21 | [Artikel & Halaman](#21-artikel--halaman) | `/admin/contents` | ADMIN, EDITOR |
+| 22 | [Article Scraper](#22-article-scraper) | `/admin/scraper` | ADMIN, EDITOR |
+| 23 | [Pustaka Media](#23-pustaka-media) | `/admin/media` | ADMIN, EDITOR |
+| 24 | [SEO](#24-seo) | `/admin/seo` | ADMIN, EDITOR |
+| 25 | [Layanan](#25-layanan) | `/admin/products` | ADMIN, EDITOR |
+| 26 | [Kategori](#26-kategori) | `/admin/categories` | ADMIN, EDITOR |
+| 27 | [Pengguna](#27-pengguna) | `/admin/users` | ADMIN only |
+| 28 | [Jabatan & Penanda Tangan](#28-jabatan--penanda-tangan) | `/admin/roles` | ADMIN only |
+| 29 | [Keamanan](#29-keamanan) | `/admin/security` | ADMIN, EDITOR |
+| 30 | [Audit Log](#30-audit-log) | `/admin/audit-log` | ADMIN only |
+| 31 | [Laporan Harian](#31-laporan-harian) | `/admin/daily-reports` | ADMIN, EDITOR |
+| 32 | [Marketing Dashboard](#32-marketing-dashboard) | `/admin/marketing` | ADMIN, EDITOR |
+| 33 | [Campaigns](#33-campaigns) | `/admin/marketing/campaigns` | ADMIN, EDITOR |
+| 34 | [Contacts](#34-contacts) | `/admin/marketing/contacts` | ADMIN, EDITOR |
+| 35 | [Broadcast Lists](#35-broadcast-lists) | `/admin/marketing/broadcast` | ADMIN, EDITOR |
+| 36 | [Broadcast Center](#36-broadcast-center) | `/admin/broadcasts` | ADMIN, EDITOR |
+| 37 | [Pesan Masuk](#37-pesan-masuk) | `/admin/inquiries` | ADMIN, EDITOR |
+| 38 | [Login Admin](#38-login-admin) | `/admin/login` | Semua (public page) |
+| 39 | [Media Sosial](#39-media-sosial) | `/admin/social-media` | ADMIN, EDITOR |
+| 40 | [Riset Topik Media Sosial](#40-riset-topik-media-sosial) | `/admin/social-topics` | ADMIN, EDITOR |
+| 41 | [Notifikasi Admin](#41-notifikasi-admin) | `/admin/admin-notifications` | ADMIN, EDITOR |
+| 42 | [Percakapan Klien](#42-percakapan-klien) | `/admin/conversations` | ADMIN, EDITOR |
+| 43 | [Wilayah & Sumber Harga](#43-wilayah--sumber-harga) | `/admin/referensi-harga/wilayah` | ADMIN, EDITOR |
+| 44 | [Harga Daerah pada AHSP](#44-harga-daerah-pada-ahsp) | `/admin/ahsp?regionId=<regionId> · /admin/referensi-harga/new · /admin/referensi-harga/[id]/edit` | ADMIN, EDITOR |
+| 45 | [Jadwal Scraping Harga](#45-jadwal-scraping-harga) | `/admin/referensi-harga/jadwal` | ADMIN, EDITOR |
+| 46 | [Master Harga Satuan per Daerah](#46-master-harga-satuan-per-daerah) | `-` | - |
+| 47 | [Harga Daerah pada RAB & Takeoff](#47-harga-daerah-pada-rab--takeoff) | `/admin/rab · /admin/rab/[id] · /admin/rab/[id]/takeoff` | ADMIN, EDITOR |
+| 48 | [Daerah Acuan Harga di Seluruh Alur RAB](#48-daerah-acuan-harga-di-seluruh-alur-rab) | `/admin/rab · /admin/rab/new · /admin/rab/import · /admin/print/rab/[id] · /admin/print/quotation/[id]` | ADMIN, EDITOR |
+| 49 | [Percakapan WhatsApp (Marketing Chat)](#49-percakapan-whatsapp-marketing-chat) | `/admin/marketing/chat` | ADMIN, EDITOR |
 
 ---
+
+Bagian ini dipakai bersama oleh semua menu: penjelasan otentikasi, struktur
+navigasi, konvensi UI, daftar status, dan tips troubleshooting. Berkas ini
+disisipkan otomatis oleh `backend/scripts/build-admin-docs.ts` ke dokumen
+konsolidasi (`.md`/`.html`) dan ke `README.md`.
+
+
 
 ## Otentikasi & Autorisasi
 
@@ -223,12 +246,21 @@ Jika perubahan tidak terlihat setelah restart backend:
 
 ---
 
+---
+
+---
+
 *Untuk detail setiap menu, lihat section masing-masing di bawah.*
 
 
 ---
 
 # 1. Dashboard
+
+**URL**: `/admin`  
+**Peran**: Semua (ADMIN, EDITOR, USER)  
+
+---
 
 **URL**: `/admin`  
 **Peran**: Semua (ADMIN, EDITOR, USER)  
@@ -402,6 +434,11 @@ interface DashboardSummary {
 ---
 
 # 2. Proyek & RAB
+
+**URL**: `/admin/rab`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/rab`  
 **Peran**: ADMIN, EDITOR  
@@ -594,6 +631,11 @@ Setelah header disimpan, bisa menambah:
 ---
 
 # 3. Import RAB dari Excel
+
+**URL**: `/admin/rab/import`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/rab/import`  
 **Peran**: ADMIN, EDITOR  
@@ -816,6 +858,11 @@ Content-Type: application/json
 
 **URL**: `/admin/rab/multi-schedule`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/rab/multi-schedule`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -882,6 +929,11 @@ Grafik yang menampilkan:
 ---
 
 # 5. Surat Penawaran
+
+**URL**: `/admin/quotations`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/quotations`  
 **Peran**: ADMIN, EDITOR  
@@ -1030,6 +1082,11 @@ Sama dengan form create, dengan data yang sudah terisi.
 
 **URL**: `/admin/submissions`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/submissions`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -1129,6 +1186,11 @@ Halaman ini adalah aggregated view untuk review lintas-proyek.
 
 **URL**: `/admin/workforce`  
 **Peran**: Semua (ADMIN, EDITOR, USER)  
+
+---
+
+**URL**: `/admin/workforce`  
+**Peran**: Semua (ADMIN, EDITOR, USER)  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -1206,6 +1268,11 @@ Dashboard menyediakan tautan ke sub-modul:
 ---
 
 # 8. Database Worker
+
+**URL**: `/admin/workforce/workers`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/workforce/workers`  
 **Peran**: ADMIN, EDITOR  
@@ -1336,6 +1403,11 @@ Daftar jabatan yang tersedia:
 
 **URL**: `/admin/workforce/assessments`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/workforce/assessments`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -1447,6 +1519,11 @@ Tampilan read-only dengan semua detail assessment termasuk:
 ---
 
 # 10. Penugasan (Assignments)
+
+**URL**: `/admin/workforce/assignments`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/workforce/assignments`  
 **Peran**: ADMIN, EDITOR  
@@ -1574,6 +1651,11 @@ Jika penugasan memerlukan resources:
 ---
 
 # 11. Execution & Dokumentasi
+
+**URL**: `/admin/workforce/executions`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/workforce/executions`  
 **Peran**: ADMIN, EDITOR  
@@ -1737,6 +1819,11 @@ Fitur:
 
 **URL**: `/admin/workforce/qc`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/workforce/qc`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -1864,6 +1951,11 @@ Jika ada yang tidak sesuai, buat finding:
 
 **URL**: `/admin/workforce/method-statements`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/workforce/method-statements`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -1972,6 +2064,11 @@ Tampilan read-only dengan semua sections.
 
 **URL**: `/admin/workforce/qc-templates`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/workforce/qc-templates`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -2056,6 +2153,11 @@ Template terdiri dari checklist items:
 ---
 
 # 15. Lesson Learned
+
+**URL**: `/admin/workforce/lesson-learned`  
+**Peran**: Semua (ADMIN, EDITOR, USER)  
+
+---
 
 **URL**: `/admin/workforce/lesson-learned`  
 **Peran**: Semua (ADMIN, EDITOR, USER)  
@@ -2156,6 +2258,11 @@ Menu untuk mendokumentasikan pembelajaran dari pelaksanaan proyek. Lesson Learne
 
 **URL**: `/admin/workforce/kpi`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/workforce/kpi`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -2243,6 +2350,11 @@ Menu untuk mengatur target KPI:
 ---
 
 # 17. Tools & Inventory
+
+**URL**: `/admin/workforce/tools`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/workforce/tools`  
 **Peran**: ADMIN, EDITOR  
@@ -2390,6 +2502,11 @@ Saat alat dikembalikan:
 
 **URL**: `/admin/ahsp`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/ahsp`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -2523,6 +2640,11 @@ Sub Total: Rp 80,250
 
 **URL**: `/admin/price-items`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/price-items`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -2639,6 +2761,11 @@ Ini memungkinkan update harga terpusat: jika Price Item diupdate, semua AHSP yan
 
 **URL**: `/admin/site-content`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/site-content`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -2721,6 +2848,11 @@ Halaman menampilkan daftar "collections" (kelompok settings):
 ---
 
 # 21. Artikel & Halaman
+
+**URL**: `/admin/contents`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/contents`  
 **Peran**: ADMIN, EDITOR  
@@ -2876,6 +3008,11 @@ Fitur editor:
 
 **URL**: `/admin/scraper`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/scraper`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -2972,6 +3109,11 @@ Sebelum confirm import:
 ---
 
 # 23. Pustaka Media
+
+**URL**: `/admin/media`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/media`  
 **Peran**: ADMIN, EDITOR  
@@ -3110,6 +3252,11 @@ Fitur edit ringan:
 
 **URL**: `/admin/seo`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/seo`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -3225,6 +3372,11 @@ Fitur AI untuk bantu optimize:
 
 **URL**: `/admin/products`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/products`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -3328,6 +3480,11 @@ Layanan dengan `featured: true` ditampilkan di:
 ---
 
 # 26. Kategori
+
+**URL**: `/admin/categories`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/categories`  
 **Peran**: ADMIN, EDITOR  
@@ -3461,6 +3618,11 @@ Seed data biasanya membuat kategori default:
 
 **URL**: `/admin/users`  
 **Peran**: ADMIN only  
+
+---
+
+**URL**: `/admin/users`  
+**Peran**: ADMIN only  
 **Auth**: `requireAdminRole("ADMIN")`
 
 ---
@@ -3576,6 +3738,11 @@ Menu untuk mengelola akun pengguna admin panel. **Hanya accessible oleh ADMIN**.
 ---
 
 # 28. Jabatan & Penanda Tangan
+
+**URL**: `/admin/roles`  
+**Peran**: ADMIN only  
+
+---
 
 **URL**: `/admin/roles`  
 **Peran**: ADMIN only  
@@ -3711,6 +3878,11 @@ Menu untuk mengelola daftar jabatan (roles) dan penanda tangan resmi. Penanda ta
 
 **URL**: `/admin/security`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/security`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -3832,6 +4004,11 @@ Password baru harus memenuhi:
 ---
 
 # 30. Audit Log
+
+**URL**: `/admin/audit-log`  
+**Peran**: ADMIN only  
+
+---
 
 **URL**: `/admin/audit-log`  
 **Peran**: ADMIN only  
@@ -3968,6 +4145,11 @@ Klik baris untuk melihat detail:
 ---
 
 # 31. Laporan Harian
+
+**URL**: `/admin/daily-reports`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/daily-reports`  
 **Peran**: ADMIN, EDITOR  
@@ -4110,6 +4292,11 @@ Fitur untuk generate laporan dari data execution:
 
 **URL**: `/admin/marketing`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/marketing`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -4182,6 +4369,11 @@ Marketing Dashboard adalah hub pusat untuk mengelola aktivitas marketing digital
 ---
 
 # 33. Campaigns
+
+**URL**: `/admin/marketing/campaigns`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/marketing/campaigns`  
 **Peran**: ADMIN, EDITOR  
@@ -4329,6 +4521,11 @@ Menu untuk membuat dan mengelola kampanye marketing (email, broadcast). Campaign
 
 **URL**: `/admin/marketing/contacts`  
 **Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/marketing/contacts`  
+**Peran**: ADMIN, EDITOR  
 **Auth**: `requireAdminRole("ADMIN", "EDITOR")`
 
 ---
@@ -4452,6 +4649,11 @@ Segment adalah dynamic group berdasarkan criteria:
 ---
 
 # 35. Broadcast Lists
+
+**URL**: `/admin/marketing/broadcast`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/marketing/broadcast`  
 **Peran**: ADMIN, EDITOR  
@@ -4589,7 +4791,12 @@ Preview jumlah penerima, estimated time, dan konfirmasi.
 
 ---
 
-# 36. Broadcast (Otomatis)
+# 36. Broadcast Center
+
+**URL**: `/admin/broadcasts`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/broadcasts`  
 **Peran**: ADMIN, EDITOR  
@@ -4599,117 +4806,246 @@ Preview jumlah penerima, estimated time, dan konfirmasi.
 
 ## Gambaran Umum
 
-Menu broadcast untuk mengirim pesan massal secara otomatis. Berbeda dengan Campaign yang untuk email marketing, Broadcast lebih ke pesan otomatis dan integrasi WhatsApp/Telegram.
+Panel broadcast terpadu untuk mengirim pesan massal ke **6 kanal**: WhatsApp,
+Email, Telegram, Instagram, Threads, dan Facebook. Halaman disusun sebagai
+**6 tab** supaya tiap alur bisa dipindai tanpa menggulir halaman panjang.
+
+| Tab | Isi |
+|-----|-----|
+| **Perangkat** | Akun pengirim per kanal + gerbang QR WhatsApp |
+| **Kampanye** | Composer bertahap (kanal → pengirim → audiens → pesan) |
+| **Antrean** | Daftar kampanye + detail pengiriman per penerima |
+| **Audiens** | Kontak broadcast + pencarian + filter consent |
+| **Template** | Template pesan WhatsApp yang dipakai bersama |
+| **Stack OSS** | Rekomendasi pustaka open source per kanal & lapisan |
+
+Dokumentasi riset lengkap pustaka open source:
+[`docs/BROADCAST-OSS-STACK.md`](../../BROADCAST-OSS-STACK.md).
 
 ---
 
-## Daftar Broadcast
+## 1. Tab Perangkat
 
-### Tampilan Tabel
+### Kartu akun pengirim
+
+Setiap koneksi ditampilkan sebagai **kartu ringkas** yang bisa dibuka
+(Kelola) — form konfigurasi lengkap hanya muncul saat dibuka, supaya tampilan
+default bisa dibaca dalam 3 detik.
 
 | Kolom | Keterangan |
 |-------|------------|
-| **Nama** | Nama broadcast |
-| **Channel** | EMAIL, WHATSAPP, TELEGRAM |
-| **Recipients** | Jumlah penerima |
-| **Status** | DRAFT, QUEUED, SENDING, SENT, FAILED |
-| **Created** | Tanggal dibuat |
-| **Sent At** | Tanggal terkirim |
-| **Aksi** | View, Send, Delete |
+| **Label** | Nama akun yang dikenali admin |
+| **Status** | Terhubung / Belum tertaut / Perlu perhatian |
+| **Aktif** | Badge AKTIF / NONAKTIF |
+| **Utama** | Badge UTAMA untuk pengirim default |
+| **Provider** | Badge provider (SMTP, Telegram Bot, OpenWA, Meta) |
+| **Account key** | Kunci internal koneksi |
+| **Identitas** | Email / nomor telepon pengirim |
+| **Metrik** | Jumlah kampanye & terkirim |
+| **Diperiksa** | Waktu terakhir tes koneksi |
 
-### Filter
+### Aksi
 
-| Filter | Keterangan |
+| Aksi | Endpoint |
+|------|----------|
+| Uji koneksi | `POST /api/broadcasts/connections/:id/test` |
+| Kelola (form) | `PATCH /api/broadcasts/connections/:id` |
+| Hapus | `DELETE /api/broadcasts/connections/:id` |
+| Taut WhatsApp (QR) | `POST /api/broadcasts/connections/whatsapp/quick-connect` |
+
+### Field form koneksi
+
+| Field | Tipe | Keterangan |
+|-------|------|------------|
+| **Nama akun** | text | Wajib |
+| **Identitas pengirim** | text | Email / nomor |
+| **Provider** | select | Tergantung kanal |
+| **Mode** | select | Production / Experimental |
+| **Prioritas** | number | Auto-route memakai nilai lebih tinggi lebih dulu |
+| **Bobot** | number | Proporsi pembagian kiriman |
+| **Limit / jam** | number | Batas kirim per jam |
+| **Limit / hari** | number | Batas kirim per hari |
+| **Aktifkan akun ini** | checkbox | |
+| **Jadikan pengirim utama** | checkbox | |
+
+### Gerbang WhatsApp
+
+Tautan WhatsApp **tidak lewat JSON** — cukup nama perangkat lalu pindai QR
+(atau kode pairing 8 karakter).
+
+| Metode | Keterangan |
 |--------|------------|
-| **Channel** | EMAIL, WHATSAPP, TELEGRAM |
-| **Status** | Status broadcast |
+| **QR** | Tampil sebagai gambar, auto-refresh saat kedaluwarsa |
+| **Kode pairing** | Untuk perangkat tanpa kamera |
 
 ---
 
-## Channel Providers
+## 2. Tab Kampanye (Composer)
 
-| Channel | Provider | Keterangan |
-|---------|----------|------------|
-| **EMAIL** | SMTP | Email via SMTP server |
-| **WHATSAPP** | OpenWA / Official | WhatsApp via gateway self-hosted (OpenWA) |
-| **TELEGRAM** | Bot API | Telegram Bot |
+Empat langkah berurutan:
 
-### Provider Status
+| Langkah | Isi |
+|---------|-----|
+| **1 — Kanal** | Pilih kanal (6 tombol), tampil jumlah akun aktif per kanal |
+| **2 — Pengirim & Audiens** | Akun pengirim (atau auto-route), tipe audiens, filter tag |
+| **3 — Pesan** | Judul, subjek (Email), template (WhatsApp), isi pesan, URL media |
+| **4 — Ringkasan** | Panel samping: kanal, pengirim, audiens, panjang pesan, media |
 
-| Status | Arti |
+### Tipe audiens
+
+| Nilai | Label |
+|-------|-------|
+| `CONSENTED_ONLY` | Hanya yang menyetujui |
+| `ALL_CONTACTS` | Semua kontak |
+| `TAGGED` | Kontak bertag |
+
+### Aturan penting
+
+- **Media wajib** untuk Instagram (modul opensource hanya bisa mengunggah foto).
+- **Template WhatsApp** mengisi isi pesan otomatis — admin tetap bisa menyunting.
+- Kanal dikirim lewat **hidden input** `name="channel"` (pilihan visual memakai
+  tombol React, bukan `<select>`).
+
+---
+
+## 3. Tab Antrean
+
+Daftar kampanye dengan filter status:
+
+| Filter | Arti |
 |--------|------|
-| **CONNECTED** | Tersambung |
-| **DISCONNECTED** | Putus |
-| **ERROR** | Error connection |
+| Semua / Draft / Terkirim / Sebagian / Gagal / Mengirim | |
+
+Tiap kartu menampilkan statistik **Target / Terkirim / Gagal / Terakhir kirim**,
+tombol **Kirim**, **Hapus** (dengan dialog konfirmasi), dan **Detail Pengiriman**.
+
+### Detail pengiriman
+
+Tabel per penerima: penerima, status, akun pengirim, alasan gagal. Filter
+status: Semua / Terkirim / Gagal / Dilewati / Menunggu.
 
 ---
 
-## Buat Broadcast
+## 4. Tab Audiens
 
-### Form
-
-| Field | Required | Keterangan |
-|-------|----------|------------|
-| **Nama** | Ya | Nama broadcast |
-| **Channel** | Ya | EMAIL / WHATSAPP / TELEGRAM |
-| **Recipients** | Ya | Pilih penerima |
-| **Message** | Ya | Isi pesan |
-
-### Recipient Selection
-
-| Method | Keterangan |
-|--------|------------|
-| **All Contacts** | Semua kontak |
-| **By List** | Pilih broadcast list |
-| **By Tag** | Pilih berdasarkan tags |
-| **Manual** | Masukkan manual |
+- Form tambah kontak manual: nama, email, WhatsApp, Telegram Chat ID, kanal
+  utama, tag, consent.
+- **Pencarian** mencakup nama, email, nomor, dan tag.
+- **Filter consent**: Semua · Consent · Tanpa consent.
+- Tiap baris punya aksi **Nonaktifkan** (soft delete — riwayat pengiriman
+  tetap disimpan untuk audit).
 
 ---
 
-## WhatsApp Broadcast
+## 5. Tab Template
 
-### Message Format
+Template pesan WhatsApp yang dipakai bersama seluruh perangkat tertaut.
 
-```
-Halo {name}!
+| Field | Keterangan |
+|-------|------------|
+| Nama template | Wajib |
+| Kategori | Opsional |
+| Variabel | Dipisah koma, mis. `nama, proyek` |
+| Isi pesan | Mendukung placeholder `{{nama}}` |
 
-Terima kasih telah menghubungi Sanata Construction.
+---
 
-{project_info}
+## 6. Tab Stack OSS
 
-Best regards,
-Tim Sanata
-```
+Rekomendasi pustaka open source untuk lapisan broadcast, dikelompokkan per
+adopsi:
 
-### Media Attachment
+| Kategori | Arti |
+|----------|------|
+| **Dipakai** | Sudah terpasang di aplikasi |
+| **API Resmi** | API resmi vendor (Graph API, dll.) |
+| **Rekomendasi** | Alternatif yang lebih sehat |
+| **Perlu migrasi** | Pustaka berhenti develops / di-arsipkan |
+| **Hindari** | Lisensi tidak permisif |
 
-| Tipe | Keterangan |
-|------|------------|
-| **Image** | Kirim gambar dengan caption |
-| **Document** | Kirim dokumen PDF |
-| **Video** | Kirim video |
+Panel menampilkan ringkasan jumlah per kategori, peringatan lisensi
+(Hippocratic / AGPL / BSL), dan filter per kanal.
 
-### Template (WhatsApp Official)
+### Rekomendasi utama
 
-WhatsApp Official API requires pre-approved templates:
-- Template Name
-- Language
-- Variables
+| Lapisan | Rekomendasi | Lisensi | Alasan |
+|---------|-------------|---------|--------|
+| Antrean kerja | **pg-boss** | MIT | Queue di PostgreSQL — nol infra baru (adapter Prisma, cron/RRULE, dead-letter) |
+| Antrean kerja | BullMQ + bull-board | MIT | Kalau Redis tersedia; dashboard di `/admin/queues` |
+| Gateway WhatsApp | **WAHA** | Apache-2.0 | API session/QR paling mirip OpenWA, lisensi Apache-2.0 murni |
+| Email | MJML + Mailpit | MIT | Template responsif + QA tanpa kirim sungguhan |
+| Telegram | grammY / telegram-bot-api | MIT / BSL-1.0 | Bot framework atau server lokal |
+| Media sosial | Meta Graph API | API resmi | `instagram_content_publish`, `threads_content_publish` |
+| Scheduler | node-cron (ada) / Croner | ISC / MIT | Anti-overlap + timezone Asia/Jakarta |
+| Notifikasi admin | ntfy | Apache-2.0 | Alert kegagalan kampanye, integrasi 1 curl |
+| AI content | Ollama + LiteLLM | MIT | Draft caption lokal — data klien tak keluar ke pihak ketiga |
+
+### Pustaka yang perlu dihindari
+
+| Pustaka | Masalah |
+|---------|---------|
+| `open-wa / wa-automate` | Lisensi Hippocratic + Do Not Harm — kewajiban non-komersial |
+| `threads-api` | Di-arsipkan atas permintaan Meta |
+| `instagram-private-api` | Commit terakhir 2024-08-09 |
 
 ---
 
 ## API Endpoints
 
+### Broadcast
+
 | Method | Endpoint | Keterangan |
 |--------|----------|------------|
-| GET | `/api/broadcasts` | Daftar broadcast |
-| GET | `/api/broadcasts/:id` | Detail broadcast |
-| POST | `/api/broadcasts` | Buat broadcast |
-| PUT | `/api/broadcasts/:id` | Update broadcast |
-| DELETE | `/api/broadcasts/:id` | Hapus broadcast |
-| POST | `/api/broadcasts/:id/send` | Kirim broadcast |
-| POST | `/api/broadcasts/:id/cancel` | Batalkan |
-| GET | `/api/broadcasts/:id/status` | Status pengiriman |
+| GET | `/api/broadcasts/overview` | Ringkasan + koneksi + kontak + kampanye |
+| GET | `/api/broadcasts/campaigns` | Daftar kampanye |
+| POST | `/api/broadcasts/campaigns` | Buat draft kampanye |
+| PATCH | `/api/broadcasts/campaigns/:id` | Update kampanye |
+| DELETE | `/api/broadcasts/campaigns/:id` | Hapus kampanye |
+| POST | `/api/broadcasts/campaigns/:id/send` | Kirim kampanye |
+| GET | `/api/broadcasts/campaigns/:id/deliveries` | Detail pengiriman per penerima |
+
+> **Penting** — route `/campaigns/:id/deliveries` harus didaftarkan **sebelum**
+> `/campaigns/:id`, karena Express mencocokkan path berurutan.
+
+### Koneksi
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| GET | `/api/broadcasts/connections` | Daftar akun pengirim |
+| POST | `/api/broadcasts/connections` | Tambah akun |
+| POST | `/api/broadcasts/connections/whatsapp/quick-connect` | Buat perangkat WhatsApp |
+| PATCH | `/api/broadcasts/connections/:id` | Update akun |
+| DELETE | `/api/broadcasts/connections/:id` | Hapus akun |
+| POST | `/api/broadcasts/connections/:id/test` | Tes koneksi |
+| GET | `/api/broadcasts/connections/:id/session` | Status session |
+| POST | `/api/broadcasts/connections/:id/session` | Mulai session |
+| POST | `/api/broadcasts/connections/:id/session/refresh` | Refresh QR |
+| POST | `/api/broadcasts/connections/:id/session/pair` | Kode pairing |
+| DELETE | `/api/broadcasts/connections/:id/session` | Putuskan session |
+
+### Kontak & Template
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| GET | `/api/broadcasts/contacts` | Daftar kontak |
+| POST | `/api/broadcasts/contacts` | Tambah kontak |
+| PATCH | `/api/broadcasts/contacts/:id` | Update kontak |
+| DELETE | `/api/broadcasts/contacts/:id` | Nonaktifkan kontak |
+| GET | `/api/whatsapp-templates` | Daftar template |
+| POST | `/api/whatsapp-templates` | Buat template |
+| PUT | `/api/whatsapp-templates/:id` | Update template |
+| DELETE | `/api/whatsapp-templates/:id` | Hapus template |
+
+---
+
+## Catatan Teknis
+
+| Item | Keterangan |
+|------|------------|
+| Autentikasi | JWT + role ADMIN/EDITOR (semua endpoint) |
+| Rate limit | Write limiter pada operasi tulis |
+| Pengiriman | Bertahap per batch, jeda antar akun, auto-fallback bila satu akun gagal |
+| Audit | Riwayat pengiriman tetap ada walau kontak/kampanye dihapus |
 
 ---
 
@@ -4719,6 +5055,11 @@ WhatsApp Official API requires pre-approved templates:
 ---
 
 # 37. Pesan Masuk
+
+**URL**: `/admin/inquiries`  
+**Peran**: ADMIN, EDITOR  
+
+---
 
 **URL**: `/admin/inquiries`  
 **Peran**: ADMIN, EDITOR  
@@ -4929,6 +5270,11 @@ Pesan Masuk (NEW)
 
 **URL**: `/admin/login`  
 **Peran**: Semua (public page)  
+
+---
+
+**URL**: `/admin/login`  
+**Peran**: Semua (public page)  
 **Auth**: Tidak ada (halaman publik)
 
 ---
@@ -5088,3 +5434,1850 @@ Jika fitur tersedia:
 ---
 
 *Kembali ke [Daftar Isi](../README.md) | [Menu Sebelumnya](./37-inquiries.md)*
+
+
+---
+
+# 39. Media Sosial
+
+**URL**: `/admin/social-media`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/social-media`  
+**Peran**: ADMIN, EDITOR  
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")` + `requireAuth` di router backend  
+**Menu**: Prospek → Media Sosial  
+**Pustaka**: `threads-api` (MIT), `instagram-private-api` (MIT), `puppeteer` (Apache-2.0)
+
+---
+
+## Gambaran Umum
+
+Panel admin untuk mengelola akun **Instagram**, **Threads**, dan **Facebook** Sanata
+**tanpa API key berbayar**. Modul ini memakai pustaka komunitas open source yang
+meng_wrap endpoint internal Meta — tidak ada pendaftaran developer app, tidak ada
+review, tidak ada tagihan. Yang dibutuhkan hanya kredensial akun media sosial Sanata
+sendiri.
+
+Dokumentasi lengkap modul: [`../SOCIAL_MEDIA_MODULE.md`](../SOCIAL_MEDIA_MODULE.md).
+
+---
+
+## Kapabilitas per Platform
+
+| Platform | Baca Profil | Sinkron Post | Publish | Butuh Login |
+|---|:---:|:---:|:---:|:---:|
+| Threads | ✅ | ✅ | ✅ | ✅ |
+| Instagram | ✅ | ✅ | ✅ | ✅ |
+| Facebook | ⚠️ metadata saja | ⚠️ tautan publik | ❌ | ❌ |
+
+> Facebook tidak mendukung publish lewat modul opensource — publish FB tetap
+> lewat Meta Graph API (koneksi broadcast `FACEBOOK_META`).
+
+---
+
+## Ringkasan Angka (Kartu Statistik)
+
+| Kartu | Sumber |
+|---|---|
+| **Total Akun** | jumlah baris `SocialAccount` |
+| **Sesi Aktif** | akun dengan `sessionStatus = CONNECTED` |
+| **Total Post** | `meta.total` dari `GET /social/posts` |
+| **Per Platform** | agregasi post per platform |
+
+---
+
+## Panel 1 — Tambah Akun
+
+Tombol **Tambah Akun** di header membuka formulir.
+
+| Field | Wajib | Keterangan |
+|---|:---:|---|
+| **Platform** | ✅ | Threads / Instagram / Facebook |
+| **Username / Handle** | ✅ | Tanpa `@`, mis. `sanata.construction` |
+| **Password** | ❌ | Wajib untuk publish. Kosongkan bila hanya scrape. |
+| **Label** | ❌ | Nama internal, mis. "Akun Utama Sanata" |
+
+Di bawah formulir tampil panel petunjuk kapabilitas platform terpilih, termasuk
+nama pustaka yang dipakai (mis. `threads-api (MIT)`).
+
+---
+
+## Panel 2 — Akun Terdaftar
+
+| Kolom | Keterangan |
+|-------|------------|
+| **Platform** | Badge dengan ikon platform |
+| **Username** | `@handle` + nama tampilan bila ada |
+| **Sesi** | `CONNECTED` / `DISCONNECTED` / `ERROR` |
+| **Kredensial** | `Tersimpan` / `Belum ada` (password tidak pernah dikirim ke klien) |
+| **Post** | jumlah post tersimpan untuk akun |
+| **Aktif** | `YA` / `TIDAK` |
+| **Sinkron Terakhir** | timestamp `lastSyncedAt` |
+
+**Filter**: dropdown platform (Semua / Instagram / Threads / Facebook).
+
+### Aksi per baris (ikon)
+
+| Ikon | Aksi | Endpoint |
+|---|---|---|
+| Masuk | Jalankan login sesi | `POST /social/accounts/:id/login` |
+| Unduh | Sinkronkan post terbaru | `POST /social/accounts/:id/sync` |
+| Kirim | Buka form publish | `POST /social/accounts/:id/publish` |
+| Refresh | Aktif/nonaktifkan akun | `PATCH /social/accounts/:id` |
+| Keluar | Hapus sesi login | `POST /social/accounts/:id/logout` |
+| Sampah | Hapus akun + post | `DELETE /social/accounts/:id` |
+
+---
+
+## Panel 3 — Publish Post
+
+Terbuka lewat ikon **Kirim** pada baris akun.
+
+| Field | Wajib | Keterangan |
+|---|:---:|---|
+| **Teks / Kaption** | ✅ | Maks 3000 karakter |
+| **URL Gambar** | ❌ | Instagram/Threads — diunduh backend lalu dikirim sebagai biner |
+| **URL Tautan** | ❌ | Disertakan sebagai attachment |
+
+Setelah sukses, panel menampilkan URL post yang dipublikasikan dan post otomatis
+masuk ke daftar **Post Tersimpan**.
+
+---
+
+## Panel 4 — Scraping Halaman Publik
+
+| Field | Wajib | Keterangan |
+|---|:---:|---|
+| **URL** | ✅ | Halaman publik Instagram/Threads/Facebook |
+
+Hasil yang ditampilkan:
+
+| Bagian | Sumber |
+|--------|--------|
+| **Judul** | `document.title` |
+| **Deskripsi** | meta `og:description` (fallback `description`) |
+| **Tautan Post** | anchor `href*="/p/"`, `"/post/"`, `"/posts/"` (maks 20) |
+
+> Backend memakai Chromium headless (Puppeteer). Halaman yang memaksa login
+> hanya menghasilkan metadata profil.
+
+---
+
+## Panel 5 — Post Tersimpan
+
+| Kolom | Keterangan |
+|-------|------------|
+| **Platform** | Badge ikon platform |
+| **Penulis** | `@authorHandle` |
+| **Caption** | Cuplikan teks post (clamp 2 baris) |
+| **Engagement** | like · komentar · repost |
+| **Waktu** | `postedAt` |
+| **Tautan** | link "Buka" ke post asli |
+
+**Pencarian**: kolom cari caption (Enter atau tombol **Cari**).
+**Filter**: mengikuti filter platform panel Akun Terdaftar.
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| GET | `/api/social/platforms` | Platform + kapabilitas |
+| GET | `/api/social/accounts` | List akun (`platform`, `search`, `page`, `limit`) |
+| POST | `/api/social/accounts` | Tambah akun |
+| GET | `/api/social/accounts/:id` | Detail akun |
+| PATCH | `/api/social/accounts/:id` | Update akun |
+| DELETE | `/api/social/accounts/:id` | Hapus akun + post |
+| POST | `/api/social/accounts/:id/login` | Login sesi |
+| POST | `/api/social/accounts/:id/logout` | Logout |
+| POST | `/api/social/accounts/:id/sync` | Sinkron post (`limit` 1–50) |
+| POST | `/api/social/accounts/:id/publish` | Publish post |
+| GET | `/api/social/posts` | List post (`platform`, `accountId`, `search`, `page`, `limit`) |
+| POST | `/api/social/scrape` | Scraping 1 URL |
+
+---
+
+## Database
+
+| Tabel | Isi |
+|-------|------|
+| `SocialAccount` | Akun per platform; kredensial & state sesi **terenkripsi** (AES-256-GCM) |
+| `SocialPost` | Post hasil sinkronisasi; unique pada `(platform, externalId)` |
+
+Relasi ke broadcast:
+- `BroadcastChannelConnection.socialAccountId` → sender account
+- `BroadcastCampaign.socialAccountId` → akun pengirim campaign
+- `BroadcastContact.threadsHandle` → handle untuk mention
+
+---
+
+## Tips
+
+1. **Pakai akun khusus** — jangan memakai akun pribadi yang mungkin ingin dijaga
+   privasinya. Aktifkan 2FA di sisi Meta sebagai pengaman tambahan.
+2. **Sinkron berkala** — jalankan **Sinkron** setelah setiap kali ingin melihat
+   post terbaru. Tidak ada penjadwalan otomatis.
+3. **Cek Kredensial** — badge "Belum ada" berarti password belum tersimpan;
+   publish akan ditolak sampai kredensial tersedia.
+4. **Login dari IP server** — Meta memblokir IP datacenter. Bila login gagal
+   dengan `Sync login experiment failed`, coba dari IP residential.
+5. **Hapus akun = hapus post** — post yang tersimpan ikut terhapus permanen.
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---------|----------|--------|
+| `ReferenceError: __name is not defined` | Helper esbuild masuk ke konteks browser | Sudah diperbaiki — skrip browser ditulis sebagai string murni |
+| Login gagal: `Sync login experiment failed` | Password salah / 2FA aktif / IP diblokir | Verifikasi password, nonaktifkan 2FA sementara, coba IP residential |
+| `Publish Facebook belum didukung` | Butuh app review Graph API | Gunakan koneksi broadcast `FACEBOOK_META` |
+| Scrape dapat halaman "Log in" | Halaman memaksa login | readership publik terbatas — pakai fitur **Sinkron** |
+| Upload gambar ditolak | API seluler butuh biner | Backend sudah mengunduh otomatis; pastikan URL gambar publik & stabil |
+| `Missing access token` | Belum login admin | Login ulang di `/admin/login` |
+
+---
+
+*Kembali ke [Daftar Isi](../README.md) | [Menu Sebelumnya](./38-login.md)*
+
+
+---
+
+# 40. Riset Topik Media Sosial
+
+**URL**: `/admin/social-topics`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/social-topics`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")` di page + `requireAuth`/`requireRole` di router backend
+**Menu**: Prospek → Riset Topik
+
+---
+
+## Gambaran Umum
+
+Panel riset topik lintas sumber untuk mencari ide konten. Hasil pencarian bisa
+langsung disimpan sebagai **topik tersimpan** sehingga dapat dipakai kembali
+saat menyusun kalender konten atau menulis artikel.
+
+Berbeda dengan menu **Media Sosial** (yang mengelola akun & posting), menu ini
+hanya **mencari & menyimpan topik** — tidak butuh login ke akun mana pun.
+
+---
+
+## Sumber Riset
+
+| Sumber | Metode | Butuh Login |
+|---|---|:---:|
+| Instagram | Halaman hashtag publik | ❌ |
+| Threads | Halaman hashtag publik | ❌ |
+| Google News | RSS feed `news.google.com/rss/search` | ❌ |
+| Facebook | Hanya scraping URL manual | ❌ |
+| Web | Scrape satu URL halaman publik | ❌ |
+
+---
+
+## Endpoint Backend
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/social-topics/sources` | Daftar sumber + kemampuannya |
+| `POST` | `/api/social-topics/search` | Cari topik pada beberapa sumber sekaligus |
+| `POST` | `/api/social-topics/scrape` | Scrape satu URL halaman publik |
+| `GET` | `/api/social-topics` | Daftar topik tersimpan (filter `search`, `platform`, `limit`) |
+| `DELETE` | `/api/social-topics/:id` | Hapus satu topik tersimpan |
+
+Body `POST /search`:
+
+```json
+{
+  "keyword": "renovasi rumah",
+  "sources": ["INSTAGRAM", "THREADS", "GOOGLE_NEWS"],
+  "limit": 20,
+  "save": true
+}
+```
+
+> Endpoint `search` & `scrape` mengembalikan `errors[]` — sumber yang gagal
+> dilaporkan sebagai peringatan, bukan dilempar sebagai exception. Satu sumber
+> down tidak menggagalkan seluruh pencarian.
+
+---
+
+## Client Frontend
+
+| Berkas | Peran |
+|---|---|
+| `frontend-next/src/lib/socialTopicApi.ts` | Server-side fetch (`adminApi`, cookie JWT) |
+| `frontend-next/src/lib/socialTopicClient.ts` | Client-side fetch (`adminApi.client`, cookie + header) |
+| `frontend-next/src/lib/socialTopicResources.ts` | Tipe domain + `buildTopicQuery()` |
+
+**Aturan:** Server Component **wajib** memakai `socialTopicApi`. `socialTopicClient`
+membaca `document.cookie` yang tidak ada di server → request terkirim tanpa header
+`Authorization` → backend membalas 401 → halaman gagal dimuat.
+
+---
+
+## Komponen
+
+| Komponen | Peran |
+|---|---|
+| `page.tsx` | Server Component — ambil sumber & topik, terapkan filter dari `searchParams` |
+| `components/SocialTopicSearch.tsx` | Client — form pencarian multi-sumber + hasil |
+| `components/SocialTopicTable.tsx` | Client — tabel topik tersimpan + hapus |
+
+Filter (`search`, `platform`, `page`) dikirim ke server lewat query string
+(`form method="get"`), bukan polling dari browser.
+
+---
+
+## Batasan
+
+| Item | Status | Catatan |
+|---|:---:|---|
+| Instagram/Threads dari IP server | ⚠️ | Meta memblokir IP datacenter untuk *scraping login*. Pencarian hashtag publik tetap bisa, tapi hasil bisa kosong. |
+| Publish langsung ke platform | ❌ | Tidak ada di menu ini — publish lewat menu Media Sosial / Broadcast. |
+| Jadwal pencarian otomatis | ❌ | Belum diimplementasikan; pencarian dipicu manual dari panel. |
+| SSR pada `POST /scrape` | ⚠️ | Perlu allowlist domain untuk deployment internet-facing (anti-SSRF). |
+
+
+---
+
+# 41. Notifikasi Admin
+
+**URL**: `/admin/admin-notifications`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/admin-notifications`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")` di page + `requireAuth`/`requireRole` di router backend
+**Menu**: Prospek → Notifikasi Admin
+
+---
+
+## Gambaran Umum
+
+Notifikasi internal untuk staf admin panel. Berbeda dari **Pesan Masuk**
+(`/admin/inquiries`, pesan dari calon klien lewat situs), menu ini menampilkan
+aktivitas **internal** — pesan WhatsApp masuk lewat gateway OpenWA, progres RAB,
+hasil QC, publish media sosial, dan sistem.
+
+Notifikasi dibuat otomatis oleh backend saat terjadi aktivitas; admin tidak
+perlu menambahkannya manual.
+
+---
+
+## Jenis Notifikasi
+
+| Jenis | Label | Pemicu |
+|---|---|---|
+| `INQUIRY` | Inquiry | Pesan baru dari form kontak / WhatsApp |
+| `QC` | QC | Temuan atau laporan quality control |
+| `PROGRESS` | Progress | Pembaruan progres proyek |
+| `CONTENT` | Content | Konten situs diperbarui |
+| `BROADCAST` | Broadcast | Pesan WhatsApp masuk via OpenWA |
+| `SOCIAL` | Social | Sinkronisasi/publish media sosial |
+| `SYSTEM` | System | Peristiwa sistem (mis.igatek webhook) |
+
+---
+
+## Endpoint Backend
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/admin-notifications` | Daftar notifikasi + `meta.unreadCount` (filter `type`, `unreadOnly`, `limit`) |
+| `GET` | `/api/admin-notifications/unread-count` | Jumlah belum dibaca (untuk lencana sidebar) |
+| `POST` | `/api/admin-notifications/read-all` | Tandai semua dibaca, balas jumlah yang diubah |
+| `PATCH` | `/api/admin-notifications/:id/read` | Tandai satu sebagai dibaca |
+| `DELETE` | `/api/admin-notifications/:id` | Hapus satu notifikasi |
+
+Router berada di `backend/src/routes/adminNotification.routes.ts`; service di
+`backend/src/services/adminNotification.service.ts`.
+
+---
+
+## Lencana Sidebar
+
+`frontend-next/src/app/admin/(dashboard)/layout.tsx` memanggil
+`getUnreadAdminNotificationCount()` dan meneruskan hasilnya ke `AdminShell`
+lewat prop `badges`. Lencana disembunyikan bila jumlah = 0, dan kegagalan
+permintaan tidak menjatuhkan panel (di-`catch` → `0`).
+
+---
+
+## Struktur Frontend
+
+| Berkas | Peran |
+|---|---|
+| `page.tsx` | **Server Component** — ambil data via `socialTopicApi`, teruskan ke tabel client |
+| `AdminNotificationTable.tsx` | Client Component — tandai dibaca, tandai semua, hapus |
+
+**Aturan:** `page.tsx` **tidak boleh** ber-directive `"use client"` sambil
+memuat `async function PageContent()`. React tidak mendukung async client
+component; pemanggilan API-nya akan berjalan di browser dan gagal.
+
+---
+
+## Interaksi
+
+| Aksi | Perilaku |
+|---|---|
+| Klik judul pesan | Membuka baris detail berisi isi pesan penuh + tautan menu terkait |
+| Ikon centang hijau | Tandai satu notifikasi sebagai dibaca |
+| Tombol "Tandai Semua Dibaca" | Tandai seluruh notifikasi sebagai dibaca |
+| Ikon tong sampah | Hapus notifikasi (dengan dialog konfirmasi) |
+| Dropdown jenis | Filter per jenis — dikirim ke server lewat query string |
+
+Notifikasi yang belum dibaca ditandai dengan titik emas di kiri judul dan baris
+latar sedikit lebih terang.
+
+
+---
+
+# 42. Percakapan Klien
+
+**URL**: `/admin/conversations`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/conversations`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")` di page + `requireAuth`/`requireRole` di router backend
+**Menu**: Prospek → Percakapan Klien
+
+---
+
+## Gambaran Umum
+
+Panel dua kolom untuk membaca dan membalas pesan klien yang masuk lewat portal
+klien (`/client/project/[id]?tab=chat`). Satu percakapan per proyek RAB.
+
+Kolom kiri berisi daftar percakapan (nama klien, nomor RAB, cuplikan pesan
+terakhir, lencana belum dibaca). Kolom kanan berisi thread pesan lengkap plus
+kotak kirim.
+
+---
+
+## Endpoint Backend
+
+Base: `/api/admin/conversations` — router terpisah
+(`backend/src/routes/conversation-admin.routes.ts`), **dipasang satu kali**.
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/admin/conversations` | Daftar percakapan (`limit`, `offset`, `status`) |
+| `GET` | `/api/admin/conversations/:convId` | Detail satu percakapan + proyek + pesan terakhir |
+| `GET` | `/api/admin/conversations/:convId/messages` | Pesan (`limit`, `cursor`) |
+| `POST` | `/api/admin/conversations/:convId/messages` | Kirim balasan |
+| `PATCH` | `/api/admin/conversations/:convId/read` | Tandai pesan klien sebagai dibaca |
+
+### Mengapa router admin dipisah
+
+Router `conversation.routes.ts` berisi route klien **dan** route admin. Kalau
+file yang sama di-mount dua kali (`/client` dan `/admin/conversations`), route
+admin ikut terpasang di bawah `/api/client/admin/...` **tanpa middleware** —
+siapa pun tanpa token bisa membaca seluruh percakapan klien. Karena itu route
+admin dipisah ke file sendiri dan di-mount sekali.
+
+### `convId` = ID conversation, bukan ID RAB
+
+`GET /:convId` mencari conversation berdasarkan `id`. Jangan pakai
+`getOrCreateConversation(clientId, rabId)` — fungsi itu memvalidasi
+`ClientProjectAccess` (hak akses **klien**), sehingga untuk admin selalu gagal
+dan bisa membuat conversation baru untuk RAB yang tidak diminta. Service
+khususnya: `getConversationForAdmin(convId)` di
+`backend/src/services/conversation.service.ts`.
+
+---
+
+## Perilaku
+
+| Aksi | Perilaku |
+|---|---|
+| Klik percakapan di kiri | Membuka thread di kanan, URL diperbarui ke `?conv=<id>` |
+| Membuka percakapan | Pesan dari klien otomatis ditandai sudah dibaca (`PATCH .../read`) |
+| Enter | Kirim pesan |
+| Shift+Enter | Baris baru |
+| Kirim balasan | Klien menerima notifikasi + event realtime (`message:new`) |
+
+Pesan yang belum dibaca klien diberi penanda "dibaca klien" di bawah balasan.
+
+---
+
+## Client Frontend
+
+| Berkas | Peran |
+|---|---|
+| `frontend-next/src/lib/conversationAdminApi.ts` | Server-side fetch (`adminApi`, cookie JWT) |
+| `frontend-next/src/lib/conversationAdminClient.ts` | Client-side fetch (`adminApi.client`) |
+| `frontend-next/src/lib/conversationAdminResources.ts` | Tipe domain |
+| `frontend-next/src/app/admin/(dashboard)/conversations/page.tsx` | Server Component |
+| `.../conversations/AdminConversationsBoard.tsx` | Client Component (daftar + thread + kirim) |
+
+**Catatan:** `sendAdminMessage()` mengembalikan **satu objek pesan**, bukan
+daftar pesan — backend membalas pesan yang baru dibuat.
+
+
+---
+
+# 43. Wilayah & Sumber Harga
+
+**URL**: `/admin/referensi-harga/wilayah`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/referensi-harga/wilayah`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")`
+
+---
+
+## Gambaran Umum
+
+Halaman ini mengelola dua master data yang dipakai modul **Referensi Harga AHSP**:
+
+| Tab | Isi | Tabel DB |
+|-----|-----|----------|
+| **Daerah** | Kota/kabupaten beserta provinsi & pulau | `Region` |
+| **Sumber Harga** | Asal data harga (manual, import Excel, scraping) | `HargaSource` |
+
+Kedua endpoint backend sudah tersedia sejak awal; halaman ini adalah lapisan UI
+yang sebelumnya belum ada — tanpa halaman ini, user tidak bisa menambah daerah
+baru dari panel dan hanya bisa rely on seed data.
+
+---
+
+## Tab: Daerah
+
+### Kolom Tabel
+
+| Kolom | Keterangan |
+|-------|------------|
+| **Kode** | Kode unik 3 huruf (mis. `JKT`). Otomatis uppercase. Maks 10 karakter |
+| **Nama Daerah** | Nama kota/kabupaten (mis. `Jakarta`) |
+| **Provinsi** | Opsional |
+| **Pulau** | Opsional — dipakai untuk pengelompokan/urutan daftar |
+| **Status** | Badge `Aktif` / `Nonaktif` |
+| **Aksi** | Aktif/nonaktif · Ubah (pencil) · Hapus (trash) |
+
+### Form Tambah / Ubah
+
+| Field | Wajib | Aturan |
+|-------|-------|--------|
+| Kode | ✅ | Unik. Konflik → pesan "Region dengan kode X sudah ada" |
+| Nama | ✅ | Maks 100 karakter |
+| Provinsi | — | Maks 100 karakter |
+| Pulau | — | Maks 50 karakter |
+
+### Aturan Hapus
+
+Backend menolak penghapusan bila region masih dipakai harga referensi:
+
+```
+Tidak dapat menghapus: region ini digunakan oleh N harga referensi
+```
+
+Delete region **wajib** lewat dialog konfirmasi (`ConfirmDialog`).
+
+---
+
+## Tab: Sumber Harga
+
+### Kolom Tabel
+
+| Kolom | Keterangan |
+|-------|------------|
+| **Nama** | Nama sumber data |
+| **Jenis** | `Manual` · `Import Excel` · `Scraping` |
+| **Base URL** | URL sumber untuk scraping (opsional) |
+| **Scraping Terakhir** | Waktu scrape terakhir, `—` bila belum pernah |
+| **Status** | Badge `Aktif` / `Nonaktif` |
+| **Aksi** | Aktif/nonaktif · Ubah (pencil) · Hapus (trash) |
+
+### Form Tambah / Ubah
+
+| Field | Wajib | Aturan |
+|-------|-------|--------|
+| Nama | ✅ | Maks 100 karakter |
+| Jenis | — | Enum `SourceType`: `MANUAL` / `EXCEL_IMPORT` / `SCRAPED` |
+| Base URL | — | Harus URL valid |
+| CSS Selectors | — | String bebas, mis. `harga: .price, satuan: .unit` |
+
+---
+
+## API Endpoints
+
+Semua di bawah `requireAuth` + `requireRole("ADMIN", "EDITOR")`.
+
+### Daerah
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| `GET` | `/api/harga-referensi/regions/list` | Daftar daerah aktif (diurutkan pulau → nama) |
+| `GET` | `/api/harga-referensi/regions/list?includeInactive=1` | Daftar daerah aktif **dan** nonaktif |
+| `POST` | `/api/harga-referensi/regions` | Tambah daerah |
+| `PUT` | `/api/harga-referensi/regions/:id` | Ubah daerah (termasuk `isActive`) |
+| `DELETE` | `/api/harga-referensi/regions/:id` | Hapus daerah (butuh role ADMIN) |
+
+### Sumber Harga
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| `GET` | `/api/harga-referensi/sources/list` | Daftar sumber aktif |
+| `GET` | `/api/harga-referensi/sources/list?includeInactive=1` | Daftar sumber aktif **dan** nonaktif |
+| `POST` | `/api/harga-referensi/sources` | Tambah sumber |
+| `PUT` | `/api/harga-referensi/sources/:id` | Ubah sumber (termasuk `isActive`) |
+| `DELETE` | `/api/harga-referensi/sources/:id` | Hapus sumber (butuh role ADMIN) |
+
+### Aktivasi / Nonaktivasi
+
+Tombol status memakai `PUT` dengan body `{ "isActive": false }`. Halaman
+pengelolaan wilayah memanggil daftar **dengan** `includeInactive=1` supaya
+daerah/sumber yang dinonaktifkan tetap terlihat dan bisa diaktifkan kembali —
+tanpa itu, item nonaktif akan hilang dari UI dan mustahil dipulihkan.
+
+---
+
+## Catatan Teknis
+
+### Dua sumber kebenaran untuk tipe data
+
+`Region`, `HargaSource`, `HargaReferensi`, `HargaStatistics`, dan `HargaComparison`
+didefinisikan **sekali** di `frontend-next/src/lib/hargaClient.ts`. `adminResources.ts`
+hanya meng-`import type` dari sana — tidak mendefinisikan salinan. Kalau kedua file
+mendefinisikan tipe yang sama, build gagal dengan error "not assignable".
+
+### Server vs client API
+
+| Konteks | Fungsi yang dipakai |
+|---------|-------------------|
+| Server Component (`page.tsx`) | `adminFetch` dari `@/lib/adminApi` (cookie server-side) |
+| Client Component (`WilayahPanel.tsx`) | `adminFetch` dari `@/lib/adminApi.client` (cookie + header Authorization) |
+
+`adminApi.client` membaca `document.cookie` — tidak ada di server. Memakainya di
+Server Component berarti request tanpa header Authorization → 401.
+
+### Pitfall: `NEXT_PUBLIC_API_TOKEN` mati
+
+Dulu `referensi-harga/compare`, `referensi-harga/online`, dan
+`referensi-harga/[id]/edit` mengirim header:
+
+```ts
+Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN || ""}`
+```
+
+Variabel itu **tidak pernah didefinisikan** di env mana pun (`.env`, `.env.local`,
+`.env.example`). Akibatnya setiap request terkirim dengan `Bearer ` kosong dan
+backend membalas **401 "Missing access token"** — seluruh halaman tersebut tidak
+fungsional, bukan cuma satu tombol.
+
+Perbaikan: semua panggilan memakai fungsi dari `@/lib/hargaClient` yang sudah
+mengambil token dari cookie `admin_access`.
+
+### Pitfall: `regionId: "default"`
+
+`referensi-harga/online` menyimpan hasil scraping dengan `regionId: "default"` —
+literal yang **tidak ada** di tabel `Region`. Foreign key violation → 500.
+
+Perbaikan: halaman scraping kini punya dropdown "Region tujuan penyimpanan" yang
+diisi dari `GET /harga-referensi/regions/list`, default ke region pertama.
+
+### Pitfall: `useConfirm(true)` membuat dialog hapus tidak bisa dipakai
+
+`useConfirm(pending)` memakai argumen `pending` untuk menentukan apakah tombol
+konfirmasi tampil sebagai "Memproses..." (dan `disabled`). Kalau dipanggil
+dengan `true` statis, dialog langsung tampil "Memproses..." dan tombol
+konfirmasinya **tidak bisa diklik** — user tidak pernah bisa menyetujui
+penghapusan.
+
+Pola yang benar (dipakai seluruh halaman admin lain):
+
+```tsx
+const [isPending, startTransition] = useTransition();
+const { ask, dialogProps } = useConfirm(isPending);
+```
+
+### Pitfall: `PUT` diam-diam membuang `isActive`
+
+Controller menyalin field secara manual dari body hasil `zod.parse`. Field
+yang tidak ikut disalin akan hilang — termasuk `isActive`, sehingga tombol
+aktif/nonaktif tampak jalan tetapi statusnya tidak pernah berubah.
+
+### Pitfall: validator menolak `null` untuk field opsional
+
+Frontend mengirim `null` untuk field opsional yang dikosongkan (`province`,
+`island`, `baseUrl`, `selectors`). Kalau schema hanya mengizinkan
+`string | undefined`, request ditolak **422 "Expected string, received null"** —
+user tidak bisa menyimpan daerah tanpa provinsi.
+
+Perbaikan: `z.string().max(N).optional().nullable()`.
+
+Catatan: nilai `null` **tidak boleh** di-transform jadi `undefined`
+(`.transform(v => v ?? undefined)`), karena saat update nilai `null` akan
+hilang dan user tidak bisa mengosongkan field yang sebelumnya terisi.
+Service yang menerima `null` harus menyimpannya sebagai `null`.
+
+### Pitfall: streaming Next.js butuh tab browser dalam keadaan visible
+
+Halaman Next.js streamed (`template[id^="B:"]` + `div[id^="S:"]`) hanya
+di-reveal lewat `requestAnimationFrame`. Browser yang sedang ter-minimise /
+tab tersembunyi **tidak pernah menjalankan rAF**, sehingga halaman tertahan di
+skeleton selamanya — bukan bug aplikasi.
+
+Gejalanya: HTML sudah berisi isi halaman (`div` tersembunyi), tapi `main`
+kosong dan spinner berputar tanpa henti. Solusi saat menguji: pastikan tab
+browser aktif (`document.visibilityState === "visible"`).
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|--------|---------|--------|
+| 401 saat memuat halaman | Cookie `admin_access` habis/kedaluwarsa | Logout lalu login ulang |
+| "Host ... tidak ada di daftar izin scraping" | `SCRAPE_ALLOWED_HOSTS` diisi tapi host tidak ada di daftar | Tambahkan hostnya ke env, atau kosongkan nilainya |
+| Hapus daerah ditolak | Region masih dipakai harga referensi | Hapus/tindahkan harga referensinya dulu |
+| "Kode region sudah digunakan" | Kode duplikat | Gunakan kode berbeda |
+| Daftar daerah kosong | Seed region belum dijalankan | `cd backend && npx tsx prisma/seed.ts` |
+
+---
+
+*Untuk detail menu Referensi Harga utama, lihat [Harga Satuan](#19-harga-satuan)
+dan bagian Referensi Harga di README utama.*
+
+
+---
+
+# 44. Harga Daerah pada AHSP
+
+**URL**: `/admin/ahsp?regionId=<regionId> · /admin/referensi-harga/new · /admin/referensi-harga/[id]/edit`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/ahsp?regionId=<regionId>` · `/admin/referensi-harga/new` · `/admin/referensi-harga/[id]/edit`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")`
+
+---
+
+## Gambaran Umum
+
+Modul Referensi Harga storing harga material **per daerah**, sementara master
+`PriceItem` hanya menyimpan satu harga satuan global. Tanpa tautan
+(`HargaReferensi.priceItemId`), harga daerah tidak pernah dipakai — perhitungan
+AHSP selalu jatuh ke harga master.
+
+Dokumen ini menjelaskan cara mengaitkan keduanya.
+
+---
+
+## Model Data
+
+| Tabel | Peran | Relasi |
+|-------|-------|--------|
+| `PriceItem` | Master harga satuan (upah, bahan, alat) | 1 → N `HargaReferensi` |
+| `Region` | Master daerah | 1 → N `HargaReferensi` |
+| `HargaReferensi` | Harga daerah (satu baris per item/daerah/sumber) | → `Region`, → `PriceItem?` |
+| `HargaHistory` | Jejak perubahan harga | → `HargaReferensi?` |
+
+Kolom kunci `HargaReferensi.priceItemId` — **opsional**, tapi tanpa itu baris
+harga daerah tidak pernah dipakai AHSP.
+
+---
+
+## Urutan Prioritas Harga
+
+Diimplementasikan di `backend/src/services/hargaAggregator.service.ts`
+(`resolveEffectivePrice` / `resolveEffectivePrices`):
+
+| # | Sumber | Kapan dipakai |
+|---|--------|---------------|
+| 1 | `HargaReferensi` tertaut `priceItemId` + `regionId` | Harga daerah spesifik — **paling akurat** |
+| 2 | `HargaReferensi` dengan `itemName` sama + `regionId` | Dicocokkan case-insensitive |
+| 3 | `PriceItem.unitPrice` (master) | Fallback |
+
+Tanpa `regionId`, hanya master harga yang dipakai. Harga tanpa daerah tidak
+boleh diam-diam dipakai untuk estimasi proyek.
+
+---
+
+## Cara Pakai
+
+### 1. Tambahkan harga daerah bertaut
+
+Buka `/admin/referensi-harga/new`:
+
+| Field | Wajib | Keterangan |
+|-------|-------|------------|
+| Nama Item | ya | Nama bahan/upah/alat |
+| Kode Item | tidak | Dipakai untuk pencocokan otomatis ke `PriceItem` |
+| Satuan | ya | Pilih dari daftar atau tulis bebas (kolom "Custom") |
+| Harga (IDR) | ya | Angka tanpa pemisah ribuan |
+| Region | ya | Daerah tujuan |
+| **Taut ke Harga Satuan** | tidak | **Penting** — dropdown master harga satuan |
+| Sumber | tidak | `MANUAL` / `EXCEL_IMPORT` / `SCRAPED - <toko>` |
+| Catatan | tidak | Keterangan bebas |
+
+Kalau "Taut ke Harga Satuan" dikosongkan, backend tetap mencoba mencocokkan
+otomatis lewat `itemCode` lalu `itemName`. Kalau cocok, tautan tetap terbentuk
+sehingga tidak perlu diisi manual.
+
+### 2. Hitung AHSP dengan acuan daerah
+
+Buka `/admin/ahsp`, pilih **"Daerah acuan"** di toolbar:
+
+- `Harga master` — semua harga dari `PriceItem.unitPrice` (default)
+- `Jakarta (JKT)` — harga bahan memakai data daerah Jakarta bila tersedia
+
+Pada baris detail komponen, harga dari daerah diberi **badge kode daerah**
+(mis. `JKT`) plus nama sumber di bawahnya. Harga master tidak diberi badge.
+
+Query param yang dikirim: `GET /api/ahsp?regionId=<regionId>`.
+
+---
+
+## Endpoint
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| GET | `/api/ahsp?regionId=<id>` | List AHSP dengan harga daerah |
+| GET | `/api/ahsp/:id?regionId=<id>` | Detail AHSP dengan harga daerah |
+| GET | `/api/harga-referensi/resolve?priceItemId=&regionId=` | Harga efektif satu price item |
+| GET | `/api/harga-referensi/suggest?itemName=&regionId=` | Saran harga pakai |
+| GET | `/api/harga-referensi/price-stats?itemName=&regionId=` | Min/max/rata-rata |
+| GET | `/api/harga-referensi/report?itemNames=&regionIds=` | Laporan perbandingan |
+| GET | `/api/harga-referensi/history?itemName=&regionId=` | Jejak perubahan harga |
+| POST | `/api/harga-referensi/bulk` | Bulk create per daerah |
+
+---
+
+## Provenance Harga
+
+`PriceItem` punya `lastUpdated` + `updateSource` (`manual` / `excel` / `scrape`).
+Kolom **"Diperbarui"** di `/admin/price-items` menampilkan badge asal perubahan
+dan tanggalnya.
+
+`updateSource` hanya disentuh kalau harga **benar-benar berubah** — mengubah
+nama atau satuan tidak boleh terlihat seperti update harga.
+
+---
+
+## Pitfall
+
+### Pitfall: bulk create selalu 422 "items.0.regionId: Required"
+
+Schema bulk mewarisi `hargaReferensiSchema` yang mewajibkan `regionId` — padahal
+`regionId` sudah ada di level bulk. Perbaikan:
+
+```ts
+const bulkItemSchema = hargaReferensiSchema
+  .omit({ regionId: true, source: true })
+  .extend({
+    regionId: z.string().min(1).optional(),
+    source: z.string().max(100).optional().nullable(),
+  });
+```
+
+### Pitfall: bulk create tidak mencatat `HargaHistory`
+
+Tanpa pencatatan riwayat, tren harga kosong setelah import. `bulkCreate`
+sekarang memanggil `recordHargaHistory` dengan `changeType` sesuai asal
+(`CREATED` / `IMPORTED` / `SCRAPED`), dan hanya saat harga benar-benar berubah.
+
+### Pitfall: `priceItemId: null` tak bisa melepas tautan
+
+Sebelum patch, `undefined` = "jangan diubah" dan `null` dianggap "cari sendiri".
+Akibatnya user tidak bisa melepas tautan dari form. Perbaikan: `null` berarti
+**lepas**, `undefined` berarti **jangan diubah**.
+
+### Pitfall: satuan kustom membuat dropdown kosong
+
+`<select>` yang tidak punya opsi yang cocok menghasilkan state satuan kosong,
+lalu server menolak **422 "Satuan harus diisi"**. Solusi: sertakan satuan yang
+sedang aktif ke daftar opsi (`unitOptions`).
+
+### Pitfall: `prisma generate` EPERM di Windows
+
+Server yang sedang jalan memegang `query_engine-windows.dll.node`. Hentikan
+backend, hapus `node_modules/.prisma/client/query_engine-windows.dll.node`,
+generate ulang, build, restart.
+
+### Pitfall: dua `next build` paralel
+
+Error "Another next build process is already running". Jalankan build frontend
+satu per satu.
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|--------|---------|--------|
+| Harga AHSP tak berubah setelah pilih daerah | `HargaReferensi` belum tertaut `priceItemId` | Isi "Taut ke Harga Satuan" di form referensi harga |
+| Badge daerah tak muncul | Harga jatuh ke master (tier 2/3) | Pastikan item punya baris harga di daerah itu |
+| Tren harga kosong | `HargaHistory` belum terisi | Import ulang / ubah harga agar `recordHargaHistory` jalan |
+| 422 saat simpan bulk | Schema bulk masih mewajibkan `regionId` per item | Pakai schema `bulkItemSchema` di atas |
+
+---
+
+*Untuk detail menu Referensi Harga utama, lihat [Wilayah & Sumber Harga](#43-wilayah--sumber-harga).*
+
+
+---
+
+# 45. Jadwal Scraping Harga
+
+**URL**: `/admin/referensi-harga/jadwal`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/referensi-harga/jadwal`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")`
+
+---
+
+## Gambaran Umum
+
+Halaman ini membuat scraping harga berjalan **otomatis**. Setiap jadwal
+menentukan sumber online, item yang dicari, daerah tujuan, dan ekspresi cron
+yang mengatur kapan scraping dijalankan. Hasil scraping disimpan ke tabel
+`HargaReferensi` pada daerah tujuan — sama seperti scraping manual, hanya
+dipicu oleh penjadwalan.
+
+Tersedia tombol **"Jalankan sekarang"** untuk mengeksekusi jadwal di luar
+jadwal cron — berguna untuk menguji konfigurasi sebelum menunggu jadwal
+berikutnya.
+
+---
+
+## Model Data
+
+| Tabel | Peran | Relasi |
+|-------|-------|--------|
+| `ScrapeSchedule` | Konfigurasi jadwal (sumber, item, daerah, cron) | → `Region` |
+| `ScrapeRun` | Log satu eksekusi (berhasil/gagal, harga, pesan error) | → `ScrapeSchedule?` |
+| `HargaReferensi` | Hasil scraping yang tersimpan | → `Region`, → `PriceItem?` |
+| `HargaHistory` | Jejak perubahan harga | → `HargaReferensi?` |
+
+Kolom penting `ScrapeSchedule`:
+
+| Kolom | Keterangan |
+|-------|------------|
+| `sourceKey` | Kunci sumber, mis. `tokopedia`, `centralbaja` |
+| `itemName` / `itemCode` | Item yang dicari; `itemCode` dipakai untuk menautkan ke `PriceItem` |
+| `regionId` | Daerah tujuan penyimpanan |
+| `url` | URL kustom (opsional). Kosong = cari di katalog sumber |
+| `priceSelector` / `unitSelector` | CSS selector (opsional), untuk situs dengan class obfuscated |
+| `cronExpression` | Ekspresi cron 5 field |
+| `timezone` | Default `Asia/Jakarta` |
+| `lastStatus` | `SUCCESS` / `FAILED` — hasil eksekusi terakhir |
+| `nextRunAt` | Waktu eksekusi berikutnya (dihitung backend) |
+
+---
+
+## Form Ekspresi Cron
+
+5 field: **menit jam hari-bulan hari-minggu**.
+
+| Preset | Ekspresi | Arti |
+|--------|----------|------|
+| Setiap hari 06:00 | `0 6 * * *` | Pagi, sebelum jam kerja |
+| Setiap hari 12:00 | `0 12 * * *` | Siang hari |
+| Setiap hari 18:00 | `0 18 * * *` | Sore hari |
+| Setiap 6 jam | `0 */6 * * *` | 4 kali sehari |
+| Setiap hari kerja | `0 7 * * 1-5` | Senin–Jumat |
+| Setiap minggu | `0 6 * * 1` | Awal minggu |
+| Setiap bulan | `0 6 1 * *` | Tanggal 1 |
+
+---
+
+## Endpoint
+
+| Method | Endpoint | Keterangan |
+|--------|----------|------------|
+| GET | `/api/harga-referensi/schedules` | List jadwal (`?includeInactive=1`) |
+| GET | `/api/harga-referensi/schedules/status` | Status runtime scheduler |
+| GET | `/api/harga-referensi/schedules/runs` | Log eksekusi (`?scheduleId=&limit=`) |
+| GET | `/api/harga-referensi/schedules/:id` | Detail + 20 log terakhir |
+| POST | `/api/harga-referensi/schedules` | Buat jadwal |
+| PUT | `/api/harga-referensi/schedules/:id` | Ubah jadwal |
+| POST | `/api/harga-referensi/schedules/:id/run` | Jalankan sekarang |
+| DELETE | `/api/harga-referensi/schedules/:id` | Hapus jadwal (ADMIN) |
+
+---
+
+## Siklus Hidup Scheduler
+
+Task cron **tidak disimpan di memori saja** — status jadwal ada di database.
+Saat backend start, `reloadAllScheduleTasks()` membaca ulang seluruh jadwal
+aktif dari `ScrapeSchedule` dan mendaftarkan task cron-nya. Jadi jadwal
+tetap berjalan setelah restart server.
+
+When jadwal diubah, task cron-nya dilepas dan didaftarkan ulang — kalau
+tidak, perubahan ekspresi cron/item/daerah tidak akan berlaku dan task lama
+tetap berjalan dengan konfigurasi lama.
+
+---
+
+## Endpoint yang Terdaftar SEBELUM `/:id`
+
+`router.get("/:id", controller.detail)` ada di `hargaReferensi.routes.ts`.
+Semua route `/schedules*` **wajib didaftarkan sebelum baris itu** — kalau
+tidak, Express menganggap `"schedules"` sebagai `id` dan membalas **404**
+padahal handler-nya ada.
+
+---
+
+## Pitfall
+
+### Pitfall: route `/schedules` membalas 404 padahal handler ada
+
+Gejalanya persis seperti route `/trend` yang dulu bermasalah. Penyebabnya
+sama: Express mencocokkan path dari atas ke bawah, dan `/:id` lebih dulu
+menangkap `"schedules"`.
+
+Perbaikan: daftarkan `router.get("/schedules", ...)` SEBELUM
+`router.get("/:id", ...)`.
+
+### Pitfall: `nextRunAt` tidak dihitung ulang saat update
+
+Kalau hanya nama jadwal yang diubah, `nextRunAt` tidak boleh dihitung ulang
+— hasil perhitungan cron bisa bergeser. Hitung ulang hanya kalau
+`cronExpression` atau `timezone` berubah.
+
+### Pitfall: zona waktu hilang saat update parsial
+
+Kalau validator memakai `.transform(v => v ?? "Asia/Jakarta")`, transformasi
+berjalan juga saat field tidak dikirim — sehingga update parsial diam-diam
+menimpa zona waktu yang tersimpan. Default diterapkan di **service**, bukan
+di validator.
+
+### Pitfall: satuan hasil scraping berisi noise halaman
+
+Tebakan satuan lama memakai selector `[class*="per"]` yang bisa menangkap
+paragraf panjang. Hasilnya satuan seperti
+`"a897fe39b1053632books£51.77£51.77£0.00in stock (22 available)0"`
+tersimpan ke database dan merusak data harga.
+
+Perbaikan dua lapis:
+
+1. `detectUnitFromContext` hanya menerima **satu kata satuan yang dikenal**
+   (dicek terhadap `KNOWN_UNITS`), dan hanya menebak dari potongan teks
+   pendek di sekitar angka harga.
+2. `normalizeScrapedUnit` di scheduler menjadi jaring pengaman terakhir —
+   satuan lebih dari 20 karakter dipaksa jadi `"unit"`.
+
+### Pitfall: selector bawaan gagal di marketplace besar
+
+Tokopedia, Shopee, dan Blibli merender halaman di sisi klien dengan class
+hasil obfuscation (`css-1kcfkyw`) yang berubah sewaktu-waktu, dan/atau
+memblokir `robots.txt`. Selector bawaan **tidak bisa** menangkap harga
+di sana.
+
+Solusi: isi kolom **"Selector Harga"** pada jadwal dengan CSS selector yang
+benar untuk situs tersebut. Mode "URL Kustom" + selector eksplisit adalah
+kombinasi yang andal.
+
+### Pitfall: `prisma generate` EPERM di Windows
+
+Server yang sedang jalan memegang `query_engine-windows.dll.node`. Hentikan
+backend, hapus `node_modules/.prisma/client/query_engine-windows.dll.node`,
+generate ulang, build, restart.
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|--------|---------|--------|
+| Jadwal tidak jalan | Task cron belum terdaftar | Cek `GET /schedules/status` → `registeredTasks` |
+| Semua jadwal mati setelah restart | Scheduler belum start | Backend akan mendaftarkan ulang otomatis saat boot |
+| Harga tidak ditemukan | Selector tidak cocok / robots.txt | Isi "Selector Harga", atau ganti sumber |
+| Row status "Gagal" | scraping error | Buka detail jadwal → lihat `lastMessage` |
+| Harga ter-update tiap eksekusi | Harga berubah | `HargaHistory` mencatat `SCRAPED` hanya saat harga berubah |
+| Jadwal aktif tapi `registeredTasks` = 0 | Ekspresi cron tidak valid | Perbaiki ekspresi cron (5 field) |
+
+---
+
+*Untuk detail menu Referensi Harga utama, lihat [Harga Daerah pada AHSP](#44-harga-daerah-pada-ahsp)
+dan [Wilayah & Sumber Harga](#43-wilayah--sumber-harga).*
+
+
+---
+
+# 46. Master Harga Satuan per Daerah
+
+**URL**: `-`  
+**Peran**: -  
+
+---
+
+Dokumen ini menjelaskan perubahan master **Harga Satuan Dasar** (`PriceItem`) supaya
+daerah acuannya terhubung ke master **Wilayah** (`Region`), bukan lagi berupa teks bebas.
+
+---
+
+## Latar Belakang
+
+Sebelum perubahan ini, `PriceItem.region` bertipe `String?` — teks bebas yang diisi manual.
+Kenyataannya:
+
+- Semua 18 baris seed berisi nilai `"Jabodetabek"`.
+- `"Jabodetabek"` **tidak ada** di master `Region` (yang berisi kode kota seperti `JKT`, `BDG`, `DPS`).
+- Akibatnya daerah acuan master harga satuan tidak bisa divalidasi, tidak bisa difilter,
+  dan tidak bisa dipakai sebagai provenance harga di perhitungan AHSP.
+
+Sementara itu, `HargaReferensi` (harga daerah) sudah punya FK ke `Region`. Jadi ada dua
+sistem penandaan daerah yang tidak sinkron.
+
+---
+
+## Perubahan
+
+### Database
+
+| Objek | Perubahan |
+|---|---|
+| `PriceItem.regionId` | Kolom baru, FK ke `Region(id)`, `ON DELETE SET NULL` |
+| `PriceItem.region` | Dipertahankan sebagai **salinan kode daerah** (mis. `"JKT"`) |
+| `PriceItem.regionRef` | Relasi Prisma ke `Region` |
+| `Region.priceItems` | Relasi balik |
+| Index | `PriceItem_regionId_idx` |
+
+Migrasi: `backend/prisma/migrations/20261114020000_link_price_item_region/migration.sql`
+
+Backfill dilakukan di SQL migrasi:
+
+```sql
+UPDATE "PriceItem" p
+SET "regionId" = r."id"
+FROM "Region" r
+WHERE p."region" IS NOT NULL
+  AND ( UPPER(p."region") = UPPER(r."code")
+     OR UPPER(p."region") = UPPER(r."name")
+     OR (UPPER(p."region") = 'JABODETABEK' AND r."code" = 'JKT') );
+```
+
+Nilai `"Jabodetabek"` dipetakan ke `JKT` (Jakarta) karena seed harga satuan memang
+beracuan Jabodetabek. Semua 18 baris kini tertaut ke `JKT`, dan kolom teks `region`
+disinkronkan menjadi `"JKT"`.
+
+### Backend
+
+| File | Perubahan |
+|---|---|
+| `validators/priceItem.validator.ts` | Tambah `regionId`; `region` (teks) tetap diterima sebagai warisan; `regionId` + `region` bersamaan → **422** |
+| `services/priceItem.service.ts` | `resolveRegionId()` — memetakan id/kode/nama ke master `Region`; nilai tak dikenal → **400** dengan pesan jelas. Filter `?regionId=` ditambahkan |
+| `services/priceItem.service.ts` | Update: `regionId: null` = **lepas** daerah; `undefined` = jangan diubah; string = pasang daerah baru |
+| `services/hargaAggregator.service.ts` | `ResolvedPrice` tambah `masterRegionId/Code/Name` + `masterRegionMismatch` |
+| `services/ahsp.service.ts` | Baris komponen AHSP meneruskan `masterRegionMismatch` + `masterRegionCode` |
+| `services/hargaReferensi.service.ts` | `deleteRegion` menolak hapus bila daerah dipakai sebagai acuan harga satuan |
+
+**Perbedaan `null` vs `undefined` pada update** — dipakai untuk membedakan "lepas daerah"
+dari "jangan ubah daerah":
+
+| Nilai dikirim | Arti |
+|---|---|
+| `regionId: null` | Lepas — harga master jadi berlaku umum |
+| `regionId` tidak dikirim | Jangan diubah |
+| `regionId: "<id>"` | Pasang daerah baru |
+
+### Frontend
+
+| File | Perubahan |
+|---|---|
+| `lib/estimation.ts` | Tipe `PriceItem` += `regionId`, `regionRef`; `AhspComponentLine` += `masterRegionMismatch`, `masterRegionCode` |
+| `lib/adminResources.ts` | `getPriceItems({ regionId })` mengirim filter ke API |
+| `app/admin/(dashboard)/price-items/page.tsx` | Ambil master daerah, teruskan `regionId` filter |
+| `app/admin/(dashboard)/price-items/PriceItemsTable.tsx` | Kolom **Daerah** (badge kode) + filter dropdown daerah + form dropdown "Daerah acuan" (ganti input teks "Wilayah") |
+| `app/admin/(dashboard)/ahsp/AhspTable.tsx` | Badge peringatan `Master <kode>` saat harga master berasal dari daerah lain |
+
+---
+
+## Perilaku Baru
+
+### Master Harga Satuan
+
+- Kolom **Daerah** menampilkan badge kode daerah acuan, atau teks "Umum" bila tidak terikat.
+- Filter **Daerah** di toolbar memisahkan harga master per wilayah.
+- Form tambah/ubah memakai dropdown master daerah — tak ada lagi input teks bebas.
+
+### Perhitungan AHSP
+
+Ketika daerah acuan dipilih (mis. Denpasar) tapi master harga satuan terikat daerah lain
+(mis. `JKT`), baris komponen menampilkan badge peringatan:
+
+```
+150.000
+⚠ Master JKT
+```
+
+Artinya: harga master tersebut **belum tentu berlaku** di lokasi proyek — user perlu
+memverifikasi atau mengimpor harga daerah yang sesuai.
+
+Badge ini **tidak** muncul bila:
+- Harga sudah berasal dari `HargaReferensi` daerah acuan (sumber yang benar).
+- Daerah acuan = daerah acuan master (mis. JKT → JKT).
+- Tidak ada daerah acuan dipilih (harga master murni).
+
+---
+
+## API
+
+### `GET /api/price-items`
+
+Query parameter baru:
+
+| Parameter | Tipe | Keterangan |
+|---|---|---|
+| `regionId` | string | Filter daerah acuan (id master `Region`) |
+
+Daerah tak dikenal → **400** `Daerah "<id>" tidak ditemukan`.
+
+### `POST /api/price-items` / `PUT /api/price-items/:id`
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `regionId` | string \| null | Id master `Region`. `null` = tidak terikat daerah |
+| `region` | string \| null | Warisan (kode/nama). Ditolak bila `regionId` juga dikirim → **422** |
+
+---
+
+## Catatan & Batasan
+
+| Item | Status | Catatan |
+|---|---|---|
+| Harga master **umum** (tanpa daerah) | ✅ | Master tanpa `regionId` dipakai untuk semua daerah. Tidak ditandai peringatan |
+| Region dihapus | ⚠️ | Ditolak bila dipakai harga referensi **atau** harga satuan |
+| Seed lama | ✅ | `seed.ts` sekarang lookup region `JKT`, bukan menulis teks `"Jabodetabek"` |
+| Harga master per daerah lengkap | ℹ️ | Saat ini semua master masih terikat `JKT`. Pemisahan per kota butuh impor harga master per daerah |
+
+
+---
+
+# 47. Harga Daerah pada RAB & Takeoff
+
+**URL**: `/admin/rab · /admin/rab/[id] · /admin/rab/[id]/takeoff`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/rab` · `/admin/rab/[id]` · `/admin/rab/[id]/takeoff`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")`
+
+---
+
+## Gambaran Umum
+
+Dokumen 44 menjelaskan bagaimana **AHSP** memakai harga daerah. Dokumen ini
+melanjutkannya sampai ke **RAB** dan **rekap kebutuhan bahan (takeoff)** —
+dua tempat di mana angka anggaran akhirnya dipakai.
+
+Sebelum perubahan ini, rantai harga daerah terputus di dua titik:
+
+| Celah | Akibat |
+|---|---|
+| `HargaReferensi` tidak pernah tertaut ke `PriceItem` | Harga daerah ada di DB tapi **tidak pernah dipakai** perhitungan apa pun |
+| RAB & takeoff tidak punya konsep "daerah acuan" | RAB di luar daerah acuan master memakai harga master Jakarta |
+
+Keduanya sudah diperbaiki.
+
+---
+
+## Rantai Harga
+
+```
+HargaReferensi (per item × daerah × sumber)
+        │ priceItemId
+        ▼
+PriceItem (master harga satuan)
+        │ regionId
+        ▼
+AHSP  →  harga daerah (resolveEffectivePrices)
+        │
+        ▼
+RAB (Rab.regionId)  →  harga satuan item AHSP
+        │
+        ▼
+Takeoff (rekap kebutuhan bahan)  →  harga daerah per bahan
+```
+
+---
+
+## Perubahan Database
+
+Migrasi: `backend/prisma/migrations/20261115090000_add_rab_region/migration.sql`
+
+### 1) `Rab.regionId`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `Rab.regionId` | `TEXT` (FK → `Region.id`, `ON DELETE SET NULL`) | Daerah acuan harga proyek. `NULL` = pakai harga master |
+
+Indeks `Rab_regionId_idx`.
+
+### 2) Backfill tautan harga referensi → master harga satuan
+
+Resolver harga (`resolveEffectivePrices`) memprioritaskan baris `HargaReferensi`
+yang punya `priceItemId`. Tanpa tautan, fitur "harga daerah" secara teknis
+ada tapi tidak pernah aktif.
+
+Pemetaan dilakukan lewat tabel eksplisit — **bukan** pencocokan fuzzy — supaya
+tidak ada item yang tertaut ke master yang keliru:
+
+| Kode item referensi | Master harga satuan |
+|---|---|
+| `SEM001` | `M.01` Semen Portland |
+| `PAS001` | `M.03` Pasir beton |
+| `BESI010` | `M.07` Besi beton polos |
+| `KAY001` | `M.08` Kayu bekisting |
+| `BATU001` | `M.05` Batu belah 15/20 cm |
+
+Nama dan kode item ikut diseragamkan ke master supaya baris yang sama tidak
+terduplikasi saat import berikutnya (kunci unik: `itemName` + `regionId` + `source`).
+
+### 3) Koreksi satuan harga semen
+
+Data contoh harga semen tersimpan 10× terlalu besar (`15.000/kg`) sementara
+master memakai `1.600/kg`. Sekali baris ini tertaut ke master, angka itu akan
+menggantikan harga master pada AHSP daerah JKT dan membuat estimasi meleset jauh.
+Nilai dikoreksi menjadi `1.500/kg`.
+
+Hasil backfill: **12 dari 12** baris `HargaReferensi` tertaut.
+
+---
+
+## Perubahan Backend
+
+| File | Perubahan |
+|---|---|
+| `services/ahsp.service.ts` | `getAhspUnitPricesByRegion(ahspIds, regionId)` — harga satuan AHSP untuk banyak AHSP sekaligus, memakai harga daerah bila ada |
+| `services/rab.service.ts` | `resolveItemPrices()` — item bersumber AHSP memakai harga AHSP (daerah bila ada, master kalau tidak); `regionId` disimpan di create/update; totalisasi memakai harga final |
+| `services/takeoff.service.ts` | Harga bahan pada rekap memakai `resolveEffectivePrices` dengan `Rab.regionId` |
+| `validators/rab.validator.ts` | `regionId` opsional (`string \| null`) |
+
+### Item bersumber AHSP memakai harga AHSP, bukan angka manual
+
+Perubahan penting: untuk item RAB yang punya `ahspId`, **harga yang diketik user
+diabaikan** dan diganti harga AHSP yang dihitung server.
+
+Alasannya: kalau angka manual yang dipakai, RAB bisa menyimpan harga yang sama
+sekali tidak related dengan AHSP yang dipilih, dan totalnya jadi tidak bisa
+dipertanggungjawabkan. Item manual (tanpa AHSP) tetap memakai harga yang diketik.
+
+### `null` vs `undefined` pada `regionId`
+
+| Nilai dikirim | Arti |
+|---|---|
+| `regionId: null` | Lepas — RAB memakai harga master |
+| `regionId` tidak dikirim | Jangan diubah |
+| `regionId: "<id>"` | Pasang daerah acuan baru |
+
+Daerah yang tidak dikenal → **400** `Daerah "<id>" tidak ditemukan`.
+
+---
+
+## Perubahan Frontend
+
+| File | Perubahan |
+|---|---|
+| `app/admin/(dashboard)/rab/RabEditor.tsx` | Dropdown **"Daerah Acuan Harga"** di blok identitas RAB; daftar AHSP di-refetch saat daerah berubah |
+| `app/admin/(dashboard)/rab/actions.ts` | `regionId` dikirim ke API |
+| `app/admin/(dashboard)/rab/new/page.tsx`, `[id]/page.tsx` | Master daerah diteruskan ke editor |
+| `lib/estimation.ts` | Tipe `Rab` += `regionId`, `region` |
+| `lib/adminResources.ts` | `getAllAhsp(regionId?)` — pilihan AHSP bisa dihitung dengan harga daerah (server-side) |
+| `lib/ahspClient.ts` | `getAhspOptionsForRegion(regionId?)` — versi Client Component untuk refetch daftar AHSP dari browser |
+
+Opsi dropdown:
+
+- `Harga master (tanpa daerah)` — perilaku lama, harga `PriceItem.unitPrice`
+- `Jakarta (JKT)`, `Surabaya (SBY)`, ... — harga bahan dari `HargaReferensi`
+
+### Dropdown AHSP ikut mengikuti daerah acuan
+
+Ketika daerah acuan diubah, daftar AHSP di-refetch dari browser
+(`lib/ahspClient.ts`) supaya **harga yang ditampilkan di dropdown sama dengan
+yang akan disimpan di RAB**.
+
+Tanpa ini, dropdown menampilkan harga master (mis. `Rp 1.301.850`) sementara
+RAB disimpan memakai harga daerah (mis. `Rp 1.128.490`) — user melihat angka
+yang berbeda dari yang tersimpan, dan tidak ada cara tahu mana yang benar.
+
+Perilaku ini sudah terverifikasi di browser:
+
+```
+AHSP A.3.2.1.1 · Pasangan pondasi batu belah
+  Harga master : Rp 1.301.850
+  Jakarta (JKT): Rp 1.128.490   ← tampil di dropdown
+  Tersimpan di DB: 1128490
+```
+
+---
+
+## API
+
+### `POST /api/rab` · `PUT /api/rab/:id`
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `regionId` | string \| null | Daerah acuan harga proyek |
+
+### `GET /api/rab/:id`
+
+Respons RAB kini menyertakan:
+
+```json
+{
+  "regionId": "cmuw8176c000013q1i3g52qt2",
+  "region": { "id": "cmuw8176c000013q1i3g52qt2", "code": "JKT", "name": "Jakarta" }
+}
+```
+
+### `GET /api/rab/:id/takeoff`
+
+Baris rekap memakai harga daerah bila RAB punya daerah acuan.
+
+---
+
+## Verifikasi
+
+Dua skrip tersedia:
+
+```bash
+# Level service (tanpa HTTP) — cek rantai HargaReferensi → RAB → takeoff
+cd backend && npx tsx scripts/verify-harga-daerah.ts
+
+# Level HTTP — login admin lalu cek endpoint yang dipakai halaman admin
+cd backend && npx tsx scripts/verify-harga-daerah-api.ts
+```
+
+Hasil aktual (versi DB saat dokumen ini ditulis):
+
+```
+PASS | Tautan HargaReferensi -> PriceItem | 12/12 baris tertaut
+PASS | Harga daerah JKT menggantikan master | master=1600 JKT=1500
+PASS | AHSP memakai harga daerah | master=105263.84 JKT=104693.6 SBY=104978.72
+PASS | RAB menyimpan daerah acuan | regionId=... code=JKT
+PASS | Harga item RAB mengikuti harga daerah | item=104693.6
+PASS | Takeoff memakai harga daerah | takeoff=1500 referensi=1500
+PASS | RAB tanpa daerah memakai harga master | item=105263.84 master=105263.84
+8/8 pemeriksaan lulus.
+```
+
+Contoh angka nyata (AHSP `A.3.2.1.1`):
+
+| Acuan | Harga satuan |
+|---|---|
+| Master (tanpa daerah) | Rp 1.301.850 |
+| Jakarta (JKT) | Rp 1.128.490 |
+| Surabaya (SBY) | Rp 1.294.370 |
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Harga item RAB tidak berubah setelah pilih daerah | AHSP tidak punya komponen yang tertaut ke `HargaReferensi` | Cek `GET /harga-referensi` — baris harus punya `priceItemId` |
+| Takeoff masih memakai harga master | `Rab.regionId` kosong | Set daerah acuan di editor RAB lalu simpan ulang |
+| "Daerah ... tidak ditemukan" (400) | Id daerah tidak ada di master `Region` | Jalankan seed wilayah, atau pakai id dari `GET /harga-referensi/regions/list` |
+| Harga daerah terasa jauh lebih tinggi/jauh lebih rendah dari master | Data daerah berbeda satuan atau konteks | Cek `unit` pada baris harga referensi — satuan harus sama dengan master |
+| Dropdown AHSP masih menampilkan harga master | Halaman belum di-refresh setelah build baru | Hard refresh (Ctrl+Shift+R) — bundle Next.js di-cache browser |
+| Dropdown AHSP masih harga master padahal daerah dipilih | Daftar AHSP gagal di-refetch | Buka DevTools → Network → cari `/ahsp?...regionId=`; kalau 401, login ulang |
+
+---
+
+*Kembali ke [Daftar Isi](../README.md) | [Menu Sebelumnya](./46-master-harga-satuan-daerah.md)*
+
+
+---
+
+# 48. Daerah Acuan Harga di Seluruh Alur RAB
+
+**URL**: `/admin/rab · /admin/rab/new · /admin/rab/import · /admin/print/rab/[id] · /admin/print/quotation/[id]`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/rab` · `/admin/rab/new` · `/admin/rab/import` · `/admin/print/rab/[id]` · `/admin/print/quotation/[id]`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")`
+
+---
+
+## Gambaran Umum
+
+Dokumen 47 menambah **daerah acuan** pada RAB dan takeoff. Lafalnya belum
+utuh: daerah acuan hanya bisa diisi lewat editor RAB, dan tidak terlihat di
+daftar, dokumen cetak, maupun penawaran.
+
+Dokumen ini menutup alur tersebut — daerah acuan bisa dipilih, difilter,
+ditampilkan, diimpor, dan dicetak, dari hulu sampai hilir.
+
+| Celah | Akibat |
+|---|---|
+| Daftar RAB tak menampilkan daerah acuan | User tak tahu RAB mana yang memakai harga daerah mana |
+| Filter daerah acuan tak ada | Tak bisa memisahkan RAB per kota saat review |
+| Import Excel RAB selalu harga master | RAB hasil import diam-diam salah acuan |
+| Snapshot penawaran tak menyimpan daerah | Penerima penawaran tak tahu harga daerah mana yang dipakai |
+| Dokumen RAB & penawaran tak menyebut daerah | Angka harga tanpa asal acuan — tak bisa diaudit |
+
+---
+
+## 1. Daftar RAB — Kolom & Filter Daerah
+
+**URL**: `/admin/rab`
+
+| Perubahan | Detail |
+|---|---|
+| Kolom **"Daerah Acuan"** | Badge kode daerah (`JKT`), atau teks "Harga master" bila RAB tanpa daerah |
+| Baris filter daerah | Tombol per daerah + "Harga master" + "Semua" |
+
+### Filter "Harga master" vs "Semua"
+
+Keduanya berbeda dan sengaja dipisah:
+
+| Filter | Query | Arti |
+|---|---|---|
+| Semua | (tanpa `regionId`) | Semua RAB, dengan atau tanpa daerah |
+| Harga master | `?regionId=` | Hanya RAB tanpa daerah acuan |
+| Jakarta (JKT) | `?regionId=<id>` | Hanya RAB beracuan JKT |
+
+String kosong `regionId=` **berbeda** dari parameter yang tak dikirim sama
+sekali. Karena itu di sisi server, `regionId` kosong dibaca eksplisit
+sebagai `regionId: null` (filter `IS NULL`), bukan "filter tak dipakai".
+
+### Daerah tak dikenal ditolak
+
+`GET /api/rab?regionId=<id-tak-dikenal>` → **400** `Daerah "<id>" tidak ditemukan`.
+
+Dahulu filter tak dikenal mengembalikan 200 dengan 0 hasil — user tak bisa
+tahu dia salah ketik atau memang tidak ada datanya. Sekarang konsisten dengan
+modul harga satuan.
+
+---
+
+## 2. Import Excel RAB — Daerah Acuan
+
+**URL**: `/admin/rab/import`
+
+Dropdown **"Daerah Acuan Harga"** tersedia di tahap form (setelah file
+dipilih). Sama seperti editor RAB:
+
+- `Harga master (tanpa daerah)` — perilaku lama
+- Daftar daerah aktif dari master `Region`
+
+Daerah yang tak dikenal → **400** `Daerah "<id>" tidak ditemukan`.
+
+### Perbaikan sekalian: nama klien
+
+Import sebelumnya mengirim `clientName`, sedangkan backend membaca `client` —
+sehingga **nama klien selalu hilang** tanpa报错. Sekarang backend menerima
+keduanya, jadi data tidak hilang-request.
+
+---
+
+## 3. Snapshot Penawaran Menyimpan Daerah
+
+**Endpoint**: `POST /api/quotations`
+
+`QuotationSnapshot` kini punya field `region`:
+
+```json
+{
+  "snapshot": {
+    "rabNumber": "RAB/2026/001",
+    "location": null,
+    "region": { "id": "cmuw8176c000013q1i3g52qt2", "code": "JKT", "name": "Jakarta" },
+    "taxPct": "11",
+    ...
+  }
+}
+```
+
+RAB tanpa daerah → `"region": null`.
+
+Angka harga di snapshot memang sudah beku sejak awal, tapi **asal acuannya**
+juga perlu disimpan: tanpa itu, dokumen penawaran menampilkan angka tanpa
+menyebutkan harga daerah mana yang dipakai — tak bisa diaudit penerima
+penawaran.
+
+---
+
+## 4. Dokumen Cetak
+
+### Dokumen RAB — `/admin/print/rab/[id]`
+
+Baris identitas tambahan:
+
+```
+Daerah Acuan Harga : Jakarta (JKT)     Diskon : 0%
+```
+
+### Dokumen Penawaran — `/admin/print/quotation/[id]`
+
+Catatan di bawah tabel rincian:
+
+```
+Harga bahan dihitung berdasarkan harga daerah Jakarta (JKT).
+```
+
+Hanya tampil bila snapshot punya `region`. Penawaran lama (dibuat sebelum
+fitur ini) tetap aman — field yang tak ada dibaca aman dari JSON dan
+di-default `null`.
+
+---
+
+## Perubahan File
+
+### Backend
+
+| File | Perubahan |
+|---|---|
+| `services/rab.service.ts` | `listRabs` menerima `regionId` (filter + include `region`); daerah tak dikenal ditolak |
+| `validators/rab.validator.ts` | `rabListQuerySchema` — validasi query daftar RAB |
+| `controllers/rab.controller.ts` | `list` memvalidasi query sebelum meneruskan ke service |
+| `services/quotation.service.ts` | `QuotationSnapshot.region`; include `region` saat membuat penawaran |
+| `controllers/rabImport.controller.ts` | `confirmImport` menerima `regionId` (divalidasi) + alias `clientName` |
+
+### Frontend
+
+| File | Perubahan |
+|---|---|
+| `lib/estimation.ts` | `RabListRow.region`, `QuotationSnapshot.region` |
+| `lib/adminResources.ts` | `getRabList({ regionId })` |
+| `app/admin/(dashboard)/rab/page.tsx` | Ambil master daerah, teruskan ke daftar |
+| `app/admin/(dashboard)/rab/RabList.tsx` | Kolom Daerah Acuan + baris filter daerah |
+| `components/admin/rab/ImportRabForm.tsx` | Dropdown daerah acuan + kirim `regionId` |
+| `app/admin/print/rab/[id]/page.tsx` | Baris "Daerah Acuan Harga" |
+| `app/admin/print/quotation/[id]/page.tsx` | Catatan daerah acuan dari snapshot |
+
+---
+
+## API
+
+### `GET /api/rab`
+
+| Parameter | Tipe | Keterangan |
+|---|---|---|
+| `regionId` | string | Id master `Region`. String kosong = hanya RAB tanpa daerah acuan. Tak dikenal → 400 |
+
+### `POST /api/rab/import-confirm`
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `regionId` | string \| null | Daerah acuan harga proyek |
+| `client` / `clientName` | string | Alias — keduanya diterima |
+
+---
+
+## Verifikasi
+
+Gerbang yang dijalankan:
+
+| Gerbang | Hasil |
+|---|---|
+| `backend: npx tsc -p tsconfig.json --noEmit` | exit 0 |
+| `backend: npm run build` | sukses |
+| `frontend: npx tsc --noEmit` | exit 0 |
+| `frontend: npx next build` | sukses (BUILD_ID `9S9B9ufjpeyZ-3MhC7Z8P`) |
+
+Uji API (token admin nyata):
+
+```
+LOGIN: 200
+RAB LIST: 200 total=8          field region ada: True
+RAB regionId ngawur: 400        (harus 400)
+RAB tanpa daerah: 200 total=8
+RAB JKT: 200 total=0
+CREATE RAB: 201                 regionId=... | region={'code': 'JKT'}
+PUT lepas daerah: 200           -> regionId = None
+PUT pasang daerah: 200          -> region = {'code': 'JKT'}
+IMPORT dgn daerah: 201          regionId=... | clientName: Klien Import
+IMPORT region ngawur: 400       (harus 400)
+```
+
+Uji snapshot penawaran:
+
+```
+CREATE quotation: 201
+  snapshot.region: {'code': 'JKT', 'name': 'Jakarta'}
+DETAIL snapshot.region: {'code': 'JKT', 'name': 'Jakarta'}
+quotation tanpa daerah -> snapshot.region: None
+```
+
+Uji browser (UI nyata):
+
+| Uji | Hasil |
+|---|---|
+| Daftar RAB | Filter 18 daerah + "Harga master"; kolom Daerah Acuan tampil |
+| Filter "Harga master" | `?regionId=` → 8 baris |
+| Filter "Jakarta (JKT)" | `?regionId=<id>` → empty state |
+| Form RAB baru | Dropdown 19 opsi; simpan → `regionId` tersimpan di DB |
+| Daftar RAB setelah simpan | Badge `JKT` tampil |
+| Dokumen RAB | "Daerah Acuan Harga : Jakarta (JKT)" |
+| Dokumen penawaran | "Harga bahan dihitung berdasarkan harga daerah Jakarta (JKT)." |
+| Form import | Dropdown daerah tampil di tahap form |
+
+Kebersihan data uji: semua RAB & penawaran uji dihapus — RAB kembali ke **8**
+baris seed, semuanya tanpa daerah acuan.
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+|---|---|---|
+| Filter daerah tak tersedia | Halaman belum di-refresh setelah build | Hard refresh (Ctrl+Shift+R) — bundle Next.js di-cache browser |
+| Filter "Harga master" sama hasilnya dengan "Semua" | URL tak punya `regionId=` | Buka DevTools → Network → cek query string `/rab?...` |
+| "Daerah ... tidak ditemukan" (400) saat filter | Id daerah tak ada di master `Region` | Pakai id dari `GET /harga-referensi/regions/list` |
+| Kolom Daerah Acuan kosong | RAB lama dibuat sebelum fitur ini | Edit RAB → pilih daerah → simpan |
+| Dokumen penawaran tak menyebut daerah | Penawaran dibuat sebelum fitur ini | Buat penawaran baru dari RAB yang sudah punya daerah acuan |
+| Dropdown daerah kosong di form import | Gagal memuat master daerah | Login ulang; pastikan `GET /harga-referensi/regions/list` → 200 |
+
+---
+
+*Kembali ke [Daftar Isi](../README.md) | [Menu Sebelumnya](./47-harga-daerah-rab-takeoff.md)*
+
+
+---
+
+# 49. Percakapan WhatsApp (Marketing Chat)
+
+**URL**: `/admin/marketing/chat`  
+**Peran**: ADMIN, EDITOR  
+
+---
+
+**URL**: `/admin/marketing/chat`
+**Peran**: ADMIN, EDITOR
+**Auth**: `requireAdminRole("ADMIN", "EDITOR")` di page + `requireAuth`/`requireRole("ADMIN","EDITOR")` di router backend
+**Menu**: Marketing → Percakapan WhatsApp
+
+---
+
+## Gambaran Umum
+
+Panel percakapan WhatsApp dua arah. Kolom kiri berisi daftar percakapan
+(nama kontak, nomor, cuplikan pesan terakhir, lencana belum dibaca). Kolom
+kanan berisi thread pesan lengkap plus kotak kirim.
+
+Panel ini **realtime**: pesan masuk dari gateway OpenWA langsung muncul
+tanpa perlu refresh, begitu juga pesan yang terkirim admin.
+
+---
+
+## Daftar Percakapan
+
+| Kolom | Keterangan |
+|-------|------------|
+| **Kontak** | Nama yang tampil di WhatsApp (`pushName`) |
+| **Nomor** | Nomor telepon bila LID berhasil dipetakan ke nomor |
+| **Cuplikan** | 140 karakter terakhir dari pesan |
+| **Waktu** | Waktu pesan terakhir masuk/keluar |
+| **Belum dibaca** | Jumlah pesan masuk yang belum dibaca admin |
+
+Percakapan yang belum pernah terjadi **tidak** otomatis dibuat. Thread baru
+muncul saat ada pesan masuk dari nomor atau LID yang dikenal.
+
+---
+
+## Identitas LID (Privacy ID)
+
+WhatsApp modern tidak mengirim nomor telepon sebagai identitas pengirim.
+Identitasnya berupa **LID** (privacy id), contoh `230528410251287@lid`.
+
+Artinya:
+
+- Digit LID **bukan** nomor telepon — tidak boleh diperlakukan sebagai nomor.
+- Nomor asli hanya diperoleh lewat gateway:
+  `GET /api/sessions/:sessionId/contacts/:contactId/phone`.
+- Bila pemetaan belum tersedia, percakapan tetap muncul dengan alamat chat
+  LID — admin tetap bisa membalas.
+- Nomor yang berhasil dipetakan kemudian **diisi otomatis** ke kontak dan
+  thread, jadi identitasnya tidak lagi kosong.
+
+---
+
+## Status Perangkat
+
+Kolom status di panel mengikuti kondisi akun WhatsApp yang tertaut:
+
+| Status | Arti |
+|--------|------|
+| **Tersambung** | Engine berjalan, pesan bisa dikirim |
+| **Menyambung** | Sedang dinyalakan |
+| **Siap-taut QR** | Menunggu QR di-pindai dari ponsel |
+| **Terputus** | Perangkat tidak terhubung |
+| **Perlu perhatian** | Gagal boot atau error lain |
+
+Status ini berasal dari gateway dan disegarkan otomatis lewat webhook
+`session.status` — admin tidak perlu menekan tombol polling.
+
+---
+
+## Endpoint API
+
+| Method | Endpoint | Fungsi |
+|--------|----------|--------|
+| GET | `/api/admin/marketing/chat/summary` | Lencana belum dibaca di sidebar |
+| GET | `/api/admin/marketing/chat/threads?page&limit&search` | Daftar percakapan |
+| POST | `/api/admin/marketing/chat/threads/read-all` | Tandai semua dibaca |
+| GET | `/api/admin/marketing/chat/threads/:id/messages?limit&markAsRead` | Isi thread |
+| POST | `/api/admin/marketing/chat/threads/:id/messages` | Kirim balasan |
+
+Semua endpoint memakai `requireRole("ADMIN", "EDITOR")`.
+
+---
+
+## Realtime (Socket.IO)
+
+| Event | Arah | Fungsi |
+|-------|------|--------|
+| `marketing-chat:join` | klien → server | Bergabung ke room percakapan |
+| `marketing-chat:leave` | klien → server | Keluar dari room |
+| `marketing-chat:message` | server → room | Pesan baru masuk/keluar |
+| `marketing-chat:read-all` | server → room | Semua percakapan ditandai dibaca |
+
+Room `marketing-chat` **hanya boleh dimasuki ADMIN dan EDITOR**. Token portal
+klien yang mencoba bergabung akan ditolak — percakapan prospek marketing
+bukan data yang boleh dilihat klien.
+
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab & Solusi |
+|--------|------------------|
+| Panel kosong padahal ada pesan masuk | Pesan masuk dengan identitas LID yang pemetaannya gagal — cek log `wa-identity`; percakapan tetap muncul tanpa nomor |
+| Nomor kontak kosong | Pemetaan LID belum berhasil; akan terisi otomatis saat gateway berhasil memetakan |
+| Two thread untuk satu orang | Hubungi admin — skrip `backend/scripts/reconcile-marketing-chat-identity.ts` menggabungkan thread kembar |
+| Balasan tidak sampai | Periksa status perangkat di panel Broadcast; akun harus "Tersambung" |
+| Realtime mati | Indikator koneksi di panel; logout/login bila cookie access token kedaluwarsa |
+
+---
+
+## Tips Penggunaan
+
+1. Buka tab Broadcast → Perangkat lebih dulu untuk memastikan akun tersambung.
+2. Percakapan dengan nomor tidak dikenal otomatis dibuat sebagai kontak baru
+   bertag `whatsapp-inbound` — agar mudah dikelompokkan dan ditindaklanjuti.
+3. Gunakan pencarian pada kolom kiri untuk menemukan percakapan lama.
+4. Semua pesan inbound tersimpan di database — riwayat tidak hilang saat
+   perangkat dilepas tautan.
+

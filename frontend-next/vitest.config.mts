@@ -21,6 +21,18 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname, "src") },
+    // Repo ini npm-workspaces: `frontend-next/node_modules/react` (19.2.4) dan
+    // `node_modules/react` di root (19.2.8) bisa sama-sama terpasang. Kalau
+    // `react` dan `react-dom` resolve ke salinan BERBEDA, dispatcher React
+    // jadi null → "Cannot read properties of null (reading 'useState')".
+    // Alias eksplisit ke root memaksa react + react-dom + react-dom/client
+    // memakai satu salinan yang sama. `dedupe` saja tak cukup karena
+    // Vite tetap bisa memilih salinan berbeda per-importer.
+    alias: [
+      { find: /^react$/, replacement: path.resolve(import.meta.dirname, "../node_modules/react") },
+      { find: /^react-dom$/, replacement: path.resolve(import.meta.dirname, "../node_modules/react-dom") },
+      { find: /^react-dom\/(.*)$/, replacement: path.resolve(import.meta.dirname, "../node_modules/react-dom") + "/$1" },
+      { find: "@", replacement: path.resolve(import.meta.dirname, "src") },
+    ],
   },
 });
