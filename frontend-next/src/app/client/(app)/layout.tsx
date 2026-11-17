@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import Link from "next/link"
-import { logout, type Client } from "@/lib/clientPortal"
-import { SocketProvider } from "@/contexts/SocketContext"
+import { logout, authFetch, type Client } from "@/lib/clientPortal"
+import { SocketProvider, useSocket } from "@/contexts/SocketContext"
 import {
   LayoutDashboard,
   FolderKanban,
@@ -265,15 +265,43 @@ function Footer() {
 // ============================================================================
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    // SocketProvider harus membungkus SELURUH shell (header + sidebar +
+    // konten) — kalau hanya membungkus `children`, Header/Sidebar tak bisa
+    // membaca context notifikasi realtime (badge lonceng).
+    <SocketProvider>
+      <AppShell>{children}</AppShell>
+    </SocketProvider>
+  );
+}
+
+/**
+ * Shell portal klien.
+ *
+ * Dipisah dari `AppLayout` supaya bisa memakai `useSocket()` — hook hanya
+ * boleh dipanggil di dalam provider.
+ */
+function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme, mounted } = useTheme();
+  const { unreadCount, setUnreadCount } = useSocket();
 
   const [user, setUser] = useState<Client | null>(null);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
+  // Badge lonceng memakai SATU sumber kebenaran: `unreadCount` di
+  // SocketContext.
+  //
+  // Sebelumnya badge dihitung `Math.max(restUnreadCount, socketUnreadCount)`
+  // dengan dua state terpisah. Akibatnya badge tidak pernah turun: begitu
+  // snapshot REST diambil (mis. 8), angka itu tetap dipakai sampai reload,
+  // walau user sudah menandai semua notifikasi terbaca. Sekarang state
+  // context jadi satu-satunya tempat update — REST (saat mount), event realtime
+  // (saat notifikasi baru), dan penandaan terbaca (di halaman notifikasi)
+  // semuanya menulis ke state yang sama.
 
   // Auth check on mount
   useEffect(() => {
@@ -300,10 +328,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           setUser(data.data);
         }
 
-        const notifRes = await fetch("/api/client/notifications");
-        if (notifRes.ok) {
-          const notifData = await notifRes.json();
-          setUnreadCount(notifData.data?.unreadCount || 0);
+        // Notifikasi WAJIB lewat `authFetch` — endpoint ini dilindungi JWT.
+        // Fetch polos tanpa header `Authorization` selalu dibalas 401, sehingga
+        // badge lonceng tidak pernah terisi.
+        const notifData = await authFetch<{ data?: { unreadCount?: number } }>(
+          "/client/notifications"
+        ).catch(() => null);
+
+        if (notifData?.data) {
+          setUnreadCount(notifData.data.unreadCount || 0);
         }
       } catch {
         // Network error
@@ -313,7 +346,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     };
 
     checkAuth();
-  }, [router]);
+  }, [router, setUnreadCount]);
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -336,7 +369,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1">
         <Sidebar isOpen={isMobileMenuOpen} onClose={() => setIsMobileMenuOpen(false)} pathname={pathname} unreadCount={unreadCount} />
         <main className="flex-1 min-h-[calc(100vh-4rem)]">
-          <SocketProvider>
           <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-7xl mx-auto w-full">
             {isLoading ? (
               <div className="flex items-center justify-center h-64">
@@ -347,7 +379,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </div>
             ) : children}
           </div>
-          </SocketProvider>
           <Footer />
         </main>
       </div>

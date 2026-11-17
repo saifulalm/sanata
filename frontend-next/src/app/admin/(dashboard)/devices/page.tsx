@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdminRole } from "@/lib/adminApi";
-import { getApiCredentials } from "@/lib/devicesApi";
+import { getApiCredentials, getCredentialSlotStatus } from "@/lib/devicesApi";
 import { getSocialAccounts } from "@/lib/socialApi";
 import { getBroadcastOverview } from "@/lib/adminResources";
 import { DevicesCenter } from "./DevicesCenter";
@@ -21,8 +21,12 @@ export const metadata: Metadata = { title: "Perangkat Tertaut" };
 export default async function DevicesPage() {
   await requireAdminRole("ADMIN", "EDITOR");
 
-  const [credentials, overview, socialAccounts] = await Promise.all([
+  const [credentials, slotStatus, overview, socialAccounts] = await Promise.all([
     getApiCredentials().catch(() => []),
+    // Status slot memberi tahu admin nilai aktif tiap rahasia datang dari
+    // panel atau dari environment. Kalau gagal, panel status diabaikan —
+    // daftar kredensial tetap tampil.
+    getCredentialSlotStatus().catch(() => []),
     getBroadcastOverview().catch(() => null),
     getSocialAccounts({ limit: 50 }).catch(() => ({ data: [] })),
   ]);
@@ -34,6 +38,7 @@ export default async function DevicesPage() {
   return (
     <DevicesCenter
       credentials={credentials}
+      slotStatus={slotStatus}
       whatsappConnections={whatsappConnections}
       socialAccounts={socialAccounts.data}
     />

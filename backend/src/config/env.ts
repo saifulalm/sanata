@@ -1,9 +1,28 @@
-import "dotenv/config";
+/**
+ * Sumber konfigurasi server — SATU TEMPAT.
+ *
+ * Semua variabel environment backend dibaca dari `backend/.env`. Tidak ada
+ * lagi pembacaan dari root repo: dulu modul ini memuat `dotenv/config`
+ * (yang mencari `.env` di folder kerja saat proses dijalankan) sekaligus
+ * path eksplisit `backend/.env`. Karena `dotenv` tidak menimpa variabel yang
+ * sudah ada, file di folder kerja selalu menang — artinya ada dua sumber
+ * kebenaran, dan yangMana yang dipakai bergantung pada folder dari mana
+ * backend dijalankan. Itu sumber bug konfigurasi yang membingungkan.
+ *
+ * Sekarang hanya `backend/.env` yang dimuat, apa pun folder kerjanya.
+ */
 
-// Explicit path untuk production deployment
 import path from "path";
+import dotenv from "dotenv";
+
+// Path absolut menuju `backend/.env`.
+//
+// - Mode pengembangan: `src/config/env.ts` → `../../.env` = `backend/.env`.
+// - Mode produksi (build): `dist/config/env.js` → `../../.env` = `backend/.env`.
+//
+// Kedua path menghasilkan lokasi yang sama, jadi tidak ada cabang.
 const envPath = path.resolve(__dirname, "../../.env");
-require("dotenv").config({ path: envPath });
+dotenv.config({ path: envPath });
 
 function required(name: string, fallback?: string): string {
   const value = process.env[name] ?? fallback;
@@ -55,58 +74,53 @@ export const env = {
   //
   // - baseUrl  : origin OpenWA. Prefix `/api` ditambahkan otomatis oleh
   //              client, jadi isi hanya scheme + host + port.
-  // - apiKey   : kunci API OpenWA (header `X-API-Key`). Diteruskan juga
-  //              sebagai fallback kalau kunci disimpan lewat encrypted
-  //              credential admin (`ApiCredential`).
-  // - webhookSecret : kunci HMAC-SHA256 yang dipakai OpenWA untuk menandatangani
-  //              setiap delivery webhook (header `X-OpenWA-Signature`).
-  //              WAJIB diisi di produksi — tanpa ini delivery webhook tidak
-  //              bertanda tangan dan backend tidak bisa memverifikasinya.
   // - webhookUrl    : URL publik backend yang menerima event OpenWA.
   //              Harus bisa dijangkau OpenWA (HTTPS di produksi).
+  // - timeoutMs     : tenggat umum untuk panggilan REST biasa (20 detik).
+  // - startTimeoutMs: tenggat khusus "jalankan engine". Boot WhatsApp Web
+  //              butuh 10-60 detik, jadi tenggat umum akan membatalkan
+  //              sesi yang sebenarnya sedang berjalan.
+  //
+  // RAHASIA TIDAK ADA DI SINI. Kunci API dan kunci tanda tangan webhook
+  // dibaca lewat resolver kredensial terpusat
+  // (`services/credentialResolver.service.ts`) pada slot
+  // `openwa.api_key` dan `openwa.webhook_secret`. Menyimpannya di sini
+  // akan membuat dua sumber kebenaran untuk nilai yang sama.
   openwa: {
     baseUrl: (process.env.OPENWA_BASE_URL ?? "http://localhost:2785").replace(/\/+$/, ""),
-    apiKey: process.env.OPENWA_API_KEY ?? "",
-    webhookSecret: process.env.OPENWA_WEBHOOK_SECRET ?? "",
     webhookUrl: process.env.OPENWA_WEBHOOK_URL ?? "",
     timeoutMs: Number(process.env.OPENWA_TIMEOUT_MS ?? 20000),
+    startTimeoutMs: Number(process.env.OPENWA_START_TIMEOUT_MS ?? 90000),
   },
   // Callback (webhook) kanal media sosial non-WhatsApp.
   //
-  // - metaAppSecret : app secret Meta. Dipakai memverifikasi tanda tangan
-  //                   `X-Hub-Signature-256` pada setiap delivery dari
-  //                   Messenger/Instagram. Tanpa ini, delivery Meta hanya
-  //                   bisa dicek lewat `hub.verify_token` saat pendaftaran —
-  //                   setelah itu tidak ada verifikasi payload sama sekali.
-  // - metaVerifyToken : token yang Meta kirim saat verifikasi callback
-  //                   (query `hub.verify_token`). Boleh berbeda dari app
-  //                   secret.
-  // - telegramSecret : secret token yang diminta saat mendaftarkan webhook
-  //                   bot Telegram. Telegram mengirimkannya di header
-  //                   `X-Telegram-Bot-Api-Secret-Token`.
+  // Rahasia Meta (app secret + verify token) dan Telegram (secret token)
+  // TIDAK lagi dibaca di sini — semuanya lewat resolver kredensial terpusat
+  // pada slot `meta.app_secret`, `meta.verify_token`, dan
+  // `telegram.webhook_secret`.
   //
   // Semua nilai bersifat opsional: bila kosong, route callback menolak
   // delivery (aman) alih-alih menerima payload tanpa verifikasi.
-  social: {
-    metaAppSecret: process.env.META_APP_SECRET ?? "",
-    metaVerifyToken: process.env.META_VERIFY_TOKEN ?? "",
-    telegramSecret: process.env.TELEGRAM_WEBHOOK_SECRET ?? "",
-  },
-  // Opsional: bila kosong, notifikasi email dilewati tanpa mengganggu API.
+  //
+  // Notifikasi email. Password SMTP juga lewat resolver kredensial terpusat
+  // (slot `smtp.password`) — host, port, dan pengguna tetap di sini karena
+  // bukan rahasia. Bila host kosong, notifikasi email dilewati tanpa
+  // mengganggu API.
   smtp: {
     host: process.env.SMTP_HOST ?? "",
     port: Number(process.env.SMTP_PORT ?? 587),
     user: process.env.SMTP_USER ?? "",
-    pass: process.env.SMTP_PASS ?? "",
     from: process.env.SMTP_FROM ?? "Sanata Construction <no-reply@sanatagroup.id>",
     notifyTo: process.env.INQUIRY_NOTIFY_TO ?? "",
   },
   // Layanan AI untuk chatbot widget & bantuan konten (protokol OpenAI-compatible).
-  // Nama variabel AI_* diprioritaskan; BLUEPACK_* dipertahankan untuk kompatibilitas
-  // dengan berkas .env yang sudah berjalan.
+  //
+  // Base URL dan model bukan rahasia, jadi tetap dibaca dari environment.
+  // API key TIDAK lagi dibaca di sini — nilainya lewat resolver kredensial
+  // terpusat (slot `ai.primary`), yang menggabungkan kredensial panel dan
+  // environment.
   ai: {
     apiUrl: (process.env.AI_API_URL ?? process.env.BLUEPACK_API_URL ?? "https://ai.bluepack.my.id/v1").replace(/\/+$/, ""),
-    apiKey: process.env.AI_API_KEY ?? process.env.BLUEPACK_API_KEY ?? "",
     model: process.env.AI_MODEL ?? process.env.BLUEPACK_MODEL ?? "bluepack-coding",
   },
 };

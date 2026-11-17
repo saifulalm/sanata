@@ -26,8 +26,8 @@ export async function register(req: Request, res: Response, next: NextFunction) 
       throw ApiError.badRequest("Email, password, dan nama wajib diisi");
     }
 
-    if (password.length < 6) {
-      throw ApiError.badRequest("Password minimal 6 karakter");
+    if (password.length < 8) {
+      throw ApiError.badRequest("Password minimal 8 karakter");
     }
 
     const result = await clientService.registerClient({ email, password, name, phone, companyName });
@@ -162,16 +162,18 @@ export async function requestReset(req: Request, res: Response, next: NextFuncti
       throw ApiError.badRequest("Email wajib diisi");
     }
 
-    // Always return success to prevent email enumeration
-    const result = await clientService.requestPasswordReset(email);
+    // Selalu balas sukses agar tidak bisa dipakai untuk enumerasi email.
+    //
+    // Pesan yang berbeda antara "email terdaftar" dan "tidak terdaftar"
+    // membocorkan keberadaan akun. Frontend `forgot-password` juga memakai
+    // pesan generik — keduanya harus sama, jadi pesan tunggal di sini
+    // adalah satu-satunya sumber kebenaran.
+    await clientService.requestPasswordReset(email);
 
-    // Even if email doesn't exist, we return success
-    // In production, send email with reset link
     res.json({
       success: true,
-      message: result
-        ? "Link reset password telah dikirim ke email Anda"
-        : "Jika email terdaftar, link reset password telah dikirim",
+      message:
+        "Jika email terdaftar, link reset password telah dikirim ke email Anda.",
     });
   } catch (err) {
     next(err);
@@ -186,8 +188,8 @@ export async function confirmReset(req: Request, res: Response, next: NextFuncti
       throw ApiError.badRequest("Token dan password baru wajib diisi");
     }
 
-    if (password.length < 6) {
-      throw ApiError.badRequest("Password minimal 6 karakter");
+    if (password.length < 8) {
+      throw ApiError.badRequest("Password minimal 8 karakter");
     }
 
     await clientService.resetPassword(token, password);

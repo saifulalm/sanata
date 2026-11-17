@@ -120,8 +120,8 @@ function ResetPasswordInner() {
     if (!password) {
       setPasswordError("Password diperlukan");
       valid = false;
-    } else if (password.length < 6) {
-      setPasswordError("Password minimal 6 karakter");
+    } else if (password.length < 8) {
+      setPasswordError("Password minimal 8 karakter");
       valid = false;
     }
 
@@ -282,7 +282,7 @@ function ResetPasswordInner() {
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimal 6 karakter"
+                        placeholder="Minimal 8 karakter"
                         required
                         className={clsx(
                           "w-full pl-12 pr-12 py-3.5 bg-charcoal-900/50 border rounded-2xl placeholder:text-charcoal-500 focus:ring-2 focus:ring-desert-400 focus:border-desert-400 outline-none transition-all",

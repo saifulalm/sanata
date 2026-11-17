@@ -220,6 +220,49 @@ export async function refreshWithExpress(refreshToken: string) {
   }
 }
 
+/**
+ * Refresh access token admin dari sisi browser.
+ *
+ * Cookie refresh (`sanata_refresh`) bersifat httpOnly sehingga tidak bisa
+ * dibaca JavaScript — tapi BISA dikirim ke backend bersama request. Backend
+ * membaca token dari cookie tersebut pada `POST /auth/refresh`, lalu
+ * mengembalikan access token baru.
+ *
+ * Dipakai oleh koneksi Socket.IO admin: saat handshake ditolak karena token
+ * kedaluwarsa, admin perlu access token baru agar koneksi bisa hidup lagi.
+ * Tanpa ini, `reconnectionAttempts: Infinity` membuat admin terjebak dalam
+ * loop handshake gagal dan badge "Realtime terputus" tampil permanen.
+ *
+ * @returns Access token baru, atau `null` bila refresh gagal.
+ */
+export async function refreshAdminAccessToken(): Promise<string | null> {
+  try {
+    const res = await fetchWithTimeout(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (!res.ok) return null;
+
+    const json = await readJsonSafely<{
+      success?: boolean;
+      data?: { accessToken?: string };
+    }>(res);
+
+    const fresh = json?.data?.accessToken;
+    if (!json?.success || !fresh) return null;
+
+    // Cookie access dibuat httpOnly:false supaya bisa dibaca client.
+    // Perbarui di browser agar request berikutnya memakai token baru.
+    document.cookie = `${ACCESS_COOKIE}=${fresh}; path=/; max-age=${15 * 60}; SameSite=Lax`;
+
+    return fresh;
+  } catch {
+    return null;
+  }
+}
+
 export async function logoutFromExpress(refreshToken: string) {
   await fetchWithTimeout(`${API_URL}/auth/logout`, {
     method: "POST",

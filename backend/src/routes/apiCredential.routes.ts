@@ -14,6 +14,13 @@ const router = Router();
 router.use(requireAuth, requireRole("ADMIN", "EDITOR"));
 
 router.get("/", controller.listCredentials);
+/**
+ * Status konfigurasi seluruh slot kredensial.
+ *
+ * Route iniDiletakkan SEBELUM `/:id` supaya path `/status` tidak ikut
+ * tertangkap sebagai id kredensial.
+ */
+router.get("/status", controller.listCredentialStatus);
 router.get("/:id", controller.getCredential);
 router.post("/", controller.createCredential);
 router.put("/:id", controller.updateCredential);

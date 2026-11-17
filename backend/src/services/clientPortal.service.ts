@@ -8,6 +8,8 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "@/lib/jwt";
+import { sendMail, isMailEnabled } from "@/lib/mailer";
+import { logger } from "@/lib/logger";
 import { env } from "@/config/env";
 
 // Token hashing
@@ -213,19 +215,26 @@ export async function requestPasswordReset(email: string): Promise<{ token: stri
     return null;
   }
 
-  // Check if client has any active project access before allowing reset
-  // This prevents orphaned accounts from requesting password resets
-  const hasActiveAccess = await prisma.clientProjectAccess.findFirst({
-    where: { clientId: client.id, status: "ACTIVE" }
-  });
-  
-  // Optionally allow reset even without projects (comment out if not needed)
-  // This is a business decision - some portals allow registration without projects
+  // Catatan:KEBIJAKAN reset password tidak bergantung pada adanya akses
+  // proyek. Akun klien tanpa proyek aktif tetap boleh mereset password —
+  // misalnya klien yang proyeknya sudah selesai tapi ingin tetap masuk ke
+  // portal. Karena itu tidak ada query `clientProjectAccess` di sini.
 
   // Generate reset token
   const resetToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashToken(resetToken);
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+  // Cabut token reset lama milik klien ini.
+  //
+  // Tanpa langkah ini, setiap permintaan reset meninggalkan token lama
+  // yang masih `usedAt: null` dan tetap valid sampai kedaluwarsa. Link lama
+  // yang bocor (mis. lewat email lama atau log) lalu bisa dipakai lagi
+  // untuk menimpa password —-patahan keamanan, bukan recovery.
+  await prisma.clientPasswordResetToken.updateMany({
+    where: { clientId: client.id, usedAt: null },
+    data: { usedAt: new Date() },
+  });
 
   // Create reset token record
   await prisma.clientPasswordResetToken.create({
@@ -237,8 +246,33 @@ export async function requestPasswordReset(email: string): Promise<{ token: stri
     },
   });
 
-  // TODO: Send email with reset link
-  // For now, return the token (in production, this would be sent via email)
+  // AWAS: token reset SENGAJA tidak pernah dicetak ke log. Token ini adalah
+  // kredensial penuh yang membuka akses akun selama 1 jam; log produksi
+  // (PM2, agregator, backup) dibaca banyak pihak. Jalur recovery yang
+  // legitimate adalah email.
+  logger.info(
+    `[client-reset] token reset dibuat untuk clientId=${client.id}, berlaku sampai ${expiresAt.toISOString()}`
+  );
+
+  // Kirim email bila SMTP terkonfigurasi. Bila belum, request tetap dianggap
+  // berhasil — pesan respons generik mencegah email enumeration. Token tetap
+  // tersimpan di database sehingga admin bisa merecovery lewat kanal resmi.
+  if (isMailEnabled()) {
+    const resetUrl = `${env.clientUrl}/client/reset-password?token=${resetToken}`;
+    await sendMail({
+      to: email,
+      subject: "Reset Kata Sandi Portal Klien SANATA",
+      html: `
+        <p>Halo,</p>
+        <p>Kami menerima permintaan reset kata sandi untuk akun portal klien Anda.</p>
+        <p><a href="${resetUrl}">Atur kata sandi baru</a></p>
+        <p>Link berlaku 1 jam. Abaikan email ini bila bukan Anda.</p>
+      `,
+    }).catch((err) => {
+      logger.error("Gagal mengirim email reset password:", err);
+    });
+  }
+
   return { token: resetToken };
 }
 
@@ -1604,8 +1638,8 @@ export async function changeClientPassword(
   currentPassword: string,
   newPassword: string
 ) {
-  if (newPassword.length < 6) {
-    throw ApiError.badRequest("Password baru minimal 6 karakter");
+  if (newPassword.length < 8) {
+    throw ApiError.badRequest("Password baru minimal 8 karakter");
   }
 
   const client = await prisma.client.findUnique({

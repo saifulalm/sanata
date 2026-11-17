@@ -6,17 +6,28 @@
 import { Router } from "express";
 import * as clientController from "@/controllers/clientPortal.controller";
 import { requireClientAuth } from "@/middleware/clientAuth";
+import {
+  loginLimiter,
+  registerLimiter,
+  passwordResetLimiter,
+  passwordResetIpLimiter,
+} from "@/middleware/rateLimiters";
 
 const router = Router();
 
 // Public routes (no auth required)
-router.post("/register", clientController.register);
-router.post("/login", clientController.login);
+router.post("/register", registerLimiter, clientController.register);
+router.post("/login", loginLimiter, clientController.login);
 router.post("/refresh", clientController.refresh);
 router.post("/logout", clientController.logout);
 
 // Password Reset (public - no auth required)
-router.post("/password/reset/request", clientController.requestReset);
+router.post(
+  "/password/reset/request",
+  passwordResetIpLimiter,
+  passwordResetLimiter,
+  clientController.requestReset
+);
 router.post("/password/reset/confirm", clientController.confirmReset);
 
 // Protected routes (auth required)

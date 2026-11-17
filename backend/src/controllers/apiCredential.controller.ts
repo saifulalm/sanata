@@ -10,11 +10,16 @@ import { asyncHandler } from "@/utils/asyncHandler";
 import { recordAudit } from "@/services/auditLog.service";
 import { aiService } from "@/services/ai.service";
 import * as credentialService from "@/services/apiCredential.service";
+import { listCredentialStatus as listCredentialStatusReport } from "@/services/credentialResolver.service";
 import {
   apiCredentialCreateSchema,
   apiCredentialListSchema,
   apiCredentialUpdateSchema,
 } from "@/validators/apiCredential.validator";
+
+export const listCredentialStatus = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ success: true, data: await listCredentialStatusReport() });
+});
 
 export const listCredentials = asyncHandler(async (req: Request, res: Response) => {
   const query = apiCredentialListSchema.parse(req.query);

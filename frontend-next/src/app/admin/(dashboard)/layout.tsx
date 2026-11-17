@@ -1,6 +1,7 @@
 import { getAdminSession } from "@/lib/adminApi";
 import { getDashboardSummary } from "@/lib/adminResources";
 import { getUnreadAdminNotificationCount } from "@/lib/socialTopicApi";
+import { getMarketingChatSummary } from "@/lib/marketingChatApi";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ToastProviderWrapper } from "@/components/admin/ToastProviderWrapper";
 
@@ -9,11 +10,15 @@ export default async function AdminRootLayout({ children }: { children: React.Re
 
   // Jumlah pesan baru ditampilkan sebagai lencana sidebar. Kegagalannya tidak
   // boleh menjatuhkan seluruh panel — lencana cukup disembunyikan.
-  const [newInquiries, unreadNotifications] = await Promise.all([
+  const [newInquiries, unreadNotifications, unreadChat] = await Promise.all([
     getDashboardSummary()
       .then((summary) => summary.cards.newInquiries)
       .catch(() => 0),
     getUnreadAdminNotificationCount().catch(() => 0),
+    // Lencana chat WhatsApp: jumlah percakapan dengan pesan belum dibaca.
+    getMarketingChatSummary()
+      .then((summary) => summary.totalUnread)
+      .catch(() => 0),
   ]);
 
   return (
@@ -22,6 +27,7 @@ export default async function AdminRootLayout({ children }: { children: React.Re
       badges={{
         "/admin/inquiries": newInquiries,
         "/admin/admin-notifications": unreadNotifications,
+        "/admin/marketing/chat": unreadChat,
       }}
     >
       <ToastProviderWrapper>

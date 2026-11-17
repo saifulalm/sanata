@@ -34,7 +34,11 @@ import {
   saveApiCredentialAction,
   type DeviceActionState,
 } from "./actions";
-import type { ApiCredential } from "@/lib/devicesApi";
+import type {
+  ApiCredential,
+  ApiCredentialKey,
+  CredentialSlotStatus,
+} from "@/lib/devicesApi";
 
 const EMPTY_FORM: DeviceActionState = { status: "idle" };
 
@@ -48,13 +52,17 @@ const PROVIDER_OPTIONS: Record<string, string> = {
   AI: "Asisten Virtual AI",
   WHATSAPP_GATEWAY: "Gateway WhatsApp",
   EMAIL: "Email / SMTP",
+  META_WEBHOOK: "Callback Meta",
+  TELEGRAM_WEBHOOK: "Webhook Telegram",
   OTHER: "Lainnya",
 };
 
 export function CredentialsPanel({
   credentials,
+  slotStatus,
 }: {
   credentials: ApiCredential[];
+  slotStatus: CredentialSlotStatus[];
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<ApiCredential | null>(null);
@@ -63,6 +71,22 @@ export function CredentialsPanel({
   const [isFormPending, startFormSave] = useTransition();
   const [isDeletePending, startDelete] = useTransition();
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
+
+  /**
+   * Slot yang sudah dipegang kredensial lain.
+   *
+   * Slot dipakai supaya admin tahu slot mana yang masih kosong dan mana yang
+   * sudah terisi — tanpa itu, memilih slot yang bentrok hanya menghasilkan
+   * pesan error generik dari server.
+   */
+  const takenSlots = new Set(
+    credentials
+      .map((credential) => credential.key)
+      .filter((value): value is ApiCredentialKey => Boolean(value))
+  );
+
+  /** Slot aktif saat form dibuka — untuk menandai opsi yang tak boleh dipilih. */
+  const editingSlot = editing?.key as ApiCredentialKey | null;
 
   /** Simpan kredensial dari form, baru atau ubah. */
   const handleSaveCredential = (formData: FormData) => {
@@ -95,10 +119,50 @@ export function CredentialsPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-      <Panel
-        title="Kredensial Tersimpan"
-        description="Disimpan terenkripsi di server (AES-256-GCM). Nilai penuh tidak pernah dikirim ke peramban."
-      >
+      <div className="space-y-6">
+        {/* Status slot — memberi tahu admin nilai aktif datang dari mana. */}
+        <Panel
+          title="Status Kredensial Aktif"
+          description="Setiap rahasia aplikasi punya satu slot. Nilai di panel admin selalu diutamakan; variabel environment hanya cadangan."
+        >
+          <ul className="space-y-2">
+            {slotStatus.map((slot) => (
+              <li
+                key={slot.slot}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-charcoal-900/60 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-charcoal-100">
+                    {slot.label}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-charcoal-500">
+                    {slot.hint}
+                  </p>
+                </div>
+                <Badge
+                  tone={
+                    slot.source === "panel"
+                      ? "success"
+                      : slot.source === "environment"
+                        ? "info"
+                        : "neutral"
+                  }
+                >
+                  {slot.source === "panel"
+                    ? "Dari Panel"
+                    : slot.source === "environment"
+                      ? "Dari Environment"
+                      : "Belum Diisi"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel
+          title="Kredensial Tersimpan"
+          description="Disimpan terenkripsi di server (AES-256-GCM). Nilai penuh tidak pernah dikirim ke peramban."
+        >
         {credentials.length === 0 ? (
           <EmptyState
             title="Belum ada kredensial"
@@ -127,6 +191,9 @@ export function CredentialsPanel({
                           {credential.isEnabled ? "Aktif" : "Nonaktif"}
                         </Badge>
                         <Badge tone="info">{meta.label}</Badge>
+                        {credential.key && (
+                          <Badge tone="neutral">{credential.key}</Badge>
+                        )}
                       </div>
                       <p className="mt-1 font-mono text-xs text-charcoal-400">
                         {credential.maskedSecret ?? "—"}
@@ -179,7 +246,8 @@ export function CredentialsPanel({
         {deleteNotice && (
           <p className="mt-3 text-xs text-charcoal-400">{deleteNotice}</p>
         )}
-      </Panel>
+        </Panel>
+      </div>
 
       <Panel
         title={editing ? "Ubah Kredensial" : "Tambah Kredensial"}
@@ -197,6 +265,45 @@ export function CredentialsPanel({
           className="space-y-3"
         >
           {editing && <input type="hidden" name="id" value={editing.id} />}
+
+          {/* Slot menentukan fungsi kredensial DAN kategorinya (server
+              menurunkan kategori dari slot). Kalau slot diisi, kategori
+              penyedia tak perlu dipilih manual. */}
+          <div>
+            <label
+              htmlFor="slot"
+              className="mb-1.5 block text-xs text-charcoal-300"
+            >
+              Slot kredensial
+            </label>
+            <select
+              id="slot"
+              name="key"
+              defaultValue={editingSlot ?? ""}
+              className={inputClass}
+              key={`slot-${editing?.id ?? "new"}`}
+            >
+              <option value="">Tanpa slot (kredensial bebas)</option>
+              {slotStatus.map((slot) => {
+                const isTaken =
+                  takenSlots.has(slot.slot) && slot.slot !== editingSlot;
+                return (
+                  <option
+                    key={slot.slot}
+                    value={slot.slot}
+                    disabled={isTaken}
+                  >
+                    {slot.label} · {slot.slot}
+                    {isTaken ? " (terisi)" : ""}
+                  </option>
+                );
+              })}
+            </select>
+            <p className="mt-1 text-[11px] text-charcoal-500">
+              Slot mengikat kredensial ke satu fungsi aplikasi. Nilai di panel
+              selalu diutamakan daripada variabel environment.
+            </p>
+          </div>
 
           <div>
             <label
@@ -218,6 +325,9 @@ export function CredentialsPanel({
                 </option>
               ))}
             </select>
+            <p className="mt-1 text-[11px] text-charcoal-500">
+              Diabaikan server bila slot dipilih — kategori mengikuti slot.
+            </p>
           </div>
 
           <div>

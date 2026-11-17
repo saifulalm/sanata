@@ -24,6 +24,7 @@ import {
   Mail,
   MessageCircle,
   Rss,
+  Send,
   ShieldCheck,
   Smartphone,
   type LucideIcon,
@@ -124,6 +125,16 @@ export const PROVIDER_META: Record<
     label: "Email / SMTP",
     icon: Mail,
     hint: "Kredensial pengiriman email (SMTP atau transactional mail).",
+  },
+  META_WEBHOOK: {
+    label: "Callback Meta",
+    icon: Facebook,
+    hint: "App secret dan verify token untuk callback Messenger/Instagram.",
+  },
+  TELEGRAM_WEBHOOK: {
+    label: "Webhook Telegram",
+    icon: Send,
+    hint: "Secret token webhook bot Telegram.",
   },
   OTHER: {
     label: "Lainnya",

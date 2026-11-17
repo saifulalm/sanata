@@ -29,16 +29,18 @@ import { CredentialsPanel } from "./CredentialsPanel";
 import { SocialAccountsPanel } from "./SocialAccountsPanel";
 import { WhatsAppPanel } from "./WhatsAppPanel";
 import { deleteSocialAccountAction, deleteWhatsappDeviceAction } from "./actions";
-import type { ApiCredential } from "@/lib/devicesApi";
+import type { ApiCredential, CredentialSlotStatus } from "@/lib/devicesApi";
 import type { BroadcastConnection } from "@/lib/adminResources";
 import type { SocialAccount } from "@/lib/socialResources";
 
 export function DevicesCenter({
   credentials,
+  slotStatus,
   whatsappConnections,
   socialAccounts,
 }: {
   credentials: ApiCredential[];
+  slotStatus: CredentialSlotStatus[];
   whatsappConnections: BroadcastConnection[];
   socialAccounts: SocialAccount[];
 }) {
@@ -208,7 +210,7 @@ export function DevicesCenter({
       )}
 
       {category === "credentials" && (
-        <CredentialsPanel credentials={credentials} />
+        <CredentialsPanel credentials={credentials} slotStatus={slotStatus} />
       )}
 
       <ConfirmDialog {...dialogProps} />

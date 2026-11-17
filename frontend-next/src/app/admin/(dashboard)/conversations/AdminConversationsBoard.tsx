@@ -10,13 +10,14 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCheck, Loader2, MessagesSquare, Send } from "lucide-react";
+import { CheckCheck, Loader2, MessagesSquare, Send, Wifi, WifiOff } from "lucide-react";
 import { Badge, EmptyState, Panel, PageHeader, Th, Td, Toolbar } from "@/components/admin/ui";
 import {
   getAdminMessages,
   markAdminConversationRead,
   sendAdminMessage,
 } from "@/lib/conversationAdminClient";
+import { useAdminConversationSocket } from "@/lib/adminConversationSocket";
 import type {
   AdminConversation,
   AdminConversationDetail,
@@ -93,12 +94,17 @@ function ConversationList({
 function ConversationThread({
   detail,
   convId,
+  realtimeMessages,
+  isRealtime,
 }: {
   detail: AdminConversationDetail;
   convId: string;
+  /** Pesan yang masuk lewat socket realtime (bukan dari REST). */
+  realtimeMessages: AdminMessage[];
+  /** Status koneksi realtime — ditampilkan sebagai indikator. */
+  isRealtime: boolean;
 }) {
-  const router = useRouter();
-  const [messages, setMessages] = useState<AdminMessage[]>([]);
+  const [loadedMessages, setLoadedMessages] = useState<AdminMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -108,13 +114,13 @@ function ConversationThread({
   useEffect(() => {
     let cancelled = false;
     setIsLoading(true);
-    setMessages([]);
+    setLoadedMessages([]);
 
     void (async () => {
       try {
         const result = await getAdminMessages(convId, { limit: 100 });
         if (cancelled) return;
-        setMessages(result.messages);
+        setLoadedMessages(result.messages);
         await markAdminConversationRead(convId).catch(() => undefined);
       } catch (e) {
         if (cancelled) return;
@@ -129,6 +135,16 @@ function ConversationThread({
     };
   }, [convId]);
 
+  // Gabungkan pesan dari REST dengan pesan realtime, tanpa duplikat.
+  const messages = useMemo(() => {
+    const map = new Map<string, AdminMessage>();
+    for (const msg of loadedMessages) map.set(msg.id, msg);
+    for (const msg of realtimeMessages) map.set(msg.id, msg);
+    return Array.from(map.values()).sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+  }, [loadedMessages, realtimeMessages]);
+
   const handleSend = () => {
     const content = draft.trim();
     if (!content) return;
@@ -137,8 +153,9 @@ function ConversationThread({
       try {
         const message = await sendAdminMessage(convId, content);
         setDraft("");
-        setMessages((prev) => [...prev, message]);
-        router.refresh();
+        setLoadedMessages((prev) =>
+          prev.some((m) => m.id === message.id) ? prev : [...prev, message]
+        );
       } catch (e) {
         setError(e instanceof Error ? e.message : "Gagal mengirim pesan.");
       }
@@ -245,7 +262,103 @@ export default function AdminConversationsBoard({
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(activeId);
 
+  // Daftar percakapan lokal — dipakai untuk memperbarui badge unread
+  // tanpa perlu `router.refresh()` tiap pesan masuk.
+  const [convList, setConvList] = useState<AdminConversation[]>(conversations);
+  // Pesan realtime untuk percakapan yang sedang aktif.
+  const [realtimeMessages, setRealtimeMessages] = useState<AdminMessage[]>([]);
+
   const currentId = useMemo(() => selected ?? activeId, [selected, activeId]);
+
+  // Admin bergabung ke room proyek dari daftar percakapan yang tampil —
+  // room itu yang membuat pesan klien masuk secara realtime.
+  const rabIds = useMemo(
+    () => Array.from(new Set(convList.map((c) => c.rabId).filter(Boolean))),
+    [convList]
+  );
+
+  const { isConnected } = useAdminConversationSocket({
+    rabIds,
+    onMessage: (payload) => {
+      const message = payload.message;
+      if (!message) return;
+
+      // Pesan masuk untuk percakapan yang sedang dibuka → tampilkan langsung.
+      if (message.convId === currentId) {
+        setRealtimeMessages((prev) =>
+          prev.some((m) => m.id === message.id) ? prev : [...prev, message]
+        );
+      }
+
+      // Perbarui baris daftar percakapan: pesan terakhir + badge unread PM.
+      //
+      // Badge naik HANYA bila pesan datang dari klien DAN percakapan itu
+      // sedang dibuka. Kalau percakapan yang sedang dibaca, PM sudah melihat
+      // pesannya — menaikkan badge menghasilkan angka 1 untuk pesan yang
+      // sudah dibaca.
+      setConvList((prev) =>
+        prev.map((conv) =>
+          conv.id === message.convId
+            ? {
+                ...conv,
+                unreadPMCount:
+                  message.senderType === "CLIENT" && message.convId !== currentId
+                    ? conv.unreadPMCount + 1
+                    : conv.unreadPMCount,
+                lastMessage: {
+                  content: message.content,
+                  senderType: message.senderType,
+                  senderName: message.senderName,
+                  createdAt: message.createdAt,
+                },
+              }
+            : conv
+        )
+      );
+    },
+    onRead: (payload) => {
+      setRealtimeMessages((prev) =>
+        prev.map((m) =>
+          m.id === payload.messageId ? { ...m, isReadClient: true } : m
+        )
+      );
+    },
+    onReadAll: (payload) => {
+      if (payload.convId !== currentId) return;
+      setRealtimeMessages((prev) => prev.map((m) => ({ ...m, isReadClient: true })));
+    },
+    onDeleted: (payload) => {
+      if (!payload.messageId) return;
+      setRealtimeMessages((prev) => prev.filter((m) => m.id !== payload.messageId));
+    },
+  });
+
+  // Pesan lama dibersihkan saat pindah percakapan supaya tidak bocor ke
+  // thread lain.
+  useEffect(() => {
+    setRealtimeMessages([]);
+  }, [currentId]);
+
+  // Sinkronkan daftar percakapan lokal dengan prop dari server.
+  //
+  // Tanpa ini, `convList` hanya pernah berubah lewat event realtime.
+  // Setelah `router.refresh()` atau navigasi, server bisa mengembalikan data
+  // yang lebih baru (mis. percakapan baru, judul yang diperbarui) — tapi
+  // state lokal tetap menampilkan versi lama.
+  useEffect(() => {
+    setConvList(conversations);
+  }, [conversations]);
+
+  // Membuka percakapan berarti PM sudah membaca — badge unread untuk
+  // percakapan itu langsung dinolkan supaya tidak stale sampai reload.
+  useEffect(() => {
+    if (!currentId) return;
+    setConvList((prev) =>
+      prev.map((conv) =>
+        conv.id === currentId ? { ...conv, unreadPMCount: 0 } : conv
+      )
+    );
+  }, [currentId]);
 
   const handleSelect = (id: string) => {
     setSelected(id);
@@ -259,15 +372,26 @@ export default function AdminConversationsBoard({
         title="Percakapan Klien"
         description="Baca dan balas pesan klien yang masuk lewat portal proyek."
         actions={
-          detail ? (
-            <Badge tone="info">
-              <CheckCheck size={12} /> {detail.conversation.unreadPMCount} belum dibaca
+          <div className="flex items-center gap-2">
+            <Badge tone={isConnected ? "success" : "warning"}>
+              {isConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
+              {isConnected ? "Realtime aktif" : "Realtime terputus"}
             </Badge>
-          ) : null
+            {currentId ? (
+              // Angka unread diambil dari state lokal (`convList`) yang
+              // diperbarui realtime — memakai `detail` dari server membuat
+              // badge tetap stale sampai halaman di-refresh.
+              <Badge tone="info">
+                <CheckCheck size={12} />{" "}
+                {convList.find((c) => c.id === currentId)?.unreadPMCount ?? 0} belum
+                dibaca
+              </Badge>
+            ) : null}
+          </div>
         }
       />
 
-      {conversations.length === 0 ? (
+      {convList.length === 0 ? (
         <EmptyState
           icon={<MessagesSquare size={20} />}
           title="Belum ada percakapan"
@@ -279,13 +403,13 @@ export default function AdminConversationsBoard({
             <div className="p-3">
               <Toolbar>
                 <span className="text-xs text-charcoal-500">
-                  {conversations.length} percakapan
+                  {convList.length} percakapan
                 </span>
               </Toolbar>
             </div>
             <div className="px-3 pb-3">
               <ConversationList
-                conversations={conversations}
+                conversations={convList}
                 activeId={currentId}
                 onSelect={handleSelect}
               />
@@ -295,7 +419,12 @@ export default function AdminConversationsBoard({
           <Panel padded={false}>
             <div className="p-4">
               {detail && currentId ? (
-                <ConversationThread detail={detail} convId={currentId} />
+                <ConversationThread
+                  detail={detail}
+                  convId={currentId}
+                  realtimeMessages={realtimeMessages}
+                  isRealtime={isConnected}
+                />
               ) : (
                 <p className="py-16 text-center text-xs text-charcoal-500">
                   Pilih percakapan di sebelah kiri untuk membaca pesannya.

@@ -225,8 +225,13 @@ export function clearAccessToken() {
   }
 }
 
-// Token refresh
-async function refreshAccessToken(): Promise<boolean> {
+/**
+ * Refresh access token memakai refresh token httpOnly cookie.
+ *
+ * Diekspor supaya `SocketContext` bisa memakainya saat koneksi Socket.IO
+ * ditolak karena token sudah kedaluwarsa.
+ */
+export async function refreshAccessToken(): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/client/refresh`, {
       method: "POST",
@@ -243,6 +248,46 @@ async function refreshAccessToken(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Jadwalkan refresh access token secara proaktif.
+ *
+ * Tanpa scheduler, refresh hanya terjadi secara lazy di `authFetch()` saat
+ * respons 401. Akibatnya socket yang sedang *reconnect* (network flap,
+ * reload, atau saat offline/online berganti) melakukan handshake dengan
+ * token yang sudah kedaluwarsa — backend menolak, dan realtime mati
+ * permanen sampai halaman dimuat ulang.
+ *
+ * Scheduler menyegarkan token sebelum kedaluwarsa sehingga handshake
+ * selalu memakai token yang valid.
+ *
+ * Mengembalikan fungsi untuk menghentikan jadwal.
+ */
+export function startAccessTokenRefreshScheduler(): () => void {
+  // Interval jauh di bawah masa berlaku access token (15 menit).
+  const intervalMs = 5 * 60 * 1000;
+  // Refresh saat token akan kedaluwarsa dalam 5 menit ke depan.
+  const thresholdSeconds = 5 * 60;
+
+  const timer = setInterval(() => {
+    const data = getAccessTokenData();
+    if (!data) return;
+
+    const secondsLeft = data.expiresAt - Date.now() / 1000;
+    if (secondsLeft > thresholdSeconds) return;
+
+    void refreshAccessToken().then((ok) => {
+      if (!ok) {
+        clearAccessToken();
+        if (typeof window !== "undefined") {
+          window.location.href = "/client/login";
+        }
+      }
+    });
+  }, intervalMs);
+
+  return () => clearInterval(timer);
 }
 
 // Core fetch

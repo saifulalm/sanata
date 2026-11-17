@@ -32,7 +32,7 @@ import clsx from "clsx";
 // ============================================================================
 
 function FeatureBadge({ icon: Icon, label, color }: { icon: typeof Shield; label: string; color: "emerald" | "amber" | "blue" }) {
-  const colors = { emerald: "text-desert-400 bg-charcoal-$1", amber: "text-desert-400 bg-charcoal-700", blue: "text-desert-400 bg-charcoal-800" };
+  const colors = { emerald: "text-desert-400 bg-charcoal-700", amber: "text-desert-400 bg-charcoal-700", blue: "text-desert-400 bg-charcoal-800" };
   return (
     <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${colors[color]}`}>
       <Icon className="w-3.5 h-3.5" />
@@ -69,9 +69,9 @@ function getPasswordStrength(password: string): { score: number; label: string; 
 
   if (metCount <= 1) { label = "Sangat Lemah"; color = "bg-red-500/100"; }
   else if (metCount <= 2) { label = "Lemah"; color = "bg-red-400"; }
-  else if (metCount <= 3) { label = "Sedang"; color = "bg-charcoal-7000"; }
-  else if (metCount <= 4) { label = "Kuat"; color = "bg-charcoal-8000"; }
-  else { label = "Sangat Kuat"; color = "bg-charcoal-$1"; }
+  else if (metCount <= 3) { label = "Sedang"; color = "bg-charcoal-700"; }
+  else if (metCount <= 4) { label = "Kuat"; color = "bg-charcoal-800"; }
+  else { label = "Sangat Kuat"; color = "bg-charcoal-700"; }
 
   return { score, label, color, requirements };
 }
@@ -106,7 +106,7 @@ function PasswordStrengthIndicator({ password }: PasswordStrengthProps) {
             {req.met ? (
               <Check className="w-3 h-3 text-desert-400" />
             ) : (
-              <X className="w-3 h-3 text-charcoal-$1" />
+              <X className="w-3 h-3 text-charcoal-400" />
             )}
             <span className={clsx("text-xs", req.met ? "text-charcoal-400" : "text-charcoal-400")}>
               {req.text}
@@ -137,7 +137,7 @@ function RequirementsList({ requirements }: RequirementsListProps) {
             </div>
           ) : (
             <div className="w-4 h-4 rounded-full bg-charcoal-800 flex items-center justify-center">
-              <div className="w-1.5 h-1.5 rounded-full bg-charcoal-$1" />
+              <div className="w-1.5 h-1.5 rounded-full bg-charcoal-700" />
             </div>
           )}
           <span className={clsx("text-xs", req.met ? "text-desert-400" : "text-charcoal-400")}>
@@ -401,7 +401,7 @@ function FormInput({ label, type, value, onChange, placeholder, required, error,
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-charcoal-300 dark:text-charcoal-$1">
+      <label className="block text-sm font-medium text-charcoal-300 dark:text-charcoal-300">
         {label} {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
@@ -427,7 +427,7 @@ function FormInput({ label, type, value, onChange, placeholder, required, error,
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-0 pr-4 top-1/2 -translate-y-1/2 text-charcoal-400 hover:text-charcoal-400 dark:hover:text-charcoal-$1"
+            className="absolute right-0 pr-4 top-1/2 -translate-y-1/2 text-charcoal-400 hover:text-charcoal-400 dark:hover:text-charcoal-300"
           >
             {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
           </button>
@@ -679,7 +679,7 @@ export default function ClientRegister() {
                         type="checkbox"
                         checked={form.agreeTerms}
                         onChange={(e) => setField("agreeTerms", e.target.checked)}
-                        className="w-5 h-5 mt-0.5 text-desert-400 border-white/10 dark:border-charcoal-$1 rounded focus:ring-desert-400 cursor-pointer bg-white bg-charcoal-800"
+                        className="w-5 h-5 mt-0.5 text-desert-400 border-white/10 dark:border-charcoal-600 rounded focus:ring-desert-400 cursor-pointer bg-white bg-charcoal-800"
                       />
                       <div className="text-sm text-charcoal-400 text-charcoal-400">
                         Saya setuju dengan{" "}
@@ -751,15 +751,15 @@ export default function ClientRegister() {
 
           {/* Quick Links */}
           <div className="mt-6 flex items-center justify-center gap-4 text-xs text-charcoal-400">
-            <Link href="/privacy" className="hover:text-charcoal-400 dark:hover:text-charcoal-$1 transition-colors">Kebijakan Privasi</Link>
+            <Link href="/privacy" className="hover:text-charcoal-400 dark:hover:text-charcoal-300 transition-colors">Kebijakan Privasi</Link>
             <span>•</span>
-            <Link href="/terms" className="hover:text-charcoal-400 dark:hover:text-charcoal-$1 transition-colors">Syarat & Ketentuan</Link>
+            <Link href="/terms" className="hover:text-charcoal-400 dark:hover:text-charcoal-300 transition-colors">Syarat & Ketentuan</Link>
             <span>•</span>
-            <Link href="/contact" className="hover:text-charcoal-400 dark:hover:text-charcoal-$1 transition-colors">Bantuan</Link>
+            <Link href="/contact" className="hover:text-charcoal-400 dark:hover:text-charcoal-300 transition-colors">Bantuan</Link>
           </div>
 
           <div className="text-center mt-6">
-            <Link href="/" className="inline-flex items-center gap-2 text-sm text-charcoal-400 text-charcoal-400 hover:text-charcoal-300 dark:hover:text-charcoal-$1 transition-colors">
+            <Link href="/" className="inline-flex items-center gap-2 text-sm text-charcoal-400 text-charcoal-400 hover:text-charcoal-300 dark:hover:text-charcoal-300 transition-colors">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
               Kembali ke Beranda
             </Link>
@@ -774,13 +774,13 @@ export default function ClientRegister() {
       {/* Modals */}
       <Modal isOpen={showTermsModal} onClose={() => setShowTermsModal(false)} title="Syarat & Ketentuan">
         <div className="prose prose-sm dark:prose-invert max-w-none">
-          <div className="whitespace-pre-wrap text-sm text-charcoal-400 dark:text-charcoal-$1">{termsContent}</div>
+          <div className="whitespace-pre-wrap text-sm text-charcoal-400 dark:text-charcoal-300">{termsContent}</div>
         </div>
       </Modal>
 
       <Modal isOpen={showPrivacyModal} onClose={() => setShowPrivacyModal(false)} title="Kebijakan Privasi">
         <div className="prose prose-sm dark:prose-invert max-w-none">
-          <div className="whitespace-pre-wrap text-sm text-charcoal-400 dark:text-charcoal-$1">{privacyContent}</div>
+          <div className="whitespace-pre-wrap text-sm text-charcoal-400 dark:text-charcoal-300">{privacyContent}</div>
         </div>
       </Modal>
 

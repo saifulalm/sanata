@@ -5,7 +5,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
-import { broadcastToProject } from "@/lib/socket";
+import { broadcastToProject, emitClientNotification } from "@/lib/socket";
 
 // ============================================================
 // CONVERSATION
@@ -942,7 +942,7 @@ export async function createMessageFromAdmin(
 
   for (const a of access) {
     if (a.client.notifyMessages) {
-      await prisma.clientNotification.create({
+      const notification = await prisma.clientNotification.create({
         data: {
           clientId: a.clientId,
           type: "MESSAGE",
@@ -951,6 +951,18 @@ export async function createMessageFromAdmin(
           link: `/client/project/${conv.rabId}?tab=chat`,
           rabId: conv.rabId,
         },
+      });
+
+      // Notifikasi realtime ke klien yang sedang online di portal.
+      // Tanpa ini, lonceng notifikasi hanya ter-update setelah reload halaman.
+      emitClientNotification(a.clientId, {
+        id: notification.id,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        link: notification.link,
+        rabId: notification.rabId,
+        createdAt: notification.createdAt,
       });
     }
   }

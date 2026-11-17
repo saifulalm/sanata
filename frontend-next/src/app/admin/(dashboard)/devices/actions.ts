@@ -14,17 +14,49 @@
 
 import { revalidatePath } from "next/cache";
 import { adminFetch, AdminApiError } from "@/lib/adminApi";
-import type { ApiCredentialProvider } from "@/lib/devicesApi";
+import type {
+  ApiCredentialKey,
+  ApiCredentialProvider,
+} from "@/lib/devicesApi";
 
 export type DeviceActionState = {
   status: "idle" | "success" | "error";
   message?: string;
 };
 
+/** Provider yang dikenal server. */
+const PROVIDERS: ApiCredentialProvider[] = [
+  "AI",
+  "WHATSAPP_GATEWAY",
+  "EMAIL",
+  "META_WEBHOOK",
+  "TELEGRAM_WEBHOOK",
+  "OTHER",
+];
+
+/** Slot kredensial yang dikenal server. */
+const CREDENTIAL_KEYS: ApiCredentialKey[] = [
+  "ai.primary",
+  "openwa.api_key",
+  "openwa.webhook_secret",
+  "smtp.password",
+  "meta.app_secret",
+  "meta.verify_token",
+  "telegram.webhook_secret",
+];
+
 function readProvider(value: FormDataEntryValue | null): ApiCredentialProvider {
   const raw = String(value ?? "AI").trim().toUpperCase();
-  if (raw === "WHATSAPP_GATEWAY" || raw === "EMAIL" || raw === "OTHER") return raw;
-  return "AI";
+  return PROVIDERS.includes(raw as ApiCredentialProvider)
+    ? (raw as ApiCredentialProvider)
+    : "AI";
+}
+
+function readKey(value: FormDataEntryValue | null): ApiCredentialKey | null {
+  const raw = String(value ?? "").trim();
+  return CREDENTIAL_KEYS.includes(raw as ApiCredentialKey)
+    ? (raw as ApiCredentialKey)
+    : null;
 }
 
 /** Simpan kredensial API (baru atau ubah) dari isi form. */
@@ -34,9 +66,15 @@ export async function saveApiCredentialAction(
   try {
     const id = String(formData.get("id") ?? "").trim();
     const secret = String(formData.get("secret") ?? "").trim();
+    const key = readKey(formData.get("key"));
 
     const payload: Record<string, unknown> = {
+      // Kategori penyedia TIDAK dikIRM dari sini bila slot dipilih —
+      // server menurunkannya sendiri dari slot. Ini，杜绝 kombinasi yang
+      // tak masuk akal (mis. slot Meta tapi kategori AI) dan membuat
+      // frontend tak perlu punya tabel pemetaan slot → kategori.
       provider: readProvider(formData.get("provider")),
+      key,
       label: String(formData.get("label") ?? "").trim(),
       baseUrl: String(formData.get("baseUrl") ?? "").trim() || null,
       model: String(formData.get("model") ?? "").trim() || null,

@@ -33,6 +33,7 @@ import {
   BellRing,
 } from "lucide-react";
 import clsx from "clsx";
+import { useSocket } from "@/contexts/SocketContext";
 
 // ============================================================================
 // Types
@@ -438,6 +439,21 @@ export default function NotificationsPage() {
   const [preferences, setPreferences] = useState<NotificationPreference[]>([]);
   const [savingPrefs, setSavingPrefs] = useState(false);
 
+  // Badge lonceng di header/sidebar berasal dari SocketContext. Halaman ini
+  // harus menulis ke state itu saat notifikasi ditandai terbaca —
+  // kalau tidak, badge tidak pernah turun.
+  const {
+    unreadCount: contextUnreadCount,
+    setUnreadCount: setContextUnreadCount,
+  } = useSocket();
+
+  // Notifikasi baru yang masuk lewat realtime harus ikut terlihat di
+  // counter lokal halaman ini — kalau tidak, angka "5 notifikasi belum
+  // dibaca" di halaman terlihat stale padahal badge di sidebar sudah naik.
+  useEffect(() => {
+    setUnreadCount(contextUnreadCount);
+  }, [contextUnreadCount, setUnreadCount]);
+
   const loadNotifications = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -448,13 +464,15 @@ export default function NotificationsPage() {
       ]);
       setNotifications(notifRes.notifications);
       setUnreadCount(notifRes.unreadCount);
+      // Sinkronkan badge header/sidebar dengan snapshot terbaru dari server.
+      setContextUnreadCount(notifRes.unreadCount);
       setPreferences(prefsRes.length > 0 ? prefsRes : []);
     } catch {
       setError("Gagal memuat notifikasi");
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, setContextUnreadCount]);
 
   useEffect(() => {
     loadNotifications();
@@ -467,6 +485,9 @@ export default function NotificationsPage() {
         prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
       );
       setUnreadCount((prev) => Math.max(0, prev - 1));
+      // Badge lonceng di header/sidebar hidup di state context yang sama.
+      // Tanpa ini, badge tetap menampilkan angka lama sampai reload.
+      setContextUnreadCount((prev) => Math.max(0, prev - 1));
     } catch {
       // Silent fail
     }
@@ -478,6 +499,7 @@ export default function NotificationsPage() {
       await markAllRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
+      setContextUnreadCount(0);
     } catch {
       // Silent fail
     } finally {

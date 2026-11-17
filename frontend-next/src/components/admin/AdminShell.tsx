@@ -5,10 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { LogOut, Menu, Sparkles, X } from "lucide-react";
+import { LogOut, Menu, Sparkles } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions";
 import { CommandPalette, type CommandItem } from "@/components/admin/CommandPalette";
 import { navGroups, type NavGroup } from "@/components/admin/navRegistry";
+import { MobileNavDrawer } from "@/components/admin/MobileNavDrawer";
 import type { AdminSession } from "@/lib/adminApi";
 
 function NavLinks({
@@ -162,28 +163,12 @@ export function AdminShell({
       </div>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-              <div className="w-72 border-r border-white/10 bg-[#06111f]/95 p-3 backdrop-blur-2xl">
-            <div className="mb-4 flex items-center justify-between px-3 py-2">
-              {/* Logo resmi — konsisten dengan sidebar desktop & halaman login. */}
-              <Image
-                src="/brand/sanata-logo-main.png"
-                alt="SANATA"
-                width={140}
-                height={30}
-                className="h-7 w-auto"
-                priority
-              />
-              <button onClick={closeMobile} className="rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-charcoal-400" aria-label="Tutup menu">
-                <X size={20} />
-              </button>
-            </div>
-            <nav className="space-y-1">
-              <NavLinks groups={visibleGroups} pathname={pathname} onLinkClick={closeMobile} badges={badges} />
-            </nav>
-          </div>
-          <div className="flex-1 bg-black/40" onClick={closeMobile} />
-        </div>
+        <MobileNavDrawer
+          groups={visibleGroups}
+          pathname={pathname}
+          onClose={closeMobile}
+          badges={badges}
+        />
       )}
     </div>
   );

@@ -132,6 +132,16 @@ export default function ClientLogin() {
             </button>
           </form>
 
+          {/* Lupa kata sandi — link ke halaman reset password. */}
+          <div className="mt-4 text-center">
+            <Link
+              href="/client/forgot-password"
+              className="text-xs uppercase tracking-[0.15em] text-charcoal-400 transition-colors hover:text-desert-400"
+            >
+              Lupa kata sandi?
+            </Link>
+          </div>
+
           <Link
             href="/"
             className="mt-6 block text-center text-xs uppercase tracking-[0.18em] text-charcoal-400 transition-colors hover:text-desert-400"

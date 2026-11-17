@@ -34,6 +34,35 @@ import {
 // List & Get
 // ============================================================================
 
+/**
+ * Batasan nama sheet Excel.
+ *
+ * Excel hanya menerima nama sheet maksimal 31 karakter dan menolak
+ * karakter `: \ / ? * [ ]`. Tanpa sanitasi ini, satu daerah dengan nama
+ * panjang membuat `XLSX.write` melempar error → endpoint template balas
+ * 500 dan admin tak bisa mengunduh template sama sekali.
+ */
+const MAX_SHEET_NAME_LENGTH = 31;
+const INVALID_SHEET_NAME_CHARS = /[:\\/?*[\]]/g;
+
+/**
+ * Membersihkan nama sheet agar aman dipakai di file Excel.
+ *
+ * Kode daerah selalu didahulukan supaya pola "<KODE> - <Nama>" yang dipakai
+ * parser import tetap bisa menebak region dari nama sheet.
+ */
+function buildSafeSheetName(code: string, name: string): string {
+  const cleanName = name.replace(INVALID_SHEET_NAME_CHARS, " ").trim();
+  const prefix = `${code} - `;
+  const maxNameLength = MAX_SHEET_NAME_LENGTH - prefix.length;
+  const trimmed = cleanName.length > maxNameLength
+    ? cleanName.slice(0, maxNameLength).trim()
+    : cleanName;
+  // Nama yang jadi kosong setelah dibersihkan tetap harus punya isi —
+  // pakai kode daerah supaya sheet tetap bisa dibedakan.
+  return `${prefix}${trimmed || code}`.slice(0, MAX_SHEET_NAME_LENGTH);
+}
+
 export const list = asyncHandler(async (req: Request, res: Response) => {
   const { items, meta } = await hargaReferensiService.listHargaReferensi(req.query);
   res.json({ success: true, data: items, meta });
@@ -607,7 +636,7 @@ export const downloadComprehensiveTemplate = asyncHandler(async (_req: Request, 
     wsRegion["!cols"] = [
       { wch: 10 }, { wch: 30 }, { wch: 10 }, { wch: 15 }, { wch: 20 },
     ];
-    XLSX.utils.book_append_sheet(wb, wsRegion, `${region.code} - ${region.name}`);
+    XLSX.utils.book_append_sheet(wb, wsRegion, buildSafeSheetName(region.code, region.name));
   }
 
   // Sheet 3: Perbandingan Multi-Region

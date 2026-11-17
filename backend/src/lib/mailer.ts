@@ -2,41 +2,71 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "@/config/env";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import {
+  CREDENTIAL_SLOTS,
+  resolveCredential,
+} from "@/services/credentialResolver.service";
 
 /**
  * Pengiriman email bersifat opsional: bila SMTP belum dikonfigurasi, seluruh
  * fungsi di sini menjadi no-op. Formulir publik tidak boleh gagal hanya karena
  * notifikasi tidak terkirim.
+ *
+ * Password SMTP dibaca lewat resolver kredensial terpusat: kredensial panel
+ * (slot `smtp.password`) lebih diutamakan daripada variabel environment
+ * `SMTP_PASS`. Host, port, dan pengguna tetap dibaca dari environment karena
+ * bukan rahasia.
  */
 let transporter: Transporter | null = null;
 
+/**
+ * Kredensial SMTP aktif.
+ *
+ * Resolver terpusat sudah menerapkan urutan panel → environment, sehingga
+ * tidak perlu membaca `SMTP_PASS` manual di sini. Membaca dua sumber
+ * sekaligus membuat ada dua sumber kebenaran untuk nilai yang sama.
+ */
+async function getSmtpPassword(): Promise<string> {
+  return (await resolveCredential(CREDENTIAL_SLOTS.SMTP_PASSWORD)) ?? "";
+}
+
+/**
+ * Apakah SMTP terkonfigurasi.
+ *
+ * Host dan pengguna dibaca dari environment karena keduanya bukan rahasia.
+ * Password tidak diperiksa di sini — bisa datang dari kredensial panel,
+ * yang butuh pembacaan async.
+ */
 export function isMailEnabled(): boolean {
-  return Boolean(env.smtp.host && env.smtp.user && env.smtp.pass);
+  return Boolean(env.smtp.host && env.smtp.user);
 }
 
 export async function verifyMailConnection() {
-  const mailer = getTransporter();
+  const mailer = await getTransporter();
   if (!mailer) throw new Error("SMTP backend belum dikonfigurasi.");
   await mailer.verify();
 }
 
-function getTransporter(): Transporter | null {
+async function getTransporter(): Promise<Transporter | null> {
   if (!isMailEnabled()) return null;
   if (transporter) return transporter;
+
+  const pass = await getSmtpPassword();
+  if (!pass) return null;
 
   transporter = nodemailer.createTransport({
     host: env.smtp.host,
     port: env.smtp.port,
     // Port 465 memakai TLS implisit; selain itu STARTTLS.
     secure: env.smtp.port === 465,
-    auth: { user: env.smtp.user, pass: env.smtp.pass },
+    auth: { user: env.smtp.user, pass },
   });
 
   return transporter;
 }
 
 export async function sendMail(options: { to: string; subject: string; html: string; replyTo?: string }) {
-  const mailer = getTransporter();
+  const mailer = await getTransporter();
   if (!mailer) {
     logger.debug("SMTP not configured; skipping email", { subject: options.subject });
     return;
