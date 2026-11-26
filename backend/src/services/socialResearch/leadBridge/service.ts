@@ -117,6 +117,38 @@ async function findExistingContact(input: {
   return null;
 }
 
+/**
+ * Mengambil kontak yang sudah tertaut ke lead ini.
+ *
+ * **Kunci identitas yang paling kuat.** Lead `(platform, username)` unik
+ * per sumber, jadi `marketingContactId` pada lead menunjuk SATU orang
+ * tertentu. Tanpa ini, sumber yang tak menyertakan kontak (Mastodon &
+ * RSS umumnya tak memuat nomor di bio) akan membuat kontak BARU tiap
+ * kali promotion dijalankan — satu orang jadi beberapa kontak marketing.
+ *
+ * Sumber-sumber yang tak memuat kontak adalah kasus paling sering, bukan
+ * kasus langka, jadi ini bukan pelengkap opsional.
+ */
+async function findLinkedContact(
+  marketingContactId: string | null
+): Promise<{ id: string; name: string; phone: string | null; email: string | null; tags: unknown; notes: string | null; leadScore: number; source: string | null } | null> {
+  if (!marketingContactId) return null;
+
+  return prisma.marketingContact.findUnique({
+    where: { id: marketingContactId },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      tags: true,
+      notes: true,
+      leadScore: true,
+      source: true,
+    },
+  });
+}
+
 /** Membaca daftar tag dari kolom JSON. */
 function readTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -214,15 +246,25 @@ async function upsertLead(
  * Kontak baru selalu `consentMarketing = false` — orang yang nomor-nya
  * diambil dari internet belum pernah menyetujui pemasaran, jadi tak boleh
  * masuk kampanye sampai admin menyetujui.
+ *
+ * Urutan pencarian kontak existing:
+ * 1. Kontak yang sudah tertaut ke lead ini (`marketingContactId`) —
+ *    identitas terkuat, dan satu-satunya yang berlaku untuk lead tanpa
+ *    nomor/surel.
+ * 2. Cocokkan nomor (10 digit terakhir).
+ * 3. Cocokkan surel (`lowercase` + `trim`).
  */
 async function handoffToContact(
   lead: PlannedLead,
-  keyword: string
+  keyword: string,
+  kontakTertaut: string | null
 ): Promise<{ id: string; created: boolean }> {
-  const existing = await findExistingContact({
-    whatsapp: lead.whatsapp,
-    email: lead.email,
-  });
+  const existing =
+    (await findLinkedContact(kontakTertaut)) ??
+    (await findExistingContact({
+      whatsapp: lead.whatsapp,
+      email: lead.email,
+    }));
 
   const tagBaru = [TAG_RISET, `lead-${lead.intentLabel}`];
   const notesBaru = `Riset: ${keyword} — ${lead.sourceUrl}`;
@@ -270,6 +312,11 @@ async function handoffToContact(
  *
  * Item yang tak dipromokan **tidak hilang diam-diam** — jumlahnya
  * dikembalikan per alasan supaya admin bisa melihatnya.
+ *
+ * Urutan per lead: baca lead yang sudah ada dulu (supaya tahu kontak
+ * mana yang sudah mewakili orang ini), lalu handoff ke kontak, baru
+ * simpan lead. Pembacaan lead di awal inilah yang mencegah kontak kembar
+ * saat promotion dijalankan berulang.
  */
 export async function promoteResearchLeads(input: {
   items: ResearchItem[];
@@ -283,7 +330,23 @@ export async function promoteResearchLeads(input: {
 
   for (const lead of plan.leads) {
     try {
-      const kontak = await handoffToContact(lead, plan.keyword);
+      // Kontak yang sudah mewakili orang ini — lead `(platform, username)`
+      // unik, jadi satu lead = satu orang.
+      const leadLama = await prisma.scrapedLeadProfile.findUnique({
+        where: {
+          platform_username: {
+            platform: lead.platform,
+            username: lead.username,
+          },
+        },
+        select: { marketingContactId: true },
+      });
+
+      const kontak = await handoffToContact(
+        lead,
+        plan.keyword,
+        leadLama?.marketingContactId ?? null
+      );
       await upsertLead(lead, kontak.id);
       promoted += 1;
       contactsLinked += 1;

@@ -75,6 +75,25 @@ describe("mergeContactNotes", () => {
   it("membuang catatan kosong agar tak ada baris kosong", () => {
     expect(mergeContactNotes("Catatan admin.", "")).toBe("Catatan admin.");
   });
+
+  it("tak menambah baris yang isinya sudah ada", () => {
+    // Promotion yang dijalankan dua kali menambah catatan yang sama persis.
+    // Tanpa dedup, catatan kontak menumpuk baris identik — admin jadi
+    // tak tahu mana yang relevan.
+    const hasil = mergeContactNotes(
+      "Riset: bangun rumah — url",
+      "Riset: bangun rumah — url"
+    );
+    expect(hasil).toBe("Riset: bangun rumah — url");
+  });
+
+  it("tetap menambahkan baris berbeda", () => {
+    const hasil = mergeContactNotes(
+      "Riset: bangun rumah — url1",
+      "Riset: biaya renovasi — url2"
+    );
+    expect(hasil).toBe("Riset: bangun rumah — url1\nRiset: biaya renovasi — url2");
+  });
 });
 
 describe("mergeLeadNotes", () => {

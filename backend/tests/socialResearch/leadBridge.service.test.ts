@@ -18,6 +18,7 @@ import type { ResearchItem } from "@/services/socialResearch/types";
 const mocks = vi.hoisted(() => ({
   marketingContactFindFirst: vi.fn(),
   marketingContactFindMany: vi.fn(),
+  marketingContactFindUnique: vi.fn(),
   marketingContactCreate: vi.fn(),
   marketingContactUpdate: vi.fn(),
   leadFindUnique: vi.fn(),
@@ -26,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 
 const marketingContactFindFirst = mocks.marketingContactFindFirst;
 const marketingContactFindMany = mocks.marketingContactFindMany;
+const marketingContactFindUnique = mocks.marketingContactFindUnique;
 const marketingContactCreate = mocks.marketingContactCreate;
 const marketingContactUpdate = mocks.marketingContactUpdate;
 const leadFindUnique = mocks.leadFindUnique;
@@ -36,6 +38,7 @@ vi.mock("@/lib/prisma", () => ({
     marketingContact: {
       findFirst: mocks.marketingContactFindFirst,
       findMany: mocks.marketingContactFindMany,
+      findUnique: mocks.marketingContactFindUnique,
       create: mocks.marketingContactCreate,
       update: mocks.marketingContactUpdate,
     },
@@ -80,6 +83,7 @@ describe("promoteResearchLeads", () => {
   beforeEach(() => {
     marketingContactFindFirst.mockReset();
     marketingContactFindMany.mockReset();
+    marketingContactFindUnique.mockReset();
     marketingContactCreate.mockReset();
     marketingContactUpdate.mockReset();
     leadFindUnique.mockReset();
@@ -88,6 +92,7 @@ describe("promoteResearchLeads", () => {
     // Tak ada kontak existing — kontak baru dibuat.
     marketingContactFindFirst.mockResolvedValue(null);
     marketingContactFindMany.mockResolvedValue([]);
+    marketingContactFindUnique.mockResolvedValue(null);
     marketingContactCreate.mockImplementation(async (args: { data: Record<string, unknown> }) => ({
       id: "kontak-baru",
       ...args.data,
@@ -237,5 +242,86 @@ describe("promoteResearchLeads", () => {
 
     const update = leadUpsert.mock.calls[0][0].update;
     expect(update.marketingContactId).toBe("kontak-sebelumnya");
+  });
+
+  /**
+   * Regresi: kontak kembar untuk orang yang sama.
+   *
+   * Sumber yang tak menyertakan kontak (Mastodon & RSS umumnya tak
+   * memuat nomor di bio) membuat lead tanpa nomor & tanpa surel. Kalau
+   * pencarian kontak existing hanya relies pada nomor/surel, orang yang
+   * sama yang muncul di dua artikel menghasilkan DUA kontak marketing —
+   * dan admin tak pernah bisa menggabungkannya sendiri.
+   *
+   * Kunci yang dipakai: lead `(platform, username)` → `marketingContactId`.
+   * Lead itu unik per sumber, jadi satu orang = satu lead = satu kontak.
+   */
+  it("promotion kedua tak membuat kontak kembar untuk lead yang sama", async () => {
+    // Item tanpa kontak sama sekali — sumber yang tak memuat nomor.
+    const tanpaKontak: ResearchItem = {
+      ...ITEM_MASTODON,
+      bioText: null,
+    };
+
+    // Lead sudah ada & sudah tertaut ke kontak sebelumnya.
+    leadFindUnique.mockResolvedValue({
+      id: "lead-lama",
+      fullName: null,
+      bioText: null,
+      externalUrl: null,
+      contextSnippet: null,
+      extractedWhatsapp: null,
+      extractedEmail: null,
+      notes: null,
+      marketingContactId: "kontak-lama",
+    });
+
+    // Tak ada kontak existing yang bisa dicocokkan lewat nomor/surel.
+    marketingContactFindFirst.mockResolvedValue(null);
+    marketingContactFindMany.mockResolvedValue([]);
+
+    // Tapi lead-nya sudah tertaut ke kontak — kontak itu pasti ada
+    // (dijamin foreign key), jadi inilah yang wajib dipakai.
+    marketingContactFindUnique.mockResolvedValue({
+      id: "kontak-lama",
+      name: "Riset: budi",
+      phone: null,
+      email: null,
+      tags: ["riset-konstruksi"],
+      notes: "Catatan lama.",
+      leadScore: 3,
+      source: "RISET_KONSTRUKSI",
+    });
+
+    const hasil = await promoteResearchLeads({
+      items: [tanpaKontak],
+      keyword: "bangun rumah",
+    });
+
+    // Kontak TAK boleh dibuat lagi — lead-nya sudah punya kontak.
+    expect(marketingContactCreate).not.toHaveBeenCalled();
+    expect(hasil.contactsCreated).toBe(0);
+    expect(hasil.contactsLinked).toBe(1);
+  });
+
+  it("lead tanpa kontak yang belum pernah dipromosikan tetap membuat kontak", async () => {
+    // Lead BARU tanpa kontak → memang harus ada kontak supaya admin
+    // mulai bisa menindaklanjuti prospeknya.
+    const tanpaKontak: ResearchItem = {
+      ...ITEM_MASTODON,
+      bioText: null,
+    };
+
+    leadFindUnique.mockResolvedValue(null);
+    marketingContactFindFirst.mockResolvedValue(null);
+    marketingContactFindMany.mockResolvedValue([]);
+
+    const hasil = await promoteResearchLeads({
+      items: [tanpaKontak],
+      keyword: "bangun rumah",
+    });
+
+    expect(marketingContactCreate).toHaveBeenCalledTimes(1);
+    expect(hasil.contactsCreated).toBe(1);
   });
 });

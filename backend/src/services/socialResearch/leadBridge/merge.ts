@@ -56,6 +56,14 @@ export function mergeLeadScore(existing: number, incoming: number): number {
  *
  * Baris baru ditaruh di BAWAH supaya catatan lama (yang diurutkan admin
  * dari atas) tetap jadi bacaan utama.
+ *
+ * Baris yang isinya **sudah ada** tak diulang. Promotion bisa dijalankan
+ * berulang (admin menekan tombol dua kali, atau kata kunci yang sama
+ * diriset lagi) — tanpa dedup, catatan kontak menumpuk baris identik
+ * sampai admin tak tahu mana yang relevan.
+ *
+ * Catatan lama milik admin tetap utuh: hanya baris yang persis sama
+ * yang dilewati, bukan baris yang berbedabunyi.
  */
 export function mergeContactNotes(
   existing: string | null | undefined,
@@ -64,6 +72,10 @@ export function mergeContactNotes(
   const tambahan = incoming.trim();
   if (!tambahan) return existing ?? "";
   if (!existing || !existing.trim()) return tambahan;
+
+  const barisLama = existing.split("\n");
+  if (barisLama.some((baris) => baris.trim() === tambahan)) return existing;
+
   return `${existing}\n${tambahan}`;
 }
 
