@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Search, Bookmark, Code, Globe, ExternalLink, CalendarClock } from "lucide-react";
+import { Search, Bookmark, Code, Globe, ExternalLink, CalendarClock, HardHat } from "lucide-react";
 import { PageHeader, Panel } from "@/components/admin/ui";
 import { requireAdminRole } from "@/lib/adminApi";
 // PENTING: Server Component memakai `socialTopicApi` (server-side).
@@ -64,6 +64,13 @@ async function PageContent({
             >
               <CalendarClock size={14} />
               Jadwal Otomatis
+            </Link>
+            <Link
+              href="/admin/social-topics/konstruksi"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-charcoal-700/50 px-4 py-2 text-xs font-semibold text-charcoal-200 transition-all hover:border-desert-400/40 hover:text-desert-300"
+            >
+              <HardHat size={14} />
+              Riset Konstruksi
             </Link>
             <Link
               href="/admin/social-topics?action=search"
