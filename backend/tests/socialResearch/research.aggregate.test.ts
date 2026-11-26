@@ -166,4 +166,55 @@ describe("filter relevansi", () => {
 
     expect(result.items).toHaveLength(1);
   });
+
+  it("berstatus TIDAK_RELEVAN bila sumber hidup tapi semua item dibuang filter", async () => {
+    // Sumber merespons normal dengan isi feed yang ada, tapi tak satu pun
+    // item-nya relevan dengan konstruksi. Statusnya TIDAK boleh
+    // `GAGAL_SUNYI` — itu membuat admin mengira sumbernya mati.
+    fetchMock.mockResolvedValue({
+      items: [
+        item({
+          url: "https://a.test/artikel",
+          title: "Ulasan kopi arabika manual brew",
+          description: "Ulasan kopi bubuk",
+        }),
+      ],
+      status: "OK",
+    });
+
+    const result = await runResearch({ keyword: "bangun rumah", expand: false });
+
+    expect(result.items).toHaveLength(0);
+    expect(result.sources.every((s) => s.status === "TIDAK_RELEVAN")).toBe(true);
+  });
+
+  it("tidak menandai TIDAK_RELEVAN bila sumber memang kosong", async () => {
+    fetchMock.mockResolvedValue({
+      items: [],
+      status: "GAGAL_SUNYI",
+      message: "Feed kosong.",
+    });
+
+    const result = await runResearch({ keyword: "bangun rumah", expand: false });
+
+    expect(result.sources.every((s) => s.status === "GAGAL_SUNYI")).toBe(true);
+  });
+
+  it("tidak memasukkan TIDAK_RELEVAN ke daftar errors", async () => {
+    // Sumber hidup → tak ada alarm di panel, walau hasilnya nol.
+    fetchMock.mockResolvedValue({
+      items: [
+        item({
+          url: "https://a.test/artikel",
+          title: "Ulasan kopi arabika manual brew",
+          description: "Ulasan kopi bubuk",
+        }),
+      ],
+      status: "OK",
+    });
+
+    const result = await runResearch({ keyword: "bangun rumah", expand: false });
+
+    expect(result.errors).toHaveLength(0);
+  });
 });

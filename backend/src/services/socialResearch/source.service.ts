@@ -98,6 +98,20 @@ export async function updateResearchSource(
       ? normalizeIdentifier(current.kind, input.identifier)
       : current.identifier;
 
+  // Identifier + jenis bersifat unik. Periksa eksplisit dulu supaya pesan
+  // error berbahasa Indonesia, bukan error unik database generik.
+  if (identifier !== current.identifier) {
+    const duplicate = await prisma.researchSource.findUnique({
+      where: { kind_identifier: { kind: current.kind, identifier } },
+      select: { id: true },
+    });
+    if (duplicate) {
+      throw ApiError.badRequest(
+        "Identifier tersebut sudah dipakai sumber lain dengan jenis yang sama."
+      );
+    }
+  }
+
   const updated = await prisma.researchSource.update({
     where: { id },
     data: {
@@ -127,6 +141,10 @@ export async function deleteResearchSource(id: string): Promise<void> {
  *
  * Status disimpan agar panel admin bisa menampilkan sumber yang rusak
  * tanpa harus menjalankan riset ulang.
+ *
+ * Fetcher yang melempar (mis. URL feed tak aman, atau jenis sumber tak
+ * dikenal) TIDAK boleh menggagalkan endpoint — hasilnya dicatat sebagai
+ * status `ERROR` supaya admin tetap melihat sumber itu bermasalah.
  */
 export async function probeResearchSource(
   id: string
@@ -136,30 +154,43 @@ export async function probeResearchSource(
     throw ApiError.notFound("Sumber tidak ditemukan.");
   }
 
-  const fetcher = getFetcher(source.kind as ResearchSourceKind);
   const input: FetchInput = {
     target: source.identifier,
     keyword: PROBE_KEYWORD,
     limit: 10,
   };
 
-  const result = await fetcher(input);
+  let status: ResearchSourceOutcome["status"];
+  let itemCount = 0;
+  let message: string | undefined;
+
+  try {
+    const fetcher = getFetcher(source.kind as ResearchSourceKind);
+    const result = await fetcher(input);
+    status = result.status;
+    itemCount = result.items.length;
+    message = result.message;
+  } catch (error) {
+    status = "ERROR";
+    message =
+      error instanceof Error ? error.message : "Gagal menguji sumber ini.";
+  }
 
   await prisma.researchSource.update({
     where: { id },
     data: {
       lastRunAt: new Date(),
-      lastStatus: result.status,
-      lastItemCount: result.items.length,
-      lastMessage: result.message ?? null,
+      lastStatus: status,
+      lastItemCount: itemCount,
+      lastMessage: message ?? null,
     },
   });
 
   return {
     label: source.name,
     kind: source.kind as ResearchSourceKind,
-    status: result.status,
-    itemCount: result.items.length,
-    message: result.message,
+    status,
+    itemCount,
+    message,
   };
 }

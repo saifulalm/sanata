@@ -186,4 +186,25 @@ describe("planPromotion", () => {
     expect(plan.leads[0].sourceUrl).toBe(MASTODON.url);
     expect(plan.leads[0].sourceKind).toBe("MASTODON_TAG");
   });
+
+  it("cuplikan konteks tak mengulang isi yang sama dua kali", () => {
+    // Mastodon: `title` = 200 char pertama dari teks, `description` = 500
+    // char pertama dari teks yang SAMA. Kalau keduanya dirangkai, cuplikan
+    // jadi memuat teks yang sama dua kali — bahan sapaan jadi jelek.
+    const plan = planPromotion({
+      items: [
+        {
+          ...MASTODON,
+          title: "Bangun rumah 2 lantai",
+          description: "Bangun rumah 2 lantai — butuh estimasi biaya konstruksi",
+        },
+      ],
+      keyword: "bangun rumah",
+    });
+
+    const cuplikan = plan.leads[0].contextSnippet ?? "";
+    expect(cuplikan).not.toContain("Bangun rumah 2 lantai — Bangun rumah 2 lantai");
+    expect(cuplikan).toContain("Bangun rumah 2 lantai");
+    expect(cuplikan).toContain("butuh estimasi biaya konstruksi");
+  });
 });

@@ -89,6 +89,55 @@ describe("researchSourceCreateSchema", () => {
       })
     ).toThrow();
   });
+
+  it("menolak feed RSS yang bukan URL http/https", () => {
+    expect(() =>
+      researchSourceCreateSchema.parse({
+        kind: "RSS_FEED",
+        name: "Feed",
+        identifier: "bukan-url",
+      })
+    ).toThrow();
+  });
+
+  it("menolak feed RSS dengan skema berbahaya", () => {
+    expect(() =>
+      researchSourceCreateSchema.parse({
+        kind: "RSS_FEED",
+        name: "Feed",
+        identifier: "file:///etc/passwd",
+      })
+    ).toThrow();
+  });
+
+  it("menerima feed RSS yang berupa URL lengkap", () => {
+    const parsed = researchSourceCreateSchema.parse({
+      kind: "RSS_FEED",
+      name: "Feed Bangun Rumah",
+      identifier: "https://www.bangunrumah.com/feed/",
+    });
+    expect(parsed.identifier).toBe("https://www.bangunrumah.com/feed/");
+  });
+
+  it("menolak identifier handle yang tak valid", () => {
+    expect(() =>
+      researchSourceCreateSchema.parse({
+        kind: "TELEGRAM_CHANNEL",
+        name: " channel ",
+        identifier: "https://t.me/s/channel",
+      })
+    ).toThrow();
+  });
+
+  it("menolak penambahan Bing News sebagai sumber terkonfigurasi", () => {
+    expect(() =>
+      researchSourceCreateSchema.parse({
+        kind: "BING_NEWS",
+        name: "Bing",
+        identifier: "bing",
+      })
+    ).toThrow();
+  });
 });
 
 describe("researchSourceUpdateSchema", () => {
