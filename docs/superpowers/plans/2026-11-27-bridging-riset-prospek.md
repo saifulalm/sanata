@@ -1,6 +1,6 @@
 # Bridging Riset Konstruksi → Prospek CRM Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Hasil riset topik konstruksi berubah menjadi prospek CRM yang ter-segmentasi — item dari sumber yang benar-benar merepresentasikan orang (Mastodon, penulis RSS) menjadi `ScrapedLeadProfile` dan diteruskan ke `MarketingContact` tanpa merusak data yang sudah ada.
 
@@ -77,7 +77,7 @@ Lima kondisi yang paling mungkin menggigit pengguna nyata. Tiap baris dipin satu
   - `ScrapedLeadProfile.marketingContactId String?` + `marketingContact MarketingContact? @relation(fields: [marketingContactId], references: [id], onDelete: SetNull)` + `@@index([marketingContactId])`.
   - `MarketingContact.researchLeads ScrapedLeadProfile[]` (back-relation).
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Buat `backend/tests/socialResearch/sourceKind.test.ts`:
 
@@ -136,12 +136,12 @@ describe("FK lead ke kontak marketing", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/sourceKind.test.ts`
 Expected: FAIL — "ResearchItem mewajibkan field sourceKind".
 
-- [ ] **Step 3: Tambah `sourceKind` ke `ResearchItem`**
+- [x] **Step 3: Tambah `sourceKind` ke `ResearchItem`**
 
 Di `backend/src/services/socialResearch/types.ts`, tambahkan field baru pada interface `ResearchItem` (setelah `source: string;`):
 
@@ -156,7 +156,7 @@ Di `backend/src/services/socialResearch/types.ts`, tambahkan field baru pada int
   sourceKind: ResearchSourceKind;
 ```
 
-- [ ] **Step 4: Isi `sourceKind` di kelima fetcher**
+- [x] **Step 4: Isi `sourceKind` di kelima fetcher**
 
 Tambahkan satu baris `sourceKind` pada setiap objek item yang dibuat fetcher:
 
@@ -172,7 +172,7 @@ Letakkan tepat setelah properti `source:` pada tiap objek.
 
 > **Penting:** `research.service.ts` mengirim `ResearchItem` ke UI — field baru ikut terbawa. Frontend (`socialResearchResources.ts`) **wajib** menambahkan `sourceKind` pada interface `ResearchItem`-nya juga, kalau tak maka TypeScript frontend tidak cocok dengan backend. Task ini juga memperbarui berkas frontend tersebut.
 
-- [ ] **Step 5: Tambah FK di `backend/prisma/schema.prisma`**
+- [x] **Step 5: Tambah FK di `backend/prisma/schema.prisma`**
 
 Pada `model ScrapedLeadProfile`, tambahkan (setelah `sourcePost ScrapedSocialTrend? @relation(...)`):
 
@@ -191,7 +191,7 @@ Pada `model MarketingContact`, tambahkan back-relation (setelah `chatThreads Mar
   researchLeads ScrapedLeadProfile[]
 ```
 
-- [ ] **Step 6: Buat berkas migrasi SQL idempoten**
+- [x] **Step 6: Buat berkas migrasi SQL idempoten**
 
 Buat `backend/prisma/migrations/20261127100000_add_lead_marketing_contact/migration.sql`:
 
@@ -226,7 +226,7 @@ EXCEPTION
 END $$;
 ```
 
-- [ ] **Step 7: Jalankan migrasi & regenerate klien Prisma**
+- [x] **Step 7: Jalankan migrasi & regenerate klien Prisma**
 
 Run:
 ```bash
@@ -234,17 +234,17 @@ cd backend && npx prisma migrate deploy && npx prisma generate
 ```
 Expected: migrasi terpasang & klien ter-regenerate.
 
-- [ ] **Step 8: Jalankan test, pastikan lulus**
+- [x] **Step 8: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/sourceKind.test.ts`
 Expected: PASS.
 
-- [ ] **Step 9: Jalankan test riset yang sudah ada**
+- [x] **Step 9: Jalankan test riset yang sudah ada**
 
 Run: `cd backend && npx vitest run tests/socialResearch`
 Expected: PASS. Bila test lama gagal karena `ResearchItem` sekarang mewajibkan `sourceKind`, tambahkan `sourceKind: "BING_NEWS"` (atau nilai yang sesuai sumber) pada fixture item di test tersebut.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/services/socialResearch/types.ts backend/src/services/socialResearch/fetchers backend/prisma/schema.prisma backend/prisma/migrations/20261127100000_add_lead_marketing_contact backend/tests/socialResearch/sourceKind.test.ts frontend-next/src/lib/socialResearchResources.ts
@@ -277,7 +277,7 @@ git commit -m "feat(research): field sourceKind pada item riset + FK lead ke kon
   ): EnrichedLeadProfile;
   ```
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Buat `backend/tests/socialResearch/leadProfileEnricher.test.ts`:
 
@@ -351,12 +351,12 @@ describe("enrichLeadProfile dengan contactSources", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadProfileEnricher.test.ts`
 Expected: FAIL — TypeScript complains about extra argument / `extractedWhatsapp` masih terbaca dari snippet.
 
-- [ ] **Step 3: Implementasikan `contactSources`**
+- [x] **Step 3: Implementasikan `contactSources`**
 
 Di `backend/src/services/socialRadar/LeadProfileEnricher.ts`:
 
@@ -407,17 +407,17 @@ Tambahkan komentar di atas parameter:
    */
 ```
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadProfileEnricher.test.ts`
 Expected: PASS — 6 test.
 
-- [ ] **Step 5: Pastikan modul Social Radar tak berubah perilakunya**
+- [x] **Step 5: Pastikan modul Social Radar tak berubah perilakunya**
 
 Run: `cd backend && npx vitest run tests/socialResearch && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS. `radar.service.ts` memanggil `enrichLeadProfile(profile)` tanpa parameter kedua, jadi perilakunya tetap memakai ketiga sumber.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/socialRadar/LeadProfileEnricher.ts backend/tests/socialResearch/leadProfileEnricher.test.ts
@@ -479,7 +479,7 @@ git commit -m "feat(research): batasi sumber ekstraksi kontak pada jalur riset"
   }): PromotePlan;
   ```
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Buat `backend/tests/socialResearch/leadBridge.plan.test.ts`:
 
@@ -654,12 +654,12 @@ describe("planPromotion", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadBridge.plan.test.ts`
 Expected: FAIL — "Cannot find module '@/services/socialResearch/leadBridge/plan'".
 
-- [ ] **Step 3: Implementasikan `backend/src/services/socialResearch/leadBridge/plan.ts`**
+- [x] **Step 3: Implementasikan `backend/src/services/socialResearch/leadBridge/plan.ts`**
 
 Fungsi murni tanpa I/O — seluruh aturan eligibilitas & normalisasi diuji tanpa database.
 
@@ -767,19 +767,19 @@ Lanjutkan dengan tipe-tipe yang tercantum di blok **Interfaces**, lalu fungsi `p
 > (identitas + intensi sudah cukup untuk masuk daftar prospek), sehingga
 > alasan `NO_CONTACT` tak dipakai dan sengaja tak ada di tipe.
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadBridge.plan.test.ts`
 Expected: PASS — seluruh test perencana lulus.
 
 > **Review Focus 1, 4, dan 5 dipin di sini:** test "melewati item tanpa penulis dan melaporkannya" (focus 1), test "normalisasi nomor telepon ke format kanonik" (focus 4 — normalisasi), dan test "melewati item dari channel Telegram" + "melewati item dari channel YouTube" (focus 5).
 
-- [ ] **Step 5: Jalankan test riset lengkap & typecheck**
+- [x] **Step 5: Jalankan test riset lengkap & typecheck**
 
 Run: `cd backend && npx vitest run tests/socialResearch && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/socialResearch/leadBridge/plan.ts backend/tests/socialResearch/leadBridge.plan.test.ts backend/src/services/socialResearch/types.ts backend/src/services/socialResearch/fetchers/mastodon.ts
@@ -818,7 +818,7 @@ git commit -m "feat(research): perencana promotion hasil riset jadi prospek"
   }): Promise<PromoteResult>;
   ```
 
-- [ ] **Step 1: Tulis test failing untuk aturan non-destruktif**
+- [x] **Step 1: Tulis test failing untuk aturan non-destruktif**
 
 Buat `backend/tests/socialResearch/leadBridge.service.test.ts`:
 
@@ -894,12 +894,12 @@ describe("proposeContactName", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadBridge.service.test.ts`
 Expected: FAIL — "Cannot find module '@/services/socialResearch/leadBridge/service'".
 
-- [ ] **Step 3: Implementasikan fungsi murni di `backend/src/services/socialResearch/leadBridge/service.ts`**
+- [x] **Step 3: Implementasikan fungsi murni di `backend/src/services/socialResearch/leadBridge/service.ts`**
 
 Bagian (a) — fungsi murni non-destruktif:
 
@@ -1188,17 +1188,17 @@ export async function promoteResearchLeads(input: {
 }
 ```
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadBridge.service.test.ts`
 Expected: PASS — seluruh test fungsi murni lulus.
 
-- [ ] **Step 5: Jalankan seluruh test riset & typecheck**
+- [x] **Step 5: Jalankan seluruh test riset & typecheck**
 
 Run: `cd backend && npx vitest run tests/socialResearch && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/socialResearch/leadBridge/service.ts backend/tests/socialResearch/leadBridge.service.test.ts
@@ -1224,7 +1224,7 @@ git commit -m "feat(research): handoff prospek riset ke kontak marketing secara 
   - Frontend: `promoteResearchLeads(input: { items: ResearchItem[]; keyword: string }): Promise<PromoteResult>` di `socialResearchClient.ts`.
   - Frontend: `PromoteLeadsResult` di `socialResearchResources.ts`.
 
-- [ ] **Step 1: Tulis test failing untuk validator promotion**
+- [x] **Step 1: Tulis test failing untuk validator promotion**
 
 Tambahkan pada `backend/tests/socialResearch/socialResearch.validator.test.ts`:
 
@@ -1279,12 +1279,12 @@ describe("researchPromoteSchema", () => {
 ```
 
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/socialResearch.validator.test.ts`
 Expected: FAIL — "researchPromoteSchema is not exported".
 
-- [ ] **Step 3: Tambah schema validator**
+- [x] **Step 3: Tambah schema validator**
 
 Tambahkan di `backend/src/validators/socialResearch.validator.ts`:
 
@@ -1321,7 +1321,7 @@ export const researchPromoteSchema = z.object({
 });
 ```
 
-- [ ] **Step 4: Tambah handler controller**
+- [x] **Step 4: Tambah handler controller**
 
 Tambahkan di `backend/src/controllers/socialResearch.controller.ts`:
 
@@ -1363,7 +1363,7 @@ import type { ResearchItem } from "@/services/socialResearch/types";
 
 dan tambahkan `researchPromoteSchema` ke blok import validator.
 
-- [ ] **Step 5: Daftarkan route**
+- [x] **Step 5: Daftarkan route**
 
 Di `backend/src/routes/socialTopic.routes.ts`, blok "Riset topik konstruksi", tambahkan:
 
@@ -1373,12 +1373,12 @@ router.post("/research/promote-leads", writeLimiter, researchController.promoteL
 
 **Penting:** route ini statis (`/research/promote-leads`) dan **tak** bertabrakan dengan `/:id` karena prefix-nya `/research/`. Tetap, letakkan **di atas** `router.delete("/:id", ...)` demi ketoesian.
 
-- [ ] **Step 6: Jalankan test validator, pastikan lulus**
+- [x] **Step 6: Jalankan test validator, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/socialResearch.validator.test.ts`
 Expected: PASS.
 
-- [ ] **Step 7: Tambah tipe & label frontend**
+- [x] **Step 7: Tambah tipe & label frontend**
 
 Di `frontend-next/src/lib/socialResearchResources.ts`, tambahkan:
 
@@ -1407,7 +1407,7 @@ Dan tambahkan `sourceKind: ResearchSourceKind;` serta `contactText?: string | nu
 
 > **Penting:** `ResearchSourceKind` di frontend sudah ada di `socialResearchResources.ts` — pakai tipe itu, jangan deklarasi ulang.
 
-- [ ] **Step 8: Tambah fungsi client**
+- [x] **Step 8: Tambah fungsi client**
 
 Di `frontend-next/src/lib/socialResearchClient.ts`, tambahkan:
 
@@ -1433,7 +1433,7 @@ export async function promoteResearchLeads(input: {
 
 Tambahkan `PromoteLeadsResult` ke blok import tipe.
 
-- [ ] **Step 9: Buat `PromoteLeadsPanel.tsx`**
+- [x] **Step 9: Buat `PromoteLeadsPanel.tsx`**
 
 Buat `frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/PromoteLeadsPanel.tsx`:
 
@@ -1524,7 +1524,7 @@ export function PromoteLeadsPanel({ result }: PromoteLeadsPanelProps) {
 }
 ```
 
-- [ ] **Step 10: Tambahkan tombol "Jadikan Prospek" di `ResearchSearchForm.tsx`**
+- [x] **Step 10: Tambahkan tombol "Jadikan Prospek" di `ResearchSearchForm.tsx`**
 
 Di `frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/ResearchSearchForm.tsx`:
 
@@ -1597,7 +1597,7 @@ Tambahkan tombol di bawah blok `ResearchResults` (cari bagian yang merender `<Re
 
 Tambahkan `Users` ke import `lucide-react`.
 
-- [ ] **Step 11: Build frontend & jalankan test**
+- [x] **Step 11: Build frontend & jalankan test**
 
 Run:
 ```bash
@@ -1607,7 +1607,7 @@ Expected: test PASS, build sukses.
 
 > **Peringatan:** jangan menjalankan `next build` paralel dengan proses lain.
 
-- [ ] **Step 12: Uji endpoint promotion**
+- [x] **Step 12: Uji endpoint promotion**
 
 Pastikan backend berjalan, lalu:
 
@@ -1626,7 +1626,7 @@ Expected: `{"success":true,"data":{"leadsPromoted":1,"leadsCreated":1,"contactsC
 
 > **Catatan kredensial:** bila login `admin@sanatagroup.id` / `admin123` gagal, ambil kredensial admin yang benar dari environment repo (jangan menebak). Pola login ini dipakai skrip `backend/scripts/verify-marketing-chat-archive.ts`.
 
-- [ ] **Step 13: Commit**
+- [x] **Step 13: Commit**
 
 ```bash
 git add backend/src/validators/socialResearch.validator.ts backend/src/controllers/socialResearch.controller.ts backend/src/routes/socialTopic.routes.ts backend/tests/socialResearch/socialResearch.validator.test.ts frontend-next/src/lib/socialResearchResources.ts frontend-next/src/lib/socialResearchClient.ts "frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/PromoteLeadsPanel.tsx" "frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/ResearchSearchForm.tsx"
@@ -1685,7 +1685,7 @@ npm run build --workspace backend
   ): EnrichedLeadProfile;
   ```
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Buat `backend/tests/socialResearch/leadProfileEnricher.test.ts`:
 
@@ -1759,12 +1759,12 @@ describe("enrichLeadProfile dengan contactSources", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadProfileEnricher.test.ts`
 Expected: FAIL — TypeScript complains about extra argument / `extractedWhatsapp` masih terbaca dari snippet.
 
-- [ ] **Step 3: Implementasikan `contactSources`**
+- [x] **Step 3: Implementasikan `contactSources`**
 
 Di `backend/src/services/socialRadar/LeadProfileEnricher.ts`:
 
@@ -1815,17 +1815,17 @@ Tambahkan komentar di atas parameter:
    */
 ```
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadProfileEnricher.test.ts`
 Expected: PASS — 6 test.
 
-- [ ] **Step 5: Pastikan modul Social Radar tak berubah perilakunya**
+- [x] **Step 5: Pastikan modul Social Radar tak berubah perilakunya**
 
 Run: `cd backend && npx vitest run tests/socialResearch && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS. `radar.service.ts` memanggil `enrichLeadProfile(profile)` tanpa parameter kedua, jadi perilakunya tetap memakai ketiga sumber.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/socialRadar/LeadProfileEnricher.ts backend/tests/socialResearch/leadProfileEnricher.test.ts
@@ -1887,7 +1887,7 @@ git commit -m "feat(research): batasi sumber ekstraksi kontak pada jalur riset"
   }): PromotePlan;
   ```
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Buat `backend/tests/socialResearch/leadBridge.plan.test.ts`:
 
@@ -2062,12 +2062,12 @@ describe("planPromotion", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadBridge.plan.test.ts`
 Expected: FAIL — "Cannot find module '@/services/socialResearch/leadBridge/plan'".
 
-- [ ] **Step 3: Implementasikan `backend/src/services/socialResearch/leadBridge/plan.ts`**
+- [x] **Step 3: Implementasikan `backend/src/services/socialResearch/leadBridge/plan.ts`**
 
 Fungsi murni tanpa I/O — seluruh aturan eligibilitas & normalisasi diuji tanpa database.
 
@@ -2175,19 +2175,19 @@ Lanjutkan dengan tipe-tipe yang tercantum di blok **Interfaces**, lalu fungsi `p
 > (identitas + intensi sudah cukup untuk masuk daftar prospek), sehingga
 > alasan `NO_CONTACT` tak dipakai dan sengaja tak ada di tipe.
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/socialResearch/leadBridge.plan.test.ts`
 Expected: PASS — seluruh test perencana lulus.
 
 > **Review Focus 1, 4, dan 5 dipin di sini:** test "melewati item tanpa penulis dan melaporkannya" (focus 1), test "normalisasi nomor telepon ke format kanonik" (focus 4 — normalisasi), dan test "melewati item dari channel Telegram" + "melewati item dari channel YouTube" (focus 5).
 
-- [ ] **Step 5: Jalankan test riset lengkap & typecheck**
+- [x] **Step 5: Jalankan test riset lengkap & typecheck**
 
 Run: `cd backend && npx vitest run tests/socialResearch && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/socialResearch/leadBridge/plan.ts backend/tests/socialResearch/leadBridge.plan.test.ts backend/src/services/socialResearch/types.ts backend/src/services/socialResearch/fetchers/mastodon.ts
