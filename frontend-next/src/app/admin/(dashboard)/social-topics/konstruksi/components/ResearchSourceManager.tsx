@@ -11,8 +11,10 @@ import {
 } from "@/lib/socialResearchClient";
 import {
   RESEARCH_SOURCE_LABELS,
+  RESEARCH_STATUS_LABELS,
   type ResearchSourceKind,
   type ResearchSourceRecord,
+  type ResearchSourceStatus,
 } from "@/lib/socialResearchResources";
 
 /** Jenis sumber yang bisa ditambah admin. */
@@ -189,8 +191,11 @@ export function ResearchSourceManager({ initialSources }: ResearchSourceManagerP
 
               <div className="flex items-center gap-2">
                 {source.lastStatus && (
-                  <Badge tone={source.lastStatus === "OK" ? "success" : "warning"}>
-                    {source.lastStatus} ({source.lastItemCount ?? 0})
+                  <Badge tone={source.lastStatus === "OK" ? "success" : "danger"}>
+                    {RESEARCH_STATUS_LABELS[
+                      source.lastStatus as ResearchSourceStatus
+                    ] ?? source.lastStatus}{" "}
+                    ({source.lastItemCount ?? 0})
                   </Badge>
                 )}
                 <button

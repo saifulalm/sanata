@@ -69,6 +69,17 @@ router.put("/research/sources/:id", writeLimiter, researchController.updateSourc
 router.delete("/research/sources/:id", writeLimiter, researchController.deleteSource);
 router.post("/research/sources/:id/probe", writeLimiter, researchController.probeSource);
 router.post("/research/search", writeLimiter, researchController.searchResearch);
+/**
+ * Ubah hasil riset jadi prospek CRM.
+ *
+ * Route statis — wajib DI ATAS `router.delete("/:id", ...)` di bawah,
+ * sama seperti blok `/research/*` lainnya.
+ */
+router.post(
+  "/research/promote-leads",
+  writeLimiter,
+  researchController.promoteLeads
+);
 
 /* ------------------------------ Topik (lanjutan) ------------------------------ */
 

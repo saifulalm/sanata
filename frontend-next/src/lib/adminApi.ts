@@ -41,11 +41,14 @@ export async function requireAdminRole(...roles: Array<"ADMIN" | "EDITOR" | "USE
  * `raw: true` mengembalikan body apa adanya sebagai teks — dipakai untuk endpoint
  * non-JSON seperti ekspor CSV.
  */
-export async function adminFetch<T>(path: string, init: RequestInit & { raw?: boolean } = {}): Promise<T> {
+export async function adminFetch<T>(
+  path: string,
+  init: RequestInit & { raw?: boolean; timeoutMs?: number } = {}
+): Promise<T> {
   const store = await cookies();
   let token = store.get(ACCESS_COOKIE)?.value;
   const refreshToken = store.get(REFRESH_COOKIE)?.value;
-  const { raw, ...requestInit } = init;
+  const { raw, timeoutMs, ...requestInit } = init;
 
   // FormData harus menentukan boundary-nya sendiri, jadi Content-Type tidak
   // boleh dipaksa ke JSON untuk unggahan berkas.
@@ -60,11 +63,15 @@ export async function adminFetch<T>(path: string, init: RequestInit & { raw?: bo
 
   let res: Response;
   try {
-    res = await fetchWithTimeout(`${API_URL}${path}`, {
-      ...requestInit,
-      headers: buildHeaders(token),
-      cache: "no-store",
-    });
+    res = await fetchWithTimeout(
+      `${API_URL}${path}`,
+      {
+        ...requestInit,
+        headers: buildHeaders(token),
+        cache: "no-store",
+      },
+      timeoutMs
+    );
   } catch (error) {
     if (isHttpRequestError(error)) {
       throw new AdminApiError(503, "Backend admin tidak dapat dijangkau. Pastikan server backend berjalan.");

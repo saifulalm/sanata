@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Search, Loader2 } from "lucide-react";
+import { Search, Loader2, Users } from "lucide-react";
 import { btn, inputClass, selectClass } from "@/components/admin/ui";
-import { runResearch } from "@/lib/socialResearchClient";
+import { promoteResearchLeads, runResearch } from "@/lib/socialResearchClient";
 import type {
+  PromoteLeadsResult,
   ResearchResult,
   ResearchSourceRecord,
 } from "@/lib/socialResearchResources";
+import { PromoteLeadsPanel } from "./PromoteLeadsPanel";
 import { ResearchResults } from "./ResearchResults";
 
 /** Props komponen. */
@@ -29,6 +31,19 @@ export function ResearchSearchForm({ sources }: ResearchSearchFormProps) {
   const [result, setResult] = useState<ResearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [promoteResult, setPromoteResult] = useState<PromoteLeadsResult | null>(
+    null
+  );
+  const [isPromoting, setIsPromoting] = useState(false);
+
+  /**
+   * Promotion butuh hasil riset yang sudah tampil.
+   *
+   * Alasannya: server menjalankan risetnya sendiri saat promotion, jadi
+   * tanpa hasil yang terlihat, admin tak punya bayangan apa yang akan
+   * dipromosikan — dan satu klik bisa memicu riset penuh yang mahal.
+   */
+  const bisaPromosikan = Boolean(result && result.items.length > 0);
 
   const toggleSource = (id: string) => {
     setSelected((prev) =>
@@ -45,11 +60,18 @@ export function ResearchSearchForm({ sources }: ResearchSearchFormProps) {
 
     setError(null);
     setLoading(true);
+    // Hasil promotion lama tak lagi relevan setelah pencarian baru —
+    // membiarkannya tampil akan menyesatkan admin.
+    setPromoteResult(null);
     try {
       const data = await runResearch({
         keyword: keyword.trim(),
         expand,
         limit: Number(limit) || 20,
+        // Batas per sumber disamakan dengan batas akhir. Kalau tidak, admin
+        // memilih "60" tapi tetap hanya dapat 15 item per sumber — hasilnya
+        // jauh lebih sedikit dari yang diminta, tanpa penjelasan.
+        limitPerSource: Number(limit) || 20,
         sourceIds: selected.length > 0 ? selected : undefined,
       });
       setResult(data);
@@ -59,6 +81,41 @@ export function ResearchSearchForm({ sources }: ResearchSearchFormProps) {
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  /**
+   * Mempromosikan hasil riset menjadi prospek CRM.
+   *
+   * Parameter pencarian yang dikirim sama persis dengan pencarian biasa —
+   * server menjalankan risetnya sendiri lalu memetakan hasilnya, jadi
+   * tak ada daftar item yang bisa dimanipulasi dari browser.
+   */
+  const handlePromote = async () => {
+    if (keyword.trim().length < 2) {
+      setError("Kata kunci minimal 2 karakter.");
+      return;
+    }
+
+    setError(null);
+    setIsPromoting(true);
+    try {
+      const data = await promoteResearchLeads({
+        keyword: keyword.trim(),
+        expand,
+        limit: Number(limit) || 20,
+        limitPerSource: Number(limit) || 20,
+        sourceIds: selected.length > 0 ? selected : undefined,
+      });
+      setPromoteResult(data);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menjadikan hasil riset sebagai prospek."
+      );
+    } finally {
+      setIsPromoting(false);
     }
   };
 
@@ -147,6 +204,29 @@ export function ResearchSearchForm({ sources }: ResearchSearchFormProps) {
       )}
 
       <ResearchResults result={result} />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={handlePromote}
+          disabled={isPromoting || loading || !bisaPromosikan}
+          className={btn("secondary")}
+        >
+          {isPromoting ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : (
+            <Users size={14} />
+          )}
+          {isPromoting ? "Mempromosikan…" : "Jadikan Prospek"}
+        </button>
+        <p className="text-xs text-charcoal-400">
+          Hanya sumber yang mencantumkan identitas orang (Mastodon, penulis
+          RSS) yang dipromosikan. Kontak hasil riset perlu disetujui admin
+          sebelum bisa masuk kampanye.
+        </p>
+      </div>
+
+      {promoteResult && <PromoteLeadsPanel result={promoteResult} />}
     </div>
   );
 }

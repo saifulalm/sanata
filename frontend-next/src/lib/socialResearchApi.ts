@@ -23,6 +23,9 @@ import {
   type ResearchSourceRecord,
 } from "@/lib/socialResearchResources";
 
+/** Batas waktu request riset (ms) — harus melebihi deadline backend. */
+export const RESEARCH_REQUEST_TIMEOUT_MS = 60_000;
+
 /** Daftar sumber terkonfigurasi. */
 export async function getResearchSources(): Promise<ResearchSourceRecord[]> {
   const res = await adminFetch<{ data: ResearchSourceRecord[] }>(
@@ -40,6 +43,9 @@ export async function runResearch(
     {
       method: "POST",
       body: JSON.stringify(buildResearchSearchPayload(input)),
+      // Sama seperti client: batas default 15 detik terlalu pendek untuk
+      // riset multi-sumber.
+      timeoutMs: RESEARCH_REQUEST_TIMEOUT_MS,
     }
   );
   return res.data;

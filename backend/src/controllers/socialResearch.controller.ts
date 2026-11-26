@@ -10,7 +10,9 @@ import { asyncHandler } from "@/utils/asyncHandler";
 import { recordAudit } from "@/services/auditLog.service";
 import * as researchService from "@/services/socialResearch/research.service";
 import * as sourceService from "@/services/socialResearch/source.service";
+import * as leadBridgeService from "@/services/socialResearch/leadBridge/service";
 import {
+  researchPromoteSchema,
   researchSearchSchema,
   researchSourceCreateSchema,
   researchSourceUpdateSchema,
@@ -107,4 +109,45 @@ export const searchResearch = asyncHandler(async (req: Request, res: Response) =
   });
 
   res.json({ success: true, data: result });
+});
+
+/**
+ * POST /api/social-topics/research/promote-leads
+ *
+ * Menjalankan riset lalu mengubah hasilnya jadi prospek CRM.
+ *
+ * Hanya sumber yang author-nya benar-benar identitas orang yang
+ * dipromosikan (Mastodon & penulis RSS). Item lain **tidak** hilang
+ * diam-diam — jumlahnya dikembalikan per alasan.
+ */
+export const promoteLeads = asyncHandler(async (req: Request, res: Response) => {
+  const input = researchPromoteSchema.parse(req.body);
+
+  const riset = await researchService.runResearch({
+    keyword: input.keyword,
+    sourceIds: input.sourceIds,
+    expand: input.expand,
+    limitPerSource: input.limitPerSource,
+    limit: input.limit,
+  });
+
+  const hasil = await leadBridgeService.promoteResearchLeads({
+    items: riset.items,
+    keyword: input.keyword,
+  });
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "IMPORT",
+    entity: "ScrapedLeadProfile",
+    entityId: `promote:${input.keyword}`,
+    meta: {
+      keyword: input.keyword,
+      promoted: hasil.promoted,
+      contactsCreated: hasil.contactsCreated,
+      skipped: hasil.skipped,
+    },
+  });
+
+  res.json({ success: true, data: hasil });
 });

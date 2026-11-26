@@ -157,3 +157,97 @@ export function buildResearchSearchPayload(
     limit: finalLimit,
   };
 }
+
+/* ------------------------------------------------------------------ *
+ * Promotion hasil riset → prospek CRM
+ * ------------------------------------------------------------------ */
+
+/** Alasan sebuah item dilewati saat promotion. */
+export type PromoteSkipReason = "NOT_PROMOTABLE" | "NO_AUTHOR";
+
+/** Label alasan dilewati — ditampilkan ke admin. */
+export const PROMOTE_SKIP_LABELS: Record<PromoteSkipReason, string> = {
+  NOT_PROMOTABLE: "Sumber bukan identitas orang",
+  NO_AUTHOR: "Penulis tidak disebutkan",
+};
+
+/** Hasil promotion dari backend. */
+export interface PromoteLeadsResult {
+  /** Jumlah lead yang berhasil disimpan/diperbarui. */
+  promoted: number;
+  /** Jumlah kontak marketing yang tersentuh (baru atau diperbarui). */
+  contactsLinked: number;
+  /** Jumlah kontak marketing yang dibuat baru. */
+  contactsCreated: number;
+  /** Jumlah item yang dilewati per alasan. */
+  skipped: Record<PromoteSkipReason, number>;
+  /** Rincian item yang dilewati. */
+  skippedDetail: Array<{
+    url: string;
+    reason: PromoteSkipReason;
+    sourceKind: string;
+  }>;
+}
+
+/** Masukan promotion. */
+export interface PromoteLeadsInput {
+  keyword: string;
+  sourceIds?: string[];
+  expand?: boolean;
+  limitPerSource?: number;
+  limit?: number;
+}
+
+/**
+ * Membangun payload promotion hasil riset.
+ *
+ * **Frontend tak mengirim daftar item.** Endpoint promotion menjalankan
+ * risetnya sendiri di server lalu memetakan hasilnya — jadi processed
+ * item tak bisa dimanipulasi dari browser. Frontend hanya mengirim
+ * parameter pencarian, sama seperti pencarian biasa.
+ */
+export function buildPromoteLeadsPayload(
+  input: PromoteLeadsInput
+): ResearchSearchPayload {
+  return buildResearchSearchPayload(input);
+}
+
+/** Ringkasan hasil promotion — bentuk yang ditampilkan ke admin. */
+export interface PromotionSummary {
+  /** Berapa prospek yang berhasil dipromosikan. */
+  promoted: number;
+  /** Berapa kontak marketing yang dibuat baru. */
+  contactsCreated: number;
+  /** Berapa kontak marketing yang tersentuh. */
+  contactsLinked: number;
+  /** Alasan dilewati yang benar-benar terjadi. */
+  skipped: Array<{ reason: PromoteSkipReason; label: string; count: number }>;
+  /** Total item yang dilewati. */
+  skippedTotal: number;
+}
+
+/**
+ * Menerjemahkan angka mentah backend jadi ringkasan yang bisa dibaca.
+ *
+ * Alasan yang jumlahnya nol disembunyikan — menampilkan "Penulis tidak
+ * disebutkan: 0" menambah ruang kosong tanpa informasi.
+ */
+export function describePromotion(
+  result: PromoteLeadsResult
+): PromotionSummary {
+  const alasan = (Object.keys(PROMOTE_SKIP_LABELS) as PromoteSkipReason[])
+    .map((reason) => ({
+      reason,
+      label: PROMOTE_SKIP_LABELS[reason],
+      count: result.skipped?.[reason] ?? 0,
+    }))
+    .filter((entry) => entry.count > 0);
+
+  return {
+    promoted: result.promoted ?? 0,
+    contactsCreated: result.contactsCreated ?? 0,
+    contactsLinked: result.contactsLinked ?? 0,
+    skipped: alasan,
+    skippedTotal: alasan.reduce((total, entry) => total + entry.count, 0),
+  };
+}

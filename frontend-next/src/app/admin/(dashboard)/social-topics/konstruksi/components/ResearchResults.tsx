@@ -15,6 +15,9 @@ const STATUS_TONES: Record<
 > = {
   OK: "success",
   GAGAL_SUNYI: "warning",
+  // Sumber hidup, cuma tak ada yang cocok → bukan tanda bahaya, tapi juga
+  // bukan "Aman" (hasilnya memang nol). Warna info menandai kondisi ini.
+  TIDAK_RELEVAN: "info",
   DIBLOKIR_ROBOTS: "danger",
   TIDAK_DITEMUKAN: "danger",
   ERROR: "danger",
@@ -49,9 +52,9 @@ export function ResearchResults({ result }: ResearchResultsProps) {
           Status Sumber ({result.sources.length})
         </p>
         <div className="flex flex-wrap gap-2">
-          {result.sources.map((source) => (
+          {result.sources.map((source, index) => (
             <Badge
-              key={`${source.label}-${source.kind}`}
+              key={`${source.label}-${source.kind}-${index}`}
               tone={STATUS_TONES[source.status]}
             >
               {source.label}: {RESEARCH_STATUS_LABELS[source.status]} (

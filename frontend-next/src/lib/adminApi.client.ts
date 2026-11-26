@@ -69,7 +69,10 @@ export function formatAdminError(err: unknown, fallback: string): string {
  * ACCESS_COOKIE is set with httpOnly: false so JavaScript can read it
  * REFRESH_COOKIE is httpOnly (server-only), so refresh must be handled server-side
  */
-export async function adminFetch<T>(path: string, init: RequestInit & { raw?: boolean } = {}): Promise<T> {
+export async function adminFetch<T>(
+  path: string,
+  init: RequestInit & { raw?: boolean; timeoutMs?: number } = {}
+): Promise<T> {
   const token = getAccessTokenFromCookie();
 
   // Check if token is expired
@@ -78,7 +81,7 @@ export async function adminFetch<T>(path: string, init: RequestInit & { raw?: bo
     // Don't throw - let the request try anyway, backend will return 401
   }
 
-  const { raw, ...requestInit } = init;
+  const { raw, timeoutMs, ...requestInit } = init;
   const isMultipart = requestInit.body instanceof FormData;
 
   let res: Response;
@@ -96,11 +99,15 @@ export async function adminFetch<T>(path: string, init: RequestInit & { raw?: bo
 
     console.log("[adminFetch] Request:", path, "Has token:", !!currentToken);
 
-    res = await fetchWithTimeout(`${API_URL}${path}`, {
-      ...requestInit,
-      headers,
-      credentials: "include", // Important: include cookies in cross-origin requests
-    });
+    res = await fetchWithTimeout(
+      `${API_URL}${path}`,
+      {
+        ...requestInit,
+        headers,
+        credentials: "include", // Important: include cookies in cross-origin requests
+      },
+      timeoutMs
+    );
 
     console.log("[adminFetch] Response:", path, "Status:", res.status);
   } catch (error) {
