@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   expandKeywords,
+  hasSpecificKeywordPhrase,
   isConstructionRelevant,
   scoreResearchRelevance,
 } from "@/services/socialResearch/keywords";
@@ -63,6 +64,41 @@ describe("isConstructionRelevant", () => {
     expect(isConstructionRelevant("Rencana bangunnya sudah final")).toBe(true);
     expect(isConstructionRelevant("Panduan membangun rumah modern")).toBe(true);
     expect(isConstructionRelevant("Belum dibangun sama sekali")).toBe(true);
+  });
+
+  it("menerima topik rumah yang sah", () => {
+    // "rumah" tetap istilah kuat — "Rumah Minimal 30 Juta" adalah topik
+    // konstruksi yang sah dan tak boleh terbuang.
+    expect(isConstructionRelevant("RUMAH MINIMAL 30 JUTA")).toBe(true);
+  });
+
+  it("menolak istilah umum yang bukan konteks konstruksi", () => {
+    // Istilah lemah ("desain", "listrik", "atap") tak cukup untuk menyatakan
+    // teks relevan konstruksi.
+    expect(isConstructionRelevant("Desain ulang logo perusahaan")).toBe(false);
+    expect(isConstructionRelevant("Tagihan listrik PLN naik")).toBe(false);
+    expect(isConstructionRelevant("Resep Spam buat Keto")).toBe(false);
+  });
+});
+
+describe("hasSpecificKeywordPhrase", () => {
+  it("menerima frasa keyword yang panjang", () => {
+    expect(
+      hasSpecificKeywordPhrase("Panduan biaya bangun rumah lengkap", [
+        "biaya bangun rumah",
+      ])
+    ).toBe(true);
+  });
+
+  it("menolak frasa keyword pendek", () => {
+    // "dapur" terlalu umum — frasa pendek tak boleh dianggap spesifik.
+    expect(hasSpecificKeywordPhrase("Resep Spam di dapur", ["dapur"])).toBe(false);
+  });
+
+  it("menolak teks yang tak memuat frasa keyword", () => {
+    expect(
+      hasSpecificKeywordPhrase("Berita tidak terkait", ["biaya bangun rumah"])
+    ).toBe(false);
   });
 });
 

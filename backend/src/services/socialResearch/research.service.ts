@@ -10,6 +10,7 @@ import { logger } from "@/lib/logger";
 import { getFetcher } from "@/services/socialResearch/fetchers";
 import {
   expandKeywords,
+  hasSpecificKeywordPhrase,
   isConstructionRelevant,
   scoreResearchRelevance,
 } from "@/services/socialResearch/keywords";
@@ -126,23 +127,48 @@ export async function runResearch(input: ResearchInput): Promise<ResearchResult>
       let status: ResearchSourceOutcome["status"] = "OK";
       let message: string | undefined;
 
+      // Agregasi status per sumber.
+      //
+      // Status TIDAK boleh diambil dari satu variasi keyword saja: satu
+      // variasi yang kosong atau gagal tak boleh membuat sumber yang
+      // berhasil di variasi lain ikut berlabel "Kosong"/"Gagal".
+      let sawFulfilled = false;
+      let sawItems = false;
+      let blockedStatus: ResearchSourceOutcome["status"] | undefined;
+      let blockedMessage: string | undefined;
+
       for (const result of results) {
         if (result.status === "fulfilled") {
+          sawFulfilled = true;
+          if (result.value.items.length > 0) sawItems = true;
           items.push(...result.value.items);
-          if (result.value.status !== "OK" && status === "OK") {
-            status = result.value.status;
-            message = result.value.message;
+
+          // Status non-OK dari variasi non-OK hanya dipakai sebagai cadangan
+          // — tidak menurunkan status bila variasi lain sudah berhasil.
+          if (result.value.status !== "OK" && !blockedStatus) {
+            blockedStatus = result.value.status;
+            blockedMessage = result.value.message;
           }
         } else {
           const reason =
             result.reason instanceof Error
               ? result.reason.message
               : String(result.reason);
-          if (status === "OK") {
-            status = "ERROR";
-            message = reason;
-          }
+          if (!message) message = reason;
         }
+      }
+
+      if (!sawFulfilled) {
+        // Semua variasi gagal (rejected).
+        status = "ERROR";
+        message = message ?? "Semua percobaan gagal.";
+      } else if (!sawItems) {
+        // Semua variasi sukses tapi tak ada item.
+        status = blockedStatus ?? "GAGAL_SUNYI";
+        message = blockedMessage ?? "Tidak ada hasil yang relevan dengan konstruksi.";
+      } else {
+        // Ada variasi yang menghasilkan item — sumber sehat.
+        status = "OK";
       }
 
       const unique = dedupeByUrl(items);
@@ -159,10 +185,11 @@ export async function runResearch(input: ResearchInput): Promise<ResearchResult>
 
       const relevant = scored.filter((item) => {
         const text = `${item.title} ${item.description ?? ""}`;
+        // Syarat: teks harus menyiratkan konteks konstruksi.
         if (isConstructionRelevant(text)) return true;
-        // Frasa keyword asli yang muncul persis tetap dipertahankan —
-        // itu hasil paling relevan.
-        return keywordsUsed.some((k) => text.toLowerCase().includes(k.toLowerCase()));
+        // Frasa keyword yang benar-benar spesifik TETAP boleh lolos —
+        // admin boleh mencari hal yang tak tercakup kamus istilah.
+        return hasSpecificKeywordPhrase(text, keywordsUsed);
       });
 
       if (relevant.length === 0 && status === "OK") {
