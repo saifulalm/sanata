@@ -177,4 +177,44 @@ describe("parseMastodonJson", () => {
     expect(items[0].text).not.toContain("<p>");
     expect(items[0].text).toContain("konstruksi");
   });
+
+  it("mengambil bio profil sebagai bioText", () => {
+    const items = parseMastodonJson([
+      {
+        ...payload[0],
+        account: {
+          ...payload[0].account,
+          note: "<p>Kontraktor rumah. WA 0812-3456-7890</p>",
+        },
+      },
+    ]);
+    expect(items[0].bioText).toContain("Kontraktor");
+    expect(items[0].bioText).not.toContain("<p>");
+  });
+
+  it("mengambil field kontak profil saja, bukan field lain", () => {
+    const items = parseMastodonJson([
+      {
+        ...payload[0],
+        account: {
+          ...payload[0].account,
+          fields: [
+            { name: "Website", value: "https://contoh.id" },
+            { name: "WhatsApp", value: "0812-3456-7890" },
+            { name: "Email", value: "orang@contoh.id" },
+          ],
+        },
+      },
+    ]);
+    expect(items[0].contactText).toContain("WhatsApp");
+    expect(items[0].contactText).toContain("0812-3456-7890");
+    // Field non-kontak tak ikut diambil sebagai sumber kontak.
+    expect(items[0].contactText).not.toContain("contoh.id\n");
+    expect(items[0].contactText).not.toContain("Website");
+  });
+
+  it("contactText kosong bila profil tak punya field kontak", () => {
+    const items = parseMastodonJson(payload);
+    expect(items[0].contactText).toBeNull();
+  });
 });

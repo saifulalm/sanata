@@ -15,7 +15,15 @@ interface MastodonStatus {
   url?: string;
   content?: string;
   created_at?: string;
-  account?: { acct?: string; display_name?: string; avatar?: string };
+  account?: {
+    acct?: string;
+    display_name?: string;
+    avatar?: string;
+    /** Bio profil (HTML) — sumber kontak yang dipublikasikan penulis. */
+    note?: string;
+    /** Field kontak profil, mis. [{ name: "WhatsApp", value: "0812…" }]. */
+    fields?: Array<{ name?: string; value?: string }>;
+  };
 }
 
 /** Satu status mentah hasil parse JSON Mastodon. */
@@ -25,6 +33,10 @@ interface MastodonItem {
   publishedAt: Date | null;
   author: string | null;
   imageUrl: string | null;
+  /** Bio profil penulis. */
+  bioText: string | null;
+  /** Kontak profil yang dipublikasikan penulis. */
+  contactText: string | null;
 }
 
 /** Mengubah HTML (yang dipakai `content` Mastodon) menjadi teks polos. */
@@ -41,6 +53,34 @@ function stripHtml(value: string): string {
     .trim();
 }
 
+/**
+ * Memilih field kontak profil Mastodon.
+ *
+ * Mastodon menyimpan kontak publik profil sebagai pasangan
+ * `{ name, value }` — mis. `{ name: "WhatsApp", value: "0812…" }`.
+ * Yang diambil hanya field yang namanya jelas menyatakan kontak, supaya
+ * field lain (mis. "Website") tak ikut dipindai sebagai sumber kontak.
+ */
+const CONTACT_FIELD_PATTERN = /kontak|contact|wa|whatsapp|email|e-mail|hp/i;
+
+/** Mengambil teks kontak dari field-field profil Mastodon. */
+export function extractProfileContact(
+  fields: Array<{ name?: string; value?: string }> | undefined
+): string | null {
+  if (!Array.isArray(fields) || fields.length === 0) return null;
+
+  const bagian: string[] = [];
+  for (const field of fields) {
+    const nama = (field.name ?? "").trim();
+    const nilai = stripHtml(field.value ?? "").trim();
+    if (!nilai) continue;
+    if (!CONTACT_FIELD_PATTERN.test(nama)) continue;
+    bagian.push(`${nama}: ${nilai}`);
+  }
+
+  return bagian.length > 0 ? bagian.join(" | ") : null;
+}
+
 /** Parse array status Mastodon menjadi item mentah. */
 export function parseMastodonJson(payload: MastodonStatus[]): MastodonItem[] {
   if (!Array.isArray(payload)) return [];
@@ -52,6 +92,7 @@ export function parseMastodonJson(payload: MastodonStatus[]): MastodonItem[] {
       if (!url || !text) return null;
 
       const created = status.created_at ? new Date(status.created_at) : null;
+      const note = stripHtml(status.account?.note ?? "").trim();
 
       return {
         url,
@@ -59,6 +100,8 @@ export function parseMastodonJson(payload: MastodonStatus[]): MastodonItem[] {
         publishedAt: created && !Number.isNaN(created.getTime()) ? created : null,
         author: status.account?.acct ?? null,
         imageUrl: status.account?.avatar ?? null,
+        bioText: note || null,
+        contactText: extractProfileContact(status.account?.fields),
       } satisfies MastodonItem;
     })
     .filter((item): item is MastodonItem => item !== null);
@@ -103,6 +146,8 @@ export async function fetchMastodonTag(
       relevance: scoreResearchRelevance(raw.text, [input.keyword]),
       source: `#${tag}`,
       sourceKind: "MASTODON_TAG",
+      bioText: raw.bioText,
+      contactText: raw.contactText,
     }));
 
     return { items, status: "OK" };

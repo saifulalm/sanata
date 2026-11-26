@@ -53,6 +53,20 @@ export interface ResearchItem {
    * dedup lead memakai `@@unique([platform, username])`.
    */
   sourceKind: ResearchSourceKind;
+  /**
+   * Bio profil penulis — kontak yang dipublikasikan penulis sendiri.
+   *
+   * Sah sebagai sumber ekstraksi kontak, berbeda dari isi artikel.
+   */
+  bioText?: string | null;
+  /**
+   * Kontak yang dipublikasikan penulis di field kontak profil
+   * (mis. field "WhatsApp"/"Email" pada profil Mastodon).
+   *
+   * Field ini opsional dan sengaja tak diisi fetcher yang tak punya kontak
+   * publik. Isi artikel (judul/deskripsi) tak pernah masuk ke sini.
+   */
+  contactText?: string | null;
 }
 
 /** Hasil satu percobaan sumber. */
