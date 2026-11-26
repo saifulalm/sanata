@@ -174,7 +174,7 @@ export function planPromotion(input: {
     }
 
     const platform = normalizeLeadPlatform(item.sourceKind);
-    const kunci = `${platform}\n${username}`;
+    const kunci = `${platform}::${username}`;
     if (sudahAda.has(kunci)) {
       // Item pertama paling relevan — sisanya tak perlu diduplikasi.
       continue;
