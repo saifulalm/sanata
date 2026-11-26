@@ -12,7 +12,12 @@
 
 import robotsParser from "robots-parser";
 import { logger } from "@/lib/logger";
-import { BOT_USER_AGENT, HTTP_TIMEOUT_MS } from "@/services/socialResearch/http";
+import { assertSafeUrl } from "@/utils/ssrf";
+import {
+  BOT_USER_AGENT,
+  HTTP_TIMEOUT_MS,
+  ROBOTS_USER_AGENT,
+} from "@/services/socialResearch/http";
 
 /** Cache per host, supaya robots.txt tidak diunduh ulang untuk tiap URL. */
 const robotsCache = new Map<string, ReturnType<typeof robotsParser> | null>();
@@ -42,6 +47,9 @@ export async function isRobotsAllowed(url: string): Promise<boolean> {
     const robotsUrl = `${origin}/robots.txt`;
     let text = "";
     try {
+      // Guard SSRF juga untuk robots.txt — tanpa ini, URL internal dari
+      // admin tetap dijemput saat pengambilan robots.txt.
+      await assertSafeUrl(robotsUrl);
       const response = await fetch(robotsUrl, {
         headers: { "User-Agent": BOT_USER_AGENT },
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
@@ -57,5 +65,13 @@ export async function isRobotsAllowed(url: string): Promise<boolean> {
 
   if (!parser) return true;
 
-  return parser.isAllowed(url, BOT_USER_AGENT) === true;
+  // Pencocokan memakai identitas bot (`SanataResearchBot`), bukan UA HTTP.
+  // Pustaka memotong UA pada karakter `/` pertama, jadi UA browser akan
+  // dicocokkan sebagai "mozilla" dan aturan khusus bot kita terlewat.
+  //
+  // Catatan: `isAllowed()` mengembalikan `undefined` bila robots.txt tak
+  // punya grup yang cocok sama sekali (mis. hanya memuat `User-agent:
+  // GPTBot`). `undefined` berarti "tidak ada aturan" = diizinkan — bukan
+  // "dilarang". Karena itu yang dibandingkan adalah `!== false`.
+  return parser.isAllowed(url, ROBOTS_USER_AGENT) !== false;
 }

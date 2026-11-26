@@ -3,19 +3,23 @@
  *
  * Dipakai untuk situs konstruksi Indonesia yang menyediakan feed —
  * `bangunrumah.com/feed`, `griyaonline.com/sitemap.rss`, `99.co/blog/feed`.
+ *
+ * PENTING — URL feed datang dari admin, jadi pengambilannya wajib melewati
+ * `assertSafeUrl()` (guard SSRF). Karena itu feed DIAMBIL sebagai teks
+ * lewat `fetchText()` lalu di-parse dengan `parseString()` — bukan
+ * `parseURL()`, yang melakukan request sendiri tanpa guard dan tanpa batas
+ * ukuran respons.
  */
 
 import Parser from "rss-parser";
+import { assertSafeUrl } from "@/utils/ssrf";
 import { fetchText } from "@/services/socialResearch/http";
 import { isRobotsAllowed } from "@/services/socialResearch/robots";
 import { scoreResearchRelevance } from "@/services/socialResearch/keywords";
 import type { FetchInput, ResearchFetcherResult, ResearchItem } from "@/services/socialResearch/types";
 
 /** Instance parser RSS — dibuat sekali karena stateless. */
-const parser = new Parser({
-  timeout: 20_000,
-  headers: { "User-Agent": "SanataResearchBot/1.0" },
-});
+const parser = new Parser();
 
 /** Mengambil item dari sebuah feed RSS/Atom. */
 export async function fetchRssFeed(input: FetchInput): Promise<ResearchFetcherResult> {
@@ -30,7 +34,11 @@ export async function fetchRssFeed(input: FetchInput): Promise<ResearchFetcherRe
   }
 
   try {
-    const feed = await parser.parseURL(url);
+    // Guard SSRF: feed dari admin tak boleh menunjuk ke alamat internal.
+    await assertSafeUrl(url);
+
+    const xml = await fetchText(url);
+    const feed = await parser.parseString(xml);
     const entries = feed.items ?? [];
 
     if (entries.length === 0) {
