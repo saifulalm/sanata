@@ -15,7 +15,7 @@ import { logger } from "@/lib/logger";
 import { BOT_USER_AGENT, HTTP_TIMEOUT_MS } from "@/services/socialResearch/http";
 
 /** Cache per host, supaya robots.txt tidak diunduh ulang untuk tiap URL. */
-const robotsCache = new Map<string, robotsParser.Robot | null>();
+const robotsCache = new Map<string, ReturnType<typeof robotsParser> | null>();
 
 /** Mengosongkan cache — dipakai test. */
 export function resetRobotsCache(): void {

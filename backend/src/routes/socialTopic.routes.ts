@@ -10,7 +10,9 @@
 
 import { Router } from "express";
 import * as topicController from "@/controllers/socialTopic.controller";
+import * as researchController from "@/controllers/socialResearch.controller";
 import { requireAuth, requireRole } from "@/middleware/auth";
+import { writeLimiter } from "@/middleware/rateLimiters";
 
 const router = Router();
 
@@ -52,6 +54,21 @@ router.put("/schedules/:id", topicController.updateSchedule);
 router.post("/schedules/:id/run", topicController.runSchedule);
 /** Hapus jadwal. */
 router.delete("/schedules/:id", topicController.deleteSchedule);
+
+/* ---------------------- Riset topik konstruksi ---------------------- */
+
+/**
+ * PENTING — blok ini wajib DI ATAS `router.delete("/:id", ...)`.
+ *
+ * Express mencocokkan path berurutan. Route `/research/sources` akan
+ * tertangkap `/:id` bila didaftarkan belakangan dan membalas 404.
+ */
+router.get("/research/sources", researchController.listSources);
+router.post("/research/sources", writeLimiter, researchController.createSource);
+router.put("/research/sources/:id", writeLimiter, researchController.updateSource);
+router.delete("/research/sources/:id", writeLimiter, researchController.deleteSource);
+router.post("/research/sources/:id/probe", writeLimiter, researchController.probeSource);
+router.post("/research/search", writeLimiter, researchController.searchResearch);
 
 /* ------------------------------ Topik (lanjutan) ------------------------------ */
 

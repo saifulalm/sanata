@@ -47,7 +47,10 @@ export async function fetchRssFeed(input: FetchInput): Promise<ResearchFetcherRe
         title,
         description: description || null,
         author: entry.creator ?? entry.author ?? null,
-        imageUrl: (entry.enclosures ?? []).find((e) => e.type?.startsWith("image/"))?.url ?? null,
+        imageUrl:
+          entry.enclosure?.type?.startsWith("image/")
+            ? entry.enclosure.url
+            : null,
         publishedAt: publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt : null,
         relevance: scoreResearchRelevance(`${title} ${description}`, [input.keyword]),
         source: feed.title ?? url,
