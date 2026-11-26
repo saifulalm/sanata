@@ -17,6 +17,12 @@ export type ResearchSourceKind =
 export type ResearchSourceStatus =
   | "OK"
   | "GAGAL_SUNYI"
+  /**
+   * Sumber hidup tapi semua item-nya dibuang filter relevansi.
+   *
+   * Dipisah dari "Kosong" supaya admin tak salah menduga sumbernya mati.
+   */
+  | "TIDAK_RELEVAN"
   | "DIBLOKIR_ROBOTS"
   | "TIDAK_DITEMUKAN"
   | "ERROR";
@@ -31,6 +37,13 @@ export interface ResearchItem {
   publishedAt: string | null;
   relevance: number;
   source: string;
+  /**
+   * Jenis sumber yang menghasilkan item ini.
+   *
+   * WAJIB — `source` hanya label tampilan (mis. "#bangunrumah" atau URL feed),
+   * bukan identitas sumber, sehingga tak bisa dipakai sebagai `platform` lead.
+   */
+  sourceKind: ResearchSourceKind;
 }
 
 /** Status per sumber. */
@@ -92,6 +105,7 @@ export const RESEARCH_SOURCE_LABELS: Record<ResearchSourceKind, string> = {
 export const RESEARCH_STATUS_LABELS: Record<ResearchSourceStatus, string> = {
   OK: "Aman",
   GAGAL_SUNYI: "Kosong",
+  TIDAK_RELEVAN: "Hidup, tak ada yang relevan",
   DIBLOKIR_ROBOTS: "Dilarang robots.txt",
   TIDAK_DITEMUKAN: "Tidak ditemukan",
   ERROR: "Gagal",
@@ -127,12 +141,19 @@ export interface ResearchSearchPayload {
 export function buildResearchSearchPayload(
   input: ResearchSearchInput
 ): ResearchSearchPayload {
+  // Batas per sumber otomatis mengikuti batas akhir bila tak ditentukan.
+  // Kalau tidak, memilih "60" hanya menghasilkan 15 item per sumber —
+  // jauh lebih sedikit dari yang diminta, tanpa penjelasan di UI.
+  const finalLimit = input.limit;
+  const limitPerSource =
+    input.limitPerSource ?? (finalLimit !== undefined ? finalLimit : undefined);
+
   return {
     keyword: input.keyword.trim(),
     expand: input.expand ?? true,
     sourceIds:
       input.sourceIds && input.sourceIds.length > 0 ? input.sourceIds : undefined,
-    limitPerSource: input.limitPerSource,
-    limit: input.limit,
+    limitPerSource,
+    limit: finalLimit,
   };
 }

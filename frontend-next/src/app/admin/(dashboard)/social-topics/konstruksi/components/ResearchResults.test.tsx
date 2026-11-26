@@ -19,6 +19,7 @@ const hasil = {
       publishedAt: "2026-11-23T09:33:00.000Z",
       relevance: 92,
       source: "Bing News",
+      sourceKind: "BING_NEWS" as const,
     },
   ],
   sources: [

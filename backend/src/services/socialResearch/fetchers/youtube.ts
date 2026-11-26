@@ -143,6 +143,7 @@ export async function fetchYouTubeChannel(
       publishedAt: null,
       relevance: scoreResearchRelevance(video.title, [input.keyword]),
       source: `@${handle}`,
+      sourceKind: "YOUTUBE_CHANNEL",
     }));
 
     return { items, status: "OK" };

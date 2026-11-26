@@ -102,6 +102,7 @@ export async function fetchMastodonTag(
       publishedAt: raw.publishedAt,
       relevance: scoreResearchRelevance(raw.text, [input.keyword]),
       source: `#${tag}`,
+      sourceKind: "MASTODON_TAG",
     }));
 
     return { items, status: "OK" };

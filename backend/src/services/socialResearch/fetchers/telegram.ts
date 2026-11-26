@@ -91,6 +91,7 @@ export async function fetchTelegramChannel(
       publishedAt: raw.publishedAt && !Number.isNaN(raw.publishedAt.getTime()) ? raw.publishedAt : null,
       relevance: scoreResearchRelevance(raw.text, [input.keyword]),
       source: `@${channel}`,
+      sourceKind: "TELEGRAM_CHANNEL",
     }));
 
     return { items, status: "OK" };

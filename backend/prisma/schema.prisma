@@ -530,6 +530,9 @@ enum ResearchSourceStatus {
   OK
   /// Sumber merespons normal tapi tidak berisi item (mis. feed kosong).
   GAGAL_SUNYI
+  /// Sumber merespons dan berisi item, tapi semuanya dibuang filter
+  /// relevansi konstruksi untuk kata kunci tersebut.
+  TIDAK_RELEVAN
   /// `robots.txt` melarang path sumber ini.
   DIBLOKIR_ROBOTS
   /// Sumber tidak ditemukan (channel/handle/tag tidak ada).
@@ -852,11 +855,15 @@ model ScrapedLeadProfile {
   updatedAt DateTime @updatedAt
 
   sourcePost ScrapedSocialTrend? @relation(fields: [sourcePostId], references: [id], onDelete: SetNull)
+  /// Kontak marketing yang mewakili prospek ini (bisa banyak lead per kontak).
+  marketingContactId String?
+  marketingContact   MarketingContact? @relation(fields: [marketingContactId], references: [id], onDelete: SetNull)
 
   @@unique([platform, username])
   @@index([platform, intentLabel])
   @@index([followupStatus])
   @@index([extractedWhatsapp])
+  @@index([marketingContactId])
   @@map("scraped_lead_profiles")
 }
 
@@ -2456,6 +2463,8 @@ model MarketingContact {
   inquiry            Inquiry?               @relation(fields: [inquiryId], references: [id])
   /// Percakapan WhatsApp marketing dengan kontak ini.
   chatThreads        MarketingChatThread[]
+  /// Prospek hasil riset yang dipetakan ke kontak ini.
+  researchLeads ScrapedLeadProfile[]
 
   @@index([email])
   @@index([phone])

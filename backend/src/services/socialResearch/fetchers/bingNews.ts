@@ -95,7 +95,13 @@ export async function fetchBingNews(input: FetchInput): Promise<ResearchFetcherR
       return { items: [], status: "GAGAL_SUNYI", message: "Feed Bing News tidak berisi item." };
     }
 
-    const items: ResearchItem[] = rawItems.slice(0, input.limit).map((raw) => ({
+    // Ambil lebih banyak dari feed, lalu biarkan orkestrator yang memotong
+    // setelah filter relevansi. Kalau dipotong di sini, 10 item pertama
+    // yang tak relevan membuat sumber terlihat "Kosong" padahal item
+    // berikutnya relevan.
+    const oversample = Math.min(input.limit * 3, 60);
+
+    const items: ResearchItem[] = rawItems.slice(0, oversample).map((raw) => ({
       url: raw.url,
       title: raw.title,
       description: raw.description || null,
@@ -104,6 +110,7 @@ export async function fetchBingNews(input: FetchInput): Promise<ResearchFetcherR
       publishedAt: raw.publishedAt,
       relevance: scoreResearchRelevance(`${raw.title} ${raw.description}`, [input.keyword]),
       source: "Bing News",
+      sourceKind: "BING_NEWS",
     }));
 
     return { items, status: "OK" };

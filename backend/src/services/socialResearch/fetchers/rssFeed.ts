@@ -62,6 +62,7 @@ export async function fetchRssFeed(input: FetchInput): Promise<ResearchFetcherRe
         publishedAt: publishedAt && !Number.isNaN(publishedAt.getTime()) ? publishedAt : null,
         relevance: scoreResearchRelevance(`${title} ${description}`, [input.keyword]),
         source: feed.title ?? url,
+        sourceKind: "RSS_FEED",
       };
     });
 

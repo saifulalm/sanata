@@ -19,6 +19,15 @@ export type ResearchSourceKind =
 export type ResearchSourceStatus =
   | "OK"
   | "GAGAL_SUNYI"
+  /**
+   * Sumber merespons normal dan berisi item, tapi SEMUA item-nya dibuang
+   * filter relevansi konstruksi untuk keyword tersebut.
+   *
+   * Dipisah dari `GAGAL_SUNYI` karena sumber-nya sehat — yang kosong
+   * adalah kecocokan kata kuncinya. Menandainya "Kosong" membuat admin
+   * menduga sumbernya mati, padahal tak.
+   */
+  | "TIDAK_RELEVAN"
   | "DIBLOKIR_ROBOTS"
   | "TIDAK_DITEMUKAN"
   | "ERROR";
@@ -36,6 +45,14 @@ export interface ResearchItem {
   relevance: number;
   /** Sumber logis yang menghasilkan item ini, mis. "Bing News". */
   source: string;
+  /**
+   * Jenis sumber yang menghasilkan item ini.
+   *
+   * WAJIB diisi — `source` hanya label tampilan (mis. "#bangunrumah" atau
+   * URL feed) dan tak bisa dipakai sebagai identitas sumber, karena
+   * dedup lead memakai `@@unique([platform, username])`.
+   */
+  sourceKind: ResearchSourceKind;
 }
 
 /** Hasil satu percobaan sumber. */
@@ -77,6 +94,14 @@ export interface ResearchInput {
   limitPerSource?: number;
   /** Batas jumlah item akhir. */
   limit?: number;
+  /**
+   * Batas waktu total pencarian (ms).
+   *
+   * Tanpa batas ini, satu sumber yang lambat bisa menahan seluruh
+   * permintaan jauh melewati batas timeout di sisi browser — admin lalu
+   * melihat "permintaan melebihi batas waktu" padahal risetnya berhasil.
+   */
+  deadlineMs?: number;
 }
 
 /** Hasil akhir orkestrasi. */
