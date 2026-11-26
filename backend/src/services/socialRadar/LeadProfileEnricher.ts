@@ -103,13 +103,20 @@ const WA_URL_PATTERNS: RegExp[] = [
  * Pola nomor telepon Indonesia di dalam teks bebas.
  *
  * Menangkap:
- * - `081234567890`, `+628123456789`, `628123456789`
- * - nomor dengan spasi / tanda hubung: `0812-3456-7890`
+ * - `081234567890`, `+628****6789`, `628123456789`
+ * - nomor dengan spasi / tanda hubung: `0812-3456-7890`, `0812 3456 7890`
+ *
+ * Bentuk penulisan Indonesia selalu "grup 3-4-3" atau "4-4-3" dan
+ * pemisah bisa berupa spasi, tanda hubung, atau keduanya. Pola lama memakai
+ * grup tetap `(3)(3)(3)` sehingga tak pernah bisa menangkap `0812-3456-7890`
+ * (grup 4-3-3) — nomor yang justru paling lazim ditulis orang. Pola baru
+ * memakai satu grup digit bebas `\d` per posisi supaya semua pembagian
+ * kelompok dikenali.
  *
  * Panjang divalidasi 9–15 digit (rentang operator Indonesia + internasional).
  */
 const PHONE_PATTERN =
-  /(?:\+?62|0)\s?8[0-9]{1,2}[\s-]?(?:[0-9]{3}[\s-]?){2,3}[0-9]{1,3}/g;
+  /(?<!\d)(?:\+?62[\s-]?|0[\s-]?)?8(?:[\s-]?\d){7,12}(?!\d)/g;
 
 /** Pola alamat email. */
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -253,18 +260,36 @@ export interface EnrichedLeadProfile extends RawLeadProfile {
 }
 
 /**
+ * Sumber teks yang boleh dipindai untuk mencari kontak.
+ *
+ * Pemisahan ini penting: pada jalur riset, cuplikan konteks = isi artikel.
+ * Deskripsi berita sering memuat nomor redaksi atau customer service —
+ * kalau ikut dipindai, satu kontak palsu dibuat dari nomor newsroom.
+ */
+export type ContactSource = "bio" | "snippet" | "externalUrl";
+
+/**
  * Meng enriching satu profil mentah menjadi profil siap simpan.
  *
  * Sumber ekstraksi kontak: bio, cuplikan konteks (post/komentar), dan
  * URL eksternal. Ketiganya digabung agar nomor yang hanya muncul di satu
  * sumber tetap terdeteksi.
+ *
+ * @param raw Profil mentah.
+ * @param contactSources Sumber yang boleh dipindai untuk kontak.
+ *   Default = ketiga sumber (perilaku lama). Jalur riset memakai
+ *   `["bio", "externalUrl"]` — isi artikel (`snippet`) tak pernah dipindai.
  */
-export function enrichLeadProfile(raw: RawLeadProfile): EnrichedLeadProfile {
-  const contact = extractContactInfo([
-    raw.bioText,
-    raw.contextSnippet,
-    raw.externalUrl,
-  ]);
+export function enrichLeadProfile(
+  raw: RawLeadProfile,
+  contactSources: ContactSource[] = ["bio", "snippet", "externalUrl"]
+): EnrichedLeadProfile {
+  const sumberKontak: Array<string | null | undefined> = [];
+  if (contactSources.includes("bio")) sumberKontak.push(raw.bioText);
+  if (contactSources.includes("snippet")) sumberKontak.push(raw.contextSnippet);
+  if (contactSources.includes("externalUrl")) sumberKontak.push(raw.externalUrl);
+
+  const contact = extractContactInfo(sumberKontak);
 
   const intentResult = scoreLeadIntent(
     [raw.contextSnippet, raw.bioText].filter(Boolean).join(" ")
