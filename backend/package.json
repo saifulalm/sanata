@@ -16,6 +16,7 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:seed:client": "tsx prisma/seed-client.ts",
     "prisma:seed:harga": "tsx prisma/hargaReferensi.seed.ts",
+    "test": "vitest run",
     "postinstall": "prisma generate"
   },
   "prisma": {
@@ -46,6 +47,7 @@
     "otplib": "^13.4.1",
     "pdfkit": "^0.20.2",
     "qrcode": "^1.5.4",
+    "robots-parser": "^3.0.1",
     "rss-parser": "^3.13.0",
     "slugify": "^1.6.6",
     "socket.io": "^4.8.4",

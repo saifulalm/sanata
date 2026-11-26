@@ -510,6 +510,63 @@ model SocialTopic {
   @@index([relevance])
 }
 
+/// Jenis sumber yang bisa dikonfigurasi untuk riset topik konstruksi.
+enum ResearchSourceKind {
+  /// Channel Telegram publik — diambil dari pratinjau web `t.me/s/<channel>`.
+  TELEGRAM_CHANNEL
+  /// Feed RSS/Atom situs konstruksi atau media.
+  RSS_FEED
+  /// Channel YouTube — diambil dari halaman `youtube.com/@<handle>/videos`.
+  YOUTUBE_CHANNEL
+  /// Tag di Mastodon — diambil dari timeline tag publik.
+  MASTODON_TAG
+  /// Pencarian berita Bing lewat RSS (sumber bawaan, tanpa konfigurasi).
+  BING_NEWS
+}
+
+/// Status hasil percobaan sebuah sumber.
+enum ResearchSourceStatus {
+  /// Sumber merespons dan berisi minimal satu item.
+  OK
+  /// Sumber merespons normal tapi tidak berisi item (mis. feed kosong).
+  GAGAL_SUNYI
+  /// `robots.txt` melarang path sumber ini.
+  DIBLOKIR_ROBOTS
+  /// Sumber tidak ditemukan (channel/handle/tag tidak ada).
+  TIDAK_DITEMUKAN
+  /// Gagal lain-lain (timeout, HTTP error, format tidak dikenali).
+  ERROR
+}
+
+/// Sumber terkonfigurasi untuk riset topik konstruksi.
+///
+/// Berbeda dengan `SocialTopic`, tabel ini menyimpan **sumber** (bukan hasil),
+/// sehingga admin bisa menambah channel/feed tanpa perubahan kode.
+model ResearchSource {
+  id   String             @id @default(cuid())
+  kind ResearchSourceKind
+  /// Nama tampilan, mis. "Sudutsipil".
+  name String
+  /// Identitas sumber: `@username` (Telegram/YouTube), URL feed, atau nama tag.
+  identifier String
+  isEnabled Boolean            @default(true)
+
+  lastRunAt DateTime?
+  /// Nilai dari enum `ResearchSourceStatus` (disimpan sebagai String agar
+  /// penambahan status tidak butuh migrasi).
+  lastStatus String?
+  /// Jumlah item yang ditemukan pada percobaan terakhir.
+  lastItemCount Int?
+  /// Pesan singkat hasil percobaan terakhir (untuk UI).
+  lastMessage String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([kind, identifier])
+  @@index([kind, isEnabled])
+}
+
 /// Konfigurasi jadwal scraping topik media sosial otomatis.
 ///
 /// Dipisah dari `ScrapeSchedule` (jadwal scraping harga) karena domainnya
@@ -2441,6 +2498,12 @@ model MarketingChatThread {
   lastMessageAt     DateTime?
   /// Jumlah pesan masuk yang belum dibaca admin.
   unreadCount       Int                     @default(0)
+  /// Waktu thread diarsipkan (dihapus dari daftar panel).
+  ///
+  /// Penghapusan memakai soft delete: data percakapan tidak hilang dari
+  /// database supaya bisa dipulihkan atau ditelusuri. Thread terarsip
+  /// disembunyikan dari daftar, ringkasan, dan lencana sidebar.
+  archivedAt       DateTime?
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
   messages          MarketingChatMessage[]
@@ -2449,6 +2512,7 @@ model MarketingChatThread {
   @@index([phone])
   @@index([waChatId])
   @@index([lastMessageAt])
+  @@index([archivedAt])
 }
 
 /// Satu pesan dalam percakapan WhatsApp marketing.
