@@ -122,6 +122,40 @@ const PHONE_PATTERN =
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 
 /**
+ * Deteksi angka rupiah yang salah tangkap sebagai nomor telepon.
+ *
+ * MASALAH
+ * ------
+ * Pola nomor bebas menangkap angka panjang yang ditulis tanpa pemisah,
+ * misalnya "800000000" (800 juta rupiah). Angka seperti ini sering
+ * muncul di caption atau cuplikan konteks — hasilnya satu kontak
+ * marketing PALSU masuk daftar prospek.
+ *
+ * PENANDA
+ * -------
+ * Nomor telepon Indonesia yang sah nyaris tak pernah berakhiran deretan
+ * nol panjang. Jadi deretan nol di ekor (>= 6 digit) plus panjang total
+ * >= 8 digit adalah ciri kuat angka bulat (harga, qty, budget), bukan
+ * nomor telepon.
+ *
+ * Nomor yang ditulis dengan pemisah (spasi/tanda hubung) TIDAK ikut
+ * disaring — "0812-000-0000" yang ditulis manusia tetap dianggap nomor.
+ *
+ * @param raw Teks hasil tangkapan pola nomor.
+ * @returns `true` bila teks itu kemungkinan besar angka rupiah.
+ */
+function isLikelyRupiahAmount(raw: string): boolean {
+  // Ada pemisah humanis → admin sengaja menulis nomor, bukan angka bulat.
+  if (/[\s-]/.test(raw)) return false;
+
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 8) return false;
+
+  const trailingZeros = /0+$/.exec(digits)?.[0].length ?? 0;
+  return trailingZeros >= 6;
+}
+
+/**
  * Normalisasi nomor telepon mentah menjadi format WhatsApp Indonesia.
  *
  * Aturan:
@@ -130,11 +164,13 @@ const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
  * - `0...` → ganti awalan `0` menjadi `62`.
  * - `8...` (tanpa awalan) → tambahkan `62`.
  * - Nomor non-Indonesia (tidak diawali 62/0) dibuang.
+ * - Angka rupiah (mis. "800000000") dibuang — bukan nomor telepon.
  *
  * @returns Nomor dalam format `628xxx`, atau `null` bila tidak valid.
  */
 export function normalizeIndonesianPhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
+  if (isLikelyRupiahAmount(raw)) return null;
 
   const digits = raw.replace(/\D/g, "");
   if (digits.length < 9 || digits.length > 15) return null;

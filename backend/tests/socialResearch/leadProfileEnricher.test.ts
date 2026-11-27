@@ -105,4 +105,23 @@ describe("ekstraksi nomor Indonesia berbagai format", () => {
     expect(extractContactInfo(["tahun 2024 dan 2025"]).whatsapp).toBeNull();
     expect(extractContactInfo(["Harga Rp 8.500.000"]).whatsapp).toBeNull();
   });
+
+  it("angka rupiah panjang tak dianggap nomor telepon", () => {
+    // Budget konstruksi sering ditulis angka panjang tanpa pemisah:
+    // "800000000" (800 juta). Pola `8` + 7-12 digit tertangkap sebagai
+    // nomor → satu kontak marketing PALSU muncul di daftar prospek.
+    // Nomor WA Indonesia yang sah punya panjang 10-13 digit dan sering
+    // ditulis dengan pemisah, jadi pola ini harus memfilter angka mentah
+    // yang jauh.
+    expect(extractContactInfo(["Budget proyek 800000000 rupiah"]).whatsapp)
+      .toBeNull();
+    expect(extractContactInfo(["Qty 800000000 unit"]).whatsapp).toBeNull();
+    expect(extractContactInfo(["Harga 85000000"]).whatsapp).toBeNull();
+  });
+
+  it("nomor WA yang sah tanpa pemisah tetap dikenali", () => {
+    // Penegasan: penyaringan angka rupiah tak boleh merusak nomor sah.
+    expect(extractContactInfo(["081234567890"]).whatsapp).toBe("6281234567890");
+    expect(extractContactInfo(["6281234567890"]).whatsapp).toBe("6281234567890");
+  });
 });
