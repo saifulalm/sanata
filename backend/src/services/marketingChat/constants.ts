@@ -15,3 +15,11 @@ export const MARKETING_CHAT_MESSAGE_EVENT = "marketing-chat:message";
 
 /** Event Socket.IO untuk penandaan semua percakapan sudah dibaca. */
 export const MARKETING_CHAT_READ_ALL_EVENT = "marketing-chat:read-all";
+
+/**
+ * Event Socket.IO untuk thread yang diarsipkan (dihapus admin).
+ *
+ * Tanpa event ini, panel admin yang sedang terbuka milik admin lain masih
+ * menampilkan thread yang sudah dihapus sampai halaman di-refresh.
+ */
+export const MARKETING_CHAT_THREAD_ARCHIVED_EVENT = "marketing-chat:thread-archived";

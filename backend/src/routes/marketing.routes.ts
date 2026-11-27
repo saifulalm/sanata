@@ -60,6 +60,9 @@ router.get("/analytics", marketingController.getAnalytics);
 router.get("/chat/summary", marketingChatController.getSummary);
 router.get("/chat/threads", marketingChatController.listThreads);
 router.post("/chat/threads/read-all", writeLimiter, marketingChatController.markAllRead);
+// Arsipkan percakapan. Route ini DICATAT setelah route statis di atas supaya
+// `/chat/threads/read-all` tidak tertangkap sebagai id thread.
+router.delete("/chat/threads/:id", writeLimiter, marketingChatController.archiveThread);
 router.get("/chat/threads/:id/messages", marketingChatController.listMessages);
 router.post("/chat/threads/:id/messages", writeLimiter, marketingChatController.sendMessage);
 

@@ -36,6 +36,7 @@ import {
   MARKETING_CHAT_MESSAGE_EVENT,
   MARKETING_CHAT_READ_ALL_EVENT,
   MARKETING_CHAT_ROOM,
+  MARKETING_CHAT_THREAD_ARCHIVED_EVENT,
 } from "@/services/marketingChat/constants";
 
 /** Arah pesan: dari kontak (INBOUND) atau dari admin (OUTBOUND). */
@@ -191,6 +192,14 @@ async function ensureThread(
         data: { phone },
       });
     }
+
+    // Thread yang sebelumnya diarsipkan HIDUP KEMBALI kalau kontak
+    // menghubungi lagi. Menarpanya permanen akan membuat prospek yang
+    // kembali menghubungi kehilangan riwayat percakapan.
+    await prisma.marketingChatThread.updateMany({
+      where: { id: existing.id, archivedAt: { not: null } },
+      data: { archivedAt: null },
+    });
 
     return existing;
   }
@@ -425,6 +434,9 @@ export async function listThreads(params?: {
   const skip = (page - 1) * limit;
 
   const where = {
+    // Thread yang sudah diarsipkan (dihapus admin) disembunyikan dari
+    // daftar panel. Barisnya tetap ada di database supaya bisa dipulihkan.
+    archivedAt: null,
     ...(params?.unreadOnly ? { unreadCount: { gt: 0 } } : {}),
     ...(params?.search
       ? {
@@ -493,6 +505,12 @@ export async function listMessages(
   });
   if (!thread) throw ApiError.notFound("Percakapan tidak ditemukan.");
 
+  // Thread yang sudah diarsipkan (dihapus admin) tidak bisa dibuka lagi
+  // dari panel — riwayatnya disembunyikan supaya tidak muncul di layar.
+  if (thread.archivedAt) {
+    throw ApiError.notFound("Percakapan ini sudah diarsipkan.");
+  }
+
   const limit = Math.min(options?.limit ?? 100, 300);
   const messages = await prisma.marketingChatMessage.findMany({
     where: { threadId },
@@ -555,6 +573,15 @@ export async function sendMessage(threadId: string, body: string) {
     include: { contact: { select: { id: true, name: true } } },
   });
   if (!thread) throw ApiError.notFound("Percakapan tidak ditemukan.");
+
+  // Balasan ke percakapan yang sudah diarsipkan tidak dikirim — admin
+  // sengaja menutupnya, jadi pesan baru harus lewat kontak yang kembali
+  // menghubungi lewat WhatsApp.
+  if (thread.archivedAt) {
+    throw ApiError.badRequest(
+      "Percakapan ini sudah diarsipkan dan tidak bisa dibalas."
+    );
+  }
 
   // Target kirim adalah chat JID asli (`@lid` / `@c.us`), bukan nomor
   // telepon. Nomor bisa tidak diketahui (LID) atau sudah berubah, sedangkan
@@ -699,13 +726,82 @@ async function sendViaConnection(
 }
 
 /**
+ * Arsipkan (hapus dari daftar) sebuah percakapan.
+ *
+ * Penghapusan bersifat soft delete: baris thread dan riwayat pesannya tetap
+ * ada di database supaya admin bisa menelusuri kembali, tapi thread langsung
+ * hilang dari daftar panel, ringkasan chat, dan lencana sidebar.
+ *
+ * Event realtime dipancarkan supaya panel admin lain yang sedang terbuka
+ * ikut membuat thread tersebut hilang tanpa perlu refresh halaman.
+ *
+ * @param threadId Id thread yang akan diarsipkan.
+ * @returns Id thread, id kontak, dan nama kontak untuk payload event.
+ */
+export async function archiveThread(threadId: string): Promise<{
+  threadId: string;
+  contactId: string;
+  contactName: string;
+}> {
+  const thread = await prisma.marketingChatThread.findUnique({
+    where: { id: threadId },
+    include: { contact: { select: { id: true, name: true } } },
+  });
+  if (!thread) throw ApiError.notFound("Percakapan tidak ditemukan.");
+
+  // Arsipkan + nolkan lencana unread supaya thread tidak muncul lagi
+  // di lencana sidebar dan ringkasan chat.
+  await prisma.$transaction([
+    prisma.marketingChatThread.update({
+      where: { id: threadId },
+      data: { archivedAt: new Date(), unreadCount: 0 },
+    }),
+    prisma.marketingContact.update({
+      where: { id: thread.contactId },
+      data: { unreadChatCount: 0 },
+    }),
+  ]);
+
+  emitChatEvent(MARKETING_CHAT_THREAD_ARCHIVED_EVENT, {
+    threadId,
+    contactId: thread.contactId,
+    contactName: thread.contact.name,
+    archivedAt: new Date().toISOString(),
+  });
+
+  logger.info(
+    `[marketing-chat] Percakapan "${thread.contact.name}" diarsipkan oleh admin.`
+  );
+
+  return {
+    threadId,
+    contactId: thread.contactId,
+    contactName: thread.contact.name,
+  };
+}
+
+/**
+ * Pulihkan percakapan yang sebelumnya diarsipkan.
+ *
+ * Dipakai ketika kontak mengirim pesan lagi ke percakapan yang sudah
+ * diarsipkan — percakapan yang hidup kembali lebih masuk akal daripada
+ * pesan baru hilang tanpa jejak.
+ */
+export async function restoreArchivedThread(threadId: string): Promise<void> {
+  await prisma.marketingChatThread.update({
+    where: { id: threadId },
+    data: { archivedAt: null },
+  });
+}
+
+/**
  * Tandai semua percakapan sudah dibaca.
  *
  * Dipakai dari panel admin saat admin membuka daftar thread.
  */
 export async function markAllThreadsRead(): Promise<number> {
   const threads = await prisma.marketingChatThread.findMany({
-    where: { unreadCount: { gt: 0 } },
+    where: { unreadCount: { gt: 0 }, archivedAt: null },
     select: { id: true, contactId: true },
   });
 
@@ -715,7 +811,7 @@ export async function markAllThreadsRead(): Promise<number> {
 
   await prisma.$transaction([
     prisma.marketingChatThread.updateMany({
-      where: { unreadCount: { gt: 0 } },
+      where: { unreadCount: { gt: 0 }, archivedAt: null },
       data: { unreadCount: 0 },
     }),
     prisma.marketingContact.updateMany({
@@ -737,16 +833,23 @@ export async function markAllThreadsRead(): Promise<number> {
 export async function getChatSummary() {
   const [threads, totalUnread] = await Promise.all([
     prisma.marketingChatThread.findMany({
+      // Thread terarsipkan tidak dihitung — lencana sidebar dan pratinjau
+      // notifikasi hanya boleh menampilkan percakapan yang aktif.
+      where: { archivedAt: null },
       orderBy: [{ lastMessageAt: "desc" }, { createdAt: "desc" }],
       take: 5,
       include: { contact: { select: { name: true } } },
     }),
-    prisma.marketingChatThread.count({ where: { unreadCount: { gt: 0 } } }),
+    prisma.marketingChatThread.count({
+      where: { unreadCount: { gt: 0 }, archivedAt: null },
+    }),
   ]);
 
   return {
     totalUnread,
-    totalThreads: await prisma.marketingChatThread.count(),
+    totalThreads: await prisma.marketingChatThread.count({
+      where: { archivedAt: null },
+    }),
     recentThreads: threads.map((thread) => ({
       id: thread.id,
       contactName: thread.contact.name,

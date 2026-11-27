@@ -59,6 +59,26 @@ export const sendMessage = asyncHandler(async (req: Request, res: Response) => {
 });
 
 /**
+ * Arsipkan (hapus dari daftar panel) sebuah percakapan.
+ *
+ * Penghapusan bersifat soft delete — riwayat tetap tersimpan di database,
+ * tapi thread langsung hilang dari daftar panel dan lencana sidebar.
+ */
+export const archiveThread = asyncHandler(async (req: Request, res: Response) => {
+  const result = await marketingChatService.archiveThread(req.params.id);
+
+  await recordAudit({
+    userId: req.user!.sub,
+    action: "DELETE",
+    entity: "MarketingChatThread",
+    entityId: result.threadId,
+    meta: { contactName: result.contactName },
+  });
+
+  res.json({ success: true, data: result });
+});
+
+/**
  * Tandai semua percakapan sudah dibaca.
  */
 export const markAllRead = asyncHandler(async (_req: Request, res: Response) => {

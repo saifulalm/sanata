@@ -876,8 +876,61 @@ export async function updateContact(id: string, input: MarketingContactUpdateInp
 export async function deleteContact(id: string) {
   const contact = await prisma.marketingContact.findUnique({ where: { id } });
   if (!contact) throw ApiError.notFound("Contact not found");
-  await prisma.marketingContact.update({ where: { id }, data: { status: "INACTIVE" } });
-  return { id };
+
+  // Nonaktifkan kontak DAN arsipkan percakapan WhatsApp-nya.
+  //
+  // Tanpa arsip, thread tetap tampil di panel percakapan padahal kontak
+  // sudah dihapus — inilah penyebab utama "hapus tapi datanya masih ada".
+  // Soft delete dipakai supaya riwayat percakapan masih bisa ditelusuri.
+  const archivedThreads = await prisma.marketingChatThread.findMany({
+    where: { contactId: id, archivedAt: null },
+    select: { id: true },
+  });
+
+  await prisma.$transaction([
+    prisma.marketingContact.update({
+      where: { id },
+      data: { status: "INACTIVE", unreadChatCount: 0 },
+    }),
+    prisma.marketingChatThread.updateMany({
+      where: { contactId: id, archivedAt: null },
+      data: { archivedAt: new Date(), unreadCount: 0 },
+    }),
+  ]);
+
+  // Kabari panel admin yang sedang terbuka supaya thread yang baru
+  // diarsipkan langsung hilang dari daftar, tanpa perlu refresh halaman.
+  // Import socket dilakukan dinamis supaya tidak terjadi circular import
+  // antara service marketing dan service percakapan.
+  try {
+    const { getIO } = await import("@/lib/socket");
+    const {
+      MARKETING_CHAT_ROOM,
+      MARKETING_CHAT_THREAD_ARCHIVED_EVENT,
+    } = await import("@/services/marketingChat/constants");
+    const io = getIO();
+    if (io) {
+      for (const thread of archivedThreads) {
+        io.to(MARKETING_CHAT_ROOM).emit(MARKETING_CHAT_THREAD_ARCHIVED_EVENT, {
+          threadId: thread.id,
+          contactId: id,
+          contactName: contact.name,
+          archivedAt: new Date().toISOString(),
+        });
+      }
+    }
+  } catch (error) {
+    logger.warn(
+      "[marketing] Gagal mengirim event realtime arsip percakapan:",
+      error
+    );
+  }
+
+  logger.info(
+    `[marketing] Kontak "${contact.name}" dinonaktifkan; ${archivedThreads.length} percakapan diarsipkan.`
+  );
+
+  return { id, archivedThreadIds: archivedThreads.map((thread) => thread.id) };
 }
 
 export async function importContacts(input: MarketingContactImportInput) {
