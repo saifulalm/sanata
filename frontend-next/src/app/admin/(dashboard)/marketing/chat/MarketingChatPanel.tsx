@@ -20,16 +20,21 @@ import {
   Check,
   CheckCheck,
   CircleAlert,
+  Loader2,
   MessageSquare,
   RefreshCw,
   Search,
   Send,
+  Trash2,
   Wifi,
   WifiOff,
 } from "lucide-react";
 import { Badge, EmptyState, Panel, btn, inputClass } from "@/components/admin/ui";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useToast } from "@/components/admin/ToastProviderWrapper";
 import { formatAdminError } from "@/lib/adminApi.client";
 import {
+  archiveMarketingChatThread,
   getMarketingChatMessages,
   getMarketingChatThreads,
   markAllMarketingChatRead,
@@ -38,7 +43,14 @@ import {
 import {
   useMarketingChatSocket,
   type MarketingChatEventPayload,
+  type MarketingChatThreadArchivedPayload,
 } from "@/lib/marketingChatSocket";
+import {
+  createOptimisticMessageId,
+  dedupeMessages,
+  hasMessage,
+  replaceOptimisticMessage,
+} from "@/lib/marketingChatMessages";
 import type {
   MarketingChatMessage,
   MarketingChatThread,
@@ -79,17 +91,53 @@ export function MarketingChatPanel({
   const [activeThreadId, setActiveThreadId] = useState<string | null>(
     initialThreadId ?? initialThreads[0]?.id ?? null
   );
+  /**
+   * Riwayat pesan hanya berlaku untuk thread yang sedang dibuka.
+   *
+   * Id thread pemilik riwayat disimpan bersama datanya supaya pergantian
+   * thread bisa cleans up saat render (bukan di dalam `useEffect`) —
+   * pemanggilan `setState` sinkron di dalam effect memicu render
+   * berlapis.
+   */
   const [messages, setMessages] = useState<MarketingChatMessage[]>([]);
+  const [messagesThreadId, setMessagesThreadId] = useState<string | null>(
+    activeThreadId
+  );
+  if (messagesThreadId !== activeThreadId) {
+    setMessagesThreadId(activeThreadId);
+    setMessages([]);
+  }
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  /**
+   * Id thread whose riwayat pesan sudah selesai dimuat.
+   *
+   * Status "memuat" diturunkan dari perbandingan id ini dengan thread
+   * aktif, bukan disimpan lewat `setState` di dalam `useEffect` —
+   * pemanggilan `setState` sinkron di dalam effect memicu render berlapis.
+   */
+  const [loadedThreadId, setLoadedThreadId] = useState<string | null>(null);
+  const isLoadingMessages =
+    activeThreadId !== null && activeThreadId !== loadedThreadId;
   const [isSending, setIsSending] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingArchiveId, setPendingArchiveId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<MarketingChatThread | null>(null);
+  const { toast } = useToast();
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // Ref thread aktif disimpan agar callback realtime (yang dibuat ulang
+  // tiap render) tetap bisa membaca thread yang sedang dibuka tanpa
+  // harus membuat ulang listener socket.
+  //
+  // Nilai ref diperbarui di dalam `useEffect`, bukan saat render —
+  // menulis `.current` saat render melanggar aturan React.
   const activeThreadIdRef = useRef<string | null>(activeThreadId);
-  activeThreadIdRef.current = activeThreadId;
+  useEffect(() => {
+    activeThreadIdRef.current = activeThreadId;
+  }, [activeThreadId]);
 
   /** Muat ulang daftar thread. */
   const refreshThreads = useCallback(async () => {
@@ -104,7 +152,29 @@ export function MarketingChatPanel({
     }
   }, []);
 
-  /** Terapkan event realtime dari Socket.IO. */
+  /**
+   * Sinkronkan daftar thread lokal dengan prop dari server.
+   *
+   * Tanpa ini, `threads` hanya pernah berubah lewat event realtime atau
+   * aksi manual. Setelah `router.refresh()` atau navigasi, server bisa
+   * mengembalikan data yang lebih baru (percakapan baru, thread yang sudah
+   * dihapus admin lain) — tapi state lokal tetap menampilkan versi lama.
+   *
+   * Penyesuaian dilakukan saat render (bukan di dalam `useEffect`) supaya
+   * tidak memicu render berlapis. Kunci pembanding hanya berisi id thread,
+   * karena urutan/isi daftar boleh berubah akibat event realtime tanpa
+   * boleh menimpa state lokal.
+   */
+  const serverThreadsKey = initialThreads.map((thread) => thread.id).join(",");
+  const [lastServerThreadsKey, setLastServerThreadsKey] = useState(serverThreadsKey);
+  if (lastServerThreadsKey !== serverThreadsKey) {
+    setLastServerThreadsKey(serverThreadsKey);
+    setThreads(initialThreads);
+  }
+
+  /**
+   * Terapkan event realtime dari Socket.IO.
+   */
   const handleRealtimeMessage = useCallback((payload: MarketingChatEventPayload) => {
     const isActive = payload.threadId === activeThreadIdRef.current;
 
@@ -151,17 +221,24 @@ export function MarketingChatPanel({
         // Hindari duplikat: pesan yang sama bisa terkirim lewat event
         // realtime DAN hasil fetch daftar (mis. admin membuka thread
         // tepat saat pesan masuk).
-        const already = prev.some(
-          (message) =>
-            (payload.messageId !== undefined && message.id === payload.messageId) ||
-            (message.createdAt === payload.createdAt &&
-              message.direction === payload.direction &&
-              message.body === payload.body)
-        );
-        if (already) return prev;
+        if (
+          hasMessage(prev, {
+            id: payload.messageId,
+            createdAt: payload.createdAt,
+            direction: payload.direction,
+            body: payload.body,
+          })
+        ) {
+          return prev;
+        }
 
         const message: MarketingChatMessage = {
-          id: payload.messageId ?? `pending-${payload.createdAt}-${payload.threadId}`,
+          // Event realtime tanpa `messageId` memakai id sementara. Penanda
+          // monotonik menjaga id ini tetap unik walau dua pesan datang
+          // pada milidetik yang sama.
+          id:
+            payload.messageId ??
+            `pending-${createOptimisticMessageId()}-${payload.threadId}`,
           direction: payload.direction,
           body: payload.body,
           messageType: "text",
@@ -171,27 +248,84 @@ export function MarketingChatPanel({
           sentAt: payload.direction === "OUTBOUND" ? payload.createdAt : null,
           createdAt: payload.createdAt,
         };
-        return [...prev, message];
+        return dedupeMessages([...prev, message]);
       });
     }
   }, []);
 
-  const { isConnected } = useMarketingChatSocket(handleRealtimeMessage);
+  /**
+   * Hilangkan thread yang diarsipkan dari daftar.
+   *
+   * Dipakai untuk dua sumber: aksi hapus oleh admin sendiri, dan event
+   * realtime dari admin lain. Keduanya harus menghapus baris yang sama
+   * supaya daftar tetap sinkron di semua panel yang terbuka.
+   */
+  const removeThreadFromList = useCallback((threadId: string) => {
+    setThreads((prev) => prev.filter((thread) => thread.id !== threadId));
+    // Kalau thread yang diarsipkan sedang dibuka, panel ikut dikosongkan.
+    if (activeThreadIdRef.current === threadId) {
+      setActiveThreadId(null);
+      setMessages([]);
+    }
+  }, []);
+
+  /** Event realtime: percakapan diarsipkan oleh admin lain. */
+  const handleThreadArchived = useCallback(
+    (payload: MarketingChatThreadArchivedPayload) => {
+      removeThreadFromList(payload.threadId);
+    },
+    [removeThreadFromList]
+  );
+
+  /** Event realtime: semua percakapan ditandai sudah dibaca. */
+  const handleReadAll = useCallback(() => {
+    setThreads((prev) => prev.map((thread) => ({ ...thread, unreadCount: 0 })));
+  }, []);
+
+  const { isConnected } = useMarketingChatSocket(
+    handleRealtimeMessage,
+    handleThreadArchived,
+    handleReadAll
+  );
+
+  /**
+   * Arsipkan percakapan yang dipilih admin.
+   *
+   * Penghapusan memakai soft delete di server, jadi riwayat tetap bisa
+   * ditelusuri. Thread langsung hilang dari daftar — tanpa perlu reload.
+   */
+  const handleArchive = useCallback(async () => {
+    const target = archiveTarget;
+    if (!target) return;
+
+    setPendingArchiveId(target.id);
+    setError(null);
+
+    try {
+      await archiveMarketingChatThread(target.id);
+      removeThreadFromList(target.id);
+      setArchiveTarget(null);
+      toast(`Percakapan "${target.contactName}" dihapus.`, "success");
+    } catch (err) {
+      const message = formatAdminError(err, "Gagal menghapus percakapan.");
+      setError(message);
+      toast(message, "error");
+    } finally {
+      setPendingArchiveId(null);
+    }
+  }, [archiveTarget, removeThreadFromList, toast]);
 
   /** Muat riwayat pesan thread yang dipilih. */
   useEffect(() => {
-    if (!activeThreadId) {
-      setMessages([]);
-      return;
-    }
+    if (!activeThreadId) return;
 
     let cancelled = false;
-    setIsLoadingMessages(true);
 
     getMarketingChatMessages(activeThreadId, { limit: 200 })
       .then((res) => {
         if (cancelled) return;
-        setMessages(res.data);
+        setMessages(dedupeMessages(res.data));
+        setLoadedThreadId(activeThreadId);
         // Tandai thread sudah dibaca di sisi server.
         setThreads((prev) =>
           prev.map((thread) =>
@@ -202,9 +336,9 @@ export function MarketingChatPanel({
       .catch((err) => {
         if (cancelled) return;
         setError(formatAdminError(err, "Gagal memuat riwayat percakapan."));
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingMessages(false);
+        // Tandai sudah selesai dimuat supaya spinner tidak berputar
+        // tanpa henti saat permintaan gagal.
+        setLoadedThreadId(activeThreadId);
       });
 
     return () => {
@@ -229,8 +363,12 @@ export function MarketingChatPanel({
 
     // Tampilkan pesan secara optimistis supaya admin langsung melihat
     // apa yang diketik, walau gateway masih memproses.
+    //
+    // Id lokal memakai penanda monotonik — `Date.now()` saja bisa
+    // menghasilkan id yang sama untuk dua pesan pada milidetik yang sama.
+    const optimisticId = createOptimisticMessageId();
     const optimistic: MarketingChatMessage = {
-      id: `local-${Date.now()}`,
+      id: optimisticId,
       direction: "OUTBOUND",
       body,
       messageType: "text",
@@ -240,29 +378,23 @@ export function MarketingChatPanel({
       sentAt: null,
       createdAt: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, optimistic]);
+    setMessages((prev) => dedupeMessages([...prev, optimistic]));
     setDraft("");
 
     try {
       const result = await sendMarketingChatMessage(activeThreadId, body);
       setMessages((prev) =>
-        prev.map((message) =>
-          message.id === optimistic.id
-            ? {
-                ...message,
-                id: result.id,
-                status: "SENT",
-                sentAt: result.createdAt,
-              }
-            : message
-        )
+        replaceOptimisticMessage(prev, optimisticId, result.id, {
+          status: "SENT",
+          sentAt: result.createdAt,
+        })
       );
     } catch (err) {
       const message = formatAdminError(err, "Gagal mengirim pesan WhatsApp.");
       setError(message);
       setMessages((prev) =>
         prev.map((item) =>
-          item.id === optimistic.id
+          item.id === optimisticId
             ? { ...item, status: "FAILED", errorMessage: message }
             : item
         )
@@ -368,14 +500,18 @@ export function MarketingChatPanel({
               <ul className="divide-y divide-white/[0.05]">
                 {visibleThreads.map((thread) => {
                   const isActive = thread.id === activeThreadId;
+                  const isArchiving = pendingArchiveId === thread.id;
                   return (
-                    <li key={thread.id}>
+                    <li
+                      key={thread.id}
+                      className={`flex items-stretch transition hover:bg-charcoal-700/30 ${
+                        isActive ? "bg-charcoal-700/50" : ""
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() => setActiveThreadId(thread.id)}
-                        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-charcoal-700/30 ${
-                          isActive ? "bg-charcoal-700/50" : ""
-                        }`}
+                        className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left"
                       >
                         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-desert-400/15 text-xs font-semibold text-desert-200">
                           {thread.contactName.slice(0, 2).toUpperCase()}
@@ -398,6 +534,23 @@ export function MarketingChatPanel({
                             )}
                           </span>
                         </span>
+                      </button>
+                      {/* Tombol hapus berdiri sendiri (bukan di dalam <button>
+                          pemilih thread) supaya markup tetap valid dan
+                          klik hapus tidak ikut membuka percakapan. */}
+                      <button
+                        type="button"
+                        onClick={() => setArchiveTarget(thread)}
+                        disabled={isArchiving}
+                        className="shrink-0 px-3 text-charcoal-500 transition hover:text-red-300 disabled:opacity-40"
+                        title={`Hapus percakapan ${thread.contactName}`}
+                        aria-label={`Hapus percakapan ${thread.contactName}`}
+                      >
+                        {isArchiving ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={14} />
+                        )}
                       </button>
                     </li>
                   );
@@ -540,6 +693,17 @@ export function MarketingChatPanel({
           )}
         </Panel>
       </div>
+
+      {/* Konfirmasi hapus percakapan. */}
+      <ConfirmDialog
+        open={archiveTarget !== null}
+        title={`Hapus percakapan dengan ${archiveTarget?.contactName ?? ""}?`}
+        description="Percakapan ini akan dihapus dari daftar panel. Riwayat pesannya tetap tersimpan di database dan akan muncul kembali bila kontak mengirim pesan lagi."
+        confirmLabel="Hapus"
+        pending={pendingArchiveId !== null}
+        onConfirm={() => void handleArchive()}
+        onCancel={() => setArchiveTarget(null)}
+      />
     </div>
   );
 }

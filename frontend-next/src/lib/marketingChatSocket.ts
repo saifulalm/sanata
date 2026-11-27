@@ -27,6 +27,14 @@ export const MARKETING_CHAT_MESSAGE_EVENT = "marketing-chat:message";
 /** Event penandaan semua percakapan sudah dibaca. */
 export const MARKETING_CHAT_READ_ALL_EVENT = "marketing-chat:read-all";
 
+/**
+ * Event thread yang diarsipkan (dihapus admin).
+ *
+ * Tanpa event ini, panel admin lain yang sedang terbuka masih menampilkan
+ * thread yang sudah dihapus sampai halaman di-refresh.
+ */
+export const MARKETING_CHAT_THREAD_ARCHIVED_EVENT = "marketing-chat:thread-archived";
+
 /** Bentuk payload event pesan. */
 export interface MarketingChatEventPayload {
   threadId: string;
@@ -40,6 +48,14 @@ export interface MarketingChatEventPayload {
   errorMessage?: string;
   createdAt: string;
   preview?: string;
+}
+
+/** Bentuk payload event thread diarsipkan. */
+export interface MarketingChatThreadArchivedPayload {
+  threadId: string;
+  contactId: string;
+  contactName: string;
+  archivedAt: string;
 }
 
 /**
@@ -59,15 +75,33 @@ function resolveSocketOrigin(): string {
  * Mengembalikan status koneksi supaya UI bisa menampilkan indikator
  * "terhubung" / "terputus" — penting karena admin harus tahu apakah
  * pesan yang dikirim benar-benar sampai ke perangkat tertaut.
+ *
+ * Callback bersifat opsional: panel boleh subscribing ke event pesan saja,
+ * ke event arsip saja, atau keduanya.
  */
-export function useMarketingChatSocket(onMessage: (payload: MarketingChatEventPayload) => void) {
+export function useMarketingChatSocket(
+  onMessage?: (payload: MarketingChatEventPayload) => void,
+  onThreadArchived?: (payload: MarketingChatThreadArchivedPayload) => void,
+  onReadAll?: (payload: { count: number }) => void
+) {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
 
   // Simpan callback di ref supaya perubahan fungsi tidak memicu
   // reconnect berulang.
+  //
+  // Ref diperbarui di dalam `useEffect`, bukan langsung saat render —
+  // menulis `.current` saat render melanggar aturan React dan bisa
+  // membuat komponen tidak ter-update dengan benar.
   const handlerRef = useRef(onMessage);
-  handlerRef.current = onMessage;
+  const archivedRef = useRef(onThreadArchived);
+  const readAllRef = useRef(onReadAll);
+
+  useEffect(() => {
+    handlerRef.current = onMessage;
+    archivedRef.current = onThreadArchived;
+    readAllRef.current = onReadAll;
+  }, [onMessage, onThreadArchived, onReadAll]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -100,7 +134,18 @@ export function useMarketingChatSocket(onMessage: (payload: MarketingChatEventPa
     });
 
     socket.on(MARKETING_CHAT_MESSAGE_EVENT, (payload: MarketingChatEventPayload) => {
-      handlerRef.current(payload);
+      handlerRef.current?.(payload);
+    });
+
+    socket.on(
+      MARKETING_CHAT_THREAD_ARCHIVED_EVENT,
+      (payload: MarketingChatThreadArchivedPayload) => {
+        archivedRef.current?.(payload);
+      }
+    );
+
+    socket.on(MARKETING_CHAT_READ_ALL_EVENT, (payload: { count: number }) => {
+      readAllRef.current?.(payload);
     });
 
     socketRef.current = socket;

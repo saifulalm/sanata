@@ -69,6 +69,21 @@ export async function sendMarketingChatMessage(
   return res.data;
 }
 
+/**
+ * Arsipkan (hapus dari daftar panel) sebuah percakapan.
+ *
+ * Penghapusan bersifat soft delete di sisi server — riwayat tetap ada di
+ * database, tapi thread langsung hilang dari daftar panel.
+ */
+export async function archiveMarketingChatThread(
+  threadId: string
+): Promise<{ threadId: string; contactId: string; contactName: string }> {
+  const res = await adminFetch<{
+    data: { threadId: string; contactId: string; contactName: string };
+  }>(`/admin/marketing/chat/threads/${threadId}`, { method: "DELETE" });
+  return res.data;
+}
+
 /** Tandai semua percakapan sudah dibaca. */
 export async function markAllMarketingChatRead(): Promise<number> {
   const res = await adminFetch<{ data: { count: number } }>(
