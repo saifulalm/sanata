@@ -8,6 +8,27 @@ const nextConfig: NextConfig = {
     root: path.resolve(import.meta.dirname, ".."),
   },
   /**
+   * Worker statis-paths memakai `worker_threads`, bukan `child_process`.
+   *
+   * Di mode dev, Next.js memuat modul rute dinamis (`/projects/[slug]`,
+   * `/admin/rab/[id]`, dll) lewat worker terpisah. Secara bawaan worker itu
+   * adalah proses anak (`child_process`), yang pada Windows harus di-attach
+   * ke Job Object oleh libuv. Kalau attach itu gagal, proses anak mati
+   * dengan STATUS_BREAKPOINT dan Next melaporkan:
+   *
+   *   "Jest worker encountered 2 child process exceptions, exceeding retry limit"
+   *
+   * Gejalanya: SELURUH rute dinamis membalas HTTP 500 di mode dev, padahal
+   * `npm run build` sukses dan TypeScript bersih. Produksi tidak terpengaruh
+   * (build memakai worker sendiri, bukan worker statis-paths).
+   *
+   * Dengan `worker_threads`, tidak ada proses anak yang perlu di-attach ke
+   * Job Object sehingga kegagalan tersebut tidak mungkin terjadi.
+   */
+  experimental: {
+    workerThreads: true,
+  },
+  /**
    * Host dev yang diizinkan.
    *
    * Tanpa daftar ini, Next.js memblokir resource dev dari `127.0.0.1`
