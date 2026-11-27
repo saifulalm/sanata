@@ -172,7 +172,7 @@ Konvensi nama yang dipakai lintas task (WAJIB konsisten):
 
 **Catatan penting:** Prisma 5.22 tidak bisa membuat enum via `prisma migrate dev` di DB yang sudah ada tanpa interaksi; karena itu migrasi ditulis manual dalam bentuk SQL idempoten (mengikuti gaya `backend/prisma/migrations/20261116090000_add_social_topic_schedules/migration.sql` yang memakai `CREATE TABLE IF NOT EXISTS`).
 
-- [ ] **Step 1: Tulis failing test harness**
+- [x] **Step 1: Tulis failing test harness**
 
 Buat `backend/vitest.config.mts`:
 
@@ -221,12 +221,12 @@ describe("harness test backend", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal (belum ada config)**
+- [x] **Step 2: Jalankan test untuk memastikan gagal (belum ada config)**
 
 Run: `cd backend && npx vitest run`
 Expected: FAIL — "`No test files found`" atau error config (`vitest.config.mts` belum ada → Vitest memakai default include `**/*.test.ts` tapi alias `@` tidak resolves, sehingga import `@/services/socialTopic.service` gagal dengan "Cannot find package '@/services/socialTopic.service'").
 
-- [ ] **Step 3: Tambahkan konfigurasi & pastikan test hijau**
+- [x] **Step 3: Tambahkan konfigurasi & pastikan test hijau**
 
 Pastikan `backend/vitest.config.mts` sudah ada (Step 1), lalu:
 
@@ -243,7 +243,7 @@ dan tambahkan dependency (baris `dependencies`):
 ```
 Jalankan `npm install` dari root repo untuk materialize dependency.
 
-- [ ] **Step 4: Tambahkan model Prisma**
+- [x] **Step 4: Tambahkan model Prisma**
 
 Di `backend/prisma/schema.prisma`, tambahkan enum baru **di samping enum lain**:
 
@@ -306,7 +306,7 @@ model ResearchSource {
 }
 ```
 
-- [ ] **Step 5: Tulis migrasi manual**
+- [x] **Step 5: Tulis migrasi manual**
 
 Buat `backend/prisma/migrations/20261126120000_add_research_sources/migration.sql`:
 
@@ -380,7 +380,7 @@ CREATE INDEX IF NOT EXISTS "ResearchSource_kind_isEnabled_idx"
     ON "ResearchSource"("kind", "isEnabled");
 ```
 
-- [ ] **Step 6: Jalankan migrasi & generate client**
+- [x] **Step 6: Jalankan migrasi & generate client**
 
 Run: `npm run prisma:migrate --workspace backend` lalu `npm run prisma:generate --workspace backend`
 Expected: `prisma migrate deploy` menampilkan "1 migration found ... applied" (atau "No pending migrations" bila sudah dijalankan) dan `prisma generate` selesai tanpa error.
@@ -389,12 +389,12 @@ Verifikasi tabel:
 Run: `cd backend && npx prisma migrate status`
 Expected: "Database schema is up to date!" dan migration `20261126120000_add_research_sources` berstatus **applied**.
 
-- [ ] **Step 7: Jalankan test untuk memastikan tetap hijau**
+- [x] **Step 7: Jalankan test untuk memastikan tetap hijau**
 
 Run: `cd backend && npx vitest run`
 Expected: PASS — 1 test file, 1 test passed.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/vitest.config.mts backend/tests/smoke.test.ts backend/package.json backend/package-lock.json backend/prisma/schema.prisma backend/prisma/migrations/20261126120000_add_research_sources/migration.sql
@@ -427,7 +427,7 @@ git commit -m "feat(research): harness test backend + model ResearchSource"
 - `robots-parser` diberi `robotsUrl` + teks robots. Bila `robots.txt` gagal diambil (404/timeout/error) → **dianggap mengizinkan** (tidak ada aturan), ini perilaku standar dan yang dipakai modul harga yang sudah ada.
 - Kamus keyword harus memuat frasa yang benar-benar dipakai orang Indonesia: `biaya bangun rumah`, `anggaran bangun rumah`, `biaya pembangunan rumah`, `RAB bangunan`, `renovasi rumah`, `bangun rumah 2 lantai`, `biaya renovasi rumah`, `anggaran pembangunan rumah`.
 
-- [ ] **Step 1: Tulis failing test untuk filter & ekspansi keyword**
+- [x] **Step 1: Tulis failing test untuk filter & ekspansi keyword**
 
 Buat `backend/tests/socialResearch/keywords.test.ts`:
 
@@ -518,12 +518,12 @@ describe("scoreResearchRelevance", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/keywords.test.ts`
 Expected: FAIL — "Cannot find package '@/services/socialResearch/keywords'".
 
-- [ ] **Step 3: Implementasikan `types.ts`**
+- [x] **Step 3: Implementasikan `types.ts`**
 
 Buat `backend/src/services/socialResearch/types.ts`:
 
@@ -621,7 +621,7 @@ export interface ResearchResult {
 }
 ```
 
-- [ ] **Step 4: Implementasikan `keywords.ts`**
+- [x] **Step 4: Implementasikan `keywords.ts`**
 
 Buat `backend/src/services/socialResearch/keywords.ts`:
 
@@ -836,7 +836,7 @@ export function scoreResearchRelevance(text: string, keywords: string[]): number
 }
 ```
 
-- [ ] **Step 5: Implementasikan `http.ts`**
+- [x] **Step 5: Implementasikan `http.ts`**
 
 Buat `backend/src/services/socialResearch/http.ts`:
 
@@ -909,7 +909,7 @@ export async function fetchJson<T>(url: string): Promise<T> {
 }
 ```
 
-- [ ] **Step 6: Implementasikan `robots.ts`**
+- [x] **Step 6: Implementasikan `robots.ts`**
 
 Buat `backend/src/services/socialResearch/robots.ts`:
 
@@ -977,7 +977,7 @@ export async function isRobotsAllowed(url: string): Promise<boolean> {
 }
 ```
 
-- [ ] **Step 7: Tulis failing test untuk robots checker**
+- [x] **Step 7: Tulis failing test untuk robots checker**
 
 Buat `backend/tests/socialResearch/robots.test.ts`:
 
@@ -1028,17 +1028,17 @@ describe("isRobotsAllowed", () => {
 });
 ```
 
-- [ ] **Step 8: Jalankan test untuk memastikan gagal**
+- [x] **Step 8: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/robots.test.ts`
 Expected: FAIL — "Cannot find package '@/services/socialResearch/robots'".
 
-- [ ] **Step 9: Jalankan semua test untuk memastikan hijau**
+- [x] **Step 9: Jalankan semua test untuk memastikan hijau**
 
 Run: `cd backend && npx vitest run`
 Expected: PASS — 3 test files (smoke, keywords, robots), semua test passed.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/services/socialResearch backend/tests/socialResearch
@@ -1096,7 +1096,7 @@ Khususan per sumber:
 - **Mastodon**: `content` berisi HTML → perlu `stripHtml` sebelum dipakai sebagai deskripsi.
 - **RSS Feed**: pakai `rss-parser` (terpasang) untuk parsing; `pubDate` bisa `Date` atau string.
 
-- [ ] **Step 1: Tulis failing test untuk parser (data offline)**
+- [x] **Step 1: Tulis failing test untuk parser (data offline)**
 
 Buat `backend/tests/socialResearch/fetchers.test.ts`:
 
@@ -1283,12 +1283,12 @@ describe("parseMastodonJson", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/fetchers.test.ts`
 Expected: FAIL — "Cannot find package '@/services/socialResearch/fetchers/bingNews'".
 
-- [ ] **Step 3: Implementasikan `bingNews.ts`**
+- [x] **Step 3: Implementasikan `bingNews.ts`**
 
 Buat `backend/src/services/socialResearch/fetchers/bingNews.ts`:
 
@@ -1414,7 +1414,7 @@ export async function fetchBingNews(input: FetchInput): Promise<ResearchFetcherR
 
 **Catatan cheerio:** `cheerio.load(xml, { xmlMode: true })` dipakai agar namespace `News:Source` bisa dibaca sebagai tag biasa. Bila `News\\:Source` tidak ketemu pada versi cheerio yang terpasang, gunakan `node.find("News\\:Source, source")`.
 
-- [ ] **Step 4: Implementasikan `telegram.ts`**
+- [x] **Step 4: Implementasikan `telegram.ts`**
 
 Buat `backend/src/services/socialResearch/fetchers/telegram.ts`:
 
@@ -1525,7 +1525,7 @@ export async function fetchTelegramChannel(
 }
 ```
 
-- [ ] **Step 5: Implementasikan `youtube.ts`**
+- [x] **Step 5: Implementasikan `youtube.ts`**
 
 Buat `backend/src/services/socialResearch/fetchers/youtube.ts`:
 
@@ -1688,7 +1688,7 @@ export async function fetchYouTubeChannel(
 }
 ```
 
-- [ ] **Step 6: Implementasikan `mastodon.ts`**
+- [x] **Step 6: Implementasikan `mastodon.ts`**
 
 Buat `backend/src/services/socialResearch/fetchers/mastodon.ts`:
 
@@ -1810,7 +1810,7 @@ export async function fetchMastodonTag(
 }
 ```
 
-- [ ] **Step 7: Implementasikan `rssFeed.ts`**
+- [x] **Step 7: Implementasikan `rssFeed.ts`**
 
 Buat `backend/src/services/socialResearch/fetchers/rssFeed.ts`:
 
@@ -1884,7 +1884,7 @@ export async function fetchRssFeed(input: FetchInput): Promise<ResearchFetcherRe
 
 **Catatan:** `rss-parser` sudah ada di `backend/package.json` (versi `^3.13.0`).
 
-- [ ] **Step 8: Implementasikan `index.ts`**
+- [x] **Step 8: Implementasikan `index.ts`**
 
 Buat `backend/src/services/socialResearch/fetchers/index.ts`:
 
@@ -1923,14 +1923,14 @@ export function getFetcher(
 }
 ```
 
-- [ ] **Step 9: Jalankan test untuk memastikan hijau**
+- [x] **Step 9: Jalankan test untuk memastikan hijau**
 
 Run: `cd backend && npx vitest run tests/socialResearch/fetchers.test.ts`
 Expected: PASS — 4 test file blocks (3 describe groups + fetchers) … secara spesifik "Tests 9 passed".
 
 Kalau ada failure, perbaiki **parser** (bukan test) sampai sesuai ekspektasi di atas.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/services/socialResearch/fetchers backend/tests/socialResearch/fetchers.test.ts
@@ -1985,7 +1985,7 @@ git commit -m "feat(research): fetcher Bing News, Telegram, YouTube, Mastodon, d
 
 **Catatan tentang `probeResearchSource`:** probe memanggil fetcher dengan `keyword` dari nama sumber bila tak ada keyword — memakai keyword generik `"bangun rumah"` supaya hasilnya tetap relevan, dan **menyimpan** `lastRunAt`, `lastStatus`, `lastItemCount`, `lastMessage` ke baris DB.
 
-- [ ] **Step 1: Tulis failing test untuk orkestrasi (mock fetcher)**
+- [x] **Step 1: Tulis failing test untuk orkestrasi (mock fetcher)**
 
 Buat `backend/tests/socialResearch/research.service.test.ts`:
 
@@ -2137,12 +2137,12 @@ describe("runResearch", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/socialResearch/research.service.test.ts`
 Expected: FAIL — "Cannot find package '@/services/socialResearch/research.service'".
 
-- [ ] **Step 3: Implementasikan `source.service.ts`**
+- [x] **Step 3: Implementasikan `source.service.ts`**
 
 Buat `backend/src/services/socialResearch/source.service.ts`:
 
@@ -2314,7 +2314,7 @@ export async function probeResearchSource(
 }
 ```
 
-- [ ] **Step 4: Implementasikan `research.service.ts`**
+- [x] **Step 4: Implementasikan `research.service.ts`**
 
 Buat `backend/src/services/socialResearch/research.service.ts`:
 
@@ -2530,17 +2530,17 @@ export async function runResearch(input: ResearchInput): Promise<ResearchResult>
 }
 ```
 
-- [ ] **Step 5: Jalankan test untuk memastikan hijau**
+- [x] **Step 5: Jalankan test untuk memastikan hijau**
 
 Run: `cd backend && npx vitest run tests/socialResearch/research.service.test.ts`
 Expected: PASS — 6 tests passed.
 
-- [ ] **Step 6: Jalankan seluruh test backend**
+- [x] **Step 6: Jalankan seluruh test backend**
 
 Run: `cd backend && npx vitest run`
 Expected: PASS — semua test file hijau (smoke, keywords, robots, fetchers, research.service).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/services/socialResearch/source.service.ts backend/src/services/socialResearch/research.service.ts backend/tests/socialResearch/research.service.test.ts
@@ -2568,7 +2568,7 @@ git commit -m "feat(research): orkestrasi riset lintas sumber dan service sumber
 
 **Catatan urutan route (WAJIB):** Express mencocokkan path berurutan. `GET /:id` / `DELETE /:id` yang sudah ada akan menelan `/research/sources` bila route research didaftarkan **sesudah**nya. Blok `/research` wajib di atas `router.delete("/:id", ...)`.
 
-- [ ] **Step 1: Tulis validator**
+- [x] **Step 1: Tulis validator**
 
 Buat `backend/src/validators/socialResearch.validator.ts`:
 
@@ -2626,7 +2626,7 @@ export const researchSourceUpdateSchema = z.object({
 });
 ```
 
-- [ ] **Step 2: Tulis controller**
+- [x] **Step 2: Tulis controller**
 
 Buat `backend/src/controllers/socialResearch.controller.ts`:
 
@@ -2743,7 +2743,7 @@ export const searchResearch = asyncHandler(async (req: Request, res: Response) =
 });
 ```
 
-- [ ] **Step 3: Daftarkan route**
+- [x] **Step 3: Daftarkan route**
 
 Di `backend/src/routes/socialTopic.routes.ts`, tambahkan import:
 
@@ -2778,12 +2778,12 @@ import { writeLimiter } from "@/middleware/rateLimiters";
 
 **Verifikasi posisi:** blok `/research` harus berada setelah blok `/schedules` dan sebelum `/* ------------------------------ Topik (lanjutan) ------------------------------ */` yang memuat `router.delete("/:id", ...)`.
 
-- [ ] **Step 4: Jalankan typecheck backend**
+- [x] **Step 4: Jalankan typecheck backend**
 
 Run: `cd backend && npx tsc -p tsconfig.json --noEmit`
 Expected: tanpa error TypeScript. Bila ada error soal `recordAudit` atau `ApiError.notFound`, perbaiki signature-nya sesuai definisi yang sebenarnya ada di `backend/src/services/auditLog.service.ts` dan `backend/src/utils/ApiError.ts`.
 
-- [ ] **Step 5: Uji endpoint secara manual (backend harus jalan)**
+- [x] **Step 5: Uji endpoint secara manual (backend harus jalan)**
 
 Jalankan backend dari root repo: `npm run dev:backend` (terminal terpisah), lalu:
 
@@ -2804,12 +2804,12 @@ Expected: JSON berisi `data.items` (array), `data.sources` (array, ≥2 entri, t
 
 Bila `data.items` kosong padahal `data.sources` menunjukkan `itemCount > 0`, filter relevansi terlalu ketat — longgarkan `CONSTRUCTION_TERMS` (Task 2) **tanpa** mengaktifkan kembali pencocokan substring.
 
-- [ ] **Step 6: Jalankan test backend**
+- [x] **Step 6: Jalankan test backend**
 
 Run: `cd backend && npx vitest run`
 Expected: PASS — semua test hijau.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/validators/socialResearch.validator.ts backend/src/controllers/socialResearch.controller.ts backend/src/routes/socialTopic.routes.ts
@@ -2844,7 +2844,7 @@ git commit -m "feat(research): endpoint API riset topik konstruksi"
 - Pengambilan data di Server Component dibungkus `.catch(() => [])` supaya satu endpoint bermasalah tidak menjatuhkan halaman.
 - Halaman memakai primitive dari `@/components/admin/ui`: `PageHeader`, `Panel`, `Badge`, `btn`, `inputClass`, `selectClass`, `EmptyState`, `TableWrap`, `Th`, `Td`, `Tr`.
 
-- [ ] **Step 1: Tulis tipe frontend**
+- [x] **Step 1: Tulis tipe frontend**
 
 Buat `frontend-next/src/lib/socialResearchResources.ts`:
 
@@ -2949,7 +2949,7 @@ export const RESEARCH_STATUS_LABELS: Record<ResearchSourceStatus, string> = {
 };
 ```
 
-- [ ] **Step 2: Tulis client API (Client Component)**
+- [x] **Step 2: Tulis client API (Client Component)**
 
 Buat `frontend-next/src/lib/socialResearchClient.ts`:
 
@@ -3043,7 +3043,7 @@ export async function runResearch(input: {
 }
 ```
 
-- [ ] **Step 3: Tulis server API (Server Component)**
+- [x] **Step 3: Tulis server API (Server Component)**
 
 Buat `frontend-next/src/lib/socialResearchApi.ts`:
 
@@ -3104,7 +3104,7 @@ export async function runResearch(input: {
 }
 ```
 
-- [ ] **Step 4: Tulis komponen hasil riset**
+- [x] **Step 4: Tulis komponen hasil riset**
 
 Buat `frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/ResearchResults.tsx`:
 
@@ -3250,7 +3250,7 @@ export function ResearchResults({ result }: ResearchResultsProps) {
 
 **Catatan:** `Badge` menerima prop `tone` dengan nilai `"neutral" | "success" | "warning" | "danger" | "info"` — pastikan penulisan `tone={...}` sesuai tipe itu. `EmptyState` menerima `title` & `description` — bila prop-nya berbeda, sesuaikan dengan definisi di `frontend-next/src/components/admin/ui.tsx`.
 
-- [ ] **Step 5: Tulis form riset**
+- [x] **Step 5: Tulis form riset**
 
 Buat `frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/ResearchSearchForm.tsx`:
 
@@ -3412,7 +3412,7 @@ export function ResearchSearchForm({ sources }: ResearchSearchFormProps) {
 
 **Catatan:** `btn("primary")` — pastikan varian `"primary"` ada di `frontend-next/src/components/admin/ui.tsx`. Bila nama variannya berbeda (mis. `"primary"` vs `"accent"`), sesuaikan. `startTransition` dideklarasikan tapi tak dipakai — **hapus** baris `const [, startTransition] = useTransition();` beserta import `useTransition` bila tidak dipakai.
 
-- [ ] **Step 6: Tulis pengelola sumber**
+- [x] **Step 6: Tulis pengelola sumber**
 
 Buat `frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/components/ResearchSourceManager.tsx`:
 
@@ -3637,7 +3637,7 @@ export function ResearchSourceManager({ initialSources }: ResearchSourceManagerP
 
 **Catatan:** `btn("ghost", "sm")` — pastikan varian `"ghost"` dan ukuran `"sm"` ada di `frontend-next/src/components/admin/ui.tsx`. Bila tidak, pakai varian yang tersedia.
 
-- [ ] **Step 7: Tulis halaman**
+- [x] **Step 7: Tulis halaman**
 
 Buat `frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi/page.tsx`:
 
@@ -3696,7 +3696,7 @@ export default async function ResearchConstructionPage() {
 
 **Catatan:** `PageHeader` menerima prop `eyebrow`, `title`, `description`, `actions` (lihat pemakaiannya di `frontend-next/src/app/admin/(dashboard)/social-topics/page.tsx`). `Panel` menerima `title` & `description` dan merender children.
 
-- [ ] **Step 8: Tambahkan sub-tab di halaman Riset Topik**
+- [x] **Step 8: Tambahkan sub-tab di halaman Riset Topik**
 
 Di `frontend-next/src/app/admin/(dashboard)/social-topics/page.tsx`, tambahkan action kedua pada `PageHeader` (bersama tombol "Cari Topik" yang sudah ada):
 
@@ -3714,19 +3714,19 @@ Tambahkan import ikon `HardHat` dari `lucide-react` di baris import yang sudah a
 
 **Pastikan** `HardHat` memang ada di `lucide-react` versi yang terpasang (dicek di `node_modules/lucide-react`). Bila tidak, ganti dengan `Hammer` atau `Building2`.
 
-- [ ] **Step 9: Jalankan test frontend**
+- [x] **Step 9: Jalankan test frontend**
 
 Run: `cd frontend-next && npx vitest run`
 Expected: PASS — test yang sudah ada (navRegistry, ui, ResponsiveTable, MobileNavDrawer, marketingChatMessages) tetap hijau.
 
-- [ ] **Step 10: Build frontend**
+- [x] **Step 10: Build frontend**
 
 Run: `cd frontend-next && npx next build > /tmp/sanata-next-build.log 2>&1; tail -30 /tmp/sanata-next-build.log`
 Expected: build selesai tanpa error TypeScript/lint. Route `/admin/social-topics/konstruksi` muncul di tabel route.
 
 **Penting:** jangan jalankan `next build` dua proses sekaligus — muncul error "Another next build process is already running".
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add frontend-next/src/lib/socialResearchResources.ts frontend-next/src/lib/socialResearchClient.ts frontend-next/src/lib/socialResearchApi.ts "frontend-next/src/app/admin/(dashboard)/social-topics/konstruksi" "frontend-next/src/app/admin/(dashboard)/social-topics/page.tsx"
@@ -3747,7 +3747,7 @@ git commit -m "feat(research): panel admin riset konstruksi"
 
 **Kenapa skrip ini penting:** sumber media sosial berubah-ubah (channel dihapus, feed mati, robots berubah). Tanpa pemeriksaan berkala, admin baru tahu saat riset gagal. Skrip ini dipakai sebagai gerbang sebelum rilis dan bisa dijalankan berkala.
 
-- [ ] **Step 1: Tulis skrip verifikasi**
+- [x] **Step 1: Tulis skrip verifikasi**
 
 Buat `backend/scripts/verify-research-sources.ts`:
 
@@ -3849,7 +3849,7 @@ main().catch((error) => {
 });
 ```
 
-- [ ] **Step 2: Jalankan skrip**
+- [x] **Step 2: Jalankan skrip**
 
 Run: `cd backend && npx tsx scripts/verify-research-sources.ts`
 Expected: tabel 6 baris, semua `[OK ]` dengan `item > 0` (pada saat network normal), dan ringkasan `6/6 sumber berjalan normal.`
@@ -3860,7 +3860,7 @@ Bila ada sumber yang gagal:
 - `GAGAL_SUNYI` → feed benar-benar kosong; ganti ke feed lain.
 - `ERROR` → cek apakah `assertSafeUrl` menolak; bypass hanya untuk host publik tepercaya.
 
-- [ ] **Step 3: Pastikan skrip ikut di-typecheck**
+- [x] **Step 3: Pastikan skrip ikut di-typecheck**
 
 Buka `backend/tsconfig.scripts.json`; pastikan pola `exclude` **tidak** memuat `scripts/verify-research-sources.ts`. Skrip yang berakhiran `-*` bukan otomatis masuk exclude — pola exclude yang ada secara spesifik menyebut nama file, jadi file baru tidak otomatis dikecualikan.
 
@@ -3868,12 +3868,12 @@ Verifikasi:
 Run: `cd backend && npx tsc -p tsconfig.scripts.json --noEmit`
 Expected: tanpa error.
 
-- [ ] **Step 4: Jalankan seluruh test backend**
+- [x] **Step 4: Jalankan seluruh test backend**
 
 Run: `cd backend && npx vitest run`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/scripts/verify-research-sources.ts
@@ -3886,13 +3886,23 @@ git commit -m "chore(research): skrip verifikasi status sumber riset"
 
 | Task | Hasil | Verifikasi |
 |---|---|---|
-| 1 | Harness test backend + tabel `ResearchSource` + migrasi | `npx vitest run` hijau; `prisma migrate status` applied |
-| 2 | Helper HTTP, cek robots.txt, kamus keyword + filter relevansi | `npx vitest run` hijau (14 test keywords, 4 test robots) |
-| 3 | 5 fetcher sumber (Bing News, Telegram, YouTube, Mastodon, RSS) | 9 test parser hijau; smoke ke jaringan nyata |
-| 4 | Orkestrasi riset + CRUD & probe sumber | 6 test orkestrasi hijau |
-| 5 | Validator, controller, route API | `tsc --noEmit` bersih; `curl` mengembalikan `items` + `sources` |
-| 6 | Panel admin "Riset Konstruksi" | `npx vitest run` hijau; `next build` sukses |
-| 7 | Skrip verifikasi sumber | 6/6 sumber `OK` |
+| 1 | Harness test backend + tabel `ResearchSource` + migrasi | `npx vitest run` hijau; `prisma migrate status` = 36 migrasi applied |
+| 2 | Helper HTTP, cek robots.txt, kamus keyword + filter relevansi | 19 test keywords + 6 test robots hijau |
+| 3 | 5 fetcher sumber (Bing News, Telegram, YouTube, Mastodon, RSS) | 11 test parser hijau; `verify-research-sources.ts` 6/6 sumber `OK` |
+| 4 | Orkestrasi riset + CRUD & probe sumber | 10 test agregat + 8 test orkestrasi + 3 test deadline hijau |
+| 5 | Validator, controller, route API | `tsc --noEmit` exit 0; HTTP nyata: list/create/probe/search/update/delete semua 2xx |
+| 6 | Panel admin "Riset Konstruksi" | `npx vitest run` frontend 50 test hijau; `next build` sukses (BUILD_ID `Bee6wSz9NjmwaCBeq51ig`); UI dicek via browser |
+| 7 | Skrip verifikasi sumber | 6/6 sumber `OK`; `verify-marketing-chat-archive.ts` 9/9 lulus |
+
+## Perbaikan pada sesi lanjutan (26 Nov 2026)
+
+| Temuan | Akar masalah | Perbaikan |
+|---|---|---|
+| Sumber "Mastodon #bangunrumah" muncul dua kali di daftar status | `BUILTIN_SOURCES` dan sumber terkonfigurasi hasil seed punya `kind+identifier` yang sama → target dobel, request di-fetch dua kali | Deduplikasi target di `resolveTargets()` memakai kunci `jenis + identifier` ternormalisasi (`sourceKey()`) |
+| Sumber hidup tapi tak ada hasil relevan dilaporkan "Kosong" (warning) | Status `GAGAL_SUNYI` dipakai untuk dua kondisi berbeda: feed kosong vs item dibuang filter relevansi | Status baru `TIDAK_RELEVAN` (enum Prisma + migrasi `20261126140000` + label UI + tone `info`); tak masuk daftar `errors` lagi |
+| Batas request riset terlalu pendek di browser | `fetchWithTimeout` default 15 detik < deadline backend 45 detik | `timeoutMs` opsional pada `adminFetch`; `RESEARCH_REQUEST_TIMEOUT_MS = 60_000` di client & server API |
+| Admin salah pilih batas "60" tapi dapat 15 item per sumber | `limitPerSource` tak mengikuti `limit` | `buildResearchSearchPayload()` menyamakan `limitPerSource` dengan `limit` bila tak eksplisit |
+| Arsip percakapan tak ada notifikasi | Toast hanya untuk aksi sendiri, event realtime tak memberi feedback | Toast "Percakapan X dihapus." ditambahkan; event realtime dari admin lain menghapus baris tanpa refresh |
 
 ## Urutan Eksekusi
 
