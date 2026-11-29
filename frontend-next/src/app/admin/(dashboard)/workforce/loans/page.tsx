@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { Handshake } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { LoansList } from "./LoansList";
 import { getLoans, getToolStats } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 import { Card } from "@/components/admin/ExtendedUI";
 
 export const metadata = {
@@ -59,7 +60,7 @@ async function LoanStats() {
 }
 
 export default async function LoansPage() {
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/loans"));
   const { data: loans, meta } = await getLoans({ pageSize: 50 });
 
   return (

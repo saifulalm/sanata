@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { Camera, MapPin, Image, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { ExecutionsList } from "./ExecutionsList";
 import { getExecutions, getExecutionStats } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 import { Card } from "@/components/admin/ExtendedUI";
 
 export const metadata = {
@@ -72,7 +73,7 @@ async function ExecutionStats() {
 
 export default async function ExecutionsPage() {
   // Ensure user is authenticated
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/executions"));
 
   console.log("[ExecutionsPage] Fetching executions...");
 

@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Briefcase } from "lucide-react";
@@ -14,6 +16,8 @@ export const metadata = {
 };
 
 export default async function EditAssignmentPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assignments/[id]/edit"));
+
   const { id } = await params;
 
   let assignment;

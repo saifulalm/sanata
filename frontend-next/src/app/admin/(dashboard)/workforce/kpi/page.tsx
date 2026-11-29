@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { Star } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { KpiDashboard } from "./KpiDashboard";
 import { getKpis, getKpiLeaderboard, getKpiPeriods } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 
 export const metadata = {
   title: "KPI Performance - SANTRA",
@@ -12,7 +13,7 @@ export const metadata = {
 
 export default async function KpiPage() {
   // Ensure user is authenticated
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/kpi"));
 
   const [kpisResult, leaderboard, periods] = await Promise.all([
     getKpis({ page: 1, pageSize: 50 }),

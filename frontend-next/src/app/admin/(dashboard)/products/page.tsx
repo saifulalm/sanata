@@ -1,7 +1,8 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import type { Metadata } from "next";
 import { getCategories } from "@/lib/api";
 import { getAdminProducts } from "@/lib/adminResources";
-import { getAdminSession } from "@/lib/adminApi";
 import { ProductsTable } from "./ProductsTable";
 
 export const metadata: Metadata = { title: "Layanan" };
@@ -12,7 +13,7 @@ export default async function AdminProductsPage({
   searchParams: Promise<{ page?: string; search?: string }>;
 }) {
   const params = await searchParams;
-  const session = await getAdminSession();
+  const session = await requireAdminRole(...allowedRolesForPath("/admin/products"));
 
   const [{ data: items, meta }, categories] = await Promise.all([
     getAdminProducts({ page: params.page ? Number(params.page) : 1, search: params.search }),

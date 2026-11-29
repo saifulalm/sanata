@@ -76,16 +76,11 @@ export function signAccessToken(payload: AccessTokenPayload): string {
   const token = jwt.sign(payload, env.jwt.accessSecret, {
     expiresIn: env.jwt.accessExpires as SignOptions["expiresIn"],
   });
-  console.log("[JWT] Signed access token:", token.substring(0, 30) + "...");
   console.log("[JWT] Access secret length:", env.jwt.accessSecret.length);
   return token;
 }
 
 export function verifyAccessToken(token: string): AccessTokenPayload {
-  console.log("[JWT] === VERIFY CALLED ===");
-  console.log("[JWT] Token length:", token.length);
-  console.log("[JWT] Token preview:", token.substring(0, 30) + "...");
-
   const decoded = decodeToken(token);
   if (!decoded) {
     console.log("[JWT] VERIFY FAILED: Invalid token format");

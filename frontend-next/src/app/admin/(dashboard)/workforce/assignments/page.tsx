@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { Briefcase } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { AssignmentsBoard } from "./AssignmentsBoard";
 import { getAssignments } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 
 export const metadata = {
   title: "Penugasan Pekerjaan - SANTRA",
@@ -12,7 +13,7 @@ export const metadata = {
 
 export default async function AssignmentsPage() {
   // Ensure user is authenticated
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assignments"));
 
   console.log("[AssignmentsPage] Fetching assignments...");
 

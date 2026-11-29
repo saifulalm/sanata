@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { QcTemplatesList } from "./QcTemplatesList";
 import { getQcTemplates, type QcTemplate } from "@/lib/workforceApi.server";
@@ -7,6 +9,8 @@ interface Props {
 }
 
 async function QcTemplatesPage({ searchParams }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/qc-templates"));
+
   const resolved = await searchParams;
   const page = parseInt(resolved.page || "1");
   const wbsStage = resolved.wbsStage as any;

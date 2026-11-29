@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, Save } from "lucide-react";
@@ -15,6 +17,8 @@ export const metadata = {
 };
 
 export default async function EditAssessmentPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assessments/[id]/edit"));
+
   const { id } = await params;
 
   let assessment;

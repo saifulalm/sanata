@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { ShieldCheck, CheckCircle, XCircle, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { QcList } from "./QcList";
 import { getQcRecords, getQcStats } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 import { Card } from "@/components/admin/ExtendedUI";
 
 export const metadata = {
@@ -73,7 +74,7 @@ async function QcStatsCards() {
 
 export default async function QcPage() {
   // Ensure user is authenticated
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/qc"));
 
   console.log("[QcPage] Fetching QC records...");
 

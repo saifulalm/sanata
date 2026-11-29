@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/admin/ui";
 import { getWorker } from "@/lib/workforceApi.server";
@@ -12,6 +14,8 @@ interface Props {
 }
 
 export default async function EditWorkerPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/workers/[id]/edit"));
+
   const { id } = await params;
 
   try {

@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { ClipboardCheck } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { AssessmentsList } from "./AssessmentsList";
 import { getAssessments } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 
 export const metadata = {
   title: "Assessment & Kompetensi - SANTRA",
@@ -12,7 +13,7 @@ export const metadata = {
 
 export default async function AssessmentsPage() {
   // Ensure user is authenticated
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assessments"));
 
   const { data: assessments, meta } = await getAssessments({ page: 1, pageSize: 24 });
 

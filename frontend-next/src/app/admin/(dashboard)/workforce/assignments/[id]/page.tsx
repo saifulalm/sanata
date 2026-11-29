@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -40,6 +42,8 @@ const PRIORITY_CONFIG: Record<number, { label: string; color: "danger" | "warnin
 };
 
 export default async function AssignmentDetailPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assignments/[id]"));
+
   const { id } = await params;
 
   let assignment;

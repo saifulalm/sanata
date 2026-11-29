@@ -4,6 +4,12 @@ import { redirect } from "next/navigation";
 import { ACCESS_COOKIE, REFRESH_COOKIE, SESSION_REFRESHED_HEADER, decodeAccessToken, isAccessTokenValid, refreshWithExpress } from "@/lib/adminAuth";
 import { fetchWithTimeout, isHttpRequestError, readJsonSafely } from "@/lib/http";
 
+// Re-export konstanta guard role supaya kode lama yang mengimpor dari
+// `@/lib/adminApi` tetap jalan. Definisi aslinya ada di file terpisah
+// (`adminRoleGuards.ts`) tanpa `import "server-only"` supaya bisa diuji
+// dan dipakai bersama oleh halaman server maupun client.
+export { ADMIN_ROLE_GUARDS, allowedRolesForPath } from "@/lib/adminRoleGuards";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
 export interface AdminSession {

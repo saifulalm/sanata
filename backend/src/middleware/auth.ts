@@ -42,7 +42,9 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
 
   console.log("[Auth Middleware] === REQUEST INCOMING ===");
-  console.log("[Auth Middleware] Authorization header:", authHeader ? `Bearer ${authHeader.substring(0, 40)}...` : "MISSING");
+  // Jangan pernah menuliskan isi token ke log — header Authorization dan
+  // token preview adalah rahasia yang cukup untuk menyamar sebagai admin.
+  console.log("[Auth Middleware] Authorization header:", authHeader ? "ADA" : "MISSING");
 
   // Step 1: Extract Bearer token
   const token = extractBearerToken(authHeader);
@@ -59,7 +61,6 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   }
 
   console.log("[Auth Middleware] Token length:", token.length);
-  console.log("[Auth Middleware] Token preview:", token.substring(0, 30) + "...");
 
   try {
     // Step 3: Verify token

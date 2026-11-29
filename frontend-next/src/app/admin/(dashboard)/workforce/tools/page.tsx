@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { Wrench, Package, Clock, AlertTriangle, CheckCircle, Calendar } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { ToolsList } from "./ToolsList";
 import { getTools, getToolStats, getToolCategories, getUpcomingMaintenance } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 import { Card } from "@/components/admin/ExtendedUI";
 
 export const metadata = {
@@ -128,7 +129,7 @@ async function MaintenanceAlerts() {
 }
 
 export default async function ToolsPage() {
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/tools"));
 
   const [tools, categories, stats] = await Promise.all([
     getTools({}).catch(() => []),

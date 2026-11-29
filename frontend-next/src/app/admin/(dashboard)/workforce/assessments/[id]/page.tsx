@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, User, Calendar } from "lucide-react";
@@ -21,6 +23,8 @@ const GRADE_CONFIG: Record<string, { label: string; color: "success" | "warning"
 };
 
 export default async function AssessmentDetailPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assessments/[id]"));
+
   const { id } = await params;
 
   let assessment;

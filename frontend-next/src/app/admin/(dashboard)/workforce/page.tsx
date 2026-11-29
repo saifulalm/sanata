@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -23,7 +25,6 @@ export const metadata: Metadata = {
 };
 
 import { getWorkerStats, getAssignments, getExecutions, getQcStats, getToolStats } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 
 interface StatCardProps {
   title: string;
@@ -104,9 +105,7 @@ function MenuCard({ title, description, href, icon, accent = "cyan" }: MenuCardP
 
 export default async function WorkforceDashboard() {
   // Ensure user is authenticated
-  await getAdminSession().catch(() => {
-    // If not authenticated, stats will show 0
-  });
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce"));
 
   // Fetch stats in parallel
   const [workerStats, assignmentsResult, executionsResult, qcStats, toolStats] = await Promise.allSettled([

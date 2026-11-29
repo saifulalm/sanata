@@ -1,9 +1,10 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { Users } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { WorkersTable } from "./WorkersTable";
 import { getWorkers } from "@/lib/workforceApi.server";
-import { getAdminSession } from "@/lib/adminApi";
 
 export const metadata = {
   title: "Database Tenaga Kerja - SANTRA",
@@ -12,7 +13,7 @@ export const metadata = {
 
 export default async function WorkersPage() {
   // Ensure user is authenticated - this will redirect to login if not
-  await getAdminSession();
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/workers"));
 
   console.log("[WorkersPage] Fetching workers...");
 

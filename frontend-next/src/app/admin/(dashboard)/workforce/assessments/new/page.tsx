@@ -1,4 +1,6 @@
 
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import Link from "next/link";
 import { ArrowLeft, ClipboardCheck, Plus } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
@@ -8,7 +10,9 @@ export const metadata = {
   title: "Assessment Baru - SANTRA",
 };
 
-export default function NewAssessmentPage() {
+export default async function NewAssessmentPage() {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/assessments/new"));
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">

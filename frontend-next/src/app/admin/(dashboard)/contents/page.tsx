@@ -1,7 +1,8 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import type { Metadata } from "next";
 import { getCategories } from "@/lib/api";
 import { getAdminContents } from "@/lib/adminResources";
-import { getAdminSession } from "@/lib/adminApi";
 import { ContentsTable } from "./ContentsTable";
 
 export const metadata: Metadata = { title: "Content" };
@@ -12,7 +13,7 @@ export default async function AdminContentsPage({
   searchParams: Promise<{ page?: string; search?: string; status?: string }>;
 }) {
   const params = await searchParams;
-  const session = await getAdminSession();
+  const session = await requireAdminRole(...allowedRolesForPath("/admin/contents"));
 
   const [{ data: items, meta }, categories] = await Promise.all([
     getAdminContents({ page: params.page ? Number(params.page) : 1, search: params.search, status: params.status }),

@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -24,6 +26,8 @@ export const metadata = {
 };
 
 export default async function ExecutionDetailPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/executions/[id]"));
+
   const { id } = await params;
 
   let execution;

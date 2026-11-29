@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import { getQcRecord } from "@/lib/workforceApi.server";
 import { QcDetailClient } from "@/app/admin/(dashboard)/workforce/qc/[id]/QcDetailClient";
@@ -11,6 +13,8 @@ export const metadata = {
 };
 
 export default async function QcDetailPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/qc"));
+
   const { id } = await params;
 
   let record;

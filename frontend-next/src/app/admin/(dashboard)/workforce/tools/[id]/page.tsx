@@ -1,3 +1,5 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -71,6 +73,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default async function ToolDetailPage({ params }: Props) {
+  await requireAdminRole(...allowedRolesForPath("/admin/workforce/tools/[id]"));
+
   const { id } = await params;
 
   let tool;

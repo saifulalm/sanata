@@ -1,9 +1,13 @@
+import { requireAdminRole } from "@/lib/adminApi";
+import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { getRabList, getMultiSchedule } from "@/lib/adminResources";
 import MultiScheduleClient from "./MultiScheduleClient";
 
 export const metadata = { title: "Perbandingan Kurva S — Multi RAB" };
 
 export default async function MultiSchedulePage() {
+  await requireAdminRole(...allowedRolesForPath("/admin/rab"));
+
   // Fetch RAB list for selection - use page 1 with default pageSize of 10
   // We need to fetch multiple pages to get up to 100 RABs
   const page1 = await getRabList({ page: 1 });
