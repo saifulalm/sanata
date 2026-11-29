@@ -389,7 +389,11 @@ async function authFetch<T>(path: string, init?: RequestInit): Promise<T> {
   // Handle 401 with refresh token
   if (first.status === 401 && refresh) {
     console.log("[API] Got 401, trying refresh...");
-    const fresh = await refreshWithExpress(refresh);
+    // Refresh NON-ROTASI: jalur ini berjalan di Server Component sehingga
+    // hasil refresh tak pernah sampai ke browser. Backend tak boleh mencabut
+    // refresh token milik browser di sini, kalau tidak sesi akan mati pada
+    // request berikutnya.
+    const fresh = await refreshWithExpress(refresh, { rotate: false });
     if (fresh.ok) {
       console.log("[API] Refresh succeeded, retrying with new token...");
       const secondUrl = `${API_URL}${path}`;

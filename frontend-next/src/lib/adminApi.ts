@@ -95,7 +95,12 @@ export async function adminFetch<T>(
   if (res.status === 401 && refreshToken && !refreshedByProxy) {
     console.log("[adminFetch] Got 401, attempting token refresh...");
     try {
-      const fresh = await refreshWithExpress(refreshToken);
+      // Refresh NON-ROTASI: hasil refresh di Server Component tak pernah
+      // sampai ke browser (Server Component tak boleh menulis cookie saat
+      // render). Kalau backend mencabut refresh token milik browser di sini,
+      // sesi akan mati pada request berikutnya. Karena itu rotasi dimatikan
+      // dan refresh token browser dibiarkan tetap hidup.
+      const fresh = await refreshWithExpress(refreshToken, { rotate: false });
       if (fresh.ok) {
         console.log("[adminFetch] Token refresh succeeded, retrying request...");
         token = fresh.accessToken;

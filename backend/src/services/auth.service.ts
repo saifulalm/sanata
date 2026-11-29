@@ -33,19 +33,31 @@ function publicUser(user: {
   };
 }
 
-async function issueTokens(user: { id: string; name: string; email: string; role: "ADMIN" | "EDITOR" | "USER" }) {
+async function issueTokens(
+  user: { id: string; name: string; email: string; role: "ADMIN" | "EDITOR" | "USER" },
+  options: { persistRefreshToken?: boolean } = {}
+) {
   console.log("[AuthService/issueTokens] Starting for user:", user.id);
   const accessToken = signAccessToken({ sub: user.id, role: user.role, name: user.name });
   const refreshToken = signRefreshToken(user.id);
+
+  // Refresh token baru hanya disimpan bila diminta. Pada jalur refresh
+  // NON-ROTASI (Server Component) token tak pernah sampai ke browser, sehingga
+  // menyimpannya hanya menambah baris DB yang tak pernah terpakai.
+  const persistRefreshToken = options.persistRefreshToken !== false;
 
   const expiresAt = new Date(Date.now() + env.jwt.refreshExpiresDays * 24 * 60 * 60 * 1000);
   console.log("[AuthService/issueTokens] Refresh token expiresAt:", expiresAt.toISOString());
   console.log("[AuthService/issueTokens] Refresh token expiry (Unix):", Math.floor(expiresAt.getTime() / 1000));
 
-  await prisma.refreshToken.create({
-    data: { tokenHash: hashToken(refreshToken), userId: user.id, expiresAt },
-  });
-  console.log("[AuthService/issueTokens] Refresh token stored in DB");
+  if (persistRefreshToken) {
+    await prisma.refreshToken.create({
+      data: { tokenHash: hashToken(refreshToken), userId: user.id, expiresAt },
+    });
+    console.log("[AuthService/issueTokens] Refresh token stored in DB");
+  } else {
+    console.log("[AuthService/issueTokens] Refresh token NOT stored in DB (persistRefreshToken=false)");
+  }
 
   return { accessToken, refreshToken };
 }
@@ -93,7 +105,7 @@ export async function login(input: LoginInput & { totpCode?: string }) {
   return { user: publicUser(user), ...tokens };
 }
 
-export async function refresh(refreshToken: string) {
+export async function refresh(refreshToken: string, options: { rotate?: boolean } = {}) {
   console.log("[AuthService/refresh] Starting refresh...");
   let payload: { sub: string; exp: number; iat: number };
   try {
@@ -139,9 +151,17 @@ export async function refresh(refreshToken: string) {
   }
 
   console.log("[AuthService/refresh] SUCCESS: About to revoke old token and issue new ones");
-  await prisma.refreshToken.update({ where: { tokenHash }, data: { revokedAt: new Date() } });
-  const tokens = await issueTokens(user);
-  console.log("[AuthService/refresh] SUCCESS: New tokens issued");
+  // Rotasi hanya dilakukan bila diminta. Jalur Server Component memakai
+  // `rotate: false` karena token hasil refresh-nya tak bisa dikirim balik ke
+  // browser — mencabut token lama di sana akan mematikan sesi.
+  const rotate = options.rotate !== false;
+  if (rotate) {
+    await prisma.refreshToken.update({ where: { tokenHash }, data: { revokedAt: new Date() } });
+  }
+  // Pada mode non-rotasi, refresh token baru tidak disimpan di DB karena tak
+  // pernah dipakai — hasilnya hanya dipakai untuk retry pada request itu juga.
+  const tokens = await issueTokens(user, { persistRefreshToken: rotate });
+  console.log("[AuthService/refresh] SUCCESS: New tokens issued (rotate=" + rotate + ")");
   return { user: publicUser(user), ...tokens };
 }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { POST } from "@/app/api/auth/refresh/route";
+import { refreshWithExpress } from "@/lib/adminAuth";
 
 /**
  * Tes Route Handler refresh sesi frontend.
@@ -132,5 +133,81 @@ describe("Route Handler POST /api/auth/refresh", () => {
 
     expect(res.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("refreshWithExpress — flag rotasi (Task 2c)", () => {
+  /**
+   * Jalur Server Component (RSC) me-refresh token sendiri saat backend membalas
+   * 401. Hasil refresh di sana tak pernah sampai ke browser, sehingga backend
+   * TIDAK boleh mencabut refresh token milik browser. Karena itu RSC mengirim
+   * `rotate: false`, sedangkan jalur lain (Proxy & Route Handler) tetap rotasi
+   * karena hasilnya langsung ditulis ke cookie browser.
+   */
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Buat respons tiruan backend yang sukses. */
+  function backendSukses() {
+    return {
+      ok: true,
+      status: 200,
+      headers: { getSetCookie: () => [] },
+      json: async () => ({
+        success: true,
+        data: {
+          accessToken: "access-baru",
+          refreshToken: "refresh-baru",
+          user: { id: "u1", name: "Admin", email: "a@b.c", role: "ADMIN", avatarUrl: null, twoFactorEnabled: false },
+        },
+      }),
+    };
+  }
+
+  it("mengirim rotate:false ke backend bila diminta (jalur Server Component)", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(backendSukses());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const hasil = await refreshWithExpress("token-lama", { rotate: false });
+
+    expect(hasil.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalled();
+
+    const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
+    expect(body.refreshToken).toBe("token-lama");
+    expect(body.rotate).toBe(false);
+  });
+
+  it("mengirim rotate:true sebagai default bila opsi tidak diberikan", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(backendSukses());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const hasil = await refreshWithExpress("token-lama");
+
+    expect(hasil.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalled();
+
+    const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
+    expect(body.refreshToken).toBe("token-lama");
+    expect(body.rotate).toBe(true);
+  });
+
+  it("mempertahankan refresh token lama bila rotasi dimatikan", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(backendSukses());
+    vi.stubGlobal("fetch", fetchMock);
+
+    const hasil = await refreshWithExpress("token-lama", { rotate: false });
+
+    expect(hasil.ok).toBe(true);
+    if (hasil.ok) {
+      // Token dari backend tak pernah dipakai pada mode non-rotasi.
+      expect(hasil.refreshToken).toBe("token-lama");
+    }
   });
 });

@@ -202,9 +202,26 @@ export async function loginWithExpress(email: string, password: string, totpCode
   }
 }
 
-export async function refreshWithExpress(refreshToken: string) {
+/**
+ * Segarkan sesi admin di sisi server.
+ *
+ * Opsi `rotate` menentukan apakah backend mencabut refresh token lama:
+ * - `true` (default) — rotasi. Dipakai jalur yang hasilnya langsung ditulis
+ *   ke cookie browser (Proxy dan Route Handler), sehingga token lama memang
+ *   tak berlaku lagi di browser.
+ * - `false` — non-rotasi. Dipakai jalur Server Component: hasil refresh di
+ *   sana tak pernah sampai ke browser, jadi mencabut token lama akan
+ *   mematikan sesi pada request berikutnya.
+ */
+export async function refreshWithExpress(
+  refreshToken: string,
+  options: { rotate?: boolean } = {}
+) {
+  const rotate = options.rotate !== false;
+
   console.log("[refreshWithExpress] Starting refresh...");
   console.log("[refreshWithExpress] Refresh token length:", refreshToken.length);
+  console.log("[refreshWithExpress] Rotate:", rotate);
 
   try {
     // Try with Cookie header first (for server-side)
@@ -214,6 +231,7 @@ export async function refreshWithExpress(refreshToken: string) {
         Cookie: `sanata_refresh=${refreshToken}`,
         "Content-Type": "application/json",
       },
+      body: JSON.stringify({ refreshToken, rotate }),
     });
 
     console.log("[refreshWithExpress] Cookie attempt status:", res.status);
@@ -226,7 +244,7 @@ export async function refreshWithExpress(refreshToken: string) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ refreshToken }),
+        body: JSON.stringify({ refreshToken, rotate }),
       });
       console.log("[refreshWithExpress] Body attempt status:", res.status);
     }
@@ -265,12 +283,19 @@ export async function refreshWithExpress(refreshToken: string) {
 
     console.log("[refreshWithExpress] SUCCESS! New access token:", json.data.accessToken.substring(0, 30) + "...");
 
+    // Pada mode non-rotasi, refresh token milik pemanggil tetap berlaku dan
+    // token baru dari backend tak pernah disimpan di database — jadi tak boleh
+    // dikembalikan sebagai pengganti, agar tak ada yang memakainya nanti.
+    const tokenHasil = rotate
+      ? (json.data.refreshToken ?? newRefreshToken ?? refreshToken)
+      : refreshToken;
+
     return {
       ok: true as const,
       accessToken: json.data.accessToken,
       // Prioritas sumber refresh token: body backend (Task 1 mengirimnya)
       // -> header Set-Cookie (fallback) -> token lama (fallback terakhir).
-      refreshToken: json.data.refreshToken ?? newRefreshToken ?? refreshToken,
+      refreshToken: tokenHasil,
       user: json.data.user,
     };
   } catch (err) {

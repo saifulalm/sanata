@@ -45,8 +45,24 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.unauthorized("Missing refresh token");
   }
 
-  const { accessToken, refreshToken: newRefreshToken, user } = await authService.refresh(token);
-  setRefreshCookie(res, newRefreshToken);
+  // Flag rotasi dibaca langsung dari body (tanpa validator, agar field tak
+  // dikenal tak memicu error). Default `true` menjaga perilaku lama.
+  // Jalur Server Component mengirim `rotate: false` supaya refresh token
+  // milik browser tidak dicabut — hasil refresh di sana tak pernah sampai ke
+  // browser, sehingga pencabutan token lama akan mematikan sesi.
+  // Hanya boolean `false` yang menonaktifkan rotasi; nilai lain (termasuk
+  // string "false") diperlakukan sebagai `true`.
+  const rotate = body?.rotate !== false;
+
+  const { accessToken, refreshToken: newRefreshToken, user } = await authService.refresh(token, { rotate });
+
+  // Pada mode non-rotasi refresh token milik pemanggil tidak berubah, jadi
+  // cookie tidak boleh ditimpa dengan token baru yang tak pernah sampai ke
+  // browser.
+  if (rotate) {
+    setRefreshCookie(res, newRefreshToken);
+  }
+
   // Refresh token baru dikembalikan agar frontend (RSC) bisa menyimpan/mengganti token
   res.json({ success: true, data: { user, accessToken, refreshToken: newRefreshToken } });
 });
