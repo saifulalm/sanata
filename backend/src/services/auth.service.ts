@@ -70,6 +70,13 @@ export async function login(input: LoginInput & { totpCode?: string }) {
   const valid = await bcrypt.compare(input.password, user.passwordHash);
   if (!valid) throw ApiError.unauthorized("Invalid email or password");
 
+  // Akun role USER bukan pengguna panel admin. Tolak sebelum token diterbitkan
+  // supaya token akses tidak pernah ada di tangan pihak yang memang tak boleh
+  // masuk panel. Pesan dibuat sama dengan pesan frontend (jaring pengaman).
+  if (user.role === "USER") {
+    throw ApiError.forbidden("Akun ini tidak memiliki akses ke panel admin.");
+  }
+
   if (user.twoFactorEnabled) {
     if (!input.totpCode) {
       throw new ApiError(401, "Two-factor authentication code required", { requiresTwoFactor: true });
