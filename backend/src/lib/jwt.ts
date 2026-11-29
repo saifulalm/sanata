@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import jwt, { type SignOptions, type VerifyOptions, TokenExpiredError, JsonWebTokenError } from "jsonwebtoken";
 import { env } from "@/config/env";
 
@@ -112,7 +113,10 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
 }
 
 export function signRefreshToken(userId: string, type?: "client" | "admin"): string {
-  return jwt.sign({ sub: userId, type }, env.jwt.refreshSecret, {
+  // jti acak (UUID) memastikan setiap issuance menghasilkan token unik.
+  // iat saja bergranularitas detik, sehingga dua issuance pada detik yang sama
+  // akan identik dan bentrok pada kolom unik tokenHash.
+  return jwt.sign({ sub: userId, type, jti: crypto.randomUUID() }, env.jwt.refreshSecret, {
     expiresIn: `${env.jwt.refreshExpiresDays}d` as SignOptions["expiresIn"],
   });
 }

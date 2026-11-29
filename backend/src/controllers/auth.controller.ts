@@ -47,7 +47,8 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
 
   const { accessToken, refreshToken: newRefreshToken, user } = await authService.refresh(token);
   setRefreshCookie(res, newRefreshToken);
-  res.json({ success: true, data: { user, accessToken } });
+  // Refresh token baru dikembalikan agar frontend (RSC) bisa menyimpan/mengganti token
+  res.json({ success: true, data: { user, accessToken, refreshToken: newRefreshToken } });
 });
 
 export const logout = asyncHandler(async (req: Request, res: Response) => {
