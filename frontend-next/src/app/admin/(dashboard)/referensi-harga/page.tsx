@@ -17,7 +17,7 @@ export default async function ReferensiHargaPage({
     sourceType?: string;
   }>;
 }) {
-  await requireAdminRole("ADMIN", "EDITOR");
+  const session = await requireAdminRole("ADMIN", "EDITOR");
   const params = await searchParams;
 
   const [{ data, meta }, stats, regions] = await Promise.all([
@@ -41,6 +41,7 @@ export default async function ReferensiHargaPage({
         search={params.search ?? ""}
         regionId={params.regionId ?? ""}
         regions={regions}
+        canDelete={session.role === "ADMIN"}
       />
     </div>
   );

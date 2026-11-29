@@ -24,38 +24,9 @@ const PUBLIC_ADMIN_ROUTES = [
   "/admin/login",
 ];
 
-// Routes that need authentication
-const PROTECTED_ADMIN_ROUTES = [
-  "/admin",
-  "/admin/admin-notifications",
-  "/admin/ahsp",
-  "/admin/audit-log",
-  "/admin/broadcasts",
-  "/admin/categories",
-  "/admin/contents",
-  "/admin/conversations",
-  "/admin/daily-reports",
-  "/admin/devices",
-  "/admin/inquiries",
-  "/admin/media",
-  "/admin/marketing",
-  "/admin/price-items",
-  "/admin/products",
-  "/admin/quotations",
-  "/admin/rab",
-  "/admin/referensi-harga",
-  "/admin/roles",
-  "/admin/scraper",
-  "/admin/security",
-  "/admin/settings",
-  "/admin/signatories",
-  "/admin/site-content",
-  "/admin/social-media",
-  "/admin/social-topics",
-  "/admin/submissions",
-  "/admin/users",
-  "/admin/workforce",
-];
+// Seluruh panel admin di bawah /admin dilindungi. Satu entri "/admin"
+// sudah mencakup semua sub-path karena pencocokan memakai startsWith.
+const PROTECTED_ADMIN_ROUTES = ["/admin"];
 
 // Cookie name - MUST match adminAuth.ts
 

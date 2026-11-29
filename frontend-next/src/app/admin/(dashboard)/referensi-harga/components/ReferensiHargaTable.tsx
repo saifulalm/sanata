@@ -13,9 +13,11 @@ interface Props {
   search: string;
   regionId: string;
   regions: Region[];
+  /** Hanya admin yang boleh menghapus referensi harga (backend menolak 403). */
+  canDelete: boolean;
 }
 
-export function ReferensiHargaTable({ items, meta, search, regionId }: Props) {
+export function ReferensiHargaTable({ items, meta, search, regionId, canDelete }: Props) {
   const router = useRouter();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -134,13 +136,15 @@ export function ReferensiHargaTable({ items, meta, search, regionId }: Props) {
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     )}
-                    <button
-                      onClick={() => setDeleteId(item.id)}
-                      className="p-1 rounded text-charcoal-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
-                      title="Hapus"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {canDelete && (
+                      <button
+                        onClick={() => setDeleteId(item.id)}
+                        className="p-1 rounded text-charcoal-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                        title="Hapus"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

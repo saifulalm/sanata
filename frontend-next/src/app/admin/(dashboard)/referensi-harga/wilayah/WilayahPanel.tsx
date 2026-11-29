@@ -49,7 +49,7 @@ const SOURCE_TYPE_LABEL: Record<HargaSource["sourceType"], string> = {
   SCRAPED: "Scraping",
 };
 
-export function WilayahPanel() {
+export function WilayahPanel({ canDelete }: { canDelete: boolean }) {
   const router = useRouter();
 
   const [tab, setTab] = useState<Tab>("regions");
@@ -417,13 +417,15 @@ export function WilayahPanel() {
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
-                              <button
-                                onClick={() => handleDeleteRegion(region)}
-                                className="flex items-center gap-1 rounded px-2 py-1 text-charcoal-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
-                                title="Hapus"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              {canDelete && (
+                                <button
+                                  onClick={() => handleDeleteRegion(region)}
+                                  className="flex items-center gap-1 rounded px-2 py-1 text-charcoal-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                                  title="Hapus"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                             </div>
                           </Td>
                         </Tr>
@@ -587,13 +589,15 @@ export function WilayahPanel() {
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
-                              <button
-                                onClick={() => handleDeleteSource(source)}
-                                className="flex items-center gap-1 rounded px-2 py-1 text-charcoal-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
-                                title="Hapus"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              {canDelete && (
+                                <button
+                                  onClick={() => handleDeleteSource(source)}
+                                  className="flex items-center gap-1 rounded px-2 py-1 text-charcoal-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                                  title="Hapus"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
                             </div>
                           </Td>
                         </Tr>

@@ -113,7 +113,7 @@ function formatDateTime(value: string | null): string {
 // Komponen
 // ============================================================================
 
-export function JadwalScrapingPanel() {
+export function JadwalScrapingPanel({ canManage }: { canManage: boolean }) {
   const router = useRouter();
 
   const [schedules, setSchedules] = useState<ScrapeSchedule[]>([]);
@@ -626,13 +626,15 @@ export function JadwalScrapingPanel() {
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
-                      <button
-                        onClick={() => handleDelete(schedule)}
-                        className="flex items-center gap-1 rounded px-2 py-1 text-xs text-charcoal-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
-                        title="Hapus"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {canManage && (
+                        <button
+                          onClick={() => handleDelete(schedule)}
+                          className="flex items-center gap-1 rounded px-2 py-1 text-xs text-charcoal-400 hover:bg-red-500/10 hover:text-red-300 transition-colors"
+                          title="Hapus"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </Td>
                 </Tr>

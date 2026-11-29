@@ -181,6 +181,7 @@ export const navGroups: NavGroup[] = [
         href: "/admin/audit-log",
         label: "Audit Log",
         icon: ScrollText,
+        adminOnly: true,
         keywords: "audit jejak riwayat log aktivitas",
       },
     ],
