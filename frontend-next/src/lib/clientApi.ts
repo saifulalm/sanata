@@ -44,18 +44,21 @@ function redirectToLogin(): void {
 }
 
 /**
- * Minta access token baru ke backend.
+ * Minta access token baru lewat Route Handler refresh milik frontend.
  *
  * Cookie refresh (`sanata_refresh`) httpOnly sehingga tidak bisa dibaca
  * JavaScript — tapi browser mengirimnya otomatis bila request memakai
- * `credentials: "include"`. Backend membalas access token baru di body dan
- * sekaligus memasang cookie refresh yang baru lewat header Set-Cookie.
+ * `credentials: "include"`. Route Handler meneruskan refresh ke backend lalu
+ * memasang cookie access + refresh yang baru pada responsnya.
+ *
+ * Sengaja TIDAK memanggil backend secara langsung: hanya Route Handler yang
+ * boleh menulis cookie httpOnly untuk permintaan browser.
  *
  * @returns Access token baru, atau `null` bila refresh gagal.
  */
 async function tryRefreshToken(): Promise<string | null> {
   try {
-    const res = await fetch(`${API_BASE}/auth/refresh`, {
+    const res = await fetch("/api/auth/refresh", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },

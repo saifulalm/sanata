@@ -1,8 +1,62 @@
+// Hanya impor TIPE — `next/server` tidak boleh ikut terbundel ke browser
+// karena `adminAuth.ts` juga dipakai komponen client.
+import type { NextResponse } from "next/server";
 import { fetchWithTimeout, isHttpRequestError, readJsonSafely } from "@/lib/http";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
 export const ACCESS_COOKIE = "admin_access";
 export const REFRESH_COOKIE = "sanata_refresh";
+
+/** Durasi cookie access token (menyamakan masa berlaku access token backend). */
+export const ACCESS_COOKIE_MAX_AGE = 15 * 60;
+
+/** Durasi cookie refresh token (7 hari). */
+export const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
+
+/**
+ * Header internal penanda bahwa Proxy baru saja menyegarkan sesi pada
+ * request yang sedang diproses.
+ *
+ * Gunanya: mencegah rotasi refresh token kedua. Kalau Proxy sudah
+ * menyegarkan sesi, cookie yang dibaca Server Component sudah berisi token
+ * BARU. Bila Server Component melakukan rotasi lagi, refresh token milik
+ * browser ikut dicabut dan sesi akan mati pada request berikutnya.
+ */
+export const SESSION_REFRESHED_HEADER = "x-sanata-session-refreshed";
+
+/**
+ * Pasang cookie sesi admin pada sebuah respons.
+ *
+ * Cookie access sengaja `httpOnly: false` agar request dari komponen client
+ * bisa membacanya dan mengirimnya sebagai header Authorization. Cookie
+ * refresh tetap `httpOnly: true` supaya tidak bisa dibaca JavaScript.
+ *
+ * Helper ini TIDAK memakai `import "server-only"` supaya bisa dipakai oleh
+ * Route Handler (`src/app/api/auth/refresh/route.ts`) dan Proxy
+ * (`src/proxy.ts`) sekaligus — keduanya adalah konteks yang sah untuk
+ * menulis cookie pada respons.
+ */
+export function writeSessionCookies(
+  res: NextResponse,
+  accessToken: string,
+  refreshToken?: string | null
+): void {
+  res.cookies.set(ACCESS_COOKIE, accessToken, {
+    httpOnly: false,
+    sameSite: "lax",
+    maxAge: ACCESS_COOKIE_MAX_AGE,
+    path: "/",
+  });
+
+  if (refreshToken) {
+    res.cookies.set(REFRESH_COOKIE, refreshToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: REFRESH_COOKIE_MAX_AGE,
+      path: "/",
+    });
+  }
+}
 
 export interface AdminUser {
   id: string;
@@ -229,9 +283,10 @@ export async function refreshWithExpress(refreshToken: string) {
  * Refresh access token admin dari sisi browser.
  *
  * Cookie refresh (`sanata_refresh`) bersifat httpOnly sehingga tidak bisa
- * dibaca JavaScript — tapi BISA dikirim ke backend bersama request. Backend
- * membaca token dari cookie tersebut pada `POST /auth/refresh`, lalu
- * mengembalikan access token baru.
+ * dibaca JavaScript — tapi BISA dikirim bersama request. Refresh dilakukan
+ * lewat Route Handler frontend (`POST /api/auth/refresh`) supaya rotasi
+ * cookie ikut terjadi: hanya Route Handler yang boleh menulis cookie httpOnly
+ * untuk permintaan browser.
  *
  * Dipakai oleh koneksi Socket.IO admin: saat handshake ditolak karena token
  * kedaluwarsa, admin perlu access token baru agar koneksi bisa hidup lagi.
@@ -242,7 +297,7 @@ export async function refreshWithExpress(refreshToken: string) {
  */
 export async function refreshAdminAccessToken(): Promise<string | null> {
   try {
-    const res = await fetchWithTimeout(`${API_URL}/auth/refresh`, {
+    const res = await fetchWithTimeout("/api/auth/refresh", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -260,7 +315,7 @@ export async function refreshAdminAccessToken(): Promise<string | null> {
 
     // Cookie access dibuat httpOnly:false supaya bisa dibaca client.
     // Perbarui di browser agar request berikutnya memakai token baru.
-    document.cookie = `${ACCESS_COOKIE}=${fresh}; path=/; max-age=${15 * 60}; SameSite=Lax`;
+    document.cookie = `${ACCESS_COOKIE}=${fresh}; path=/; max-age=${ACCESS_COOKIE_MAX_AGE}; SameSite=Lax`;
 
     return fresh;
   } catch {

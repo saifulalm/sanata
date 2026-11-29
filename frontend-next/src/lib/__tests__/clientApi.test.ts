@@ -5,14 +5,15 @@ import { ACCESS_COOKIE } from "@/lib/adminAuth";
 /**
  * Tes jalur refresh di sisi browser.
  *
- * Cookie refresh (`sanata_refresh`) dibuat httpOnly oleh backend sehingga
- * tidak bisa dibaca JavaScript. Karena itu browser harus meminta refresh
- * dengan `credentials: "include"` — backend yang memasang cookie refresh
- * yang baru lewat header Set-Cookie. JavaScript hanya boleh menulis access
- * token; refresh token TIDAK PERNAH boleh masuk `document.cookie`.
+ * Cookie refresh (`sanata_refresh`) dibuat httpOnly sehingga tidak bisa dibaca
+ * JavaScript. Karena itu browser harus meminta refresh ke Route Handler
+ * frontend (`POST /api/auth/refresh`) dengan `credentials: "include"` — route
+ * handler meneruskan permintaan ke backend lalu memasang cookie access dan
+ * refresh yang baru. JavaScript hanya boleh menulis access token; refresh
+ * token TIDAK PERNAH boleh masuk `document.cookie`.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+const REFRESH_ENDPOINT = "/api/auth/refresh";
 
 /** Token JWT access yang sudah kedaluwarsa (exp di masa lalu). */
 const EXPIRED_TOKEN = [
@@ -46,7 +47,7 @@ describe("clientApi — refresh di sisi browser", () => {
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === `${API_BASE}/auth/refresh`) {
+      if (url === REFRESH_ENDPOINT) {
         return jsonResponse({
           success: true,
           data: { accessToken: "access-baru", refreshToken: "refresh-baru", user: { id: "u1" } },
@@ -70,7 +71,7 @@ describe("clientApi — refresh di sisi browser", () => {
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url === `${API_BASE}/auth/refresh`) {
+      if (url === REFRESH_ENDPOINT) {
         // Request refresh harus memakai credentials include supaya browser
         // mengirim cookie httpOnly milik backend.
         expect(init?.credentials).toBe("include");

@@ -3,7 +3,7 @@
  * Uses cookies for authentication
  */
 
-import { ACCESS_COOKIE, isAccessTokenValid } from "@/lib/adminAuth";
+import { ACCESS_COOKIE, ACCESS_COOKIE_MAX_AGE, isAccessTokenValid } from "@/lib/adminAuth";
 import { fetchWithTimeout, isHttpRequestError, readJsonSafely } from "@/lib/http";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
@@ -65,9 +65,48 @@ export function formatAdminError(err: unknown, fallback: string): string {
 }
 
 /**
+ * Minta access token baru lewat Route Handler refresh frontend.
+ *
+ * Cookie refresh (`sanata_refresh`) httpOnly tidak bisa dibaca JavaScript,
+ * tapi browser mengirimnya otomatis bila request memakai
+ * `credentials: "include"`. Route Handler meneruskan refresh ke backend lalu
+ * memasang cookie access + refresh yang baru.
+ *
+ * @returns Access token baru, atau `null` bila refresh gagal.
+ */
+async function refreshAccessToken(): Promise<string | null> {
+  try {
+    const res = await fetchWithTimeout("/api/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (!res.ok) return null;
+
+    const json = await readJsonSafely<{
+      success?: boolean;
+      data?: { accessToken?: string };
+    }>(res);
+
+    const fresh = json?.data?.accessToken;
+    if (!json?.success || !fresh) return null;
+
+    // Cookie access sengaja httpOnly:false supaya bisa dibaca client.
+    document.cookie = `${ACCESS_COOKIE}=${fresh}; path=/; max-age=${ACCESS_COOKIE_MAX_AGE}; SameSite=Lax`;
+
+    return fresh;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Client-side admin fetch - uses ACCESS_COOKIE for auth
  * ACCESS_COOKIE is set with httpOnly: false so JavaScript can read it
- * REFRESH_COOKIE is httpOnly (server-only), so refresh must be handled server-side
+ * REFRESH_COOKIE is httpOnly (server-only), so refresh goes through the
+ * frontend Route Handler `POST /api/auth/refresh` — only a Route Handler may
+ * write an httpOnly cookie for a browser request.
  */
 export async function adminFetch<T>(
   path: string,
@@ -77,8 +116,11 @@ export async function adminFetch<T>(
 
   // Check if token is expired
   if (token && !isAccessTokenValid(token)) {
-    console.log("[adminFetch] Token expired, cannot refresh in client-side");
-    // Don't throw - let the request try anyway, backend will return 401
+    console.log("[adminFetch] Token expired, attempting refresh via route handler...");
+    const fresh = await refreshAccessToken();
+    if (!fresh) {
+      console.log("[adminFetch] Refresh failed, continuing with request anyway");
+    }
   }
 
   const { raw, timeoutMs, ...requestInit } = init;
