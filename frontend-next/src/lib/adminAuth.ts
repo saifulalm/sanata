@@ -122,7 +122,7 @@ export async function loginWithExpress(email: string, password: string, totpCode
 
     // Get all set-cookie headers
     const setCookieHeaders = res.headers.getSetCookie?.() ?? [];
-    const setCookieHeader = setCookieHeaders.length > 0 ? setCookieHeaders.join('; ') : res.headers.get("set-cookie") ?? "";
+    const setCookieHeader = setCookieHeaders.length > 0 ? setCookieHeaders.join('; ') : res.headers.get?.("set-cookie") ?? "";
 
     console.log("[loginWithExpress] Set-Cookie headers:", setCookieHeaders);
     console.log("[loginWithExpress] Set-Cookie header:", setCookieHeader);
@@ -185,7 +185,10 @@ export async function refreshWithExpress(refreshToken: string) {
       return { ok: false as const };
     }
 
-    const json = await readJsonSafely<{ success?: boolean; data?: { accessToken: string; user: AdminUser } }>(res);
+    const json = await readJsonSafely<{
+      success?: boolean;
+      data?: { accessToken: string; refreshToken?: string; user: AdminUser };
+    }>(res);
     console.log("[refreshWithExpress] JSON response:", json);
 
     if (!json) {
@@ -200,7 +203,7 @@ export async function refreshWithExpress(refreshToken: string) {
 
     // Get all set-cookie headers
     const setCookieHeaders = res.headers.getSetCookie?.() ?? [];
-    const setCookieHeader = setCookieHeaders.length > 0 ? setCookieHeaders.join('; ') : res.headers.get("set-cookie") ?? "";
+    const setCookieHeader = setCookieHeaders.length > 0 ? setCookieHeaders.join('; ') : res.headers.get?.("set-cookie") ?? "";
 
     console.log("[refreshWithExpress] Set-Cookie headers:", setCookieHeaders);
 
@@ -211,7 +214,9 @@ export async function refreshWithExpress(refreshToken: string) {
     return {
       ok: true as const,
       accessToken: json.data.accessToken,
-      refreshToken: newRefreshToken ?? refreshToken,
+      // Prioritas sumber refresh token: body backend (Task 1 mengirimnya)
+      // -> header Set-Cookie (fallback) -> token lama (fallback terakhir).
+      refreshToken: json.data.refreshToken ?? newRefreshToken ?? refreshToken,
       user: json.data.user,
     };
   } catch (err) {

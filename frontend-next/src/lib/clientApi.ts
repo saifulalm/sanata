@@ -3,7 +3,7 @@
  * Use this instead of adminApi for client components
  */
 
-import { REFRESH_COOKIE, isAccessTokenValid, refreshWithExpress } from "@/lib/adminAuth";
+import { isAccessTokenValid } from "@/lib/adminAuth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 const ACCESS_COOKIE = "admin_access";
@@ -21,16 +21,6 @@ function getAccessTokenFromCookie(): string | null {
 
   // Fixed: Use correct regex pattern for cookie parsing
   const match = document.cookie.match(new RegExp(ACCESS_COOKIE + "=([^;]+)"));
-  return match ? match[1] : null;
-}
-
-/**
- * Get refresh token from cookie (client-side)
- */
-function getRefreshTokenFromCookie(): string | null {
-  if (typeof document === "undefined") return null;
-
-  const match = document.cookie.match(new RegExp(REFRESH_COOKIE + "=([^;]+)"));
   return match ? match[1] : null;
 }
 
@@ -54,27 +44,28 @@ function redirectToLogin(): void {
 }
 
 /**
- * Try to refresh the access token using refresh cookie
+ * Minta access token baru ke backend.
+ *
+ * Cookie refresh (`sanata_refresh`) httpOnly sehingga tidak bisa dibaca
+ * JavaScript — tapi browser mengirimnya otomatis bila request memakai
+ * `credentials: "include"`. Backend membalas access token baru di body dan
+ * sekaligus memasang cookie refresh yang baru lewat header Set-Cookie.
+ *
+ * @returns Access token baru, atau `null` bila refresh gagal.
  */
-async function tryRefreshToken(): Promise<boolean> {
-  const refreshToken = getRefreshTokenFromCookie();
-  if (!refreshToken) {
-    console.log("[clientApi] No refresh token available");
-    return false;
-  }
-
+async function tryRefreshToken(): Promise<string | null> {
   try {
-    const result = await refreshWithExpress(refreshToken);
-
-    if (result.ok) {
-      setAccessTokenCookie(result.accessToken, 15 * 60); // 15 minutes
-      return true;
-    }
-
-    return false;
-  } catch (error) {
-    console.error("[clientApi] Token refresh error:", error);
-    return false;
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const token = data?.data?.accessToken;
+    return typeof token === "string" ? token : null;
+  } catch {
+    return null;
   }
 }
 
@@ -92,11 +83,12 @@ async function request<T>(
 ): Promise<T> {
   // Check token validity
   if (!isTokenValid()) {
-    const refreshed = await tryRefreshToken();
-    if (!refreshed) {
+    const fresh = await tryRefreshToken();
+    if (!fresh) {
       redirectToLogin();
       throw new Error("Session expired. Silakan login ulang.");
     }
+    setAccessTokenCookie(fresh, 15 * 60);
   }
 
   const accessToken = getAccessTokenFromCookie();
@@ -115,33 +107,34 @@ async function request<T>(
   if (res.status === 401) {
     console.log("[clientApi] Got 401, attempting token refresh...");
 
-    // Try to refresh the token
-    const refreshed = await tryRefreshToken();
+    // Minta access token baru ke backend
+    const fresh = await tryRefreshToken();
 
-    if (refreshed) {
+    if (fresh) {
+      // Simpan access token baru agar request berikutnya tidak memakai
+      // token lama yang sudah kedaluwarsa.
+      setAccessTokenCookie(fresh, 15 * 60);
+
       // Retry the request with new token
-      const newToken = getAccessTokenFromCookie();
-      if (newToken) {
-        console.log("[clientApi] Retrying request with new token...");
-        const retryRes = await fetch(`${API_BASE}${endpoint}`, {
-          ...options,
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${newToken}`,
-            ...options.headers,
-          },
-          credentials: "include",
-        });
+      console.log("[clientApi] Retrying request with new token...");
+      const retryRes = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${fresh}`,
+          ...options.headers,
+        },
+        credentials: "include",
+      });
 
-        if (retryRes.ok) {
-          return retryRes.json();
-        }
+      if (retryRes.ok) {
+        return retryRes.json();
+      }
 
-        if (retryRes.status === 401) {
-          // Still unauthorized after refresh
-          redirectToLogin();
-          throw new Error("Unauthorized. Silakan login ulang.");
-        }
+      if (retryRes.status === 401) {
+        // Tetap tidak sah walau setelah refresh
+        redirectToLogin();
+        throw new Error("Unauthorized. Silakan login ulang.");
       }
     }
 
