@@ -7,6 +7,7 @@ import {
   decodeAccessToken,
   writeSessionCookies,
 } from "@/lib/adminAuth";
+import { lookupRotation, singleFlightRotation } from "@/lib/refreshRotationCache";
 
 /**
  * Proxy panel admin.
@@ -62,6 +63,21 @@ function isAccessTokenUsable(token: string | undefined): boolean {
  * diabaikan karena cookie itu milik domain backend; cookie sesi untuk
  * frontend dipasang di respons proxy memakai helper bersama.
  *
+ * PERHATIAN — rotasi & request paralel:
+ * Backend mencabut refresh token lama setiap rotasi berhasil. Browser sering
+ * mengirim beberapa request secara bersamaan (navigasi utama + prefetch RSC
+ * sidebar) yang semuanya masih membawa refresh token LAMA. Tanpa penanganan
+ * tambahan, hanya satu request yang berhasil merotasi; sisanya mendapat 401
+ * karena tokennya sudah dicabut — dan proxy lalu menghapus cookie refresh,
+ * yang membuat admin terlempar ke halaman login.
+ *
+ * Karena itu, refresh dilakukan dalam dua lapis:
+ * 1. Cache rotasi — kalau token itu baru saja dirotasi, penerusnya dipakai
+ *    langsung tanpa menyentuh backend.
+ * 2. Single-flight — kalau rotasi memang harus memanggil backend, hanya satu
+ *    request yang boleh melakukannya; request paralel lainnya menunggu
+ *    hasil yang sama.
+ *
  * @returns Token baru, atau `null` bila refresh gagal.
  */
 async function refreshSession(request: NextRequest): Promise<{
@@ -71,32 +87,53 @@ async function refreshSession(request: NextRequest): Promise<{
   const cookieHeader = request.headers.get("cookie");
   if (!cookieHeader) return null;
 
-  try {
-    const res = await fetch(`${API_URL}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: cookieHeader,
-      },
-      cache: "no-store",
-    });
+  const currentRefreshToken = readCookie(request, REFRESH_COOKIE);
 
-    if (!res.ok) return null;
-
-    const json = (await res.json()) as {
-      success?: boolean;
-      data?: { accessToken?: string; refreshToken?: string };
-    } | null;
-
-    const accessToken = json?.data?.accessToken;
-    if (!json?.success || !accessToken) return null;
-
-    return { accessToken, refreshToken: json?.data?.refreshToken ?? null };
-  } catch {
-    return null;
+  // Token ini sudah pernah dirotasi (oleh request paralel lain) → pakai
+  // penerusnya. Tak perlu mengabler backend sama sekali.
+  if (currentRefreshToken) {
+    const cached = await lookupRotation(currentRefreshToken);
+    if (cached) {
+      return { accessToken: cached.accessToken, refreshToken: cached.refreshToken };
+    }
   }
-}
 
+  // Rotasi ke backend dijalankan lewat single-flight supaya request paralel
+  // tidak saling mencabut refresh token.
+  const result = await singleFlightRotation(currentRefreshToken ?? "", async () => {
+    try {
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: cookieHeader,
+        },
+        cache: "no-store",
+      });
+
+      if (!res.ok) return null;
+
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: { accessToken?: string; refreshToken?: string };
+      } | null;
+
+      const accessToken = json?.data?.accessToken;
+      if (!json?.success || !accessToken) return null;
+
+      const refreshToken = json?.data?.refreshToken ?? null;
+      if (!refreshToken) return null;
+
+      return { accessToken, refreshToken };
+    } catch {
+      return null;
+    }
+  });
+
+  if (!result) return null;
+
+  return { accessToken: result.accessToken, refreshToken: result.refreshToken };
+}
 /**
  * Susun header `Cookie` baru dengan nilai access & refresh token terbaru.
  *
@@ -186,6 +223,13 @@ export async function proxy(request: NextRequest) {
 
     // Refresh gagal (token dicabut/kedaluwarsa) → buang cookie refresh biar
     // browser tidak terus memakai token yang sudah tidak berlaku.
+    //
+    // PERHATIAN: sebelum menghapus, pastikan token ini memang sudah tak
+    // berlaku. Request paralel bisa membuat proxy menganggap refresh gagal
+    // padahal tokennya baru saja dirotasi oleh request lain — menghapus
+    // cookie di situation itu mematikan sesi yang sebenarnya masih hidup.
+    // Karena `refreshSession` sudah mengecek cache rotasi sebelum memanggil
+    // backend, kegagalan di sini berarti token benar-benar tak berlaku lagi.
     const res = NextResponse.next();
     res.cookies.delete(REFRESH_COOKIE);
     return res;

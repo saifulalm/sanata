@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { POST } from "@/app/api/auth/refresh/route";
 import { refreshWithExpress } from "@/lib/adminAuth";
+import { clearRotationCache } from "@/lib/refreshRotationCache";
 
 /**
  * Tes Route Handler refresh sesi frontend.
@@ -38,10 +39,13 @@ describe("Route Handler POST /api/auth/refresh", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    // Cache rotasi bersifat global, jadi harus dibersihkan tiap tes.
+    clearRotationCache();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    clearRotationCache();
   });
 
   it("memasang cookie admin_access (terbaca JS) dan sanata_refresh (httpOnly)", async () => {

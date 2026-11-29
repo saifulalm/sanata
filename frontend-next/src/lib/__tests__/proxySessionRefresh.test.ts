@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { proxy } from "@/proxy";
+import { clearRotationCache } from "@/lib/refreshRotationCache";
 
 /**
  * Tes refresh sesi di Proxy.
@@ -37,10 +38,14 @@ describe("Proxy — refresh sesi admin", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    // Cache rotasi bersifat global (dibagi antar bundle Next.js), jadi harus
+    // dibersihkan tiap tes supaya hasil tes lain tak bocor ke sini.
+    clearRotationCache();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    clearRotationCache();
   });
 
   it("menyegarkan sesi dan memasang cookie baru saat access token kedaluwarsa", async () => {

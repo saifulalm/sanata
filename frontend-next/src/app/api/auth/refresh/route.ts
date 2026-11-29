@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { REFRESH_COOKIE, writeSessionCookies } from "@/lib/adminAuth";
+import { lookupRotation, singleFlightRotation } from "@/lib/refreshRotationCache";
 
 /**
  * Route Handler refresh sesi admin.
@@ -63,54 +64,60 @@ export async function POST(request: Request): Promise<Response> {
     // Body tidak ada / bukan JSON — cookie tetap cukup.
   }
 
-  let backendRes: Response;
-  try {
-    backendRes = await fetch(`${API_URL}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-      },
-      body: JSON.stringify(bodyRefreshToken ? { refreshToken: bodyRefreshToken } : {}),
-      cache: "no-store",
-    });
-  } catch {
-    return NextResponse.json(
-      { success: false, message: "Backend admin tidak dapat dijangkau. Coba lagi sebentar lagi." },
-      { status: 503 }
-    );
+  // Token ini mungkin baru saja dirotasi oleh request paralel lain (mis.
+  // prefetch RSC yang berjalan bersamaan). Backend mencabut refresh token
+  // lama setiap rotasi, jadi memakai token lama lagi akan menghasilkan 401
+  // dan memutus sesi. Cache rotasi memberi penerusnya tanpa perlu memanggil
+  // backend — hasilnya identik dengan rotasi yang baru saja terjadi.
+  const cached = await lookupRotation(refreshToken);
+  if (cached) {
+    const res = NextResponse.json({ success: true, data: { accessToken: cached.accessToken } });
+    writeSessionCookies(res, cached.accessToken, cached.refreshToken);
+    return res;
   }
 
-  let payload: RefreshBackendPayload | null = null;
-  try {
-    payload = (await backendRes.json()) as RefreshBackendPayload;
-  } catch {
-    payload = null;
-  }
+  // Rotasi lewat backend memakai single-flight: kalau beberapa request
+  // paralel membawa token yang sama, hanya satu yang mengabler backend.
+  // Request lainnya menunggu hasil yang sama — tak ada rotasi ganda yang
+  // saling mencabut token.
+  const rotated = await singleFlightRotation(refreshToken, async () => {
+    try {
+      const backendRes = await fetch(`${API_URL}/auth/refresh`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+        },
+        body: JSON.stringify(bodyRefreshToken ? { refreshToken: bodyRefreshToken } : {}),
+        cache: "no-store",
+      });
 
-  if (!backendRes.ok) {
-    // Teruskan status yang sama (401 → 401) tanpa memasang cookie baru.
-    return NextResponse.json(
-      {
-        success: false,
-        message: payload?.message ?? "Sesi tidak dapat diperpanjang. Silakan login ulang.",
-      },
-      { status: backendRes.status }
-    );
-  }
+      if (!backendRes.ok) return null;
 
-  const accessToken = payload?.data?.accessToken;
-  if (!accessToken) {
+      const payload = (await backendRes.json().catch(() => null)) as RefreshBackendPayload | null;
+      const accessToken = payload?.data?.accessToken;
+      const newRefreshToken = payload?.data?.refreshToken ?? null;
+      if (!payload?.success || !accessToken || !newRefreshToken) return null;
+
+      return { accessToken, refreshToken: newRefreshToken };
+    } catch {
+      return null;
+    }
+  });
+
+  if (!rotated) {
+    // Refresh gagal — teruskan status yang sama dari backend bila bisa,
+    // tanpa memasang cookie baru.
     return NextResponse.json(
-      { success: false, message: "Respons backend admin tidak valid." },
-      { status: 502 }
+      { success: false, message: "Sesi tidak dapat diperpanjang. Silakan login ulang." },
+      { status: 401 }
     );
   }
 
   // Refresh token baru hanya boleh hidup di cookie httpOnly — body respons ke
   // browser sengaja TIDAK memuat refreshToken.
-  const res = NextResponse.json({ success: true, data: { accessToken } });
-  writeSessionCookies(res, accessToken, payload?.data?.refreshToken ?? null);
+  const res = NextResponse.json({ success: true, data: { accessToken: rotated.accessToken } });
+  writeSessionCookies(res, rotated.accessToken, rotated.refreshToken);
 
   return res;
 }
