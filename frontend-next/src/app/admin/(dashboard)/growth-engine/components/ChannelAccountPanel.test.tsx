@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { ChannelAccountPanel } from "./ChannelAccountPanel";
 import type { ChannelAccount } from "@/lib/accountRegistryResources";
 
@@ -73,5 +74,28 @@ describe("ChannelAccountPanel", () => {
       screen.getByText("Belum ada akun di registry")
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("menawarkan tombol tambah akun manual", () => {
+    render(<ChannelAccountPanel initialAccounts={[]} />);
+
+    // Keadaan kosong mengajak admin "tambahkan akun manual" — jadi harus
+    // ada jalan untuk melakukannya, bukan hanya teks ajakan.
+    expect(
+      screen.getByRole("button", { name: /tambah akun/i })
+    ).toBeInTheDocument();
+  });
+
+  it("form tambah akun menampilkan pilihan platform dan kolom username", async () => {
+    const user = userEvent.setup();
+    render(<ChannelAccountPanel initialAccounts={[]} />);
+
+    await user.click(screen.getByRole("button", { name: /tambah akun/i }));
+
+    expect(
+      await screen.findByRole("dialog", { name: /tambah akun/i })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/platform/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
   });
 });
