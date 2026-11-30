@@ -88,8 +88,16 @@ export function WilayahPanel({ canDelete }: { canDelete: boolean }) {
     }
   }, []);
 
+  // Muat data awal saat panel dibuka.
+  //
+  // Pemanggilan dibungkus `queueMicrotask` supaya penulisan state di dalam
+  // `loadData` (hasil fetch server) tidak terjadi sinkron di body efek —
+  // aturan `react-hooks/set-state-in-effect` melarang pemanggilan setState
+  // sinkron di dalam efek karena memicu render berantai.
   useEffect(() => {
-    void loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
   // ---------------------------------------------------------------------

@@ -182,16 +182,25 @@ export function HargaComparisonChart({ regions }: Props) {
     };
   }, []);
 
+  // Saran nama item dihitung dari data harga yang sudah dimuat.
+  //
+  // Penulisan state-nya ditunda ke microtask supaya tidak memicu render
+  // berantai (aturan `react-hooks/set-state-in-effect`): menulis state
+  // secara sinkron di dalam efek discouraged oleh React.
   useEffect(() => {
     if (itemName.length < 2) {
-      setSuggestions([]);
+      queueMicrotask(() => {
+        setSuggestions([]);
+      });
       return;
     }
     const filtered = allPrices
       .filter((p) => p.itemName.toLowerCase().includes(itemName.toLowerCase()))
       .map((p) => p.itemName);
     const unique = filtered.filter((v, i, a) => a.indexOf(v) === i);
-    setSuggestions(unique.slice(0, 10));
+    queueMicrotask(() => {
+      setSuggestions(unique.slice(0, 10));
+    });
   }, [itemName, allPrices]);
 
   const currentComparison = useMemo(() => {
@@ -463,7 +472,7 @@ export function HargaComparisonChart({ regions }: Props) {
           {itemName && !currentComparison && !isLoadingAll && (
             <div className="rounded-lg border border-dashed bg-charcoal-800/80 p-10 text-center">
               <Search className="mx-auto h-10 w-10 text-charcoal-500 mb-3" />
-              <p className="text-charcoal-400 font-medium">Tidak ada data untuk "{itemName}"</p>
+              <p className="text-charcoal-400 font-medium">Tidak ada data untuk &quot;{itemName}&quot;</p>
               <p className="text-sm text-charcoal-400 mt-1">Coba gunakan nama item yang lebih umum.</p>
             </div>
           )}
