@@ -20,6 +20,7 @@ import { logger } from "@/lib/logger";
 import { ApiError } from "@/utils/ApiError";
 import { assertSafeUrl } from "@/utils/ssrf";
 import { decryptJson, decryptSecret, encryptJson, encryptSecret } from "@/lib/secretCrypto";
+import { syncChannelAccountStatus } from "@/services/accountRegistry/sync";
 import {
   extractShortcode,
   fetchInstagramPublicProfile,
@@ -1500,6 +1501,10 @@ export async function loginAccount(
           },
         });
 
+        // Cache status registry mengikuti kondisi sesi terbaru. Kegagalan
+        // hook tak boleh menggagalkan login.
+        void syncChannelAccountStatus().catch(() => undefined);
+
         const session = await readAccountSession(id);
         return { account: await getAccount(id), session };
       }
@@ -1548,6 +1553,10 @@ export async function loginAccount(
       },
     });
 
+    // Cache status registry mengikuti kondisi sesi terbaru. Kegagalan
+    // hook tak boleh menggagalkan login.
+    void syncChannelAccountStatus().catch(() => undefined);
+
     const session = await readAccountSession(id);
     return { account: await getAccount(id), session };
   } catch (error) {
@@ -1556,6 +1565,10 @@ export async function loginAccount(
       where: { id },
       data: { sessionStatus: "ERROR", statusMessage: message },
     });
+
+    // Sesi gagal → cache status registry ikut disegarkan (menjadi degraded).
+    void syncChannelAccountStatus().catch(() => undefined);
+
     throw error instanceof ApiError
       ? error
       : ApiError.badRequest(`Login ${account.platform} gagal: ${message}`);
@@ -1575,6 +1588,10 @@ export async function logoutAccount(id: string): Promise<SocialAccountView> {
       statusMessage: "Sesi logout.",
     },
   });
+
+  // Cache status registry mengikuti kondisi sesi terbaru. Kegagalan hook
+  // tak boleh menggagalkan logout.
+  void syncChannelAccountStatus().catch(() => undefined);
 
   return getAccount(id);
 }

@@ -15,6 +15,7 @@ import { prisma } from "@/lib/prisma";
 import { encryptJson, decryptJson } from "@/lib/secretCrypto";
 import { logger } from "@/lib/logger";
 import { ApiError } from "@/utils/ApiError";
+import { syncChannelAccountLinks } from "@/services/accountRegistry/sync";
 import type {
   GrowthEnginePlatform,
   SocialAutomationAccountStatus,
@@ -243,6 +244,20 @@ export async function updateAccount(
         : {}),
     },
   });
+
+  // Sinkronkan tautan registry (legacy → registry). Kegagalan hook tak
+  // boleh menggagalkan pembaruan akun.
+  //
+  // Hook hanya dipasang bila `socialAccountId` benar-benar disentuh —
+  // field itu yang jadi sumber kebenaran kedua dan bisa bertentangan
+  // dengan registry. Nilai yang dikirim adalah nilai SESUDAH pembaruan
+  // (`row.socialAccountId`), jadi detach (null) ikut tersinkron.
+  if (input.socialAccountId !== undefined) {
+    void syncChannelAccountLinks({
+      socialAccountId: row.socialAccountId,
+      automationAccountId: existing.id,
+    }).catch(() => undefined);
+  }
 
   return mapAccount(row);
 }
