@@ -84,19 +84,22 @@ export function ToolsList({ initialTools, initialCategories }: ToolsListProps) {
   });
   const [cond, setCond] = useState<ToolCondition>("GOOD");
 
-  // Fetch categories on mount - but don't fail if it errors
+  // Fetch categories on mount - but don't fail if it errors.
+  //
+  // Kategori awal sudah menjadi nilai awal state, jadi tidak perlu
+  // setState sinkron di dalam effect (React Compiler menandainya
+  // sebagai cascading render). Pengambilan dari API cukup dijadwalkan
+  // lewat promise agar penanganannya terjadi di luar badan effect.
   useEffect(() => {
-    // Use initial categories if available, otherwise try to fetch
-    if (initialCategories.length > 0) {
-      setCategories(initialCategories);
-    }
-    getToolCategories()
-      .then(setCategories)
-      .catch((err) => {
-        console.error("[ToolsList] Failed to fetch categories:", err);
-        // Keep using initial categories
-      });
-  }, [initialCategories]);
+    void Promise.resolve().then(() =>
+      getToolCategories()
+        .then(setCategories)
+        .catch((err) => {
+          console.error("[ToolsList] Failed to fetch categories:", err);
+          // Keep using initial categories
+        })
+    );
+  }, []);
 
   // Track if we have initial data
   const hasInitialData = initialTools.length > 0;

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ShieldCheck, CheckCircle, XCircle, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { QcList } from "./QcList";
-import { getQcRecords, getQcStats } from "@/lib/workforceApi.server";
+import { getQcRecords, getQcStats, type QcRecord } from "@/lib/workforceApi.server";
 import { Card } from "@/components/admin/ExtendedUI";
 
 export const metadata = {
@@ -13,10 +13,19 @@ export const metadata = {
 };
 
 async function QcStatsCards() {
+  // Pengambilan data dipisah dari render JSX: React merender komponen
+  // secara asinkron sehingga error saat render tidak bisa ditangkap
+  // try/catch (error rendering ditangani Error Boundary).
+  let stats: Awaited<ReturnType<typeof getQcStats>> | null = null;
   try {
-    const stats = await getQcStats();
-    const passRate = stats.total > 0 ? Math.round((stats.pass / stats.total) * 100) : 0;
-    return (
+    stats = await getQcStats();
+  } catch {
+    return null;
+  }
+
+  const passRate = stats.total > 0 ? Math.round((stats.pass / stats.total) * 100) : 0;
+
+  return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4">
           <div className="flex items-center gap-3">
@@ -66,10 +75,7 @@ async function QcStatsCards() {
           </div>
         </Card>
       </div>
-    );
-  } catch {
-    return null;
-  }
+  );
 }
 
 export default async function QcPage() {
@@ -78,7 +84,7 @@ export default async function QcPage() {
 
   console.log("[QcPage] Fetching QC records...");
 
-  let records: any[] = [];
+  let records: QcRecord[] = [];
   let meta = { page: 1, pageSize: 20, total: 0, totalPages: 0 };
 
   try {
@@ -86,8 +92,10 @@ export default async function QcPage() {
     records = result.data;
     meta = result.meta;
     console.log("[QcPage] Got", records.length, "QC records");
-  } catch (error: any) {
-    console.error("[QcPage] Error:", error?.status, error?.message);
+  } catch (error) {
+    // Error lokal bertipe `unknown`; `status` hanya ada pada AdminApiError.
+    const apiError = error as { status?: number; message?: string };
+    console.error("[QcPage] Error:", apiError?.status, apiError?.message);
   }
 
   return (

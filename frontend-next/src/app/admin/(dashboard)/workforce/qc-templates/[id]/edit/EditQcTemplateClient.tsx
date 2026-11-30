@@ -118,8 +118,9 @@ export default function EditQcTemplatePage({ id }: Props) {
         await updateQcTemplate(id, data);
         toast("QC Template berhasil diperbarui", "success");
         router.push("/admin/workforce/qc-templates");
-      } catch (err: any) {
-        toast(err.message || "Gagal memperbarui template", "error");
+      } catch (err) {
+        // Error lokal bertipe `unknown`; pesan diambil dari instanceof Error.
+        toast(err instanceof Error ? err.message : "Gagal memperbarui template", "error");
       }
     });
   };

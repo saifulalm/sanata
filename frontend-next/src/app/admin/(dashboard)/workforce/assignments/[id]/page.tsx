@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { Badge, Card } from "@/components/admin/ExtendedUI";
+import type { BadgeTone } from "@/components/admin/ui";
 import { getAssignment } from "@/lib/workforceApi.server";
 
 interface Props {
@@ -27,14 +28,14 @@ export const metadata = {
   title: "Detail Assignment - SANTRA",
 };
 
-const STATUS_CONFIG: Record<string, { label: string; color: "success" | "warning" | "info" | "neutral" | "danger" }> = {
+const STATUS_CONFIG: Record<string, { label: string; color: BadgeTone }> = {
   PENDING: { label: "Pending", color: "warning" },
   IN_PROGRESS: { label: "Dikerjakan", color: "info" },
   COMPLETED: { label: "Selesai", color: "success" },
   CANCELLED: { label: "Dibatalkan", color: "neutral" },
 };
 
-const PRIORITY_CONFIG: Record<number, { label: string; color: "danger" | "warning" | "info" }> = {
+const PRIORITY_CONFIG: Record<number, { label: string; color: BadgeTone }> = {
   1: { label: "P1 - Urgent", color: "danger" },
   2: { label: "P2 - High", color: "warning" },
   3: { label: "P3 - Normal", color: "info" },
@@ -53,8 +54,10 @@ export default async function AssignmentDetailPage({ params }: Props) {
     notFound();
   }
 
-  const status = STATUS_CONFIG[assignment.status] || { label: assignment.status, color: "neutral" as const };
-  const priority = PRIORITY_CONFIG[assignment.priority] || { label: `P${assignment.priority}`, color: "info" as const };
+  const status: { label: string; color: BadgeTone } =
+    STATUS_CONFIG[assignment.status] || { label: assignment.status, color: "neutral" };
+  const priority: { label: string; color: BadgeTone } =
+    PRIORITY_CONFIG[assignment.priority] || { label: `P${assignment.priority}`, color: "info" };
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "—";
@@ -82,8 +85,9 @@ export default async function AssignmentDetailPage({ params }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone={status.color as any}>{status.label}</Badge>
-          <Badge tone={priority.color as any}>{priority.label}</Badge>
+          {/* `color` sudah bertipe BadgeTone lewat konfigurasi di atas. */}
+          <Badge tone={status.color}>{status.label}</Badge>
+          <Badge tone={priority.color}>{priority.label}</Badge>
         </div>
       </div>
 

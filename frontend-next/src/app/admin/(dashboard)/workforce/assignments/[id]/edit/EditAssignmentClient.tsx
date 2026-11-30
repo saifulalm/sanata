@@ -106,7 +106,11 @@ export function EditAssignmentClient({ assignment, workers }: EditAssignmentClie
     });
   };
 
-  const setField = (field: string, value: any) => {
+  // Nilai form bertipe campuran (string/number/boolean), jadi field
+  // generik dipakai agar tipe tetap aman tanpa `any`.
+  type FormFieldValue = string | number | boolean;
+
+  const setField = (field: keyof typeof form, value: FormFieldValue) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));

@@ -254,9 +254,9 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
 
             <Card>
               <h4 className="mb-3 text-sm font-semibold text-white">Alat Pribadi</h4>
-              {(worker as any).personalTools?.length > 0 ? (
+              {worker.personalTools && worker.personalTools.length > 0 ? (
                 <div className="space-y-2">
-                  {((worker as any).personalTools as string[]).map((tool: string, i: number) => (
+                  {worker.personalTools.map((tool: string, i: number) => (
                     <div key={i} className="flex items-center gap-2 rounded-lg bg-white/5 p-2">
                       <BadgeCheck size={14} className="text-emerald-400" />
                       <span className="text-sm text-charcoal-300">{tool}</span>

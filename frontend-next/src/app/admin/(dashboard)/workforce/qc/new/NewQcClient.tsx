@@ -33,8 +33,10 @@ export default function NewQcPage() {
         getAssignments({ status: "IN_PROGRESS" }),
         getAvailableWorkers(),
       ]);
-      setAssignments(aRes.data.map((a: any) => ({ id: a.id, assignmentCode: a.assignmentCode, workItem: a.workItem })));
-      setWorkers(wRes.map((w: any) => ({ id: w.id, name: w.name, workerCode: w.workerCode })));
+      // Peta disederhanakan ke bentuk yang dipakai form — tipe.asinya
+      // sudah pasti dari API, jadi tidak perlu `any`.
+      setAssignments(aRes.data.map((a) => ({ id: a.id, assignmentCode: a.assignmentCode, workItem: a.workItem })));
+      setWorkers(wRes.map((w) => ({ id: w.id, name: w.name, workerCode: w.workerCode })));
       setDataLoaded(true);
     } catch {
       toast("Gagal memuat data", "error");

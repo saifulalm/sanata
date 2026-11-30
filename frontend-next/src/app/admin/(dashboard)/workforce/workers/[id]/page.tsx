@@ -7,6 +7,10 @@ import {
   getWorkerAssessments,
   getWorkerKpis,
   getWorkerExecutions,
+  type Worker,
+  type WorkerAssessment,
+  type KpiRecord,
+  type ExecutionLog,
 } from "@/lib/workforceApi.server";
 import { WorkerDetail } from "./WorkerDetail";
 
@@ -23,17 +27,17 @@ export default async function WorkerDetailPage({ params }: Props) {
 
   const { id } = await params;
 
-  let worker = null;
-  let assessments: any[] = [];
-  let kpis: any[] = [];
-  let executions: any[] = [];
-  let fetchError = null;
+  let worker: Worker | null = null;
+  let assessments: WorkerAssessment[] = [];
+  let kpis: KpiRecord[] = [];
+  let executions: ExecutionLog[] = [];
+  let fetchError: { status?: number } | null = null;
 
   try {
     worker = await getWorker(id);
-  } catch (e: any) {
+  } catch (e) {
     console.error("Failed to fetch worker:", e);
-    fetchError = e;
+    fetchError = e as { status?: number };
   }
 
   // Try to fetch related data even if worker fetch failed

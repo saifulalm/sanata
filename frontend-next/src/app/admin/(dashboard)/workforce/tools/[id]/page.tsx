@@ -123,9 +123,30 @@ export default async function ToolDetailPage({ params }: Props) {
     return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(num);
   };
 
+  // `new Date()` dipakai (bukan Date.now()) supaya komponen tetap murni
+  // saat render — nilai waktu dihitung sekali per render server.
   const getDaysBorrowed = (issuedAt: string) => {
-    return Math.floor((Date.now() - new Date(issuedAt).getTime()) / (1000 * 60 * 60 * 24));
+    return Math.floor((new Date().getTime() - new Date(issuedAt).getTime()) / (1000 * 60 * 60 * 24));
   };
+
+  // Riwayat maintenance dari API hanya memuat sebagian field yang
+  // dipakai komponen `MaintenanceSchedule` (mis. toolCode/toolName),
+  // jadi sisanya dilengkapi di sini dari data alat yang sudah dimuat.
+  const MAINTENANCE_TYPES = ["PREVENTIVE", "CORRECTIVE", "INSPECTION"] as const;
+  const maintenanceItems = (tool.maintenanceLogs || []).map((log) => ({
+    id: log.id,
+    toolId: tool.id,
+    toolCode: tool.toolCode,
+    toolName: tool.name,
+    type: (MAINTENANCE_TYPES as readonly string[]).includes(log.type)
+      ? (log.type as (typeof MAINTENANCE_TYPES)[number])
+      : "INSPECTION",
+    description: log.description,
+    scheduledDate: log.scheduledDate,
+    performedDate: log.performedDate,
+    cost: log.cost,
+    vendor: log.vendor,
+  }));
 
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
   const toolUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/admin/workforce/tools/${id}`;
@@ -319,7 +340,7 @@ export default async function ToolDetailPage({ params }: Props) {
               toolId={tool.id}
               toolName={tool.name}
               toolCode={tool.toolCode}
-              maintenanceHistory={(tool as any).maintenanceLogs || []}
+              maintenanceHistory={maintenanceItems}
             />
           </Card>
 

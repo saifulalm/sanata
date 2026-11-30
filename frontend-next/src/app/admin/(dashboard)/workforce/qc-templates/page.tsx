@@ -2,7 +2,19 @@ import { requireAdminRole } from "@/lib/adminApi";
 import { allowedRolesForPath } from "@/lib/adminRoleGuards";
 import { Suspense } from "react";
 import { QcTemplatesList } from "./QcTemplatesList";
-import { getQcTemplates, type QcTemplate } from "@/lib/workforceApi.server";
+import {
+  getQcTemplates,
+  type QcTemplate,
+  type WbsStage,
+} from "@/lib/workforceApi.server";
+
+/** Daftar nilai WBS stage yang valid (enum WbsStage). */
+const WBS_STAGE_VALUES: WbsStage[] = [
+  "PRE_CONSTRUCTION", "SITE_PREPARATION", "EARTHWORK", "FOUNDATION",
+  "STRUCTURE", "MASONRY", "ROOF", "MEP", "WATERPROOFING",
+  "PLASTER_SCREED", "FLOOR_WALL_FINISH", "CEILING", "DOORS_WINDOWS",
+  "PAINTING", "EXTERNAL_WORKS", "TESTING_COMMISSIONING", "SNAGGING", "HANDOVER",
+];
 
 interface Props {
   searchParams: Promise<{ page?: string; wbsStage?: string }>;
@@ -13,7 +25,8 @@ async function QcTemplatesPage({ searchParams }: Props) {
 
   const resolved = await searchParams;
   const page = parseInt(resolved.page || "1");
-  const wbsStage = resolved.wbsStage as any;
+  // Parameter query string divalidasi terhadap daftar enum WbsStage.
+  const wbsStage = WBS_STAGE_VALUES.find((stage) => stage === resolved.wbsStage);
 
   const initial = await getQcTemplates({ page, wbsStage, pageSize: 20 });
 

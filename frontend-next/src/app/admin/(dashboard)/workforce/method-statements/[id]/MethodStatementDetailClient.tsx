@@ -47,13 +47,15 @@ export default function MethodStatementDetailPage({ id }: Props) {
       try {
         const result = await getMethodStatement(id);
         setData(result);
-      } catch (err: any) {
+      } catch (err) {
+        // Error lokal bertipe `unknown`; `status` hanya ada pada AdminApiError.
         console.error("[MethodStatement] Load error:", err);
-        const errorMsg = err?.message || "Gagal memuat data";
-        if (err?.status === 404) {
+        const apiError = err as { status?: number; message?: string };
+        const errorMsg = apiError?.message || "Gagal memuat data";
+        if (apiError?.status === 404) {
           toast("Method statement tidak ditemukan", "error");
           router.push("/admin/workforce/method-statements");
-        } else if (err?.status === 401) {
+        } else if (apiError?.status === 401) {
           toast("Sesi berakhir. Silakan login ulang.", "error");
           router.push("/admin/login");
         } else {
@@ -73,8 +75,9 @@ export default function MethodStatementDetailPage({ id }: Props) {
       await deleteMethodStatement(data.id);
       toast("Method statement berhasil dihapus", "success");
       router.push("/admin/workforce/method-statements");
-    } catch (err: any) {
-      toast(err.message || "Gagal menghapus", "error");
+    } catch (err) {
+      // Error lokal bertipe `unknown`; pesan diambil dari instanceof Error.
+      toast(err instanceof Error ? err.message : "Gagal menghapus", "error");
     } finally {
       setDeleting(false);
       setShowDeleteDialog(false);

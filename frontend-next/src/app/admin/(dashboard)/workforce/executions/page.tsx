@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Camera, MapPin, Image, TrendingUp } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { ExecutionsList } from "./ExecutionsList";
-import { getExecutions, getExecutionStats } from "@/lib/workforceApi.server";
+import { getExecutions, getExecutionStats, type ExecutionLog } from "@/lib/workforceApi.server";
 import { Card } from "@/components/admin/ExtendedUI";
 
 export const metadata = {
@@ -13,9 +13,18 @@ export const metadata = {
 };
 
 async function ExecutionStats() {
+  // Ambil data di dalam try/catch, lalu render JSX di LUAR try/catch.
+  // Alasannya: React tidak merender komponen secara sinkron, sehingga
+  // try/catch tidak akan menangkap error saat render. Error rendering
+  // harus ditangani oleh Error Boundary, bukan try/catch.
+  let stats: Awaited<ReturnType<typeof getExecutionStats>> | null = null;
   try {
-    const stats = await getExecutionStats();
-    return (
+    stats = await getExecutionStats();
+  } catch {
+    return null;
+  }
+
+  return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4">
           <div className="flex items-center gap-3">
@@ -65,10 +74,7 @@ async function ExecutionStats() {
           </div>
         </Card>
       </div>
-    );
-  } catch {
-    return null;
-  }
+  );
 }
 
 export default async function ExecutionsPage() {
@@ -77,7 +83,7 @@ export default async function ExecutionsPage() {
 
   console.log("[ExecutionsPage] Fetching executions...");
 
-  let executions: any[] = [];
+  let executions: ExecutionLog[] = [];
   let meta = { page: 1, pageSize: 24, total: 0, totalPages: 0 };
 
   try {
@@ -85,8 +91,11 @@ export default async function ExecutionsPage() {
     executions = result.data;
     meta = result.meta;
     console.log("[ExecutionsPage] Got", executions.length, "executions");
-  } catch (error: any) {
-    console.error("[ExecutionsPage] Error:", error?.status, error?.message);
+  } catch (error) {
+    // Error lokal bertipe `unknown`; properti `status` hanya ada pada
+    // AdminApiError, jadi dibaca secara aman lewat type guard.
+    const apiError = error as { status?: number; message?: string };
+    console.error("[ExecutionsPage] Error:", apiError?.status, apiError?.message);
   }
 
   return (

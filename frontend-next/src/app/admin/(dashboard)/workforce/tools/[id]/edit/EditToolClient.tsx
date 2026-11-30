@@ -7,7 +7,7 @@ import { ArrowLeft, Save, Loader2, Image as ImageIcon, Upload, X, Plus } from "l
 import { PageHeader } from "@/components/admin/ui";
 import { Button, Card, Input, Select, Textarea, useToast } from "@/components/admin/ExtendedUI";
 import { getTool, updateTool, updateToolCondition, getToolPhotos, addToolPhoto, deleteToolPhoto, setPrimaryPhoto } from "@/lib/workforceApi";
-import type { MasterTool, ToolCondition, ToolPhoto } from "@/lib/workforceApi";
+import type { MasterTool, ToolCondition, ToolPhoto, ToolOwner } from "@/lib/workforceApi";
 import { PhotoGallery } from "@/components/admin/PhotoGallery";
 
 const CATEGORIES = [
@@ -32,7 +32,7 @@ const CONDITIONS: { value: ToolCondition; label: string; color: string }[] = [
   { value: "LOST", label: "Hilang", color: "bg-rose-500/10 text-rose-400 border-rose-500/30" },
 ];
 
-const OWNERS = [
+const OWNERS: Array<{ value: ToolOwner; label: string }> = [
   { value: "COMPANY", label: "Perusahaan" },
   { value: "PERSONAL", label: "Pribadi" },
   { value: "RENTED", label: "Sewa" },
@@ -61,7 +61,26 @@ export default function EditToolPage() {
   const [photoUrlDialog, setPhotoUrlDialog] = useState(false);
   const [newPhotoUrl, setNewPhotoUrl] = useState("");
 
-  const [form, setForm] = useState({
+  // `owner` bertipe ToolOwner agar nilai select langsung bisa dikirim
+  // ke API tanpa perlu cast ke `any`.
+  const [form, setForm] = useState<{
+    name: string;
+    category: string;
+    trade: string;
+    brand: string;
+    model: string;
+    serialNumber: string;
+    purchaseDate: string;
+    warrantyExpiry: string;
+    purchasePrice: string;
+    minQuantity: string;
+    unit: string;
+    owner: ToolOwner;
+    needsMaintenance: boolean;
+    maintenanceIntervalDays: string;
+    currentLocation: string;
+    notes: string;
+  }>({
     name: "",
     category: "general",
     trade: "",
@@ -121,6 +140,14 @@ export default function EditToolPage() {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
+  // Select kepemilikan memakai daftar OWNERS, jadi nilainya dijamin
+  // salah satu ToolOwner yang valid.
+  const handleOwnerChange = (value: string) => {
+    const owner = OWNERS.find((o) => o.value === value);
+    if (!owner) return;
+    setForm(prev => ({ ...prev, owner: owner.value }));
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -143,7 +170,7 @@ export default function EditToolPage() {
         purchasePrice: form.purchasePrice ? parseFloat(form.purchasePrice) : undefined,
         minQuantity: parseInt(form.minQuantity) || 1,
         unit: form.unit,
-        owner: form.owner as any,
+        owner: form.owner,
         needsMaintenance: form.needsMaintenance,
         maintenanceIntervalDays: form.maintenanceIntervalDays ? parseInt(form.maintenanceIntervalDays) : undefined,
         currentLocation: form.currentLocation || undefined,
@@ -393,7 +420,7 @@ export default function EditToolPage() {
             <Select
               label="Kepemilikan"
               value={form.owner}
-              onChange={(e) => handleChange("owner", e.target.value)}
+              onChange={(e) => handleOwnerChange(e.target.value)}
               options={OWNERS}
             />
           </div>

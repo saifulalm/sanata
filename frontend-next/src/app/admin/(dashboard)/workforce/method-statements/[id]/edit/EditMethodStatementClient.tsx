@@ -68,13 +68,15 @@ export default function EditMethodStatementPage({ id }: Props) {
           responsibleRoles: (data.responsibleRoles || []).join(", "),
           lessonLearned: data.lessonLearned || "",
         });
-      } catch (err: any) {
+      } catch (err) {
+        // Error lokal bertipe `unknown`; `status` hanya ada pada AdminApiError.
         console.error("[EditMethodStatement] Load error:", err);
-        const errorMsg = err?.message || "Gagal memuat data";
-        if (err?.status === 404) {
+        const apiError = err as { status?: number; message?: string };
+        const errorMsg = apiError?.message || "Gagal memuat data";
+        if (apiError?.status === 404) {
           toast("Method statement tidak ditemukan", "error");
           router.push("/admin/workforce/method-statements");
-        } else if (err?.status === 401) {
+        } else if (apiError?.status === 401) {
           toast("Sesi berakhir. Silakan login ulang.", "error");
           router.push("/admin/login");
         } else {
@@ -125,8 +127,9 @@ export default function EditMethodStatementPage({ id }: Props) {
         await updateMethodStatement(id, data);
         toast("Method statement berhasil diperbarui", "success");
         router.push("/admin/workforce/method-statements");
-      } catch (err: any) {
-        toast(err.message || "Gagal memperbarui method statement", "error");
+      } catch (err) {
+        // Error lokal bertipe `unknown`; pesan diambil dari instanceof Error.
+        toast(err instanceof Error ? err.message : "Gagal memperbarui method statement", "error");
       }
     });
   };

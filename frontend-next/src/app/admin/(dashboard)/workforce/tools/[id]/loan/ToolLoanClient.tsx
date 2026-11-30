@@ -148,9 +148,13 @@ export default function ToolLoanPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  // Use ref to avoid infinite loop from toast function changing on each render
+  // Use ref to avoid infinite loop from toast function changing on each render.
+  // Penugasan ke ref dilakukan di dalam effect (bukan saat render) karena
+  // React melarang menulis/membaca nilai ref saat render.
   const toastRef = useRef(toast);
-  toastRef.current = toast;
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const toolId = params.id as string;
 
@@ -252,7 +256,9 @@ export default function ToolLoanPage() {
   // Initial fetch on mount
   useEffect(() => {
     console.log("[ToolLoanPage] Mount/Remount - toolId:", toolId, "fetched:", fetchControlRef.current.hasFetched);
-    doFetch();
+    // Pengambilan data dijadwalkan lewat promise agar pemanggilan
+    // setState terjadi di luar badan effect (menghindari cascading render).
+    void Promise.resolve().then(() => doFetch());
 
     return () => {
       console.log("[ToolLoanPage] Cleanup - cancelling pending fetches");
@@ -337,8 +343,18 @@ export default function ToolLoanPage() {
     });
   };
 
+  // Waktu acuan disimpan di state dan diperbarui berkala agar
+  // perhitungan durasi peminjaman tetap murni (tidak memanggil fungsi
+  // impure seperti Date.now() langsung saat render).
+  const [now, setNow] = useState(() => new Date().getTime());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date().getTime()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   const getDaysBorrowed = (issuedAt: string) => {
-    const days = Math.floor((Date.now() - new Date(issuedAt).getTime()) / (1000 * 60 * 60 * 24));
+    const days = Math.floor((now - new Date(issuedAt).getTime()) / (1000 * 60 * 60 * 24));
     return days;
   };
 

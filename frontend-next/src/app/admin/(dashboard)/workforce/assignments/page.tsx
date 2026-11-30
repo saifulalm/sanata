@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Briefcase } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { AssignmentsBoard } from "./AssignmentsBoard";
-import { getAssignments } from "@/lib/workforceApi.server";
+import { getAssignments, type JobAssignment } from "@/lib/workforceApi.server";
 
 export const metadata = {
   title: "Penugasan Pekerjaan - SANTRA",
@@ -17,7 +17,7 @@ export default async function AssignmentsPage() {
 
   console.log("[AssignmentsPage] Fetching assignments...");
 
-  let assignments: any[] = [];
+  let assignments: JobAssignment[] = [];
   let meta = { page: 1, pageSize: 20, total: 0, totalPages: 0 };
 
   try {
@@ -25,8 +25,10 @@ export default async function AssignmentsPage() {
     assignments = result.data;
     meta = result.meta;
     console.log("[AssignmentsPage] Got", assignments.length, "assignments");
-  } catch (error: any) {
-    console.error("[AssignmentsPage] Error fetching assignments:", error?.status, error?.message);
+  } catch (error) {
+    // Error lokal bertipe `unknown`; `status` hanya ada pada AdminApiError.
+    const apiError = error as { status?: number; message?: string };
+    console.error("[AssignmentsPage] Error fetching assignments:", apiError?.status, apiError?.message);
     // Don't throw, show empty state instead
   }
 

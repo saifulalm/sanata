@@ -258,8 +258,18 @@ export function LoansList({
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
   });
 
+  // Waktu acuan disimpan di state dan diperbarui berkala supaya
+  // perhitungan durasi peminjaman tetap murni (tidak memanggil
+  // fungsi impure seperti Date.now() langsung saat render).
+  const [now, setNow] = useState(() => new Date().getTime());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date().getTime()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
   const getDaysBorrowed = (issuedAt: string) => {
-    return Math.floor((Date.now() - new Date(issuedAt).getTime()) / (1000 * 60 * 60 * 24));
+    return Math.floor((now - new Date(issuedAt).getTime()) / (1000 * 60 * 60 * 24));
   };
 
   const filteredLoans = loans.filter((l) => {

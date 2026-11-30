@@ -89,8 +89,9 @@ export default function NewQcTemplatePage() {
         await createQcTemplate(data);
         toast("QC Template berhasil dibuat", "success");
         router.push("/admin/workforce/qc-templates");
-      } catch (err: any) {
-        toast(err.message || "Gagal membuat template", "error");
+      } catch (err) {
+        // Error lokal bertipe `unknown`; pesan diambil dari instanceof Error.
+        toast(err instanceof Error ? err.message : "Gagal membuat template", "error");
       }
     });
   };

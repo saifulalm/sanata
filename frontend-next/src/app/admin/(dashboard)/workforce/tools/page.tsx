@@ -13,15 +13,24 @@ export const metadata = {
 };
 
 async function ToolStats() {
+  // Pengambilan data dipisah dari render JSX: React merender komponen
+  // secara asinkron sehingga error saat render tidak bisa ditangkap
+  // try/catch (error rendering ditangani Error Boundary).
+  let stats: Awaited<ReturnType<typeof getToolStats>> | null = null;
+  let upcomingMaintenance: Awaited<ReturnType<typeof getUpcomingMaintenance>> = [];
+
   try {
-    const [stats, upcomingMaintenance] = await Promise.all([
+    [stats, upcomingMaintenance] = await Promise.all([
       getToolStats(),
       getUpcomingMaintenance(7).catch(() => []),
     ]);
+  } catch {
+    return null;
+  }
 
-    const overdueCount = upcomingMaintenance.filter(m => m.isOverdue).length;
+  const overdueCount = upcomingMaintenance.filter(m => m.isOverdue).length;
 
-    return (
+  return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Tools */}
         <Card className="p-4">
@@ -77,23 +86,28 @@ async function ToolStats() {
           </div>
         </Card>
       </div>
-    );
-  } catch {
-    return null;
-  }
+  );
 }
 
 async function MaintenanceAlerts() {
+  // Sama seperti ToolStats: data diambil dulu, JSX dirender di luar
+  // try/catch supaya error rendering ditangani Error Boundary.
+  let upcomingMaintenance: Awaited<ReturnType<typeof getUpcomingMaintenance>> = [];
+
   try {
-    const upcomingMaintenance = await getUpcomingMaintenance(7);
-    const overdueItems = upcomingMaintenance.filter(m => m.isOverdue);
-    const upcomingItems = upcomingMaintenance.filter(m => !m.isOverdue).slice(0, 3);
+    upcomingMaintenance = await getUpcomingMaintenance(7);
+  } catch {
+    return null;
+  }
 
-    if (overdueItems.length === 0 && upcomingItems.length === 0) {
-      return null;
-    }
+  const overdueItems = upcomingMaintenance.filter(m => m.isOverdue);
+  const upcomingItems = upcomingMaintenance.filter(m => !m.isOverdue).slice(0, 3);
 
-    return (
+  if (overdueItems.length === 0 && upcomingItems.length === 0) {
+    return null;
+  }
+
+  return (
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-3">
           <Calendar size={16} className="text-amber-400" />
@@ -122,10 +136,7 @@ async function MaintenanceAlerts() {
           ))}
         </div>
       </Card>
-    );
-  } catch {
-    return null;
-  }
+  );
 }
 
 export default async function ToolsPage() {

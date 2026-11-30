@@ -18,14 +18,19 @@ export default async function EditWorkerPage({ params }: Props) {
 
   const { id } = await params;
 
+  // Pengambilan data dipisah dari render JSX: React merender komponen
+  // secara asinkron sehingga error saat render tidak bisa ditangkap
+  // try/catch (error rendering ditangani Error Boundary).
+  let worker: Awaited<ReturnType<typeof getWorker>> | null = null;
   try {
-    const worker = await getWorker(id);
-    return (
-      <div className="space-y-6">
-        <WorkerForm worker={worker} isEdit />
-      </div>
-    );
+    worker = await getWorker(id);
   } catch {
     notFound();
   }
+
+  return (
+    <div className="space-y-6">
+      <WorkerForm worker={worker} isEdit />
+    </div>
+  );
 }

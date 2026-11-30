@@ -61,8 +61,9 @@ export default function QcTemplateDetailPage({ id }: Props) {
       await deleteQcTemplate(id);
       toast("Template berhasil dihapus", "success");
       router.push("/admin/workforce/qc-templates");
-    } catch (err: any) {
-      toast(err.message || "Gagal menghapus", "error");
+    } catch (err) {
+      // Error lokal bertipe `unknown`; pesan diambil dari instanceof Error.
+      toast(err instanceof Error ? err.message : "Gagal menghapus", "error");
     } finally {
       setDeleting(false);
       setShowDeleteDialog(false);

@@ -77,8 +77,9 @@ export default function NewMethodStatementPage() {
         await createMethodStatement(data);
         toast("Method statement berhasil dibuat", "success");
         router.push("/admin/workforce/method-statements");
-      } catch (err: any) {
-        toast(err.message || "Gagal membuat method statement", "error");
+      } catch (err) {
+        // Error lokal bertipe `unknown`; pesan diambil dari instanceof Error.
+        toast(err instanceof Error ? err.message : "Gagal membuat method statement", "error");
       }
     });
   };

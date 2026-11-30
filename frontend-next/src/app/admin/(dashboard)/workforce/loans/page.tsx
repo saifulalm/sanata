@@ -13,9 +13,17 @@ export const metadata = {
 };
 
 async function LoanStats() {
+  // Pengambilan data dipisah dari render JSX: React merender komponen
+  // secara asinkron sehingga error saat render tidak bisa ditangkap
+  // try/catch (error rendering ditangani Error Boundary).
+  let stats: Awaited<ReturnType<typeof getToolStats>> | null = null;
   try {
-    const stats = await getToolStats();
-    return (
+    stats = await getToolStats();
+  } catch {
+    return null;
+  }
+
+  return (
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
         <Card className="p-4">
           <div className="flex items-center gap-3">
@@ -53,10 +61,7 @@ async function LoanStats() {
           </div>
         </Card>
       </div>
-    );
-  } catch {
-    return null;
-  }
+  );
 }
 
 export default async function LoansPage() {

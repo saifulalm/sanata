@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Users } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { WorkersTable } from "./WorkersTable";
-import { getWorkers } from "@/lib/workforceApi.server";
+import { getWorkers, type Worker } from "@/lib/workforceApi.server";
 
 export const metadata = {
   title: "Database Tenaga Kerja - SANTRA",
@@ -17,7 +17,7 @@ export default async function WorkersPage() {
 
   console.log("[WorkersPage] Fetching workers...");
 
-  let workers: any[] = [];
+  let workers: Worker[] = [];
   let meta = { page: 1, pageSize: 20, total: 0, totalPages: 0 };
 
   try {
@@ -25,8 +25,10 @@ export default async function WorkersPage() {
     workers = result.data;
     meta = result.meta;
     console.log("[WorkersPage] Got", workers.length, "workers");
-  } catch (error: any) {
-    console.error("[WorkersPage] Error:", error?.status, error?.message);
+  } catch (error) {
+    // Error lokal bertipe `unknown`; `status` hanya ada pada AdminApiError.
+    const apiError = error as { status?: number; message?: string };
+    console.error("[WorkersPage] Error:", apiError?.status, apiError?.message);
   }
 
   return (
