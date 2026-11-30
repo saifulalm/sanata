@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCheck, Loader2, MessagesSquare, Send, Wifi, WifiOff } from "lucide-react";
-import { Badge, EmptyState, Panel, PageHeader, Th, Td, Toolbar } from "@/components/admin/ui";
+import { Badge, EmptyState, Panel, PageHeader, Toolbar } from "@/components/admin/ui";
 import {
   getAdminMessages,
   markAdminConversationRead,
@@ -95,14 +95,11 @@ function ConversationThread({
   detail,
   convId,
   realtimeMessages,
-  isRealtime,
 }: {
   detail: AdminConversationDetail;
   convId: string;
   /** Pesan yang masuk lewat socket realtime (bukan dari REST). */
   realtimeMessages: AdminMessage[];
-  /** Status koneksi realtime — ditampilkan sebagai indikator. */
-  isRealtime: boolean;
 }) {
   const [loadedMessages, setLoadedMessages] = useState<AdminMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -111,10 +108,17 @@ function ConversationThread({
   const [isPending, startTransition] = useTransition();
 
   // Pesan dimuat saat percakapan yang dipilih berubah.
+  //
+  // Penulisan state awal (reset daftar pesan + flag loading) ditunda ke
+  // microtask. Kalau ditulis langsung di body efek, React memicu render
+  // berantai — menundanya ke microtask menjaga hanya satu render tambahan.
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
-    setLoadedMessages([]);
+
+    queueMicrotask(() => {
+      setIsLoading(true);
+      setLoadedMessages([]);
+    });
 
     void (async () => {
       try {
@@ -335,8 +339,13 @@ export default function AdminConversationsBoard({
 
   // Pesan lama dibersihkan saat pindah percakapan supaya tidak bocor ke
   // thread lain.
+  //
+  // Penulisan state ditunda ke microtask supaya tidak memicu render
+  // berantai; lihat catatan pola yang sama di atas.
   useEffect(() => {
-    setRealtimeMessages([]);
+    queueMicrotask(() => {
+      setRealtimeMessages([]);
+    });
   }, [currentId]);
 
   // Sinkronkan daftar percakapan lokal dengan prop dari server.
@@ -346,18 +355,22 @@ export default function AdminConversationsBoard({
   // yang lebih baru (mis. percakapan baru, judul yang diperbarui) — tapi
   // state lokal tetap menampilkan versi lama.
   useEffect(() => {
-    setConvList(conversations);
+    queueMicrotask(() => {
+      setConvList(conversations);
+    });
   }, [conversations]);
 
   // Membuka percakapan berarti PM sudah membaca — badge unread untuk
   // percakapan itu langsung dinolkan supaya tidak stale sampai reload.
   useEffect(() => {
     if (!currentId) return;
-    setConvList((prev) =>
-      prev.map((conv) =>
-        conv.id === currentId ? { ...conv, unreadPMCount: 0 } : conv
-      )
-    );
+    queueMicrotask(() => {
+      setConvList((prev) =>
+        prev.map((conv) =>
+          conv.id === currentId ? { ...conv, unreadPMCount: 0 } : conv
+        )
+      );
+    });
   }, [currentId]);
 
   const handleSelect = (id: string) => {
@@ -423,7 +436,6 @@ export default function AdminConversationsBoard({
                   detail={detail}
                   convId={currentId}
                   realtimeMessages={realtimeMessages}
-                  isRealtime={isConnected}
                 />
               ) : (
                 <p className="py-16 text-center text-xs text-charcoal-500">
