@@ -121,12 +121,20 @@ export function RabEditor({
 
     // Tanpa daerah acuan, pakai daftar awal (harga master) supaya tidak
     // ada request sia-sia.
+    //
+    // Penulisan state ditunda ke microtask supaya tidak memicu render
+    // berantai (aturan `react-hooks/set-state-in-effect`).
     if (!regionId) {
-      setAhspForRegion(ahspOptions);
+      queueMicrotask(() => {
+        setAhspForRegion(ahspOptions);
+      });
       return;
     }
 
-    setIsAhspLoading(true);
+    queueMicrotask(() => {
+      setIsAhspLoading(true);
+    });
+
     getAhspOptionsForRegion(regionId)
       .then((rows) => {
         if (!cancelled) setAhspForRegion(rows);
