@@ -67,6 +67,8 @@ const RENCANA_KONKRET: string[] = [
   "renovasi", "renovasi kamar", "biaya bangun", "biaya renovasi",
   "bangun 2 rumah", "butuh rab", "luas tanah", "luas bangunan", "denah",
   "desain rumah", "punya rencana", "renovat", "budget",
+  // Orangnya yang sedang membangun — lead proyek yang konkret.
+  "saya bangun", "bangun ruko",
 ];
 
 /**
@@ -128,14 +130,18 @@ const PENANDA_NEGATIF: string[] = [
  * Penanda konten INSTRUKSIONAL — orang sedang membaca/membagikan
  * tutorial, bukan sedang membangun.
  *
- * "10 tips bangun rumah murah untuk pemula" bukan lead: yang bicara
- * adalah penulis artikel. Kata "cara", "panduan", dan "tutorial" dipakai
- * sebagai penanda negatif dengan batas kata supaya tak menabrak kata
- * lain (mis. "caranya" tetap boleh).
+ * "10 tips bangun rumah murah untuk inception" bukan lead: yang bicara
+ * adalah penulis artikel.
+ *
+ * Hanya KATA NOMINA FIRMATANG yang boleh jadi penanda: "tips",
+ * "panduan", "tutorial", "checklist", "contoh". Kata "cara" dan
+ * "aplikasi" sengaja DIHAPUS — keduanya bukan penanda artikel yang
+ * andal: "Cara saya bangun rumah" adalah lead orang yang sedang
+ * membangun, dan "Aplikasi epoxy lantai untuk renovasi kamar" adalah
+ * orang yang sedang mengerjakan proyek.
  */
 const PENANDA_INSTRUKSIONAL: string[] = [
-  "tips", "cara", "panduan", "tutorial", "contoh", "checklist", "aplikasi",
-  "ide ",
+  "tips", "panduan", "tutorial", "checklist", "contoh", "ide ",
 ];
 
 /**
@@ -146,8 +152,9 @@ const PENANDA_INSTRUKSIONAL: string[] = [
  * = judul artikel.
  */
 const PENANDA_ANGGARAN: string[] = [
-  "budget", "juta", "jt", "miliar", "milyar", "luas", "lantai", "m2", "m²",
-  "meter", "rupiah", "angsuran", "harga",
+  "budget", "borongan", "anggaran", "rencana biaya", "juta", "jt", "miliar",
+  "milyar", "luas", "luas tanah", "m2", "m²", "meter", "rupiah", "angsuran",
+  "perkiraan",
 ];
 
 /**
@@ -156,9 +163,13 @@ const PENANDA_ANGGARAN: string[] = [
  * "jt" jangan sampai nyangkut di kata lain, dan "m²" TIDAK boleh memakai
  * batas kata: superscript dua bukan karakter kata dalam Regex, sehingga
  * pola "\bm²\b" tak pernah cocok — "m²" karena itu dicocokkan polos.
+ *
+ * "m2" juga dicocokkan POLOS (tan'spa batas kata) supaya "100m2" dan
+ * "100 m2" diperlakukan sama. "harga" tidak ada di sini karena "harga"
+ * bukan lagi penanda anggaran.
  */
 const PENANDA_ANGGARAN_BATAS_KATA: string[] = [
-  "jt", "juta", "luas", "lantai", "m2", "meter", "harga",
+  "jt", "juta", "luas", "meter",
 ];
 
 /**
@@ -182,7 +193,17 @@ const TOKEN_KONSTRUKSI: string[] = [
   "rumah", "kamar", "dapur", "atap", "pondasi", "lantai", "denah", "keramik",
   "plafon", "ruang", "dinding", "semen", "bata", "mandor", "tukang", "beton",
   "proyek", "bongkar", "pembongkaran", "luas tanah", "rubble", "gudang",
-  "pabrik", "perumers",
+  "pabrik", "perumers", "kitchen", "toilet", "ruko",
+];
+
+/**
+ * Kata kendaraan — "lantai" yang diikuti salah satu kata ini BUKAN objek
+ * bangunan, melainkan lantai kendaraan ("lantai mobil", "lantai truck",
+ * "lantai bus"). Token "lantai" tetap dipakai, tapi dikecualikan untuk
+ * kombinasi ini supaya "Renovasi lantai mobil" tak terbaca sebagai signal.
+ */
+const KATA_KENDARAAN: string[] = [
+  "mobil", "truck", "truk", "bus", "motor", "van",
 ];
 
 /**
@@ -203,6 +224,11 @@ const TOKEN_BATAS_KATA: string[] = [
  */
 function adaTokenKonstruksi(haystack: string): boolean {
   return TOKEN_KONSTRUKSI.some((token) => {
+    // "lantai" hanya sah bila bukan lantai kendaraan ("lantai mobil").
+    if (token === "lantai") {
+      const polaKendaraan = KATA_KENDARAAN.map(escapeRegExp).join("|");
+      return new RegExp(`\\blantai\\b(?!\\s+(?:${polaKendaraan})\\b)`).test(haystack);
+    }
     if (TOKEN_BATAS_KATA.includes(token)) {
       return new RegExp(`\\b${escapeRegExp(token)}\\b`).test(haystack);
     }

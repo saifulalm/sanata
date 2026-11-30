@@ -230,3 +230,75 @@ describe("extractLocation — duplikasi kota sudah dirapikan", () => {
     expect(extractLocation("Bangun di Kulon Progo")).toBe("kulon progo");
   });
 });
+
+/**
+ * REGRESI FIX ROUND 3 (Tahap B3).
+ *
+ * Enam masalah yang ditemukan setelah fix round 2:
+ * (1) "cara" & "aplikasi" terlalu agresif sebagai penanda instruksional —
+ *     padahal "Cara saya bangun rumah" adalah lead orang yang sedang
+ *     membangun, bukan artikel.
+ * (2) "harga" sebagai penanda anggaran membuat artikel harga bangunan
+ *     ("Harga bangun rumah 2025 terbaru") terbaca sebagai signal.
+ * (3) "m2" dicocokkan dengan batas kata sehingga "100m2" tak terdeteksi.
+ * (4) Token "lantai" ikut nyangkut di "lantai mobil".
+ * (5) Token objek bangunan bermakna (kitchen/toilet/ruko/gudang/pabrik)
+ *     ikut dibuang sehingga "Renovasi kitchen" tak terbaca.
+ * (6) Batas kata token belum diuji nyata ("diameter", "menyatap").
+ */
+describe("isProjectSignal — fix round 3", () => {
+  it("tidak menganggap 'cara' sebagai penanda instruksional", () => {
+    expect(isProjectSignal("Cara saya bangun rumah")).toBe(true);
+    expect(isProjectSignal("Cara saya renovasi kamar")).toBe(true);
+  });
+
+  it("tidak menganggap 'aplikasi' sebagai penanda instruksional", () => {
+    expect(isProjectSignal("Aplikasi epoxy lantai untuk renovasi kamar")).toBe(true);
+  });
+
+  it("tetap menolak konten instruksional berbasis kata nomina", () => {
+    expect(isProjectSignal("10 tips renovasi kamar murah untuk pemula")).toBe(false);
+    expect(isProjectSignal("Panduan lengkap membangun rumah dari pondasi sampai atap")).toBe(
+      false,
+    );
+  });
+
+  it("tidak memakai 'harga' sebagai penanda anggaran", () => {
+    expect(isProjectSignal("Harga bangun rumah 2025 terbaru")).toBe(false);
+    expect(isProjectSignal("Harga rumah baru di Bandung")).toBe(false);
+  });
+
+  it("tetap menerima penyebutan anggaran yang sah", () => {
+    expect(isProjectSignal("Budget bangun rumah 300 juta")).toBe(true);
+    expect(isProjectSignal("Bangun rumah borongan 300 juta")).toBe(true);
+  });
+
+  it("mengenali 'm2' tanpa batas kata", () => {
+    expect(isProjectSignal("Bangun rumah 100m2")).toBe(true);
+    expect(isProjectSignal("Bangun rumah 100 m2")).toBe(true);
+    expect(isProjectSignal("Bangun rumah 50m2")).toBe(true);
+  });
+
+  it("tidak menghitung 'lantai' yang diikuti kata kendaraan sebagai token", () => {
+    expect(isProjectSignal("Renovasi lantai mobil")).toBe(false);
+    expect(isProjectSignal("Sedang renovasi lantai mobil")).toBe(false);
+  });
+
+  it("tetap menghitung 'lantai' sebagai objek bangunan", () => {
+    expect(isProjectSignal("Renovasi lantai atas")).toBe(true);
+    expect(isProjectSignal("Renovasi lantai rumah")).toBe(true);
+  });
+
+  it("memulihkan token objek bangunan yang terhapus", () => {
+    expect(isProjectSignal("Renovasi kitchen")).toBe(true);
+    expect(isProjectSignal("Renovasi toilet")).toBe(true);
+    expect(isProjectSignal("Bangun ruko dua lantai")).toBe(true);
+    expect(isProjectSignal("Renovasi bridal makeup studio")).toBe(false);
+  });
+
+  it("menegakkan batas kata token", () => {
+    expect(isProjectSignal("Renovasi diameter")).toBe(false);
+    expect(isProjectSignal("Diameter 10 meter")).toBe(false);
+    expect(isProjectSignal("Sedang menyataplap")).toBe(false);
+  });
+});
