@@ -269,12 +269,16 @@ model BroadcastChannelConnection {
   marketingCampaigns MarketingCampaign[]
   socialAccount   SocialAccount?            @relation(fields: [socialAccountId], references: [id])
   deliveries      BroadcastDelivery[]
+  /// Registry akun terpadu (sisi-many: satu akun bisa dipakai di beberapa koneksi).
+  channelAccountId String?
+  channelAccount   ChannelAccount? @relation(fields: [channelAccountId], references: [id], onDelete: SetNull)
 
   @@unique([channel, accountKey])
   @@index([channel, isEnabled])
   @@index([channel, provider])
   @@index([channel, isPrimary, priority])
   @@index([socialAccountId])
+  @@index([channelAccountId])
 }
 
 model BroadcastCampaign {
@@ -391,6 +395,8 @@ model SocialAccount {
   posts          SocialPost[]
   /// Akun Growth Engine yang memakai akun ini untuk scraping/publish.
   automationAccounts SocialAutomationAccount[]
+  /// Registry akun terpadu — FK-nya berada di sisi `ChannelAccount`.
+  channelAccount ChannelAccount?
 
   @@unique([platform, username])
   @@index([platform, sessionStatus])
@@ -780,10 +786,44 @@ model SocialAutomationAccount {
   updatedAt DateTime @updatedAt
 
   socialAccount SocialAccount? @relation(fields: [socialAccountId], references: [id])
+  /// Registry akun terpadu — FK-nya berada di sisi `ChannelAccount`.
+  channelAccount ChannelAccount?
 
   @@unique([platform, username])
   @@index([platform, status])
   @@map("social_automation_accounts")
+}
+
+/// Registry akun terpadu — satu baris = satu identitas akun kanal.
+model ChannelAccount {
+  id           String               @id @default(cuid())
+  platform     ChannelPlatform
+  /// Handle/identitas tanpa "@". Unik per platform.
+  username     String
+  displayName  String?
+  /// Label internal milik admin.
+  label        String?
+  /// Cache status gabungan. **Bukan sumber kebenaran** — nilainya selalu
+  /// dihitung ulang saat baca dari status child (lihat status.ts).
+  status       ChannelAccountStatus @default(DISCONNECTED)
+  /// Sumber baris ini: "manual" | "backfill" | "social_account" | "automation_account" | "broadcast_connection".
+  origin       String               @default("manual")
+  notes        String?              @db.Text
+
+  /// Tautan ke data spesifik per modul (satu legacy row = satu registry row).
+  socialAccountId     String?          @unique
+  socialAccount       SocialAccount?   @relation(fields: [socialAccountId], references: [id], onDelete: SetNull)
+  automationAccountId String?          @unique
+  automationAccount   SocialAutomationAccount? @relation(fields: [automationAccountId], references: [id], onDelete: SetNull)
+  /// Koneksi broadcast (bisa banyak: satu akun dipakai di beberapa kanal).
+  broadcastConnections BroadcastChannelConnection[]
+
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([platform, username])
+  @@index([platform, status])
+  @@map("channel_accounts")
 }
 
 /// Post trending yang ditemukan oleh Social Radar.
@@ -2943,6 +2983,26 @@ enum SocialSessionStatus {
   DISCONNECTED
   CONNECTED
   ERROR
+}
+
+/// Identitas tunggal untuk sebuah akun kanal.
+enum ChannelPlatform {
+  INSTAGRAM
+  THREADS
+  FACEBOOK
+  WHATSAPP
+  TELEGRAM
+  EMAIL
+}
+
+/// Status gabungan sebuah akun kanal.
+enum ChannelAccountStatus {
+  /// Semua tautan sehat.
+  ACTIVE
+  /// Ada tautan yang bermasalah (sesi expired, checkpoint, rate limit).
+  DEGRADED
+  /// Tidak ada kredensial sama sekali.
+  DISCONNECTED
 }
 
 /// Sumber tempat topik ditemukan saat pencarian riset.
