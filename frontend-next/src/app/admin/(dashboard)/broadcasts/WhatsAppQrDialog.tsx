@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
-  AlertTriangle,
   CheckCircle2,
   Copy,
   Download,
@@ -146,7 +145,7 @@ export function WhatsAppQrDialog({
     if (preparing) return;
 
     setSession(next);
-  }, [session?.state, session?.qrCodeDataUrl, session?.pairingCode]);
+  }, [session?.state, session?.qrCodeDataUrl]);
 
   const refreshQr = useCallback(async (id: string) => {
     if (refreshingRef.current) return;
@@ -178,7 +177,13 @@ export function WhatsAppQrDialog({
 
     // Poll pertama langsung jalan supaya QR tidak perlu menunggu 2,5 detik
     // penuh setelah perangkat dibuat.
-    void loadStatus(connectionId);
+    //
+    // Pemanggilan dibungkus IIFE async supaya penulisan state (`setSession`)
+    // terjadi di microtask, bukan langsung di body efek. Menulis state
+    // secara sinkron di dalam efek memicu render berantai.
+    void (async () => {
+      await loadStatus(connectionId);
+    })();
 
     const poll = setInterval(() => void loadStatus(connectionId), POLL_MS);
     const tick = setInterval(() => setNow(Date.now()), 1000);

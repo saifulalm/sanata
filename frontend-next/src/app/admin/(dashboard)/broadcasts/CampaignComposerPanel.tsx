@@ -362,7 +362,7 @@ export function CampaignComposerPanel({
           </button>
           <p className="inline-flex items-center gap-1.5 text-[11px] text-charcoal-500">
             <Info size={12} />
-            Draft tersimpan di antrean. Tekan "Kirim" pada item antrean untuk
+            Draft tersimpan di antrean. Tekan {"Kirim"} pada item antrean untuk
             benar-benar mengirim.
           </p>
         </div>

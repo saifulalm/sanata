@@ -81,29 +81,36 @@ export function CampaignDeliveryPanel({
    * sudah diganti admin.
    */
   const load = useCallback(
-    (nextStatus: BroadcastDeliveryStatus | "ALL") => {
+    async (nextStatus: BroadcastDeliveryStatus | "ALL") => {
       setError(null);
-      startTransition(async () => {
-        const result = await getBroadcastCampaignDeliveriesAction(
-          campaign.id,
-          nextStatus === "ALL" ? undefined : nextStatus,
-        );
-        if (result.data) {
-          setDeliveries(result.data.deliveries);
-          setCounts(result.data.counts);
-        } else {
-          setError(result.message ?? "Gagal memuat detail pengiriman.");
-        }
-      });
+      const result = await getBroadcastCampaignDeliveriesAction(
+        campaign.id,
+        nextStatus === "ALL" ? undefined : nextStatus,
+      );
+      if (result.data) {
+        setDeliveries(result.data.deliveries);
+        setCounts(result.data.counts);
+      } else {
+        setError(result.message ?? "Gagal memuat detail pengiriman.");
+      }
     },
     [campaign.id],
   );
 
   // Muat awal saat komponen dipasang atau kampanye berganti.
-  // `useEffect` (bukan setState saat render) supaya tidak memicu render
-  // berantai dan tidak melanggar aturan hooks React.
+  //
+  // Pemanggilan dibungkus IIFE async supaya penulisan state terjadi di
+  // microtask, bukan langsung di body efek. Menulis state secara sinkron
+  // di dalam efek memicu render berantai yang membebani browser.
   useEffect(() => {
-    load("ALL");
+    void (async () => {
+      // Ditunda satu microtask supaya penulisan state di dalam `load`
+      // (mis. reset error) tidak terjadi sinkron di body efek.
+      await Promise.resolve();
+      startTransition(async () => {
+        await load("ALL");
+      });
+    })();
   }, [load]);
 
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
@@ -213,7 +220,9 @@ export function CampaignDeliveryPanel({
                   type="button"
                   onClick={() => {
                     setStatus(filter.value);
-                    load(filter.value);
+                    startTransition(async () => {
+                      await load(filter.value);
+                    });
                   }}
                   className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] transition ${
                     isActive
@@ -230,7 +239,11 @@ export function CampaignDeliveryPanel({
 
           <button
             type="button"
-            onClick={() => load(status)}
+            onClick={() => {
+              startTransition(async () => {
+                await load(status);
+              });
+            }}
             disabled={isPending}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-charcoal-300 transition hover:text-white disabled:opacity-50"
             title="Muat ulang detail"

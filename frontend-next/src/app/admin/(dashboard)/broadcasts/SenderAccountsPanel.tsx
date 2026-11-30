@@ -16,7 +16,6 @@
 
 import { useMemo, useState, useTransition } from "react";
 import {
-  ChevronDown,
   ChevronUp,
   Plug,
   Power,
@@ -333,7 +332,7 @@ function ConnectionCard({
   const [state, setState] = useState<BroadcastActionState>(initialState);
   const [isPending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { ask, dialogProps } = useConfirm(isPending);
+  const { dialogProps } = useConfirm(isPending);
   const tone = CONNECTION_STATUS_TONES[connection.status];
   const isOpenwaProvider = connection.provider === "WHATSAPP_OPENWA";
 
@@ -512,7 +511,7 @@ export function SenderAccountsPanel({
         </p>
         <p className="mx-auto mt-1 max-w-md text-xs text-charcoal-400">
           Tambahkan akun WhatsApp lewat pemindaian QR, atau akun Email/Telegram
-          dari bagian "Tambah akun manual".
+          dari bagian {"Tambah akun manual"}.
         </p>
       </div>
     );
@@ -560,10 +559,26 @@ export function AddConnectionPanel({
 }) {
   const [channel, setChannel] = useState<string>("EMAIL");
   const [provider, setProvider] = useState<string>("EMAIL_SMTP");
+  // Kunci akun untuk koneksi baru.
+  //
+  // Nilai di sini TIDAK boleh dihitung saat render karena `Date.now()` adalah
+  // fungsi impurity — memanggilnya saat render membuat hasil render tidak
+  // stabil. Kunci yang benar-benar dikirim ke server dibuat ulang saat
+  // admin menekan tombol simpan (lihat `handleSubmit`), sehingga setiap
+  // koneksi baru tetap mendapat kunci yang unik.
+  const [accountKey, setAccountKey] = useState<string>("");
   const [state, setState] = useState<BroadcastActionState>(initialState);
   const [isPending, startTransition] = useTransition();
 
   const handleSubmit = (formData: FormData) => {
+    // Kunci akun dibuat saat submit supaya setiap koneksi baru mendapat
+    // kunci unik (database punya batas unik pada channel + accountKey).
+    // Pembuatan dilakukan di event handler, bukan saat render, agar
+    // `Date.now()` tidak dipanggil di jalur render.
+    const freshAccountKey = `${channel.toLowerCase()}-${Date.now()}`;
+    setAccountKey(freshAccountKey);
+    formData.set("accountKey", freshAccountKey);
+
     startTransition(async () => {
       // Server action bisa dipanggil langsung sebagai fungsi biasa —
       // argumen pertama adalah state sebelumnya (dipakai `useActionState`),
@@ -658,7 +673,7 @@ export function AddConnectionPanel({
         </label>
       ) : null}
 
-      <input type="hidden" name="accountKey" value={`${channel.toLowerCase()}-${Date.now()}`} />
+      <input type="hidden" name="accountKey" value={accountKey} />
 
       {state.status !== "idle" && state.message && (
         <p

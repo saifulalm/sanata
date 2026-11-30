@@ -98,7 +98,7 @@ function CampaignCard({
       {hasFailures && (
         <p className="mt-3 flex items-start gap-2 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-2 text-[11px] text-red-200">
           <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-          {campaign.stats.failed} penerima gagal dikirimi. Buka "Detail pengiriman"
+          {campaign.stats.failed} penerima gagal dikirimi. Buka {"Detail pengiriman"}
           untuk melihat alasannya.
         </p>
       )}
