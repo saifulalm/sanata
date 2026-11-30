@@ -35,6 +35,7 @@ import socialTopicRoutes from "@/routes/socialTopic.routes";
 import adminNotificationRoutes from "@/routes/adminNotification.routes";
 import apiCredentialRoutes from "@/routes/apiCredential.routes";
 import growthEngineRoutes from "@/routes/growthEngine.routes";
+import accountRegistryRoutes from "@/routes/accountRegistry.routes";
 import { createOpenwaEventsRouter } from "@/routes/openwaWebhook.routes";
 import { createSocialEventsRouter } from "@/routes/socialWebhook.routes";
 import { requireAuth, requireRole } from "@/middleware/auth";
@@ -108,6 +109,10 @@ router.use("/api-credentials", apiCredentialRoutes);
 
 // Growth Engine — Social Radar + Omnichannel Broadcast (WA & SEO sosial).
 router.use("/growth-engine", growthEngineRoutes);
+
+// Registry akun terpadu — satu identitas untuk akun media sosial, Growth
+// Engine, dan koneksi broadcast.
+router.use("/accounts", accountRegistryRoutes);
 
 // Jejak event inbound WhatsApp OpenWA — Admin (JWT + role).
 // Endpoint penerimaan delivery-nya ada di app.ts (tanpa JWT, pakai HMAC).
