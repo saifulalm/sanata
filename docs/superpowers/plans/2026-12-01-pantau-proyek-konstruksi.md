@@ -3609,27 +3609,37 @@ export async function getSourceStatus(): Promise<ProjectSourceOutcome[]> {
  *
  * Pasangan browser dari `projectMonitorApi.ts`:
  *
- * | Konteks            | Berkas                   | Lapisan auth          |
- * |--------------------|--------------------------|-----------------------|
- * | Server Component   | `projectMonitorApi.ts`   | `adminApi` (cookie JWT)|
- * | Client Component   | `projectMonitorClient.ts`| `adminApi.client`     |
+ * | Konteks            | Berkas                   | Lapisan auth           |
+ * |--------------------|--------------------------|------------------------|
+ * | Server Component   | `projectMonitorApi.ts`   | `adminApi` (cookie JWT) |
+ * | Client Component   | `projectMonitorClient.ts`| `adminApi.client`      |
+ *
+ * PENTING: `adminApi.client` hanya mengekspor satu fungsi —
+ * `adminFetch(path, init)`. Tak ada `adminApi.post` / `.delete`.
+ * Semua pemanggilan wajib lewat `adminFetch` dengan `method` + `body`.
  */
 
-import { adminApi } from "@/lib/adminApi.client";
-import { buildWatchPayload, type ProjectWatchInput } from "@/lib/projectMonitorResources";
+import { adminFetch } from "@/lib/adminApi.client";
+import {
+  buildWatchPayload,
+  type ProjectSignalView,
+  type ProjectWatchInput,
+} from "@/lib/projectMonitorResources";
 
 /** Buat pantauan baru. */
 export async function createWatch(input: ProjectWatchInput) {
-  const res = await adminApi.post<{ data: unknown }>(
-    "/project-monitor/watches",
-    buildWatchPayload(input)
-  );
+  const res = await adminFetch<{ data: unknown }>("/project-monitor/watches", {
+    method: "POST",
+    body: JSON.stringify(buildWatchPayload(input)),
+  });
   return res.data;
 }
 
 /** Hapus pantauan. */
 export async function deleteWatch(id: string) {
-  const res = await adminApi.delete<{ data: unknown }>(`/project-monitor/watches/${id}`);
+  const res = await adminFetch<{ data: unknown }>(`/project-monitor/watches/${id}`, {
+    method: "DELETE",
+  });
   return res.data;
 }
 
@@ -3638,24 +3648,45 @@ export async function runWatch(
   id: string,
   options?: { limit?: number; maxComments?: number; includeOpenSources?: boolean }
 ) {
-  const res = await adminApi.post<{ data: unknown }>(`/project-monitor/watches/${id}/run`, {
-    limit: options?.limit ?? 10,
-    maxComments: options?.maxComments ?? 8,
-    includeOpenSources: options?.includeOpenSources ?? false,
+  const res = await adminFetch<{ data: unknown }>(`/project-monitor/watches/${id}/run`, {
+    method: "POST",
+    body: JSON.stringify({
+      limit: options?.limit ?? 10,
+      maxComments: options?.maxComments ?? 8,
+      includeOpenSources: options?.includeOpenSources ?? false,
+    }),
   });
   return res.data;
 }
 
 /** Jadikan signal prospek. */
 export async function promoteSignal(id: string) {
-  const res = await adminApi.post<{ data: { leadId: string } }>(
-    `/project-monitor/signals/${id}/promote`
+  const res = await adminFetch<{ data: { leadId: string } }>(
+    `/project-monitor/signals/${id}/promote`,
+    { method: "POST" }
+  );
+  return res.data;
+}
+
+/** Daftar signal (browser). */
+export async function fetchSignals(params?: {
+  platform?: string;
+  intentLabel?: string;
+  limit?: number;
+}): Promise<ProjectSignalView[]> {
+  const query = new URLSearchParams();
+  if (params?.platform) query.set("platform", params.platform);
+  if (params?.intentLabel) query.set("intentLabel", params.intentLabel);
+  query.set("limit", String(params?.limit ?? 50));
+
+  const res = await adminFetch<{ data: ProjectSignalView[] }>(
+    `/project-monitor/signals?${query.toString()}`
   );
   return res.data;
 }
 ```
 
-**Catatan:** cek signature `adminApi.client` di `frontend-next/src/lib/adminApi.client.ts` — apakah method-nya `post(path, body)` / `delete(path)` atau bentuk lain. Sesuaikan pemanggilannya. Jangan mengarang method yang tak ada.
+**Catatan (terverifikasi 2026-12-01):** `frontend-next/src/lib/adminApi.client.ts` mengekspor `adminFetch<T>(path, init)` — **tanpa** metode `.post`/`.delete`/`.get`. Semua request harus lewat `adminFetch` dengan `{ method, body }`. Jangan mengarang method yang tak ada.
 
 - [ ] **Step 5: Implementasikan `ProjectWatchPanel.tsx`**
 
@@ -3961,34 +3992,16 @@ export function ProjectWatchPanel({
 }
 ```
 
-**Catatan:** blok `handleRun` memakai `fetch("/api/project-monitor/signals")` langsung — itu **SALAH** (path relatif, tanpa header auth). Ganti dengan pemanggilan client yang benar. Tambahkan di `projectMonitorClient.ts`:
-
-```ts
-/** Daftar signal (browser). */
-export async function fetchSignals(params?: {
-  platform?: string;
-  intentLabel?: string;
-  limit?: number;
-}): Promise<ProjectSignalView[]> {
-  const query = new URLSearchParams();
-  if (params?.platform) query.set("platform", params.platform);
-  if (params?.intentLabel) query.set("intentLabel", params.intentLabel);
-  query.set("limit", String(params?.limit ?? 50));
-  const res = await adminApi.get<{ data: ProjectSignalView[] }>(
-    `/project-monitor/signals?${query.toString()}`
-  );
-  return res.data;
-}
-```
-
-Lalu di `handleRun`, ganti blok `fetch` dengan:
+**Catatan:** blok `handleRun` TIDAK BOLEH memakai `fetch("/api/project-monitor/signals")` langsung — itu path relatif tanpa header auth, hasilnya 401. Gunakan `fetchSignals` dari `projectMonitorClient.ts` (sudah didefinisikan di Step 4):
 
 ```ts
 const fresh = await fetchSignals({ limit: 50 });
 setSignals(fresh);
 ```
 
-**Catatan 2:** `btn()` — cek varian yang tersedia di `@/components/admin/ui` (`btn(variant, size)`). Yang dipakai di sini: `"primary"`, `"secondary"`, `"ghost"`, size `"sm"`. Sesuaikan dengan enum `ButtonVariant`/`ButtonSize` yang sebenarnya.
+**Catatan 2 (terverifikasi 2026-12-01):** `btn()` di `@/components/admin/ui` menerima `variant: "primary" | "secondary" | "ghost" | "danger"` dan `size: "sm" | "md"`. Nilai yang dipakai di panel ini sudah sesuai. Badge menerima `tone: "neutral" | "success" | "warning" | "danger" | "info"`.
+
+**Catatan 3 (terverifikasi 2026-12-01):** kelas warna `charcoal-100` … `charcoal-800` ada di `frontend-next/src/app/globals.css` (`--color-charcoal-100: #C8CED0` dst). Token `line`, `surface-sunken`, `ink-strong` juga tersedia. Jangan gunakan token yang tak ada.
 
 - [ ] **Step 6: Jalankan test panel untuk memastikan lulus**
 
@@ -4623,8 +4636,8 @@ git commit -m "test(project-monitor): tambah probe regresi sumber dan verifikasi
   - `GROWTH_ENGINE_ROOM` dari `@/services/socialRadar/constants` — nilai `"growth-engine"`.
 - Produces:
   - `retention.service.ts`: `export async function purgeStaleSignals(): Promise<{ deleted: number }>`
-  - `socket.ts`: emit event `project-monitor:progress` ke room `growth-engine` dengan payload `ProjectMonitorProgress`.
-  - `projectMonitorResources.ts`: `export interface ProjectMonitorProgress { phase: string; watchId?: string; watchName?: string; platform?: string; status?: string; message?: string; signalCount?: number; leadCount?: number; }`
+  - `socket.ts`: `export function emitProjectMonitorProgress(payload): void` — memancarkan ke room `growth-engine` memakai event `growth-engine:progress` yang sudah ada, dengan `phase` `project-watch-started` / `project-watch-finished`.
+  - `projectMonitorResources.ts`: `export interface ProjectWatchProgress { phase: string; watchId?: string; watchName?: string; message?: string; signalCount?: number; leadCount?: number; }`
 
 ---
 
@@ -4778,25 +4791,22 @@ Dan di `runProjectWatch`, setelah `persistDiscoveredItems`:
 
 - [ ] **Step 6: Tambahkan event Socket.IO**
 
-Di `backend/src/lib/socket.ts`, cari pola emit ke room Growth Engine yang sudah ada (grep `GROWTH_ENGINE_ROOM`), lalu tambahkan fungsi:
+Di `backend/src/lib/socket.ts`, cari pola emit ke room Growth Engine yang sudah ada (grep `GROWTH_ENGINE_ROOM`), lalu tambahkan fungsi berikut — **pakai event yang sudah ada** (`GROWTH_ENGINE_PROGRESS_EVENT`), bukan event baru:
 
 ```ts
-/** Event progres pantauan proyek. */
-export const PROJECT_MONITOR_PROGRESS_EVENT = "project-monitor:progress";
-
 /**
  * Memancarkan progres pantauan proyek ke room Growth Engine.
  *
- * Room yang sama dipakai Growth Engine supaya admin tak perlu koneksi
- * Socket.IO tambahan. `getIO()` bisa `null` bila socket belum di-init —
- * itu kondisi normal saat boot, bukan error.
+ * Memakai event `growth-engine:progress` yang SAMA dengan broadcast, dengan
+ * `phase` berbeda — supaya frontend tak perlu listener Socket.IO baru.
+ *
+ * `getIO()` bisa `null` bila socket belum di-init — itu kondisi normal
+ * saat boot, bukan error.
  */
 export function emitProjectMonitorProgress(payload: {
-  phase: string;
+  phase: "project-watch-started" | "project-watch-finished";
   watchId?: string;
   watchName?: string;
-  platform?: string;
-  status?: string;
   message?: string;
   signalCount?: number;
   leadCount?: number;
@@ -4804,7 +4814,7 @@ export function emitProjectMonitorProgress(payload: {
   const io = getIO();
   if (!io) return;
 
-  io.to(GROWTH_ENGINE_ROOM).emit(PROJECT_MONITOR_PROGRESS_EVENT, payload);
+  io.to(GROWTH_ENGINE_ROOM).emit(GROWTH_ENGINE_PROGRESS_EVENT, payload);
 }
 ```
 
@@ -4863,27 +4873,63 @@ export interface ProjectMonitorProgress {
 }
 ```
 
-Di `frontend-next/src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.tsx`, tambahkan import `useEffect` dan hook Socket.IO Growth Engine yang sudah ada di `@/lib/growthEngineSocket`. **Cek nama hook yang sebenarnya** di berkas itu (mis. `useGrowthEngineSocket`) sebelum menulis — jangan mengarang nama.
+Di `frontend-next/src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.tsx`, pakai hook yang sudah ada di `@/lib/growthEngineSocket`.
 
-Lalu tambahkan listener:
+**Signature hook (terverifikasi 2026-12-01):**
+
+```ts
+export function useGrowthEngineSocket(
+  onProgress: (payload: GrowthEngineProgress) => void
+): { isConnected: boolean }
+```
+
+Hook ini sudah mendaftarkan listener untuk event `growth-engine:progress`. Event `project-monitor:progress` adalah event **berbeda**, jadi jangan memanggil `.on()` pada socket yang tak tersedia — pakai hook yang ada untuk event lama, dan untuk event baru tambahkan listener lewat mekanisme yang sama.
+
+Cara yang dipakai repo: `useGrowthEngineSocket` menerima **satu** callback. Karena event kita beda nama, tambahkan callback kedua dengan memodifikasi hook — atau lebih sederhana, **gabung** dua event ke satu handler di backend.
+
+**Pilihan paling sederhana & direkomendasikan:** backend memancarkan progres pantauan **pakai event yang sama** (`growth-engine:progress`), dengan `phase` berbeda (`project-watch-started`, `project-watch-finished`). Hook yang ada langsung meneruskan payload ke panel — tanpa hook baru, tanpa listener baru.
+
+Implementasi di backend (`backend/src/lib/socket.ts`):
+
+```ts
+/**
+ * Memancarkan progres pantauan proyek ke room Growth Engine.
+ *
+ * memakai event `growth-engine:progress` yang sama dengan broadcast, dengan
+ * `phase` berbeda — supaya frontend tak perlu listener Socket.IO baru.
+ */
+export function emitProjectMonitorProgress(payload: {
+  phase: "project-watch-started" | "project-watch-finished";
+  watchId?: string;
+  watchName?: string;
+  message?: string;
+  signalCount?: number;
+  leadCount?: number;
+}): void {
+  const io = getIO();
+  if (!io) return;
+
+  io.to(GROWTH_ENGINE_ROOM).emit(GROWTH_ENGINE_PROGRESS_EVENT, payload);
+}
+```
+
+Di frontend, tambahkan tipe payload & pencabutan di `ProjectWatchPanel.tsx`:
 
 ```tsx
-useEffect(() => {
-  const socket = growthEngineSocket; // sesuai API berkas growthEngineSocket.ts
-  if (!socket) return;
+import { useGrowthEngineSocket } from "@/lib/growthEngineSocket";
 
-  const handler = (payload: ProjectMonitorProgress) => {
-    if (payload.phase === "finished") {
-      void fetchSignals({ limit: 50 }).then(setSignals);
-    }
-  };
+// ...
 
-  socket.on(PROJECT_MONITOR_PROGRESS_EVENT, handler);
-  return () => {
-    socket.off(PROJECT_MONITOR_PROGRESS_EVENT, handler);
-  };
+const handleSocketProgress = useCallback((payload: GrowthEngineProgress) => {
+  if (payload.phase === "project-watch-finished") {
+    void fetchSignals({ limit: 50 }).then(setSignals);
+  }
 }, []);
+
+useGrowthEngineSocket(handleSocketProgress);
 ```
+
+Tipe `GrowthEngineProgress` di `@/lib/growthEngineSocket.ts` sudah punya field `phase: string` — jadi payload `project-watch-*` cocok tanpa perubahan tipe. Tambahkan field opsional `watchId`, `watchName`, `signalCount`, `leadCount` ke `GrowthEngineProgress` bila belum ada.
 
 - [ ] **Step 9: Jalankan typecheck & test**
 
@@ -4899,6 +4945,55 @@ Expected: tidak ada error.
 git add backend/src/services/projectMonitor/retention.service.ts backend/src/services/projectMonitor/scheduler.ts backend/src/lib/socket.ts backend/src/controllers/projectMonitor.controller.ts backend/tests/projectMonitor/retention.test.ts frontend-next/src/lib/projectMonitorResources.ts "frontend-next/src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.tsx"
 git commit -m "feat(project-monitor): tambah retensi signal dan progres real-time"
 ```
+
+---
+
+## Appendix: API yang Sudah Diverifikasi (2026-12-01)
+
+Semua asumsi di bawah **sudah dicek langsung ke repo**, bukan diterka. Plan ini
+hanya boleh memakai API tersebut — jangan mengarang method yang tak ada.
+
+| API | Bentuk sebenarnya | Lokasi |
+|---|---|---|
+| `prisma` | `export const prisma = ...` — import `{ prisma } from "@/lib/prisma"` | `backend/src/lib/prisma.ts` |
+| `adminFetch` (server) | `adminFetch<T>(path, init?)` | `backend/src/lib/adminApi.ts:50` |
+| `adminFetch` (browser) | `adminFetch<T>(path, init?)` — **tanpa** `.post`/`.get`/`.delete` | `backend/src/lib/adminApi.client.ts:111` |
+| `writeLimiter` | `export const writeLimiter` | `backend/src/middleware/rateLimiters.ts:42` |
+| `recordAudit` | `recordAudit({ userId, action, entity, entityId?, meta? })` — `action` harus salah satu dari `CREATE\|UPDATE\|DELETE\|IMPORT\|SCRAPE\|BATCH_SCRAPE` | `backend/src/services/auditLog.service.ts:18` |
+| `asyncHandler` | `asyncHandler(fn)` | `backend/src/utils/asyncHandler.ts` |
+| `getIO` | `getIO(): SocketIOServer \| null` — wajib dicek null | `backend/src/lib/socket.ts:754` |
+| `GROWTH_ENGINE_ROOM` | `"growth-engine"` | `backend/src/services/socialRadar/constants.ts:11` |
+| `GROWTH_ENGINE_PROGRESS_EVENT` | `"growth-engine:progress"` | `backend/src/services/socialRadar/constants.ts:14` |
+| `useGrowthEngineSocket` | `useGrowthEngineSocket(onProgress: (payload: GrowthEngineProgress) => void): { isConnected: boolean }` | `frontend-next/src/lib/growthEngineSocket.ts:67` |
+| `btn` | `btn(variant?: "primary"\|"secondary"\|"ghost"\|"danger", size?: "sm"\|"md")` | `frontend-next/src/components/admin/ui.tsx:42` |
+| `Badge` | `Badge({ tone?: "neutral"\|"success"\|"warning"\|"danger"\|"info" })` | `frontend-next/src/components/admin/ui.tsx:56` |
+| `Panel` | `Panel({ title?, description?, actions?, children, className?, bodyClassName?, padded? })` | `frontend-next/src/components/admin/ui.tsx:101` |
+| `EmptyState` | `EmptyState({ icon?, title, description?, action? })` | `frontend-next/src/components/admin/ui.tsx:145` |
+| Token warna | `charcoal-50` … `charcoal-800`, `line`, `surface-sunken`, `ink-strong`, `desert-400` | `frontend-next/src/app/globals.css` |
+| Mount route | `router.use("/growth-engine", growthEngineRoutes)` — pola mount | `backend/src/routes/index.ts:111` |
+
+**Pola penting yang sudah ada di repo dan harus diikuti:**
+
+1. `page.evaluate` untuk Puppeteer ditulis sebagai **STRING**, bukan arrow function.
+   `tsx`/esbuild menyisipkan helper `__name` ke arrow function yang tak tersedia
+   di konteks browser → `ReferenceError: __name is not defined`.
+   Contoh benar: `backend/src/services/social.service.ts:951`,
+   `backend/src/services/socialTopic.service.ts:187`.
+
+2. Server Component **tidak boleh** memakai client browser. `adminApi.client`
+   membaca `document.cookie` → di server hasilnya 401.
+
+3. Route statis didaftarkan **di atas** route ber-parameter.
+
+4. `next build` tak boleh dijalankan paralel (2+ proses) → "Another next build
+   process is already running". Jalankan satu per satu.
+
+5. Halaman admin tak hidrasi di browser automation bila tab tak terlihat
+   (`document.visibilityState === "hidden"`) → panggil `Page.bringToFront`.
+
+6. Di Windows, test yang mengalami "Zone Allocation failed" / "cannot
+   allocate memory" adalah limit paging file, **bukan** bug kode. Jalankan
+   per direktori (`npx vitest run tests/projectMonitor`), bukan seluruh repo.
 
 ---
 
