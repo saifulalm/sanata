@@ -6,27 +6,58 @@
 
 import type { ProjectRole, ProjectSignalAnalysis } from "./types";
 
-/** Frasa yang menunjukkan orang sedang mengerjakan proyek (bukan rencana). */
-const SEDANG_DIKERJAKAN = [
-  "sedang bangun", "sedang renovasi", "progress", "progres", "sudah jadi",
-  "topping up", "topping", "pindah ke", "ganti atap", "bongkar",
-  "sudah pondasi", "sudah ngecor", "sudah cor", "sudah pasang atap",
-  "finishing", "pembongkaran", "sudah cat", "pasang plafon", "keramik",
+/**
+ * Satu kategori evidence beserta bobotnya.
+ *
+ * `bobot` dihitung MAKSIMAL SATU KALI per kategori: berapa pun frasa
+ * dari kategori itu yang cocok, skor kategori tetap satu kali (lihat
+ * analyzeSignal). Frasa yang cocok tetap dikumpulkan ke `matchedPhrases`
+ * supaya bisa diaudit.
+ */
+interface KategoriEvidence {
+  /** Nama kategori, untuk dokumentasi & audit. */
+  nama: string;
+  /** Bobot kategori, dihitung satu kali per teks. */
+  bobot: number;
+  /** Seluruh frasa evidence dalam kategori ini. */
+  frasa: string[];
+  /** Frasa dalam kategori ini yang TIDAK boleh jadi penanda gerbang. */
+  frasaSkorSaja?: string[];
+  /** Apakah kategori ini boleh jadi penanda gerbang signal? */
+  gerbang: boolean;
+}
+
+/**
+ * Frasa yang menunjukkan orang sedang mengerjakan proyek (bukan rencana).
+ *
+ * Ini juga salah satu grup GERBANG: match ke frasa di sini berarti teks
+ * layak jadi signal — asal ada token konstruksi (lihat TOKEN_KONSTRUKSI).
+ *
+ * "topping", "pindah ke", dan "sudah jadi" sengaja dibuang: frasa itu
+ * muncul di mana saja (game, server, langganan) dan dulu memicu
+ * false-positive.
+ */
+const SEDANG_DIKERJAKAN: string[] = [
+  "sedang bangun", "sedang renovasi", "progress", "progres", "topping up",
+  "ganti atap", "bongkar", "sudah pondasi", "sudah ngecor", "sudah cor",
+  "sudah pasang atap", "pembongkaran", "sudah cat", "pasang plafon",
+  "keramik", "finishing",
 ];
 
 /**
  * Frasa yang menunjukkan rencana konkret (punya anggaran/lingkup).
  *
- * "budget" dipakai dalam bentuk tunggal (bukan "budget bangun" /
- * "budget renovasi") karena dessen sudah mencakup keduanya — dan agar
- * penyebutan anggaran dengan konteks bebas ("budget 50 juta",
- * "renovasi dapur, budget 50 juta") tetap terdeteksi sebagai rencana konkret.
+ * Grup GERBANG juga. "budget" tetap ada di sini (bentuk tunggal, bukan
+ * "budget bangun" / "budget renovasi") karena penyebutan anggaran dengan
+ * konteks bebas ("budget 50 juta", "renovasi dapur, budget 50 juta")
+ * harus tetap terbaca — tetapi "budget" sendiri HANYA menaikkan skor,
+ * bukan penanda gerbang. Teks yang memuat "budget" + token konstruksi
+ * tetap sah lewat frasa lain ("renovasi", "bangun 2 rumah", dst).
  */
-const RENCANA_KONKRET = [
-  "budget", "biaya bangun", "biaya renovasi",
-  "renovasi kamar", "bangun 2 rumah", "butuh rab",
-  "luas tanah", "luas bangunan", "denah", "desain rumah", "punya rencana",
-  "renovat",
+const RENCANA_KONKRET: string[] = [
+  "renovasi", "renovasi kamar", "biaya bangun", "biaya renovasi",
+  "bangun 2 rumah", "butuh rab", "luas tanah", "luas bangunan", "denah",
+  "desain rumah", "punya rencana", "renovat", "budget",
 ];
 
 /**
@@ -36,24 +67,76 @@ const RENCANA_KONKRET = [
  * judul video. Kalau frasa ini menjadi penanda signal, setiap berita
  * konstruksi jadi prospek.
  */
-const RENCANA_UMUM = ["bangun rumah", "bangun baru", "rumah kekurangan", "rumah baru"];
+const RENCANA_UMUM: string[] = ["bangun rumah", "bangun baru", "rumah kekurangan", "rumah baru"];
 
-/** Penanda orang yang sedang minta bantuan atau estimasi. */
-const MINTA_BANTUAN = [
+/**
+ * Penanda orang yang sedang minta bantuan atau estimasi konstruksi.
+ *
+ * Hanya frasa yang spesifik konstruksi yang boleh jadi penanda gerbang.
+ */
+const MINTA_BANTUAN: string[] = [
   "biayanya berapa", "berapa biayanya", "rekomendasi mandor", "cari mandor",
-  "butuh tukang", "gimana ya", "mohon bantuan", "bisa bantu", "saya butuh",
-  "tolong bantu", "estimasi biaya", "rincian biaya",
+  "butuh tukang", "estimasi biaya", "rincian biaya",
+];
+
+/**
+ * Permintaan bantuan generik — hanya menaikkan skor, BUKAN gerbang.
+ *
+ * "gimana ya", "saya butuh", "bisa bantu", "mohon bantuan", dan
+ * "tolong bantu" terlalu umum: muncul di percakapan biasa tanpa konteks
+ * konstruksi apa pun.
+ */
+const MINTA_BANTUAN_UMUM: string[] = [
+  "gimana ya", "saya butuh", "bisa bantu", "mohon bantuan", "tolong bantu",
 ];
 
 /** Penanda bahwa orang menyebut angka (anggaran, luas, jumlah lantai). */
-const MENYEBUT_ANGKA = [
-  "juta", "jt", "miliar", "miliar", "lantai", "m2", "m²", "meter",
-];
+const MENYEBUT_ANGKA: string[] = ["juta", "jt", "miliar", "lantai", "m2", "m²", "meter"];
 
 /** Penanda negatif — bukan orang yang sedang membangun. */
-const PENANDA_NEGATIF = [
+const PENANDA_NEGATIF: string[] = [
   "rencana tahun depan", "mungkin someday", "someday", "canva", "properti",
   "buku", "novel", "resep", "tutorial photoshop",
+];
+
+/**
+ * TOKEN KONSTRUKSI — kata kunci yang menandai adanya objek bangunan.
+ *
+ * Tanpa salah satu token ini, teks dianggap BUKAN signal walaupun
+ * skornya tinggi. Ini yang menolak false-positive seperti
+ * "Budget Kluadi 30 juta" atau "budget makan 20 juta": frasa evidence
+ * bisa cocok, tapi tidak ada objek bangunan yang dibicarakan.
+ */
+const TOKEN_KONSTRUKSI: string[] = [
+  "rumah", "bangun", "renovasi", "dapur", "kitchen", "pondasi", "atap",
+  "lantai", "luas tanah", "denah", "keramik", "plafon", "bongkar",
+  "pembongkaran", "proyek",
+];
+
+/**
+ * Daftar kategori evidence — SATU sumber kebenaran.
+ *
+ * Dipakai baik oleh analyzeSignal (skor) maupun isProjectSignal (gerbang),
+ * supaya keduanya tidak pernah berbeda pendapat soal frasa mana yang
+ * relevan.
+ */
+const KATEGORI_EVIDENCE: KategoriEvidence[] = [
+  { nama: "SEDANG_DIKERJAKAN", bobot: 40, frasa: SEDANG_DIKERJAKAN, gerbang: true },
+  {
+    nama: "RENCANA_KONKRET",
+    bobot: 25,
+    frasa: RENCANA_KONKRET,
+    // "budget" hanya menaikkan skor, bukan penanda gerbang.
+    frasaSkorSaja: ["budget"],
+    gerbang: true,
+  },
+  // RENCANA_UMUM sengaja TIDAK jadi gerbang — hanya menaikkan skor.
+  { nama: "RENCANA_UMUM", bobot: 25, frasa: RENCANA_UMUM, gerbang: false },
+  { nama: "MINTA_BANTUAN", bobot: 15, frasa: MINTA_BANTUAN, gerbang: true },
+  // MINTA_BANTUAN_UMUM juga TIDAK jadi gerbang — hanya menaikkan skor.
+  { nama: "MINTA_BANTUAN_UMUM", bobot: 15, frasa: MINTA_BANTUAN_UMUM, gerbang: false },
+  { nama: "MENYEBUT_ANGKA", bobot: 15, frasa: MENYEBUT_ANGKA, gerbang: false },
+  { nama: "PENANDA_NEGATIF", bobot: -20, frasa: PENANDA_NEGATIF, gerbang: false },
 ];
 
 /** Penanda orang yang memiliki proyek (bukan kontraktor). */
@@ -158,25 +241,27 @@ export function extractLocation(text: string): string | null {
   return null;
 }
 
-/** Menghitung skor & peran untuk satu teks bukti. */
+/**
+ * Menghitung skor & peran untuk satu teks bukti.
+ *
+ * Skor per kategori: setiap kategori evidence dihitung MAKSIMAL SATU KALI,
+ * bukan per frasa. Jadi "sudah pondasi, sudah ngecor, sudah cat" tetap 40,
+ * bukan 120.
+ */
 export function analyzeSignal(text: string): ProjectSignalAnalysis {
   const haystack = (text ?? "").toLowerCase();
   const matchedPhrases: string[] = [];
 
   let score = 0;
 
-  const add = (phrase: string, weight: number): void => {
-    if (!haystack.includes(phrase)) return;
-    matchedPhrases.push(phrase);
-    score += weight;
-  };
-
-  for (const phrase of SEDANG_DIKERJAKAN) add(phrase, 40);
-  for (const phrase of RENCANA_KONKRET) add(phrase, 25);
-  for (const phrase of RENCANA_UMUM) add(phrase, 25);
-  for (const phrase of MINTA_BANTUAN) add(phrase, 15);
-  for (const phrase of MENYEBUT_ANGKA) add(phrase, 15);
-  for (const phrase of PENANDA_NEGATIF) add(phrase, -20);
+  for (const kategori of KATEGORI_EVIDENCE) {
+    const kena = kategori.frasa.filter((phrase) => haystack.includes(phrase));
+    if (kena.length === 0) continue;
+    // Semua frasa yang cocok tetap dicatat untuk audit...
+    matchedPhrases.push(...kena);
+    // ...tapi bobot kategori hanya dihitung satu kali.
+    score += kategori.bobot;
+  }
 
   // Peran: whoever pertama cocok, berdasarkan prioritas.
   let role: ProjectRole = "KOMENTATOR";
@@ -204,12 +289,28 @@ export function analyzeSignal(text: string): ProjectSignalAnalysis {
 /**
  * Menentukan apakah sebuah teks layak jadi signal.
  *
- * Syaratnya: ada frasa "sedang dikerjakan" ATAU "rencana konkret" ATAU
- * "minta bantuan". Artikel berita umum ("10 tips bangun rumah") tak
- * punya salah satu frasa itu, jadi tak jadi signal.
+ * GERBANG DUA SYARAT:
+ * (a) ada match ke salah satu grup frasa evidence GERBANG, DAN
+ * (b) teks memuat minimal satu TOKEN KONSTRUKSI.
+ *
+ * Tanpa token konstruksi, teks apa pun bukan signal — betapapun skornya.
+ * Ini yang menolak "Budget Kluadi 30 juta" dan "budget makan 20 juta".
  */
 export function isProjectSignal(text: string): boolean {
   const haystack = (text ?? "").toLowerCase();
-  const groups = [SEDANG_DIKERJAKAN, RENCANA_KONKRET, MINTA_BANTUAN];
-  return groups.some((group) => group.some((phrase) => haystack.includes(phrase)));
+
+  // Syarat (b): minimal satu token konstruksi.
+  const adaTokenKonstruksi = TOKEN_KONSTRUKSI.some((token) => haystack.includes(token));
+  if (!adaTokenKonstruksi) return false;
+
+  // Syarat (a): match ke salah satu grup frasa GERBANG.
+  const adaFrasaGerbang = KATEGORI_EVIDENCE.some((kategori) => {
+    if (!kategori.gerbang) return false;
+    const skorSaja = kategori.frasaSkorSaja ?? [];
+    return kategori.frasa.some(
+      (phrase) => !skorSaja.includes(phrase) && haystack.includes(phrase),
+    );
+  });
+
+  return adaFrasaGerbang;
 }
