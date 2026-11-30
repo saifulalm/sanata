@@ -19,6 +19,7 @@ import {
   Radar,
   RefreshCw,
   Target,
+  Users,
   Wifi,
   WifiOff,
   X,
@@ -28,6 +29,7 @@ import { StatCard } from "@/components/admin/StatCard";
 import { AccountManager } from "./components/AccountManager";
 import { CampaignCenter } from "./components/CampaignCenter";
 import { CampaignForm } from "./components/CampaignForm";
+import { ChannelAccountPanel } from "./components/ChannelAccountPanel";
 import { RadarScrapeForm } from "./components/RadarScrapeForm";
 import { LeadsTable, TrendsTable } from "./components/RadarTables";
 import { formatAdminError } from "@/lib/adminApi.client";
@@ -49,12 +51,14 @@ import type {
   ScrapedLead,
   ScrapedTrend,
 } from "@/lib/growthEngineResources";
+import type { ChannelAccount } from "@/lib/accountRegistryResources";
 
 /** Tab utama Growth Engine. */
-type TabKey = "radar" | "broadcast" | "accounts";
+type TabKey = "radar" | "broadcast" | "accounts" | "akun-terpadu";
 
 export function GrowthEngineCenter({
   initialAccounts,
+  initialChannelAccounts,
   initialTrends,
   initialLeads,
   initialCampaigns,
@@ -62,6 +66,12 @@ export function GrowthEngineCenter({
   initialMetrics,
 }: {
   initialAccounts: AutomationAccount[];
+  /**
+   * Registry akun terpadu — dimuat di Server Component lalu diteruskan
+   * sebagai prop. `accountRegistryApi` bersifat `server-only`, jadi
+   * Client Component tak bisa memanggilnya sendiri.
+   */
+  initialChannelAccounts: ChannelAccount[];
   initialTrends: ScrapedTrend[];
   initialLeads: ScrapedLead[];
   initialCampaigns: OmnichannelCampaign[];
@@ -79,6 +89,9 @@ export function GrowthEngineCenter({
 }) {
   const [tab, setTab] = useState<TabKey>("radar");
   const [accounts, setAccounts] = useState<AutomationAccount[]>(initialAccounts);
+  const [channelAccounts, setChannelAccounts] = useState<ChannelAccount[]>(
+    initialChannelAccounts,
+  );
   const [trends, setTrends] = useState<ScrapedTrend[]>(initialTrends);
   const [leads, setLeads] = useState<ScrapedLead[]>(initialLeads);
   const [campaigns, setCampaigns] = useState<OmnichannelCampaign[]>(initialCampaigns);
@@ -87,6 +100,18 @@ export function GrowthEngineCenter({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
+
+  // Registry dimuat di server lalu diteruskan lewat prop. Kalau prop-nya
+  // berubah (mis. navigasi ulang), state lokal ikut menyesuaikan —
+  // pola "adjust state saat prop berubah" dari dokumentasi React, bukan
+  // menulis state di dalam efek.
+  const [lastChannelAccounts, setLastChannelAccounts] = useState<ChannelAccount[]>(
+    initialChannelAccounts,
+  );
+  if (lastChannelAccounts !== initialChannelAccounts) {
+    setLastChannelAccounts(initialChannelAccounts);
+    setChannelAccounts(initialChannelAccounts);
+  }
 
   /** Notifikasi sukses di level halaman. */
   const notify = useCallback((text: string) => {
@@ -179,6 +204,7 @@ export function GrowthEngineCenter({
     { key: "radar", label: "Social Radar", icon: Radar },
     { key: "broadcast", label: "Broadcast", icon: Megaphone },
     { key: "accounts", label: "Akun", icon: Target },
+    { key: "akun-terpadu", label: "Akun Terpadu", icon: Users },
   ];
 
   return (
@@ -340,6 +366,13 @@ export function GrowthEngineCenter({
 
       {tab === "accounts" && (
         <AccountManager initialAccounts={accounts} onChanged={reload} />
+      )}
+
+      {tab === "akun-terpadu" && (
+        <ChannelAccountPanel
+          initialAccounts={channelAccounts}
+          onChanged={reload}
+        />
       )}
     </div>
   );
