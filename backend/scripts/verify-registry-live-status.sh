@@ -27,6 +27,13 @@ if [ -z "$CONN" ]; then
 fi
 echo "conn id = $CONN"
 
+# Jaring pengaman: apa pun yang terjadi (error, Ctrl+C, timeout), child dipulihkan
+# ke CONNECTED supaya data produksi tak tertinggal dalam status uji.
+restore_child() {
+  $HELPER set CONNECTED >/dev/null 2>&1 || true
+}
+trap restore_child EXIT INT TERM
+
 echo "=== API: status registry SEBELUM perubahan child ==="
 curl -s -m 8 "$API/accounts" -H "$AUTH" | python -c "
 import sys,json
