@@ -1,6 +1,6 @@
 # Registry Akun Terpadu Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Satu registry akun kanal (`ChannelAccount`) yang menggabungkan `SocialAccount`, `SocialAutomationAccount`, dan `BroadcastChannelConnection` menjadi satu identitas terlihat, dengan status gabungan `DEGRADED` yang selama ini tak terlihat oleh admin.
 
@@ -78,7 +78,7 @@ Lima kondisi yang paling mungkin menggigit pengguna nyata. Tiap baris di sini di
   - `model ChannelAccount` — kolom: `id`, `platform`, `username`, `displayName?`, `label?`, `status` (default `DISCONNECTED`), `origin` (default `"manual"`), `notes?`, `socialAccountId?` (`@unique`), `automationAccountId?` (`@unique`), `createdAt`, `updatedAt`; `@@unique([platform, username])`, `@@index([platform, status])`, `@@map("channel_accounts")`.
   - `BroadcastChannelConnection.channelAccountId String?` + `channelAccount ChannelAccount? @relation(fields: [channelAccountId], references: [id], onDelete: SetNull)` + `@@index([channelAccountId])`.
 
-- [ ] **Step 1: Tulis test yang memverifikasi kolom & relasi**
+- [x] **Step 1: Tulis test yang memverifikasi kolom & relasi**
 
 Buat `backend/tests/accountRegistry/status.test.ts` dengan pembuka berikut:
 
@@ -125,12 +125,12 @@ describe("skema ChannelAccount", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/status.test.ts`
 Expected: FAIL — "mempunyai enum platform dan status registry" gagal karena `ChannelPlatform` belum ada di skema.
 
-- [ ] **Step 3: Ubah `backend/prisma/schema.prisma`**
+- [x] **Step 3: Ubah `backend/prisma/schema.prisma`**
 
 Tambahkan enum baru **setelah** enum `SocialSessionStatus` (dekat enum media sosial), dan model `ChannelAccount` **setelah** model `SocialAutomationAccount`. Ubah model yang sudah ada:
 
@@ -216,7 +216,7 @@ model ChannelAccount {
 
 > **Perhatian Prisma:** field `socialAccount` / `automationAccount` pada `ChannelAccount` **memegang** FK, jadi `@relation(fields: ..., references: ...)` hanya boleh ditulis di sini — di model legacy cukup back-relation tanpa `fields`.
 
-- [ ] **Step 4: Buat berkas migrasi SQL idempoten**
+- [x] **Step 4: Buat berkas migrasi SQL idempoten**
 
 Buat `backend/prisma/migrations/20261127090000_add_channel_accounts/migration.sql`:
 
@@ -321,7 +321,7 @@ EXCEPTION
 END $$;
 ```
 
-- [ ] **Step 5: Jalankan migrasi dan regenerate klien Prisma**
+- [x] **Step 5: Jalankan migrasi dan regenerate klien Prisma**
 
 Run:
 ```bash
@@ -329,19 +329,19 @@ cd backend && npx prisma migrate deploy && npx prisma generate
 ```
 Expected: `All migrations have been successfully applied.` lalu `Generated Prisma Client`.
 
-- [ ] **Step 6: Jalankan test, pastikan lulus**
+- [x] **Step 6: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/status.test.ts`
 Expected: PASS (5 test).
 
-- [ ] **Step 7: Pastikan tak ada kolom legacy yang berubah**
+- [x] **Step 7: Pastikan tak ada kolom legacy yang berubah**
 
 Run: `cd backend && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS tanpa error.
 
 > **Review Focus 5 dipin di sini:** langkah di atas **tidak** mengubah satu pun kolom legacy (`SocialAccount`, `SocialAutomationAccount`, `BroadcastChannelConnection` hanya mendapat kolom FK nullable baru). Kalau reviewer melihat perubahan kolom non-FK pada model lama, tolak.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/prisma/schema.prisma backend/prisma/migrations/20261127090000_add_channel_accounts backend/tests/accountRegistry/status.test.ts
@@ -396,7 +396,7 @@ git commit -m "feat(registry): tabel ChannelAccount + FK registry"
   };
   ```
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Tambahkan ke `backend/tests/accountRegistry/status.test.ts`:
 
@@ -635,12 +635,12 @@ describe("computeChannelCapabilities", () => {
 
 > `computeChannelCapabilities` **menerima** `platform` pada `ChannelAccountChild` — kapabilitas WA hanya berlaku untuk akun berplatform `WHATSAPP`, jadi platform harus jadi bagian dari perhitungan, bukan dicek terpisah di pemanggil.
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/status.test.ts`
 Expected: FAIL — "Cannot find module '@/services/accountRegistry/status'".
 
-- [ ] **Step 3: Implementasikan `backend/src/services/accountRegistry/status.ts`**
+- [x] **Step 3: Implementasikan `backend/src/services/accountRegistry/status.ts`**
 
 Fungsi murni tanpa I/O — supaya bisa diuji tanpa database.
 
@@ -813,12 +813,12 @@ export function computeChannelAccountState(child: ChannelAccountChild): {
 
 > **Catatan:** seluruh identifier, komentar, dan penjelasan logika bisnis dalam Bahasa Indonesia.
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/status.test.ts`
 Expected: PASS — seluruh test status & kapabilitas lulus.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/src/services/accountRegistry/status.ts backend/tests/accountRegistry/status.test.ts
@@ -895,7 +895,7 @@ git commit -m "feat(registry): hitung status gabungan & kapabilitas akun kanal"
   }>;
   ```
 
-- [ ] **Step 1: Tulis test failing**
+- [x] **Step 1: Tulis test failing**
 
 Buat `backend/tests/accountRegistry/backfill.test.ts`:
 
@@ -1069,12 +1069,12 @@ describe("planBackfill", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/backfill.test.ts`
 Expected: FAIL — "Cannot find module '@/services/accountRegistry/backfill'".
 
-- [ ] **Step 3: Implementasikan perencana di `backend/src/services/accountRegistry/backfill.ts`**
+- [x] **Step 3: Implementasikan perencana di `backend/src/services/accountRegistry/backfill.ts`**
 
 Dua bagian dalam satu berkas: `planBackfill` (murni, diuji tanpa DB) dan `runBackfill` (I/O).
 
@@ -1243,7 +1243,7 @@ export async function runBackfill(): Promise<{
 }
 ```
 
-- [ ] **Step 4: Buat CLI `backend/scripts/backfill-channel-accounts.ts`**
+- [x] **Step 4: Buat CLI `backend/scripts/backfill-channel-accounts.ts`**
 
 ```ts
 /**
@@ -1281,19 +1281,19 @@ main()
   });
 ```
 
-- [ ] **Step 5: Jalankan test, pastikan lulus**
+- [x] **Step 5: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/backfill.test.ts`
 Expected: PASS — 9 test.
 
 > **Review Focus 1 & 2 dipin di sini:** test "menggabungkan akun publish dan scraping dengan username sama jadi satu baris" dan test "menghasilkan rencana kosong bila tak ada data legacy" zusammen dengan sifat idempotent `runBackfill` (upsert + FK tak ditimpa).
 
-- [ ] **Step 6: Jalankan backfill terhadap database lokal**
+- [x] **Step 6: Jalankan backfill terhadap database lokal**
 
 Run: `cd backend && npx tsx scripts/backfill-channel-accounts.ts`
 Expected: baris "Baris dibuat" dan "Baris diperbarui" tercetak, tanpa error P2002. Jalankan **dua kali** — jumlah baris registry di database tak boleh berubah pada run kedua.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/services/accountRegistry/backfill.ts backend/scripts/backfill-channel-accounts.ts backend/tests/accountRegistry/backfill.test.ts
@@ -1406,7 +1406,7 @@ git commit -m "feat(registry): backfill idempotent registry akun terpadu"
   export async function getChannelAccountSummary(): Promise<ChannelAccountSummary>;
   ```
 
-- [ ] **Step 1: Tulis test failing untuk validasi attach**
+- [x] **Step 1: Tulis test failing untuk validasi attach**
 
 Buat `backend/tests/accountRegistry/attach.test.ts`:
 
@@ -1484,12 +1484,12 @@ describe("validateAttach", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/attach.test.ts`
 Expected: FAIL — "Cannot find module '@/services/accountRegistry/service'".
 
-- [ ] **Step 3: Implementasikan `backend/src/services/accountRegistry/service.ts`**
+- [x] **Step 3: Implementasikan `backend/src/services/accountRegistry/service.ts`**
 
 Berkas ini berisi lima bagian: (1) peta baris menjadi child, (2) pemetaan baris menjadi view, (3) fungsi baca, (4) fungsi tulis, (5) `validateAttach`.
 
@@ -1802,17 +1802,17 @@ export function validateAttach(input: {
 }
 ```
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/attach.test.ts`
 Expected: PASS — 7 test.
 
-- [ ] **Step 5: Jalankan seluruh test registry**
+- [x] **Step 5: Jalankan seluruh test registry**
 
 Run: `cd backend && npx vitest run tests/accountRegistry`
 Expected: PASS — seluruh test registry lulus.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/accountRegistry/service.ts backend/tests/accountRegistry/attach.test.ts
@@ -1841,7 +1841,7 @@ git commit -m "feat(registry): service registry akun terpadu"
 | PATCH | `/api/accounts/:id` | Ubah label/displayName/notes + attach/detach |
 | DELETE | `/api/accounts/:id` | Hapus baris registry (tabel legacy utuh) |
 
-- [ ] **Step 1: Tulis test failing untuk validator**
+- [x] **Step 1: Tulis test failing untuk validator**
 
 Buat `backend/tests/accountRegistry/accountRegistry.validator.test.ts`:
 
@@ -1936,12 +1936,12 @@ describe("channelAccountUpdateSchema", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/accountRegistry.validator.test.ts`
 Expected: FAIL — "Cannot find module '@/validators/accountRegistry.validator'".
 
-- [ ] **Step 3: Implementasikan `backend/src/validators/accountRegistry.validator.ts`**
+- [x] **Step 3: Implementasikan `backend/src/validators/accountRegistry.validator.ts`**
 
 ```ts
 /**
@@ -1999,7 +1999,7 @@ export const channelAccountUpdateSchema = z.object({
 });
 ```
 
-- [ ] **Step 4: Implementasikan `backend/src/controllers/accountRegistry.controller.ts`**
+- [x] **Step 4: Implementasikan `backend/src/controllers/accountRegistry.controller.ts`**
 
 Ikuti pola `growthEngine.controller.ts`: `asyncHandler`, parse validator, `recordAudit` setelah mutasi, balas `{ success: true, data }`.
 
@@ -2110,7 +2110,7 @@ export const deleteAccount = asyncHandler(async (req: Request, res: Response) =>
 });
 ```
 
-- [ ] **Step 5: Implementasikan `backend/src/routes/accountRegistry.routes.ts`**
+- [x] **Step 5: Implementasikan `backend/src/routes/accountRegistry.routes.ts`**
 
 **Penting:** route `/summary` **wajib** didaftarkan **di atas** `/:id` — Express mencocokkan path berurutan, jadi `GET /accounts/summary` yang didaftarkan setelah `GET /accounts/:id` akan tertangkap sebagai `id = "summary"` dan membalas 404.
 
@@ -2149,7 +2149,7 @@ router.delete("/:id", writeLimiter, controller.deleteAccount);
 export default router;
 ```
 
-- [ ] **Step 6: Daftarkan router di `backend/src/routes/index.ts`**
+- [x] **Step 6: Daftarkan router di `backend/src/routes/index.ts`**
 
 Tambahkan import di blok import (setelah `growthEngineRoutes`):
 
@@ -2165,12 +2165,12 @@ Dan tambahkan di blok `router.use` (setelah `router.use("/growth-engine", growth
 router.use("/accounts", accountRegistryRoutes);
 ```
 
-- [ ] **Step 7: Jalankan test validator, pastikan lulus**
+- [x] **Step 7: Jalankan test validator, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/accountRegistry.validator.test.ts`
 Expected: PASS — seluruh test validator lulus.
 
-- [ ] **Step 8: Pastikan typecheck backend lulus**
+- [x] **Step 8: Pastikan typecheck backend lulus**
 
 Run: `cd backend && npx tsc -p tsconfig.json --noEmit`
 Expected: PASS tanpa error. Bila ada error pada `updateChannelAccount` di `service.ts` (Task 4) karena `validateAttach` belum dipanggil — lengkapi implementasinya sekarang: `updateChannelAccount` harus memanggil `resolveAttachTarget` untuk `socialAccountId` dan `automationAccountId` bila keduanya ada di `input`, lalu `validateAttach`, lalu melempar `ApiError.badRequest` bila hasil validasi gagal. Pesan per alasan:
@@ -2184,7 +2184,7 @@ const PESAN_VALIDASI: Record<string, string> = {
 };
 ```
 
-- [ ] **Step 9: Uji endpoint registry lewat HTTP**
+- [x] **Step 9: Uji endpoint registry lewat HTTP**
 
 Pastikan backend berjalan (`npm run dev --workspace backend`), lalu:
 
@@ -2199,7 +2199,7 @@ curl -s http://localhost:5000/api/accounts/summary -H "Authorization: Bearer $TO
 
 Expected: `/accounts` membalas array registry dengan field `status` dan `capabilities`; `/accounts/summary` membalas objek ringkasan. **Bila `/accounts/summary` membalas 404, urutan route salah — perbaiki Task 5 Step 5.**
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/validators/accountRegistry.validator.ts backend/src/controllers/accountRegistry.controller.ts backend/src/routes/accountRegistry.routes.ts backend/src/routes/index.ts backend/tests/accountRegistry/accountRegistry.validator.test.ts backend/src/services/accountRegistry/service.ts
@@ -2225,7 +2225,7 @@ git commit -m "feat(registry): API registry akun terpadu"
   - `frontend-next/src/lib/accountRegistryClient.ts` — browser: `getChannelAccounts()`, `createChannelAccount()`, `updateChannelAccount()`, `deleteChannelAccount()`.
   - `ChannelAccountPanel` — komponen client (`"use client"`).
 
-- [ ] **Step 1: Tulis test failing untuk label & tone status**
+- [x] **Step 1: Tulis test failing untuk label & tone status**
 
 Buat `frontend-next/src/lib/accountRegistryResources.test.ts`:
 
@@ -2270,12 +2270,12 @@ describe("label registry akun", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd frontend-next && npx vitest run src/lib/accountRegistryResources.test.ts`
 Expected: FAIL — "Cannot find module '@/lib/accountRegistryResources'".
 
-- [ ] **Step 3: Implementasikan `frontend-next/src/lib/accountRegistryResources.ts`**
+- [x] **Step 3: Implementasikan `frontend-next/src/lib/accountRegistryResources.ts`**
 
 Berkas ini **murni tipe** — aman dipakai di Server Component maupun Client Component (pola yang sama seperti `socialResearchResources.ts`).
 
@@ -2392,7 +2392,7 @@ export function channelStatusTone(status: ChannelAccountStatus): ChannelStatusTo
 }
 ```
 
-- [ ] **Step 4: Implementasikan `frontend-next/src/lib/accountRegistryApi.ts`**
+- [x] **Step 4: Implementasikan `frontend-next/src/lib/accountRegistryApi.ts`**
 
 Server-only, memakai `adminFetch` dari `@/lib/adminApi` (bukan `adminApi.client` — yang membaca `document.cookie` dan tak ada di server).
 
@@ -2428,7 +2428,7 @@ export async function getChannelAccountSummary(): Promise<ChannelAccountSummary>
 }
 ```
 
-- [ ] **Step 5: Implementasikan `frontend-next/src/lib/accountRegistryClient.ts`**
+- [x] **Step 5: Implementasikan `frontend-next/src/lib/accountRegistryClient.ts`**
 
 ```ts
 /**
@@ -2497,7 +2497,7 @@ export async function deleteChannelAccount(id: string): Promise<void> {
 
 Tanda tangan `adminFetch(path, init)` memakai `RequestInit` — pemanggilan di atas sudah sesuai (`method` + `body` JSON).
 
-- [ ] **Step 6: Implementasikan `frontend-next/src/app/admin/(dashboard)/growth-engine/components/ChannelAccountPanel.tsx`**
+- [x] **Step 6: Implementasikan `frontend-next/src/app/admin/(dashboard)/growth-engine/components/ChannelAccountPanel.tsx`**
 
 Komponen client yang menampilkan registry: tabel desktop + kartu di layar sempit.
 
@@ -2697,7 +2697,7 @@ export function ChannelAccountPanel({
 }
 ```
 
-- [ ] **Step 7: Tambahkan tab baru di `GrowthEngineCenter.tsx`**
+- [x] **Step 7: Tambahkan tab baru di `GrowthEngineCenter.tsx`**
 
 Ubah tipe tab:
 
@@ -2743,7 +2743,7 @@ Tambahkan prop `initialChannelAccounts: ChannelAccount[]` pada daftar props komp
 >
 > Aturan yang dipakai: pemuatan awal dilakukan di `page.tsx` (Server Component) lalu diteruskan sebagai prop `initialChannelAccounts`. Tombol "Muat ulang" milik Growth Engine **tak** memuat registry — pemuatan ulang registry dilakukan sendiri oleh `ChannelAccountPanel` lewat `accountRegistryClient.ts` (browser). Maka `GrowthEngineCenter` **tak perlu** mengubah fungsi `reload`.
 
-- [ ] **Step 8: Muat registry di `page.tsx` (Server Component)**
+- [x] **Step 8: Muat registry di `page.tsx` (Server Component)**
 
 Tambahkan import:
 
@@ -2775,12 +2775,12 @@ Dan teruskan ke komponen:
     />
 ```
 
-- [ ] **Step 9: Jalankan test frontend, pastikan lulus**
+- [x] **Step 9: Jalankan test frontend, pastikan lulus**
 
 Run: `cd frontend-next && npx vitest run src/lib/accountRegistryResources.test.ts`
 Expected: PASS — 4 test.
 
-- [ ] **Step 10: Build frontend, pastikan lulus**
+- [x] **Step 10: Build frontend, pastikan lulus**
 
 Run (satu proses saja, log ke file):
 
@@ -2792,11 +2792,11 @@ Expected: build sukses tanpa error TypeScript.
 
 > **Peringatan:** jangan menjalankan `next build` paralel dengan proses lain — muncul "⨯ Another next build process is already running".
 
-- [ ] **Step 11: Verifikasi visual tab registry**
+- [x] **Step 11: Verifikasi visual tab registry**
 
 Buka `http://localhost:5001/admin/growth-engine`, klik tab **Akun Terpadu**. Pastikan tabel registry tampil, badge `Perlu Perhatian` (DEGRADED) memakai warna kuning, dan di 375px tabel berubah menjadi kartu tanpa scroll horizontal.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit**
 
 ```bash
 git add frontend-next/src/lib/accountRegistryResources.ts frontend-next/src/lib/accountRegistryResources.test.ts frontend-next/src/lib/accountRegistryApi.ts frontend-next/src/lib/accountRegistryClient.ts "frontend-next/src/app/admin/(dashboard)/growth-engine/components/ChannelAccountPanel.tsx" "frontend-next/src/app/admin/(dashboard)/growth-engine/GrowthEngineCenter.tsx" "frontend-next/src/app/admin/(dashboard)/growth-engine/page.tsx"
@@ -2847,7 +2847,7 @@ git commit -m "feat(registry): tab registry akun terpadu di Growth Engine"
   }): Promise<SyncResult>;
   ```
 
-- [ ] **Step 1: Tulis test failing untuk keputusan cache tak dipercaya**
+- [x] **Step 1: Tulis test failing untuk keputusan cache tak dipercaya**
 
 Buat `backend/tests/accountRegistry/sync.test.ts`:
 
@@ -2898,12 +2898,12 @@ describe("cache status registry tak jadi sumber kebenaran", () => {
 
 > **Koreksi kalimat:** pada blok di atas, ganti "artinya cache tak pernah ikut dihitung" dengan "artinya cache tak pernah ikut dihitung".
 
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [x] **Step 2: Jalankan test, pastikan gagal**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/sync.test.ts`
 Expected: FAIL — "Cannot find module '@/services/accountRegistry/sync'".
 
-- [ ] **Step 3: Implementasikan `backend/src/services/accountRegistry/sync.ts`**
+- [x] **Step 3: Implementasikan `backend/src/services/accountRegistry/sync.ts`**
 
 ```ts
 /**
@@ -3052,12 +3052,12 @@ export async function syncChannelAccountLinks(input: {
 }
 ```
 
-- [ ] **Step 4: Jalankan test, pastikan lulus**
+- [x] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `cd backend && npx vitest run tests/accountRegistry/sync.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Pasang hook di `backend/src/services/socialRadar/account.service.ts`**
+- [x] **Step 5: Pasang hook di `backend/src/services/socialRadar/account.service.ts`**
 
 Di `updateAccount`, setelah `prisma.socialAutomationAccount.update(...)` berhasil dan sebelum `return mapAccount(row)`, tambahkan pemanggilan hook **tanpa `await` yang menggagalkan**:
 
@@ -3078,7 +3078,7 @@ import { syncChannelAccountLinks } from "@/services/accountRegistry/sync";
 
 **Perhatikan:** `existing.socialAccountId` dibaca dari baris lama (`existing` sudah ada di fungsi `updateAccount`). Bila `input.socialAccountId` undefined, pakai nilai lama.
 
-- [ ] **Step 6: Pasang hook di `backend/src/services/social.service.ts`**
+- [x] **Step 6: Pasang hook di `backend/src/services/social.service.ts`**
 
 Cari fungsi `loginAccount` dan `logoutAccount` (sekitar baris 1438 dan 1566). Di keduanya, setelah pembaruan `sessionStatus` berhasil, panggil:
 
@@ -3094,7 +3094,7 @@ Tambahkan import di bagian atas berkas:
 import { syncChannelAccountStatus } from "@/services/accountRegistry/sync";
 ```
 
-- [ ] **Step 7: Jalankan seluruh test registry & typecheck**
+- [x] **Step 7: Jalankan seluruh test registry & typecheck**
 
 Run:
 ```bash
@@ -3102,7 +3102,7 @@ cd backend && npx vitest run tests/accountRegistry && npx tsc -p tsconfig.json -
 ```
 Expected: PASS.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/services/accountRegistry/sync.ts backend/tests/accountRegistry/sync.test.ts backend/src/services/socialRadar/account.service.ts backend/src/services/social.service.ts
