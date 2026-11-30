@@ -1,3 +1,5 @@
+import type { LeadIntent } from "@/services/socialRadar/LeadProfileEnricher";
+
 /**
  * Tipe bersama untuk fitur "Pantau Proyek Konstruksi".
  *
@@ -42,20 +44,37 @@ export interface RawDiscoveryItem {
   externalUrl?: string | null;
 }
 
-/** Hasil pengambilan data dari satu sumber penemuan. */
-export interface ProjectSourceOutcome {
+/**
+ * Field dasar yang dipakai bersama oleh kedua cabang union
+ * `ProjectSourceOutcome`.
+ */
+interface ProjectSourceOutcomeBase {
   label: string;
   platform: string;
-  status: ProjectSourceStatus;
   itemCount: number;
-  message?: string;
 }
+
+/**
+ * Hasil pengambilan data dari satu sumber penemuan.
+ *
+ * Union diskriminan: `message` WAJIB ada saat status bukan "OK" supaya
+ * tidak ada sumber gagal yang lolos tanpa penjelasan.
+ */
+export type ProjectSourceOutcome =
+  | (ProjectSourceOutcomeBase & {
+      status: "OK";
+      message?: string;
+    })
+  | (ProjectSourceOutcomeBase & {
+      status: Exclude<ProjectSourceStatus, "OK">;
+      message: string;
+    });
 
 /** Hasil klasifikasi intensi & peran dari satu teks bukti. */
 export interface ProjectSignalAnalysis {
   role: ProjectRole;
   intentScore: number;
-  intentLabel: "HOT_LEAD" | "ASKING_INFO" | "GENERAL_DISCUSSION";
+  intentLabel: LeadIntent;
   locationText: string | null;
   matchedPhrases: string[];
 }

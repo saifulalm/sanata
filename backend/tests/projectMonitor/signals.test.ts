@@ -87,3 +87,85 @@ describe("isProjectSignal", () => {
     expect(isProjectSignal("Rencana renovasi dapur, budget 50 juta")).toBe(true);
   });
 });
+
+/**
+ * REGRESI FALSE-POSITIVE (Tahap A).
+ *
+ * Teks-teks di bawah ini SEHARUSNYA bukan signal proyek: tidak ada orang
+ * yang sedang membangun, merencanakan bangunan, atau meminta bantuan
+ * konstruksi. Sebagian besar dulu dianggap signal karena frasa umum
+ * ("budget", "topping", "pindah ke", "gimana ya", "finishing", "sudah jadi")
+ * tanpa konteks konstruksi ikut cocok.
+ */
+describe("isProjectSignal — regresi false-positive", () => {
+  const FALSE_POSITIVES: ReadonlyArray<[string, string]> = [
+    ["Budget Kluadi 30 juta", "menyebut budget tanpa objek bangunan"],
+    ["budget makan 20 juta", "anggaran bertopik makan, bukan konstruksi"],
+    [
+      "10 tips bangun rumah murah untuk pemula dengan budget 5 juta",
+      "artikel tips, bukan orang yang membangun",
+    ],
+    ["Topping up game ini", "topping up game, bukan topping up pekerjaan"],
+    ["Pindah ke SERVER linux", "pindah ke server, bukan pindah ke lokasi proyek"],
+    ["gimana ya guys", "sapaan umum, bukan minta bantuan konstruksi"],
+    ["Sudah jadi langganan premium", "langganan, bukan proyek jadi selesai"],
+    ["skincare finishing product", "finishing produk skincare, bukan finishing bangunan"],
+  ];
+
+  for (const [teks, alasan] of FALSE_POSITIVES) {
+    it(`menolak: ${teks} (${alasan})`, () => {
+      expect(isProjectSignal(teks)).toBe(false);
+    });
+  }
+});
+
+/**
+ * REGRESI SKOR PER-GRUP.
+ *
+ * Aturan: satu kategori bukti dihitung SATU KALI, bukan per frasa.
+ * Contoh: "progress" + "sudah jadi" + "ganti atap" semuanya kategori
+ * SEDANG_DIKERJAKAN → bobot 40, bukan 120.
+ */
+describe("analyzeSignal — skor per-grup kategori", () => {
+  it("tidak menjumlahkan bobot per frasa dalam satu kategori", () => {
+    // Tiga frasa SEDANG_DIKERJAKAN ("sudah pondasi", "sudah ngecor", "sudah cat").
+    const hasil = analyzeSignal("Sudah pondasi, sudah ngecor, sudah cat");
+    expect(hasil.intentScore).toBe(40);
+  });
+
+  it("memberi 65 untuk contoh progres renovasi (dua kategori)", () => {
+    // "progress" (SEDANG_DIKERJAKAN) 40 + "renovasi kamar" (RENCANA_KONKRET)
+    // 25 = 65. Tidak ada MENYEBUT_ANGKA karena teksnya tak menyebut angka,
+    // dan "sudah jadi"/"ganti atap" tetap satu kategori SEDANG_DIKERJAKAN.
+    const hasil = analyzeSignal("Progress renovasi kamar sudah jadi, sekarang ganti atap");
+    expect(hasil.intentScore).toBe(65);
+  });
+
+  it("memberi 80 untuk tiga kategori yang cocok sekali masing-masing", () => {
+    // SEDANG_DIKERJAKAN 40 ("progres") + RENCANA_KONKRET 25 ("renovasi kamar",
+    // "budget") + MENYEBUT_ANGKA 15 ("juta") = 80.
+    const hasil = analyzeSignal("Renovasi kamar budget 50 juta, progres renovasi sudah jadi");
+    expect(hasil.intentScore).toBe(80);
+  });
+
+  it("tidak menambah 2x bobot untuk frasa ganda dari kategori yang sama", () => {
+    // "topping up" sekaligus mengandung "topping up" & "topping" (dan
+    // "sudah jadi" pernah ikut terhitung) — tetap satu kategori = 40.
+    const hasil = analyzeSignal("Sudah pondasi minggu depan topping up");
+    expect(hasil.intentScore).toBe(40);
+  });
+
+  it("memberi label GENERAL_DISCUSSION untuk teks lemah tanpa frasa evidence", () => {
+    const hasil = analyzeSignal("Halo semua, apa kabar hari ini?");
+    expect(hasil.intentScore).toBeLessThan(30);
+    expect(hasil.intentLabel).toBe("GENERAL_DISCUSSION");
+  });
+
+  it("menurunkan skor dengan penanda negatif", () => {
+    const negatif = analyzeSignal("rencana tahun depan bangun rumah");
+    const biasa = analyzeSignal("bangun rumah");
+    expect(negatif.intentScore).toBeLessThan(30);
+    expect(negatif.intentScore).toBeLessThanOrEqual(biasa.intentScore);
+    expect(negatif.intentLabel).toBe("GENERAL_DISCUSSION");
+  });
+});
