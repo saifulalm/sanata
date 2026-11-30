@@ -71,8 +71,12 @@ export function useGrowthEngineSocket(
   const socketRef = useRef<Socket | null>(null);
 
   // Simpan callback di ref supaya perubahan fungsi tidak memicu reconnect.
+  // Penugasan dilakukan di dalam effect — React melarang menulis nilai
+  // ref saat render.
   const handlerRef = useRef(onProgress);
-  handlerRef.current = onProgress;
+  useEffect(() => {
+    handlerRef.current = onProgress;
+  }, [onProgress]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;

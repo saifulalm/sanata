@@ -22,7 +22,7 @@ import {
   startAccessTokenRefreshScheduler,
 } from "@/lib/clientPortal";
 import { resolveSocketOrigin } from "@/lib/clientSocket";
-import type { Message } from "@/lib/conversationApi";
+import type { Message, MessageAttachment } from "@/lib/conversationApi";
 
 // Types
 interface TypingUser {
@@ -67,7 +67,7 @@ interface SocketContextValue {
     convId: string;
     content: string;
     messageType?: string;
-    attachments?: any[];
+    attachments?: MessageAttachment[];
     replyToId?: string;
   }) => void;
   markRead: (messageId: string) => void;
@@ -161,7 +161,10 @@ export function SocketProvider({ children }: SocketProviderProps) {
     const token = getAccessToken();
     if (!token) return;
 
-    setIsConnecting(true);
+    // Penandaan "menghubungkan" dijadwalkan lewat microtask supaya
+    // setState tidak dipanggil sinkron di dalam badan effect
+    // (React Compiler menandainya sebagai cascading render).
+    void Promise.resolve().then(() => setIsConnecting(true));
 
     // Koneksi harus menuju ORIGIN BACKEND, bukan host halaman.
     //
@@ -302,7 +305,10 @@ export function SocketProvider({ children }: SocketProviderProps) {
       setUnreadCount((prev) => prev + 1);
     });
 
-    setSocket(newSocket);
+    // Penyimpanan socket ke state dijadwalkan lewat microtask supaya
+    // setState tidak dipanggil sinkron di dalam badan effect
+    // (React Compiler menandainya sebagai cascading render).
+    void Promise.resolve().then(() => setSocket(newSocket));
 
     // Refresh access token secara proaktif agar socket yang reconnect
     // tidak ditolak karena token kedaluwarsa.
@@ -345,7 +351,7 @@ export function SocketProvider({ children }: SocketProviderProps) {
       convId: string;
       content: string;
       messageType?: string;
-      attachments?: any[];
+      attachments?: MessageAttachment[];
       replyToId?: string;
     }) => {
       if (socket && isConnected) {
@@ -373,6 +379,22 @@ export function SocketProvider({ children }: SocketProviderProps) {
     [socket, isConnected]
   );
 
+  // `stopTyping` dideklarasikan lebih dulu karena `startTyping`
+  // memanggilnya dari dalam timer auto-stop.
+  const stopTyping = useCallback(
+    (convId: string) => {
+      if (socket && isConnected) {
+        socket.emit("typing:stop", { convId });
+        const key = convId;
+        if (typingTimersRef.current.has(key)) {
+          clearTimeout(typingTimersRef.current.get(key)!);
+          typingTimersRef.current.delete(key);
+        }
+      }
+    },
+    [socket, isConnected]
+  );
+
   const startTyping = useCallback(
     (convId: string) => {
       if (socket && isConnected) {
@@ -390,21 +412,7 @@ export function SocketProvider({ children }: SocketProviderProps) {
         );
       }
     },
-    [socket, isConnected]
-  );
-
-  const stopTyping = useCallback(
-    (convId: string) => {
-      if (socket && isConnected) {
-        socket.emit("typing:stop", { convId });
-        const key = convId;
-        if (typingTimersRef.current.has(key)) {
-          clearTimeout(typingTimersRef.current.get(key)!);
-          typingTimersRef.current.delete(key);
-        }
-      }
-    },
-    [socket, isConnected]
+    [socket, isConnected, stopTyping]
   );
 
   return (

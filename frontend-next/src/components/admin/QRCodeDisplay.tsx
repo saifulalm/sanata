@@ -38,10 +38,9 @@ export function QRCodeDisplay({ toolId, toolCode, toolName, apiUrl, size = 200 }
   const [error, setError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
-    generateQrCode();
-  }, [toolId]);
-
+  // Definisi fungsi dibuat lebih dulu daripada effect pemanggilnya,
+  // supaya React/React Compiler tidak melihat variabel yang dipakai
+  // sebelum dideklarasikan.
   const generateQrCode = async () => {
     setLoading(true);
     setError(null);
@@ -110,6 +109,14 @@ export function QRCodeDisplay({ toolId, toolCode, toolName, apiUrl, size = 200 }
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Panggilan dijadwalkan lewat microtask supaya setState di dalam
+    // `generateQrCode` tidak terjadi sinkron di badan effect
+    // (React Compiler menandainya sebagai cascading render).
+    void Promise.resolve().then(() => generateQrCode());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toolId]);
 
   const downloadQrCode = () => {
     if (!qrImageUrl) return;

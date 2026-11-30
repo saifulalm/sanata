@@ -71,14 +71,16 @@ export function useAdminConversationSocket({
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const joinedRoomsRef = useRef<Set<string>>(new Set());
+  // Penjaga refresh token: mencegah refresh paralel saat koneksi gagal
+  // berulang. Disimpan di ref karena harus bertahan antar callback.
+  const refreshGuardRef = useRef({ isRefreshing: false, lastRefreshAttemptAt: 0 });
 
-  // State lokal di dalam effect — dipakai untuk mencegah refresh token
-  //Paralel saat koneksi gagal berulang.
-  let isRefreshing = false;
-  let lastRefreshAttemptAt = 0;
-
+  // Penugasan handler ke ref dilakukan di dalam effect — React melarang
+  // menulis nilai ref saat render.
   const handlersRef = useRef({ onMessage, onRead, onReadAll, onDeleted });
-  handlersRef.current = { onMessage, onRead, onReadAll, onDeleted };
+  useEffect(() => {
+    handlersRef.current = { onMessage, onRead, onReadAll, onDeleted };
+  }, [onMessage, onRead, onReadAll, onDeleted]);
 
   // Kunci daftar rabId agar array baru dengan isi sama tidak memicu
   // leave/join berulang.
@@ -125,15 +127,17 @@ export function useAdminConversationSocket({
       //
       // Throttle 30 detik agar koneksi gagal berulang tidak menembak
       // endpoint refresh tanpa jeda.
+      // Status percobaan refresh disimpan di ref (bukan variabel biasa)
+      // supaya tetap terbaca antar pemanggilan handler socket.
       const now = Date.now();
-      if (isRefreshing || now - lastRefreshAttemptAt < REFRESH_THROTTLE_MS) {
+      if (refreshGuardRef.current.isRefreshing || now - refreshGuardRef.current.lastRefreshAttemptAt < REFRESH_THROTTLE_MS) {
         return;
       }
-      lastRefreshAttemptAt = now;
-      isRefreshing = true;
+      refreshGuardRef.current.lastRefreshAttemptAt = now;
+      refreshGuardRef.current.isRefreshing = true;
 
       const fresh = await refreshAdminAccessToken();
-      isRefreshing = false;
+      refreshGuardRef.current.isRefreshing = false;
 
       if (!fresh) return;
       socket.auth = { token: fresh };

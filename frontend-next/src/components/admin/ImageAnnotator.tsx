@@ -782,6 +782,37 @@ export function ImageAnnotator({
     }
   };
 
+  // Export and save.
+  //
+  // Definisi dipindahkan ke atas (sebelum effect keyboard shortcut)
+  // karena handler Ctrl/Cmd+S memanggil `handleSave` — Deklarasi
+  // setelah pemakaian membuat nilainya selalu "belum terdefinisi".
+  const handleSave = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    try {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/png", 1.0)
+      );
+
+      if (!blob) {
+        alert("Gagal mengekspor gambar");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUrl = reader.result as string;
+        onSave(dataUrl, currentAnnotations);
+      };
+      reader.readAsDataURL(blob);
+    } catch (error) {
+      console.error("Export error:", error);
+      alert("Gagal mengekspor gambar");
+    }
+  };
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -853,33 +884,6 @@ export function ImageAnnotator({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [textPosition]);
-
-  // Export and save
-  const handleSave = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    try {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/png", 1.0)
-      );
-
-      if (!blob) {
-        alert("Gagal mengekspor gambar");
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUrl = reader.result as string;
-        onSave(dataUrl, currentAnnotations);
-      };
-      reader.readAsDataURL(blob);
-    } catch (error) {
-      console.error("Export error:", error);
-      alert("Gagal mengekspor gambar");
-    }
-  };
 
   // Check if tool requires options
   const needsTextOptions = ["text", "callout", "callout-box"].includes(tool);
