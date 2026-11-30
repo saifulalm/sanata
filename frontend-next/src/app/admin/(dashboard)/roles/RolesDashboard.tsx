@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -177,7 +177,15 @@ function SignatoriesTab({
   const { ask, dialogProps } = useConfirm(isPending);
 
   // Keep local signatories in sync with server data after mutations
-  useEffect(() => { setSignatories(initial); }, [initial]);
+  //
+  // Penyesuaian state saat prop berubah dilakukan saat render (pola
+  // "adjust state saat prop berubah" dari dokumentasi React), bukan di
+  // dalam efek — menulis state di efek memicu render berantai.
+  const [lastInitial, setLastInitial] = useState(initial);
+  if (lastInitial !== initial) {
+    setLastInitial(initial);
+    setSignatories(initial);
+  }
 
   const handleSubmit = (payload: SignatoryPayload) => {
     setError("");

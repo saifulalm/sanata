@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { Button, Input, Label, Select, Textarea } from "@/components/ui";
+import { Button, Input, Label, Textarea } from "@/components/ui";
 import { TableWrap, Th, Td, Tr, EmptyState, Panel } from "@/components/admin/ui";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
 import { formatAdminError } from "@/lib/adminApi.client";
@@ -192,8 +192,16 @@ export function JadwalTopikPanel() {
     }
   }, []);
 
+  // Muat data awal saat panel dibuka.
+  //
+  // Pemanggilan dibungkus `queueMicrotask` supaya penulisan state di dalam
+  // `loadData` (hasil fetch server) tidak terjadi sinkron di body efek —
+  // aturan `react-hooks/set-state-in-effect` melarang pemanggilan setState
+  // sinkron di dalam efek karena memicu render berantai.
   useEffect(() => {
-    void loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
   // ---------------------------------------------------------------------
