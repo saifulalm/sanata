@@ -13,7 +13,7 @@
  * berarti "pertahankan yang lama".
  */
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   KeyRound,
   Loader2,
@@ -110,9 +110,17 @@ export function AccountManager({
   const [isRefreshing, startRefresh] = useTransition();
 
   // Data awal bisa berubah lewat tombol "Muat ulang" di halaman induk.
-  useEffect(() => {
+  //
+  // Penyesuaian dilakukan saat render (pola "adjust state saat prop berubah"
+  // dari dokumentasi React) dan bukan di dalam efek: menulis state di efek
+  // memicu render berantai, sedangkan pola ini hanya merender ulang satu
+  // kali ketika prop-nya benar-benar berubah.
+  const [lastInitialAccounts, setLastInitialAccounts] =
+    useState<AutomationAccount[]>(initialAccounts);
+  if (lastInitialAccounts !== initialAccounts) {
+    setLastInitialAccounts(initialAccounts);
     setAccounts(initialAccounts);
-  }, [initialAccounts]);
+  }
 
   /** Menyalin nilai satu field formulir. */
   const setField = (field: keyof AccountFormState, value: string) => {

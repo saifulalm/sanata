@@ -8,7 +8,7 @@
  * melihat apa yang benar-benar terkirim dan apa yang gagal.
  */
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   ExternalLink,
   Eye,
@@ -27,7 +27,6 @@ import {
   Th,
   Tr,
   btn,
-  selectClass,
 } from "@/components/admin/ui";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { formatAdminError } from "@/lib/adminApi.client";
@@ -85,13 +84,24 @@ export function CampaignCenter({
 
   // Data awal bisa berubah lewat tombol "Muat ulang" di halaman induk —
   // props disinkronkan kembali supaya tabel tidak menampilkan data basi.
-  useEffect(() => {
+  //
+  // Penyesuaian dilakukan saat render (pola "adjust state saat prop berubah"
+  // dari dokumentasi React) dan bukan di dalam efek: menulis state di efek
+  // memicu render berantai, sedangkan pola ini hanya merender ulang satu
+  // kali ketika prop-nya benar-benar berubah.
+  const [lastInitialCampaigns, setLastInitialCampaigns] =
+    useState<OmnichannelCampaign[]>(initialCampaigns);
+  if (lastInitialCampaigns !== initialCampaigns) {
+    setLastInitialCampaigns(initialCampaigns);
     setCampaigns(initialCampaigns);
-  }, [initialCampaigns]);
+  }
 
-  useEffect(() => {
+  const [lastInitialLogs, setLastInitialLogs] =
+    useState<BroadcastLog[]>(initialLogs);
+  if (lastInitialLogs !== initialLogs) {
+    setLastInitialLogs(initialLogs);
     setLogs(initialLogs);
-  }, [initialLogs]);
+  }
 
   /** Muat ulang kampanye + log dari server. */
   const reload = () => {
