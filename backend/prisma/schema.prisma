@@ -972,8 +972,15 @@ model ProjectSignal {
   evidenceText String @db.Text
   /// Kanal tempat bukti ditemukan: "POST" | "COMMENT" | "BIO" | "ARTICLE".
   evidenceChannel String
-  evidenceUrl     String?
-  publishedAt     DateTime?
+  /// Tautan ke sumber bukti — nullable, hanya untuk audit/tautan.
+  /// TIDAK lagi bagian kunci unik (Postgres menganggap NULL != NULL sehingga
+  /// unique compound lama tak pernah menegakkan dedup).
+  evidenceUrl String?
+  /// Kunci dedup deterministik dari (platform, username, evidenceChannel,
+  /// evidenceText). Dihitung di APLIKASI (bukan DB), non-null, dan menjadi
+  /// satu-satunya kunci unik model ini.
+  evidenceKey String
+  publishedAt DateTime?
 
   /// Peran yang terdeteksi.
   role String
@@ -996,7 +1003,7 @@ model ProjectSignal {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  @@unique([platform, username, evidenceUrl])
+  @@unique([evidenceKey])
   @@index([platform, intentScore])
   @@index([watchId])
   @@index([leadProfileId])
