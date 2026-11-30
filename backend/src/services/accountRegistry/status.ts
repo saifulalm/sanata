@@ -12,37 +12,59 @@
  * dokumen ini (publish sehat tapi cookie scraping expired).
  */
 
-/** Platform akun kanal. */
-export type ChannelPlatform =
-  | "INSTAGRAM"
-  | "THREADS"
-  | "FACEBOOK"
-  | "WHATSAPP"
-  | "TELEGRAM"
-  | "EMAIL";
+/**
+ * Platform akun kanal.
+ *
+ * Diambil sebagai **type-only** dari Prisma Client supaya nilainya tak
+ * pernah menyimpang dari enum di skema. `import type` dihapus saat
+ * kompilasi, jadi modul ini tetap murni tanpa memuat runtime Prisma.
+ */
+import type {
+  BroadcastChannel,
+  BroadcastConnectionStatus,
+  ChannelAccountStatus,
+  ChannelPlatform,
+  SocialAutomationAccountStatus,
+  SocialAutomationAuthType,
+  SocialSessionStatus,
+} from "@prisma/client";
 
-/** Status gabungan sebuah akun kanal. */
-export type ChannelAccountStatus = "ACTIVE" | "DEGRADED" | "DISCONNECTED";
+export type {
+  BroadcastChannel,
+  BroadcastConnectionStatus,
+  ChannelAccountStatus,
+  ChannelPlatform,
+  SocialAutomationAccountStatus,
+  SocialAutomationAuthType,
+  SocialSessionStatus,
+};
+
+/**
+ * Enum legacy yang dipakai child registry.
+ *
+ * Semua diambil type-only dari Prisma Client supaya tak ada salinan
+ * nilai string yang bisa menyimpang dari skema.
+ */
 
 /** Data child yang dibutuhkan untuk menghitung status & kapabilitas. */
 export interface ChannelAccountChild {
   /** Platform akun kanal — kapabilitas WA hanya berlaku di sini. */
   platform: ChannelPlatform;
   socialAccount: {
-    sessionStatus: "DISCONNECTED" | "CONNECTED" | "ERROR";
+    sessionStatus: SocialSessionStatus;
     isEnabled: boolean;
     /** Ringkasan ada/tidak kredensial — nilainya tak pernah dikirim ke klien. */
     hasCredentials: boolean;
   } | null;
   automationAccount: {
-    status: "ACTIVE" | "RATE_LIMITED" | "CHECKPOINT" | "EXPIRED";
-    authType: "OFFICIAL_API" | "PRIVATE_COOKIE" | "WA_SESSION";
+    status: SocialAutomationAccountStatus;
+    authType: SocialAutomationAuthType;
     hasCredentials: boolean;
     hasWaSessionKey: boolean;
   } | null;
   broadcastConnections: Array<{
-    channel: "EMAIL" | "TELEGRAM" | "WHATSAPP" | "INSTAGRAM" | "FACEBOOK" | "THREADS";
-    status: "DISCONNECTED" | "CONNECTED" | "ERROR";
+    channel: BroadcastChannel;
+    status: BroadcastConnectionStatus;
     isEnabled: boolean;
   }>;
 }
