@@ -890,6 +890,16 @@ model ScrapedLeadProfile {
   /// Lead sudah ditindaklanjuti pada kampanye mana.
   lastCampaignId String?
   lastContactedAt DateTime?
+  /// Peran yang terdeteksi saat scraping (PEMILIK_PROYEK, KONTRAKTOR, ...).
+  roleLabel        String?
+  /// Signal asal yang dipromosikan menjadi prospek ini.
+  projectSignalId  String?
+  /// Watch asal signal ini.
+  watchId          String?
+  /// Lokasi yang disebut orang ini.
+  locationText     String?
+  /// Terakhir kali orang ini terlihat di scraping.
+  lastSignalSeenAt DateTime?
   scrapedAt DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -905,6 +915,92 @@ model ScrapedLeadProfile {
   @@index([extractedWhatsapp])
   @@index([marketingContactId])
   @@map("scraped_lead_profiles")
+}
+
+/// Konfigurasi pantauan proyek — satu "kunci" yang dicari tiap jadwal.
+///
+/// Berbeda dari `ResearchSource` (sumber berita) dan `SocialTopicSchedule`
+/// (jadwal scraping topik): sebuah watch adalah "kunci proyek" —
+/// terdiri dari kata kunci, tag turunan, dan akun Instagram yang dipantau.
+model ProjectWatch {
+  id      String @id @default(cuid())
+  /// Nama pantauan, mis. "Bangun Rumah Jawa".
+  name    String
+  /// Kata kunci utama — disimpan apa adanya untuk pencarian & audit.
+  keyword String
+  /// Tag turunan yang valid untuk platform (tanpa spasi).
+  tags             Json    @default("[]")
+  /// Akun Instagram yang dipantau (handle tanpa "@").
+  instagramHandles Json    @default("[]")
+  isActive         Boolean @default(true)
+  /// Ekspresi cron (node-cron, 5 field). Default harian pagi.
+  cronExpression String @default("17 6 * * *")
+  timezone      String @default("Asia/Jakarta")
+
+  lastRunAt DateTime?
+  /// "SUCCESS" | "PARTIAL" | "FAILED".
+  lastStatus      String?
+  lastMessage     String?
+  lastSignalCount Int?
+  nextRunAt       DateTime?
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  signals ProjectSignal[]
+
+  @@index([isActive, nextRunAt])
+  @@map("project_watches")
+}
+
+/// Satu "orang" yang menunjukkan tanda sedang membangun.
+///
+/// Bedanya dengan `ScrapedLeadProfile`: yang ini adalah **bukti**
+/// (evidence), yang itu adalah **prospek** (lead siap kontak).
+model ProjectSignal {
+  id      String  @id @default(cuid())
+  watchId String?
+  watch   ProjectWatch? @relation(fields: [watchId], references: [id], onDelete: SetNull)
+
+  platform    String
+  username    String
+  displayName String?
+  profileUrl  String?
+
+  /// Kutipan yang membuat orang ini terdeteksi.
+  evidenceText String @db.Text
+  /// Kanal tempat bukti ditemukan: "POST" | "COMMENT" | "BIO" | "ARTICLE".
+  evidenceChannel String
+  evidenceUrl     String?
+  publishedAt     DateTime?
+
+  /// Peran yang terdeteksi.
+  role String
+  /// Skor 0-100 — seberapa yakin orang ini sedang membangun.
+  intentScore Int @default(0)
+  /// Label intensi — nilainya sama dengan `LeadIntentLabel`.
+  intentLabel String @default("GENERAL_DISCUSSION")
+  /// Lokasi yang disebut (kota/kabupaten) bila ada.
+  locationText String?
+
+  /// Nomor WA yang sudah tervalidasi (format 628xxx) — boleh null.
+  whatsapp String?
+  email    String?
+  /// Alasan klasifikasi — transparansi untuk audit.
+  notes String? @db.Text
+
+  /// Apakah signal ini sudah jadi prospek di `ScrapedLeadProfile`.
+  leadProfileId String?
+  lastSeenAt    DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([platform, username, evidenceUrl])
+  @@index([platform, intentScore])
+  @@index([watchId])
+  @@index([leadProfileId])
+  @@map("project_signals")
 }
 
 /// Kampanye omnichannel (WA blast + SEO syndication + follow-up lead).
