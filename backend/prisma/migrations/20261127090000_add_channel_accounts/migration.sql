@@ -8,7 +8,13 @@
 -- "publish sehat tapi cookie scraping expired" tak pernah terlihat.
 --
 -- Registry ini ADDITIVE: tabel lama utuh, datanya tak dipindah, dan
--- pembatalan cukup DROP TABLE + DROP COLUMN FK.
+-- pembatalan cukup dengan urutan berikut (FK harus dilepas lebih dulu
+-- sebelum tabel induknya di-drop, kalau tidak PostgreSQL menolak):
+--   ALTER TABLE "BroadcastChannelConnection"
+--     DROP CONSTRAINT IF EXISTS "BroadcastChannelConnection_channelAccountId_fkey";
+--   DROP TABLE IF EXISTS "channel_accounts";
+--   DROP TYPE IF EXISTS "ChannelPlatform";
+--   DROP TYPE IF EXISTS "ChannelAccountStatus";
 --
 -- Script idempoten supaya aman untuk DB baru maupun DB yang sudah terisi.
 

@@ -35,6 +35,35 @@ describe("skema ChannelAccount", () => {
 
   it("model lama hanya mendapat back-relation tanpa fields", () => {
     // Back-relation tak memegang FK — FK-nya ada di ChannelAccount.
-    expect(schema).toMatch(/channelAccount\s+ChannelAccount\?\s*\n/);
+    expect(schema).toMatch(/channelAccount\s+ChannelAccount\?\s*[\r\n]/);
+    // Verifikasi negatif yang tegas: back-relation model legacy tak boleh
+    // memegang `fields` milik tabel legacy. Sisi-many pada
+    // BroadcastChannelConnection memang memakai `@relation`, jadi yang
+    // diperiksa adalah `fields`-nya menunjuk ke tabel legacy.
+    expect(schema).not.toMatch(
+      /channelAccount\s+ChannelAccount\?\s+@relation\(fields: \[(?:socialAccountId|automationAccountId)\]/
+    );
+  });
+
+  it("nilai enum platform dan status sesuai kontrak", () => {
+    expect(schema).toMatch(/enum ChannelPlatform\s*\{[\s\S]*INSTAGRAM[\s\S]*THREADS[\s\S]*FACEBOOK[\s\S]*WHATSAPP[\s\S]*TELEGRAM[\s\S]*EMAIL[\s\S]*\}/);
+    expect(schema).toMatch(/enum ChannelAccountStatus\s*\{[\s\S]*ACTIVE[\s\S]*DEGRADED[\s\S]*DISCONNECTED[\s\S]*\}/);
+  });
+
+  it("memetakan tabel ke channel_accounts dan punya index kontrak", () => {
+    expect(schema).toContain('@@map("channel_accounts")');
+    expect(schema).toContain("@@index([platform, status])");
+    expect(schema).toContain("@@index([channelAccountId])");
+  });
+
+  it("default status dan origin sesuai kontrak", () => {
+    expect(schema).toMatch(/status\s+ChannelAccountStatus\s+@default\(DISCONNECTED\)/);
+    expect(schema).toMatch(/origin\s+String\s+@default\("manual"\)/);
+  });
+
+  it("FK broadcast memakai onDelete SetNull", () => {
+    expect(schema).toMatch(
+      /channelAccountId\s+String\?[\s\S]{0,200}@relation\(fields: \[channelAccountId\], references: \[id\], onDelete: SetNull\)/
+    );
   });
 });
