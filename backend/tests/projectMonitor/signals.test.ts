@@ -169,3 +169,64 @@ describe("analyzeSignal — skor per-grup kategori", () => {
     expect(negatif.intentLabel).toBe("GENERAL_DISCUSSION");
   });
 });
+
+/**
+ * REGRESI FIX ROUND 2 (Tahap B2).
+ *
+ * Dua masalah ditemukan setelah fix round 1:
+ * (1) RECALL REGRESSION — "Budget bangun rumah 300 juta" adalah lead
+ *     proyek nyata, tapi tidak lolos gerbang karena "bangun rumah" dan
+ *     "budget" sama-sama kategori non-gerbang.
+ * (2) FALSE-POSITIVE — teks instruksional (tips/cara/panduan) ikut
+ *     terbaca sebagai signal, dan token konstruksi terlalu longgar
+ *     ("bangun"/"renovasi" adalah kata kerja, bukan objek bangunan).
+ */
+describe("isProjectSignal — fix round 2", () => {
+  it("menerima rencana umum yang menyebut anggaran eksplisit", () => {
+    expect(isProjectSignal("Budget bangun rumah 300 juta")).toBe(true);
+  });
+
+  it("menolak konten instruksional (tips/cara/panduan)", () => {
+    expect(isProjectSignal("10 tips renovasi kamar murah untuk pemula")).toBe(false);
+    expect(isProjectSignal("10 tips bangun rumah murah untuk pemula")).toBe(false);
+    expect(
+      isProjectSignal("10 tips bangun rumah murah untuk pemula dengan budget 5 juta"),
+    ).toBe(false);
+    expect(isProjectSignal("Panduan lengkap membangun rumah dari pondasi sampai atap")).toBe(
+      false,
+    );
+    expect(isProjectSignal("Cara membangun rumah subscribers")).toBe(false);
+  });
+
+  it("tidak menganggap kata kerja sebagai token konstruksi", () => {
+    expect(isProjectSignal("Renovasi bridal makeup studio")).toBe(false);
+  });
+
+  it("tetap menerima objek bangunan yang eksplisit", () => {
+    expect(isProjectSignal("Renovasi kamar")).toBe(true);
+    expect(isProjectSignal("Jasa bangun rumah borongan")).toBe(true);
+    expect(isProjectSignal("Sedang bangun rumah di Sleman")).toBe(true);
+  });
+});
+
+/**
+ * REGRESI EKSTRAKSI LOKASI.
+ *
+ * Dulu KOTA_DI_KABUPATEN punya entri ganda ("bandung" 2x, "sleman" 2x,
+ * "malang" 2x). Duplikasi tidak mengubah hasil ekstraksi, tapi tetap harus
+ * dirapikan supaya daftar kota jadi satu sumber yang bersih.
+ */
+describe("extractLocation — duplikasi kota sudah dirapikan", () => {
+  it("mengenali kota yang pernah terduplikasi", () => {
+    expect(extractLocation("Bangun di Sleman")).toBe("sleman");
+    expect(extractLocation("Bangun di Bandung")).toBe("bandung");
+    expect(extractLocation("Bangun di Malang")).toBe("malang");
+  });
+
+  it("tetap membedakan kota yang memang berbeda", () => {
+    expect(extractLocation("Bangun di Solo")).toBe("solo");
+    expect(extractLocation("Bangun di Surakarta")).toBe("surakarta");
+    expect(extractLocation("Bangun di Bantul")).toBe("bantul");
+    expect(extractLocation("Bangun di Kulon Progo")).toBe("kulon progo");
+  });
+});

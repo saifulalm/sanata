@@ -25,6 +25,15 @@ interface KategoriEvidence {
   frasaSkorSaja?: string[];
   /** Apakah kategori ini boleh jadi penanda gerbang signal? */
   gerbang: boolean;
+  /**
+   * Kategori ini HANYA jadi penanda gerbang bila teks juga memuat salah
+   * satu PENANDA_ANGGARAN (lihat isProjectSignal).
+   *
+   * Dipakai untuk RENCANA_UMUM: frasa "bangun rumah" terlalu umum untuk
+   * jadi gerbang mentah, tapi kalau teksnya juga menyebut anggaran atau
+   * ukuran (juta, luas, lantai, dst) itu lead proyek yang nyata.
+   */
+  gerbangDenganPenanda?: boolean;
 }
 
 /**
@@ -61,13 +70,29 @@ const RENCANA_KONKRET: string[] = [
 ];
 
 /**
- * Frasa umum yang menaikkan skor tapi BUKAN penanda signal.
+ * Frasa umum yang menaikkan skor, dan HANYA jadi penanda gerbang bila
+ * teks sekaligus menyebut penanda anggaran/ukuran.
  *
- * "bangun rumah" muncul di mana-mana — termasuk artikel berita dan
- * judul video. Kalau frasa ini menjadi penanda signal, setiap berita
- * konstruksi jadi prospek.
+ * "bangun rumah" muncul di mana-maja — termasuk artikel berita dan
+ * judul video. Kalau frasa ini menjadi penanda gerbang mentah, setiap
+ * berita konstruksi jadi prospek. Tapi kalau teksnya sekaligus menyebut
+ * anggaran ("budget 300 juta", "luas 100 m2"), itu lead proyek NYATA.
  */
-const RENCANA_UMUM: string[] = ["bangun rumah", "bangun baru", "rumah kekurangan", "rumah baru"];
+const RENCANA_UMUM: string[] = ["bangun rumah", "bangun baru", "rumah baru"];
+
+/** Frasa rencana umum yang murni generik — tak pernah jadi penanda gerbang. */
+const RENCANA_UMUM_GENERIK: string[] = ["rumah kekurangan"];
+
+/**
+ * Penanda orang yang menawarkan jasa konstruksi.
+ *
+ * Frasa "jasa bangun" / "jasa renovasi" adalah gerbang: orang yang
+ * menawarkan jasa memang sedang mengerjakan proyek, dan menyebutnya
+ * biasanya digabung dengan objek bangunan ("jasa bangun rumah borongan").
+ */
+const JASA_KONSTRUKSI: string[] = [
+  "jasa bangun", "jasa renovasi", "kami terima bangun", "menerima bangun",
+];
 
 /**
  * Penanda orang yang sedang minta bantuan atau estimasi konstruksi.
@@ -91,12 +116,49 @@ const MINTA_BANTUAN_UMUM: string[] = [
 ];
 
 /** Penanda bahwa orang menyebut angka (anggaran, luas, jumlah lantai). */
-const MENYEBUT_ANGKA: string[] = ["juta", "jt", "miliar", "lantai", "m2", "m²", "meter"];
+const MENYEBUT_ANGGARAN: string[] = ["juta", "jt", "miliar", "lantai", "m2", "m²", "meter"];
 
 /** Penanda negatif — bukan orang yang sedang membangun. */
 const PENANDA_NEGATIF: string[] = [
   "rencana tahun depan", "mungkin someday", "someday", "canva", "properti",
   "buku", "novel", "resep", "tutorial photoshop",
+];
+
+/**
+ * Penanda konten INSTRUKSIONAL — orang sedang membaca/membagikan
+ * tutorial, bukan sedang membangun.
+ *
+ * "10 tips bangun rumah murah untuk pemula" bukan lead: yang bicara
+ * adalah penulis artikel. Kata "cara", "panduan", dan "tutorial" dipakai
+ * sebagai penanda negatif dengan batas kata supaya tak menabrak kata
+ * lain (mis. "caranya" tetap boleh).
+ */
+const PENANDA_INSTRUKSIONAL: string[] = [
+  "tips", "cara", "panduan", "tutorial", "contoh", "checklist", "aplikasi",
+  "ide ",
+];
+
+/**
+ * Penanda anggaran/ukuran — menyatakan angka ongkos atau dimensi bangunan.
+ *
+ * Dipakai sebagai syarat tambahan untuk frasa RENCANA_UMUM: "bangun
+ * rumah" + "300 juta" = lead proyek nyata; "bangun rumah" sendirian
+ * = judul artikel.
+ */
+const PENANDA_ANGGARAN: string[] = [
+  "budget", "juta", "jt", "miliar", "milyar", "luas", "lantai", "m2", "m²",
+  "meter", "rupiah", "angsuran", "harga",
+];
+
+/**
+ * Penanda anggaran yang perlu batas kata saat dicocokkan.
+ *
+ * "jt" jangan sampai nyangkut di kata lain, dan "m²" TIDAK boleh memakai
+ * batas kata: superscript dua bukan karakter kata dalam Regex, sehingga
+ * pola "\bm²\b" tak pernah cocok — "m²" karena itu dicocokkan polos.
+ */
+const PENANDA_ANGGARAN_BATAS_KATA: string[] = [
+  "jt", "juta", "luas", "lantai", "m2", "meter", "harga",
 ];
 
 /**
@@ -106,12 +168,79 @@ const PENANDA_NEGATIF: string[] = [
  * skornya tinggi. Ini yang menolak false-positive seperti
  * "Budget Kluadi 30 juta" atau "budget makan 20 juta": frasa evidence
  * bisa cocok, tapi tidak ada objek bangunan yang dibicarakan.
+ *
+ * Token ini WAJIB objek/konteks konstruksi — BUKAN kata kerja. "bangun"
+ * dan "renovasi" sengaja TIDAK ada di sini: keduanya sudah merupakan
+ * frasa gerbang, sedangkan sebagai token akan membuat "Renovasi bridal
+ * makeup studio" terbaca sebagai signal.
+ *
+ * Token pendek ("lantai", "atap", "jt", "meter") dicocokkan dengan
+ * batas kata supaya tidak nyangkut di kata lain ("lantai mobil",
+ * "menyatap", "diameter").
  */
 const TOKEN_KONSTRUKSI: string[] = [
-  "rumah", "bangun", "renovasi", "dapur", "kitchen", "pondasi", "atap",
-  "lantai", "luas tanah", "denah", "keramik", "plafon", "bongkar",
-  "pembongkaran", "proyek",
+  "rumah", "kamar", "dapur", "atap", "pondasi", "lantai", "denah", "keramik",
+  "plafon", "ruang", "dinding", "semen", "bata", "mandor", "tukang", "beton",
+  "proyek", "bongkar", "pembongkaran", "luas tanah", "rubble", "gudang",
+  "pabrik", "perumers",
 ];
+
+/**
+ * Token yang perlu batas kata (\b) saat dicocokkan.
+ *
+ * Tanpa batas kata, "lantai" akan nyangkut di "lantai mobil", "atap" di
+ * "menyatap", dan "meter" di "diameter".
+ */
+const TOKEN_BATAS_KATA: string[] = [
+  "lantai", "atap", "jt", "meter", "bata", "semen", "beton", "ruang",
+];
+
+/**
+ * Mencocokkan token konstruksi dengan batas kata bila tokennya pendek.
+ *
+ * Token panjang (mis. "rumah", "perummers") tak perlu batas kata karena
+ * tidak pernah jadi bagian dari kata lain yang relevan.
+ */
+function adaTokenKonstruksi(haystack: string): boolean {
+  return TOKEN_KONSTRUKSI.some((token) => {
+    if (TOKEN_BATAS_KATA.includes(token)) {
+      return new RegExp(`\\b${escapeRegExp(token)}\\b`).test(haystack);
+    }
+    return haystack.includes(token);
+  });
+}
+
+/** Meloloskan karakter Regex yang mungkin muncul di token. */
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Mendeteksi konten instruksional (tips/cara/panduan/tutorial).
+ *
+ * Kata pendek dicocokkan dengan batas kata supaya "ide" tak menabrak
+ * kata lain, dan "cara" tak menabrak "caranya".
+ */
+function adaPenandaInstruksional(haystack: string): boolean {
+  return PENANDA_INSTRUKSIONAL.some((penanda) => {
+    const token = penanda.trim();
+    if (penanda.endsWith(" ")) return haystack.includes(penanda);
+    if (token.length <= 6) {
+      return new RegExp(`\\b${escapeRegExp(token)}\\b`).test(haystack);
+    }
+    return haystack.includes(penanda);
+  });
+}
+
+/** Mendeteksi penyebutan anggaran atau ukuran bangunan. */
+function adaPenandaAnggaran(haystack: string): boolean {
+  return PENANDA_ANGGARAN.some((penanda) => {
+    if (PENANDA_ANGGARAN_BATAS_KATA.includes(penanda)) {
+      return new RegExp(`\\b${escapeRegExp(penanda)}\\b`).test(haystack);
+    }
+    return haystack.includes(penanda);
+  });
+}
 
 /**
  * Daftar kategori evidence — SATU sumber kebenaran.
@@ -130,12 +259,23 @@ const KATEGORI_EVIDENCE: KategoriEvidence[] = [
     frasaSkorSaja: ["budget"],
     gerbang: true,
   },
-  // RENCANA_UMUM sengaja TIDAK jadi gerbang — hanya menaikkan skor.
-  { nama: "RENCANA_UMUM", bobot: 25, frasa: RENCANA_UMUM, gerbang: false },
+  // RENCANA_UMUM HANYA jadi gerbang bila teks juga menyebut anggaran/ukuran.
+  {
+    nama: "RENCANA_UMUM",
+    bobot: 25,
+    frasa: RENCANA_UMUM,
+    gerbang: false,
+    gerbangDenganPenanda: true,
+  },
+  // Frasa rencana yang murni generik — tak pernah jadi gerbang.
+  { nama: "RENCANA_UMUM_GENERIK", bobot: 25, frasa: RENCANA_UMUM_GENERIK, gerbang: false },
   { nama: "MINTA_BANTUAN", bobot: 15, frasa: MINTA_BANTUAN, gerbang: true },
+  // Penawaran jasa konstruksi = gerbang: orangnya memang sedang mengerjakan
+  // proyek nyata, meski menyebutnya lewat frasa umum ("jasa bangun").
+  { nama: "JASA_KONSTRUKSI", bobot: 15, frasa: JASA_KONSTRUKSI, gerbang: true },
   // MINTA_BANTUAN_UMUM juga TIDAK jadi gerbang — hanya menaikkan skor.
   { nama: "MINTA_BANTUAN_UMUM", bobot: 15, frasa: MINTA_BANTUAN_UMUM, gerbang: false },
-  { nama: "MENYEBUT_ANGKA", bobot: 15, frasa: MENYEBUT_ANGKA, gerbang: false },
+  { nama: "MENYEBUT_ANGGARAN", bobot: 15, frasa: MENYEBUT_ANGGARAN, gerbang: false },
   { nama: "PENANDA_NEGATIF", bobot: -20, frasa: PENANDA_NEGATIF, gerbang: false },
 ];
 
@@ -225,11 +365,11 @@ export function deriveTags(keyword: string): string[] {
  */
 const KOTA_DI_KABUPATEN = [
   "jakarta", "bandung", "surabaya", "medan", "makassar", "semarang", "yogyakarta",
-  "sleman", "bandung", "bogor", "depok", "tangerang", "bekasi", "karawang",
+  "sleman", "bogor", "depok", "tangerang", "bekasi", "karawang",
   "cikarang", "purwakarta", "sumedang", "garut", "sukabumi", "ciamis",
   "nusa dua", "badung", "gianyar", "denpasar", "mojokerto", "malang", "kediri",
-  "gresik", "sidoarjo", "malang", "solo", "surakarta", "karanganyar", "sragen",
-  "sleman", "bantul", "kulon progo", "kebumen", "purworejo", "magentang",
+  "gresik", "sidoarjo", "solo", "surakarta", "karanganyar", "sragen",
+  "bantul", "kulon progo", "kebumen", "purworejo", "magentang",
 ];
 
 /** Mengambil lokasi yang disebut dalam teks. */
@@ -289,27 +429,43 @@ export function analyzeSignal(text: string): ProjectSignalAnalysis {
 /**
  * Menentukan apakah sebuah teks layak jadi signal.
  *
- * GERBANG DUA SYARAT:
+ * GERBANG TIGA SYARAT:
  * (a) ada match ke salah satu grup frasa evidence GERBANG, DAN
- * (b) teks memuat minimal satu TOKEN KONSTRUKSI.
+ * (b) teks memuat minimal satu TOKEN KONSTRUKSI, DAN
+ * (c) teks BUKAN konten instruksional (tips/cara/panduan/tutorial).
  *
  * Tanpa token konstruksi, teks apa pun bukan signal — betapapun skornya.
  * Ini yang menolak "Budget Kluadi 30 juta" dan "budget makan 20 juta".
+ *
+ * Syarat (c) menolak konten bacaan/bagikan: "10 tips bangun rumah murah
+ * untuk pemula" bukan lead, begitu juga "Panduan lengkap membangun
+ * rumah dari pondasi sampai atap".
+ *
+ * Frasa RENCANA_UMUM ("bangun rumah") HANYA menjadi gerbang bila teks
+ * sekaligus menyebut penanda anggaran/ukuran — jadi "Budget bangun rumah
+ * 300 juta" tetap signal, sedangkan "rencana bangun rumah" saja tidak.
  */
 export function isProjectSignal(text: string): boolean {
   const haystack = (text ?? "").toLowerCase();
 
+  // Syarat (c): konten instruksional bukan signal.
+  if (adaPenandaInstruksional(haystack)) return false;
+
   // Syarat (b): minimal satu token konstruksi.
-  const adaTokenKonstruksi = TOKEN_KONSTRUKSI.some((token) => haystack.includes(token));
-  if (!adaTokenKonstruksi) return false;
+  if (!adaTokenKonstruksi(haystack)) return false;
 
   // Syarat (a): match ke salah satu grup frasa GERBANG.
+  const adaAnggaran = adaPenandaAnggaran(haystack);
   const adaFrasaGerbang = KATEGORI_EVIDENCE.some((kategori) => {
-    if (!kategori.gerbang) return false;
     const skorSaja = kategori.frasaSkorSaja ?? [];
-    return kategori.frasa.some(
+    const kena = kategori.frasa.filter(
       (phrase) => !skorSaja.includes(phrase) && haystack.includes(phrase),
     );
+    if (kena.length === 0) return false;
+    if (kategori.gerbang) return true;
+    // Kategori gerbang bersyarat: butuh penanda anggaran/ukuran.
+    if (kategori.gerbangDenganPenanda) return adaAnggaran;
+    return false;
   });
 
   return adaFrasaGerbang;
