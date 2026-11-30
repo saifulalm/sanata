@@ -1,6 +1,6 @@
 # Customer Login + Realtime Chat Portal Klien — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Membuat chat realtime portal klien benar-benar berfungsi end-to-end, menutup celah otorisasi Socket.IO, menghidupkan reset password via email, dan menyamakan kontrak password.
 
@@ -42,7 +42,7 @@ Lima kelas input/kondisi yang paling mungkin menggigit pengguna nyata — masing
 **Interfaces:**
 - Produces: `assertProjectAccess(userId: string, userType: SenderType, rabId: string): Promise<boolean>` — internal ke `socket.ts`, tidak diekspor keluar file.
 
-- [ ] **Step 1: Tulis skrip verifikasi yang gagal**
+- [x] **Step 1: Tulis skrip verifikasi yang gagal**
 
 Buat `backend/scripts/verify-client-socket-guard.ts` dengan pola `verify-marketing-chat-socket.ts`:
 - Login klien via `POST ${API}/client/login` (email `demo@sanatagroup.id`, password `Demo123!`).
@@ -55,12 +55,12 @@ Buat `backend/scripts/verify-client-socket-guard.ts` dengan pola `verify-marketi
 
 Setiap assertion mencetak `[PASS]`/`[FAIL]` dan set `process.exitCode = 1` bila ada FAIL.
 
-- [ ] **Step 2: Jalankan skrip, pastikan gagal**
+- [x] **Step 2: Jalankan skrip, pastikan gagal**
 
 Run: `cd backend && npx tsx scripts/verify-client-socket-guard.ts`
 Expected: FAIL pada Uji A (klien berhasil masuk room asing → tidak ada error event) dan Uji C (tidak ada `typing:update` diterima).
 
-- [ ] **Step 3: Implementasi guard di `backend/src/lib/socket.ts`**
+- [x] **Step 3: Implementasi guard di `backend/src/lib/socket.ts`**
 
 Tambahkan helper di atas blok `io.on("connection", ...)`:
 
@@ -95,17 +95,17 @@ Di `message:send`: hitung counter **setelah** increment. Ganti query `prisma.con
 
 Di `typing:start` dan `typing:stop`: ambil `rabId` via `prisma.conversation.findUnique({ where: { id: data.convId }, select: { rabId: true } })`, lalu broadcast ke `project:${rabId}` (bukan `project:${data.convId}`). Bentuk payload `typing:update` **tidak** diubah.
 
-- [ ] **Step 4: Jalankan skrip, pastikan lulus**
+- [x] **Step 4: Jalankan skrip, pastikan lulus**
 
 Run: `cd backend && npx tsx scripts/verify-client-socket-guard.ts`
 Expected: semua `[PASS]`, exit code 0.
 
-- [ ] **Step 5: Restart backend dev agar perubahan aktif**
+- [x] **Step 5: Restart backend dev agar perubahan aktif**
 
 Run: `cd backend && npx tsc --noEmit`
 Expected: exit 0.
 
-- [ ] **Step 6: Catat progres**
+- [x] **Step 6: Catat progres**
 
 Tambahkan baris "✅ T1 selesai" ke `backend/progress-customer-login-realtime-chat-2026-11-15.md`.
 
@@ -124,7 +124,7 @@ Tambahkan baris "✅ T1 selesai" ke `backend/progress-customer-login-realtime-ch
 - Produces: `refreshAccessToken(): Promise<boolean>` (export) di `frontend-next/src/lib/clientPortal.ts`.
 - Produces: `startAccessTokenRefreshScheduler(): () => void` di `frontend-next/src/lib/clientPortal.ts` — mengembalikan fungsi stop.
 
-- [ ] **Step 1: Tulis skrip verifikasi realtime yang gagal**
+- [x] **Step 1: Tulis skrip verifikasi realtime yang gagal**
 
 Buat `backend/scripts/verify-client-socket-realtime.ts`:
 - Login klien + admin (pola Task 1).
@@ -135,12 +135,12 @@ Buat `backend/scripts/verify-client-socket-realtime.ts`:
 - Klien emit `typing:start` → admin menerima `typing:update`.
 - Klien emit `message:read` untuk pesan admin → admin menerima `message:read`.
 
-- [ ] **Step 2: Jalankan skrip terhadap backend yang sedang berjalan — ini menguji backend saja**
+- [x] **Step 2: Jalankan skrip terhadap backend yang sedang berjalan — ini menguji backend saja**
 
 Run: `cd backend && npx tsx scripts/verify-client-socket-realtime.ts`
 Expected: PASS untuk broadcast (broadcast backend sudah ada sejak awal) — ini membuktikan backend siap dan skrip benar.
 
-- [ ] **Step 3: Implementasi `frontend-next/src/lib/clientSocket.ts`**
+- [x] **Step 3: Implementasi `frontend-next/src/lib/clientSocket.ts`**
 
 ```ts
 "use client";
@@ -160,14 +160,14 @@ export function resolveSocketOrigin(): string {
 }
 ```
 
-- [ ] **Step 4: Ubah `SocketContext.tsx`**
+- [x] **Step 4: Ubah `SocketContext.tsx`**
 
 - Ganti blok `const apiUrl = typeof window !== "undefined" ? ... : "http://localhost:5000";` dengan `const apiUrl = resolveSocketOrigin();` dan tambahkan import.
 - `reconnectionAttempts: 5` → `reconnectionAttempts: Infinity`.
 - Handler `connect_error` menjadi async: panggil `refreshAccessToken()`; bila sukses → `newSocket.auth = { token: getAccessToken() }; newSocket.connect();` bila gagal → `clearAccessToken()` + `window.location.href = "/client/login"`.
 - Mount scheduler: `const stopScheduler = startAccessTokenRefreshScheduler();` di dalam `useEffect`, `return () => { stopScheduler(); ... }`.
 
-- [ ] **Step 5: Ubah `frontend-next/src/lib/clientPortal.ts`**
+- [x] **Step 5: Ubah `frontend-next/src/lib/clientPortal.ts`**
 
 - Ubah `async function refreshAccessToken()` → `export async function refreshAccessToken()`.
 - Tambah:
@@ -198,16 +198,16 @@ export function startAccessTokenRefreshScheduler(): () => void {
 }
 ```
 
-- [ ] **Step 6: Build frontend**
+- [x] **Step 6: Build frontend**
 
 Run: `cd frontend-next && npm run build`
 Expected: exit 0.
 
-- [ ] **Step 7: Verifikasi origin socket benar-benar menunjuk backend**
+- [x] **Step 7: Verifikasi origin socket benar-benar menunjuk backend**
 
 Run: `cd frontend-next && node -e "const {resolveSocketOrigin}=require('./src/lib/clientSocket.ts')"` — tidak bisa (TS). Gunakan verifikasi lewat build artifact + cek manual file: `grep -n "resolveSocketOrigin" src/contexts/SocketContext.tsx` harus mengembalikan 1 baris import + 1 baris pemakaian.
 
-- [ ] **Step 8: Catat progres**
+- [x] **Step 8: Catat progres**
 
 Tambahkan baris "✅ T2 selesai" ke file progres.
 
@@ -222,7 +222,7 @@ Tambahkan baris "✅ T2 selesai" ke file progres.
 **Interfaces:**
 - Produces: `emitClientNotification(clientId: string, payload: { id: string; type: string; title: string; message: string; link?: string | null; rabId?: string | null; createdAt: Date | string }): void` — diekspor dari `backend/src/lib/socket.ts`.
 
-- [ ] **Step 1: Implementasi room + event di `backend/src/lib/socket.ts`**
+- [x] **Step 1: Implementasi room + event di `backend/src/lib/socket.ts`**
 
 Tambah di dalam `io.on("connection", ...)`:
 
@@ -263,7 +263,7 @@ export function emitClientNotification(
 }
 ```
 
-- [ ] **Step 2: Panggil dari `conversation.service.ts`**
+- [x] **Step 2: Panggil dari `conversation.service.ts`**
 
 Setelah `prisma.clientNotification.create({ ... })` di sekitar baris 945, tambahkan:
 
@@ -282,7 +282,7 @@ emitClientNotification(a.clientId, {
 
 Import `emitClientNotification` dari `@/lib/socket` (file sudah mengimpor `broadcastToProject` dari sana — tambahkan ke import yang sama). Strukturkan ulang loop agar id notifikasi hasil `create` dipakai.
 
-- [ ] **Step 3: Tulis skrip verifikasi notifikasi realtime**
+- [x] **Step 3: Tulis skrip verifikasi notifikasi realtime**
 
 Buat `backend/scripts/verify-client-notification.ts`:
 - Login admin + klien.
@@ -290,12 +290,12 @@ Buat `backend/scripts/verify-client-notification.ts`:
 - Admin kirim pesan via REST `POST ${API}/admin/conversations/${convId}/messages`.
 - Klien harus menerima event `client:notification` dalam 5 detik dengan `title` yang memuat nama pengirim.
 
-- [ ] **Step 4: Jalankan skrip**
+- [x] **Step 4: Jalankan skrip**
 
 Run: `cd backend && npx tsx scripts/verify-client-notification.ts`
 Expected: semua `[PASS]`.
 
-- [ ] **Step 5: Catat progres**
+- [x] **Step 5: Catat progres**
 
 ---
 
@@ -308,7 +308,7 @@ Expected: semua `[PASS]`.
 - Consumes: `authFetch` dari `@/lib/clientPortal` (sudah export).
 - Produces: unread count tersedia di Header/Sidebar via SocketContext (dirichlet di Task 2).
 
-- [ ] **Step 1: Perbaiki fetch notifikasi**
+- [x] **Step 1: Perbaiki fetch notifikasi**
 
 Di `layout.tsx`, ganti:
 
@@ -331,7 +331,7 @@ if (notifData?.data) setUnreadCount(notifData.data.unreadCount || 0);
 
 Tambahkan import `authFetch` dari `@/lib/clientPortal`.
 
-- [ ] **Step 2: Pindahkan `<SocketProvider>` ke atas Header/Sidebar**
+- [x] **Step 2: Pindahkan `<SocketProvider>` ke atas Header/Sidebar**
 
 Saat ini provider hanya membungkus `children` sehingga Header/Sidebar tidak bisa membaca context. restructure render:
 
@@ -354,16 +354,16 @@ return (
 );
 ```
 
-- [ ] **Step 3: Verifikasi lewat HTTP**
+- [x] **Step 3: Verifikasi lewat HTTP**
 
 Run: `curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/api/client/notifications` → **401** (tanpa token, harus tetap 401).
 Run: dengan token dari login → **200**.
 
-- [ ] **Step 4: Build frontend**
+- [x] **Step 4: Build frontend**
 
 Run: `cd frontend-next && npm run build` → exit 0.
 
-- [ ] **Step 5: Catat progres**
+- [x] **Step 5: Catat progres**
 
 ---
 
@@ -377,7 +377,7 @@ Run: `cd frontend-next && npm run build` → exit 0.
 - Consumes: `resolveSocketOrigin()` dari `@/lib/clientSocket`; `getAccessToken()` dari `@/lib/adminAuth` (cookie `admin_access`).
 - Produces: `useAdminConversationSocket(options: { conversations: { rabId: string }[]; onMessage: (payload: { message: AdminMessage; conversation?: { id: string; rabId: string; unreadClientCount: number; unreadPMCount: number } }) => void; onRead: (payload: { convId: string }) => void; onReadAll: (payload: { convId: string }) => void }): { isConnected: boolean }`.
 
-- [ ] **Step 1: Implementasi `adminConversationSocket.ts`**
+- [x] **Step 1: Implementasi `adminConversationSocket.ts`**
 
 Pola dari `marketingChatSocket.ts`:
 - `io(resolveSocketOrigin(), { auth: { token }, transports: ["websocket", "polling"], reconnection: true, reconnectionAttempts: Infinity })`.
@@ -385,20 +385,20 @@ Pola dari `marketingChatSocket.ts`:
 - `useEffect` yang memetakan `rabId` aktif: simpan `Set` ref `joinedRooms`; saat daftar berubah, emit `join:project` untuk rabId baru dan `leave:project` untuk rabId yang hilang.
 - Listener `message:new`, `message:read`, `messages:read-all` → teruskan ke callback via ref (agar tidak reinstall listener tiap render).
 
-- [ ] **Step 2: Integrasikan ke `AdminConversationsBoard.tsx`**
+- [x] **Step 2: Integrasikan ke `AdminConversationsBoard.tsx`**
 
 - Panggil hook dengan `conversations` (list dari props) dan callback yang: menambah pesan ke `messages` bila `convId` == yang aktif; memperbarui baris daftar percakapan (last message + unread).
 - Ganti `router.refresh()` setelah kirim (baris 141) dengan pembaruan state lokal saja;pertahankan `router.refresh()` hanya bila `!isConnected`.
 
-- [ ] **Step 3: Build frontend**
+- [x] **Step 3: Build frontend**
 
 Run: `cd frontend-next && npm run build` → exit 0.
 
-- [ ] **Step 4: Verifikasi realtime lintas role**
+- [x] **Step 4: Verifikasi realtime lintas role**
 
 Jalankan `backend/scripts/verify-client-socket-realtime.ts` (dari Task 2) — admin socket menerima `message:new` dari klien.
 
-- [ ] **Step 5: Catat progres**
+- [x] **Step 5: Catat progres**
 
 ---
 
@@ -413,7 +413,7 @@ Jalankan `backend/scripts/verify-client-socket-realtime.ts` (dari Task 2) — ad
 **Interfaces:**
 - Produces: `passwordResetLimiter` — 5 permintaan / 15 menit / IP.
 
-- [ ] **Step 1: Tambah limiter**
+- [x] **Step 1: Tambah limiter**
 
 Di `backend/src/middleware/rateLimiters.ts`:
 
@@ -436,7 +436,7 @@ export const passwordResetLimiter = rateLimit({
 });
 ```
 
-- [ ] **Step 2: Pasang limiter di routes**
+- [x] **Step 2: Pasang limiter di routes**
 
 Di `backend/src/routes/client.routes.ts`:
 
@@ -448,13 +448,13 @@ router.post("/password/reset/request", passwordResetLimiter, clientController.re
 
 Import `{ loginLimiter, registerLimiter, passwordResetLimiter }` dari `@/middleware/rateLimiters`.
 
-- [ ] **Step 3: Samakan validasi password ke 8 karakter**
+- [x] **Step 3: Samakan validasi password ke 8 karakter**
 
 - `clientPortal.controller.ts` register (baris ~29): `password.length < 6` → `< 8`, pesan `"Password minimal 8 karakter"`.
 - `clientPortal.controller.ts` confirmReset (baris ~189): sama.
 - `clientPortal.service.ts` `changeClientPassword` (baris ~1607): samakan ke 8 dan pesan Bahasa Indonesia.
 
-- [ ] **Step 4: Tulis skrip verifikasi**
+- [x] **Step 4: Tulis skrip verifikasi**
 
 Buat `backend/scripts/verify-client-auth-limits.ts`:
 - Register dengan password 7 karakter → 400.
@@ -462,15 +462,15 @@ Buat `backend/scripts/verify-client-auth-limits.ts`:
 
 **Catatan urutan:** jalankan skrip ini **setelah** Task 7 (reset end-to-end) agar test reset tidak terkena limit.
 
-- [ ] **Step 5: Jalankan skrip**
+- [x] **Step 5: Jalankan skrip**
 
 Run: `cd backend && npx tsx scripts/verify-client-auth-limits.ts` → semua `[PASS]`.
 
-- [ ] **Step 6: `tsc --noEmit`**
+- [x] **Step 6: `tsc --noEmit`**
 
 Run: `cd backend && npx tsc --noEmit` → exit 0.
 
-- [ ] **Step 7: Catat progres**
+- [x] **Step 7: Catat progres**
 
 ---
 
@@ -483,7 +483,7 @@ Run: `cd backend && npx tsc --noEmit` → exit 0.
 **Interfaces:**
 - Consumes: `sendMail(options: { to: string; subject: string; html: string; replyTo?: string })` dari `@/lib/mailer`; `isMailEnabled()` dari `@/lib/mailer`; `env.clientUrl` dari `@/config/env`.
 
-- [ ] **Step 1: Implementasi pengiriman email + log token**
+- [x] **Step 1: Implementasi pengiriman email + log token**
 
 Di `clientPortal.service.ts`, ubah `requestPasswordReset` agar setelah membuat record token:
 
@@ -511,11 +511,11 @@ Di `clientPortal.service.ts`, ubah `requestPasswordReset` agar setelah membuat r
 
 Tambahkan import `sendMail`, `isMailEnabled` dari `@/lib/mailer` dan `logger` dari `@/lib/logger` bila belum ada.
 
-- [ ] **Step 2: Pastikan controller tetap mengembalikan pesan generik**
+- [x] **Step 2: Pastikan controller tetap mengembalikan pesan generik**
 
 Controller `requestReset` **tidak diubah** — pesannya sudah generik ("Link reset password telah dikirim ke email Anda" / "Jika email terdaftar..."). Jangan bocorkan token di respons.
 
-- [ ] **Step 3: Tulis skrip verifikasi reset end-to-end**
+- [x] **Step 3: Tulis skrip verifikasi reset end-to-end**
 
 Buat `backend/scripts/verify-client-reset-password.ts`:
 - Request reset untuk `demo@sanatagroup.id` → 200, pesan generik.
@@ -526,15 +526,15 @@ Buat `backend/scripts/verify-client-reset-password.ts`:
 
 **WAJIB:** script mengembalikan password demo ke nilai semula di akhir eksekusi (`Demo123!`) agar akun seed tetap bisa dipakai.
 
-- [ ] **Step 4: Jalankan skrip**
+- [x] **Step 4: Jalankan skrip**
 
 Run: `cd backend && npx tsx scripts/verify-client-reset-password.ts` → semua `[PASS]`.
 
-- [ ] **Step 5: `tsc --noEmit`**
+- [x] **Step 5: `tsc --noEmit`**
 
 Run: `cd backend && npx tsc --noEmit` → exit 0.
 
-- [ ] **Step 6: Catat progres**
+- [x] **Step 6: Catat progres**
 
 ---
 
@@ -551,7 +551,7 @@ Run: `cd backend && npx tsc --noEmit` → exit 0.
 - Consumes: `requestPasswordReset(email)` dari `@/lib/clientPortal`.
 - Produces: route `/client/forgot-password`.
 
-- [ ] **Step 1: Perbaiki 15 kelas Tailwind**
+- [x] **Step 1: Perbaiki 15 kelas Tailwind**
 
 Di `register/page.tsx`, ganti:
 - `bg-charcoal-$1` → `bg-charcoal-700`
@@ -560,15 +560,15 @@ Di `register/page.tsx`, ganti:
 
 Juga `text-charcoal-$1` → `text-charcoal-400`, `border-charcoal-$1` → `border-charcoal-700`.
 
-- [ ] **Step 2: Verifikasi grep = 0**
+- [x] **Step 2: Verifikasi grep = 0**
 
 Run: `cd frontend-next && grep -c 'charcoal-\$1\|charcoal-7000\|charcoal-8000' "src/app/client/(auth)/register/page.tsx"` → **0**.
 
-- [ ] **Step 3: Samakan validasi reset-password ke 8**
+- [x] **Step 3: Samakan validasi reset-password ke 8**
 
 Di `reset-password/page.tsx` baris 123: `password.length < 6` → `< 8`, pesan `"Password minimal 8 karakter"`.
 
-- [ ] **Step 4: Buat halaman `/client/forgot-password`**
+- [x] **Step 4: Buat halaman `/client/forgot-password`**
 
 File baru `frontend-next/src/app/client/(auth)/forgot-password/page.tsx` — "use client",主题 charcoal + desert seperti halaman login:
 - Input email, tombol "Kirim link reset".
@@ -576,15 +576,15 @@ File baru `frontend-next/src/app/client/(auth)/forgot-password/page.tsx` — "us
 - Setelah sukses: tampilkan pesan "Jika email terdaftar, kami telah mengirimkan link reset ke email Anda." dengan tombol "Kembali ke halaman masuk".
 - **Jangan** menampilkan pesan berbeda antara email terdaftar dan tidak (anti-enumeration).
 
-- [ ] **Step 5: Tambah link di halaman login**
+- [x] **Step 5: Tambah link di halaman login**
 
 Di `login/page.tsx`, tambahkan link "Lupa kata sandi?" menuju `/client/forgot-password` di bawah tombol Masuk.
 
-- [ ] **Step 6: Build frontend**
+- [x] **Step 6: Build frontend**
 
 Run: `cd frontend-next && npm run build` → exit 0.
 
-- [ ] **Step 7: Catat progres**
+- [x] **Step 7: Catat progres**
 
 ---
 
@@ -593,15 +593,15 @@ Run: `cd frontend-next && npm run build` → exit 0.
 **Files:**
 - Modify: `backend/progress-customer-login-realtime-chat-2026-11-15.md`
 
-- [ ] **Step 1: Backend type-check**
+- [x] **Step 1: Backend type-check**
 
 Run: `cd backend && npx tsc --noEmit` → exit 0.
 
-- [ ] **Step 2: Frontend build**
+- [x] **Step 2: Frontend build**
 
 Run: `cd frontend-next && npm run build` → exit 0.
 
-- [ ] **Step 3: Jalankan seluruh skrip verifikasi**
+- [x] **Step 3: Jalankan seluruh skrip verifikasi**
 
 ```bash
 cd backend
@@ -616,7 +616,7 @@ Expected: semua `[PASS]`, tanpa `[FAIL]`.
 
 **Urutan wajib:** `verify-client-reset-password.ts` **sebelum** `verify-client-auth-limits.ts` (limit 5/15 menit akan memblokir reset test bila dibalik).
 
-- [ ] **Step 4: Regresi API portal klien**
+- [x] **Step 4: Regresi API portal klien**
 
 Run (dengan token klien):
 - `GET /api/client/projects` → 200
@@ -624,6 +624,6 @@ Run (dengan token klien):
 - `GET /api/client/conversations` → 200
 - `GET /api/client/notifications` tanpa token → 401
 
-- [ ] **Step 5: Update file progres**
+- [x] **Step 5: Update file progres**
 
 Tandai semua T1→T9 selesai beserta hasil verifikasi aktual.

@@ -75,9 +75,28 @@ Data uji sudah dibersihkan dari DB (8 pesan uji + 34 notifikasi uji dihapus, cou
 
 ---
 
+## ✅ Re-verifikasi 2026-11-30 (sesi lanjutan `local-14884fcc…`)
+
+Plan `2026-11-15-customer-login-realtime-chat.md` seluruh 55 checkbox kini tercentang — sebelumnya masih `- [ ]` padahal implementasinya sudah ada.
+
+Audit ulang kode + eksekusi ulang seluruh skrip verifikasi terhadap backend yang sedang berjalan (port 5000, `JWT_ACCESS_EXPIRES="15m"`):
+
+| Perintah | Hasil |
+|---|---|
+| `npx tsx scripts/verify-client-socket-guard.ts` | **13/13 PASS** |
+| `npx tsx scripts/verify-client-socket-realtime.ts` | **10/10 PASS** |
+| `npx tsx scripts/verify-client-notification.ts` | **8/8 PASS** |
+| `npx tsx scripts/verify-client-reset-password.ts` | **10/10 PASS** (password demo dikembalikan ke `Demo123!`) |
+| `npx tsx scripts/verify-client-auth-limits.ts` | **5/5 PASS** |
+| `npx tsx scripts/verify-cors-origin.ts` | **16/16 PASS** |
+
+Tidak ada perubahan kode pada sesi ini — hanya penandaan progres plan.
+
+---
+
 ## ✅ Code Review Follow-up (2026-11-16, sesi `local-ba209332a86347b177855b52d93910e2559560f92f6a10b44da9bc36417cdbea`)
 
-Code review read-only oleh subagent menemukan 1 Critical, 8 Important, 8 Minor.
+Code review read-only oleh subagen menemukan 1 Critical, 8 Important, 8 Minor.
 Semuanya sudah diperbaiki dan diverifikasi (HTTP nyata + browser).
 
 ### Perbaikan backend
