@@ -7,8 +7,14 @@
     "frontend-next"
   ],
   "scripts": {
+    "setup:env": "node scripts/setup-env.js",
+    "verify:env": "node scripts/verify-env-example.js",
+    "verify:boot": "node scripts/verify-env-boot.js && node scripts/verify-frontend-boot.js",
     "dev:backend": "npm run dev --workspace backend",
     "dev:web": "npm run dev --workspace frontend-next",
+    "lint": "npm run lint --workspace frontend-next",
+    "lint:fix": "npm run lint:fix --workspace frontend-next",
+    "typecheck": "npm run typecheck --workspace backend",
     "build:backend": "npm run build --workspace backend",
     "build:web": "npm run build --workspace frontend-next",
     "prisma:generate": "npm run prisma:generate --workspace backend",

@@ -4,6 +4,174 @@ Enterprise construction-company platform: a Next.js public marketing site **and*
 
 Tagline: *"Mitra Konstruksi Terpercaya."*
 
+---
+
+## Quick Start — Install & Run (Developer Baru)
+
+> Jalur cepat untuk menjalankan aplikasi di mesin lokal. Untuk panduan lengkap
+> PostgreSQL, seeder, client portal, dan deployment produksi, lihat bagian
+> **[Setup](#setup)** dan **[Tutorial PostgreSQL](#tutorial-postgresql)** di bawah.
+
+### 1. Prasyarat
+
+| Kebutuhan | Versi | Catatan |
+|---|---|---|
+| Node.js | **20.9+** | Minimal untuk Next.js 16. Cek: `node -v` |
+| npm | 10+ | Sudah ikut Node.js |
+| PostgreSQL | **14+** | Laragon sudah membawa PostgreSQL 16 |
+| Redis | opsional | Hanya untuk cache; aplikasi jalan tanpanya |
+
+Verifikasi cepat:
+
+```bash
+node -v
+npm -v
+node startDatabase.js status   #-cek PostgreSQL & database "sanata"
+```
+
+### 2. Clone & install dependensi
+
+```bash
+git clone <url-repo> sanata
+cd sanata
+npm install
+```
+
+`npm install` di root otomatis memasang **kedua workspace** (`backend` dan
+`frontend-next`) sekaligus menjalankan `prisma generate` lewat `postinstall`.
+
+### 3. Siapkan file environment
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend-next/.env.example frontend-next/.env.local
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend-next\.env.example frontend-next\.env.local
+```
+
+Lalu isi `backend/.env`. **Tiga variabel ini wajib diganti** (sisanya opsional):
+
+```env
+DATABASE_URL="postgresql://postgres:PASSWORD_ANDA@localhost:5432/sanata?schema=public"
+JWT_ACCESS_SECRET="<kunci-acak-minimal-32-karakter>"
+JWT_REFRESH_SECRET="<kunci-acak-berbeda-minimal-32-karakter>"
+```
+
+Buat kunci acak yang kuat:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+> Password PostgreSQL dengan karakter khusus (`@`, `:`, `/`, `#`) **wajib
+> di-URL-encode**: `@`→`%40`, `:`→`%3A`, `/`→`%2F`, `#`→`%23`.
+>
+> Daftar lengkap semua variabel dan penjelasan tiap slot kredensial ada di
+> `backend/.env.example` (sudah terdokumentasi per blok).
+
+### 4. Siapkan database (migrasi + seeder)
+
+```bash
+node startDatabase.js setup
+```
+
+Perintah ini mulai PostgreSQL, membuat database `sanata`, menjalankan seluruh
+Prisma migration, lalu mengisi data demo. Equivalent manual:
+
+```bash
+node startDatabase.js create
+node startDatabase.js migrate
+node startDatabase.js seed
+```
+
+> `backend/.env` **wajib sudah ada** sebelum migrate/seed — Prisma membaca
+> `DATABASE_URL` dari sana.
+
+### 5. Jalankan aplikasi
+
+Dua terminal terpisah:
+
+```bash
+# Terminal 1 — API Express
+npm run dev:backend        # http://localhost:5000  (Swagger: /api/docs)
+
+# Terminal 2 — Next.js (situs publik + admin + client portal)
+npm run dev:web            # http://localhost:5001
+```
+
+Buka di browser:
+
+| Layanan | URL |
+|---|---|
+| Situs publik | http://localhost:5001 |
+| Admin panel | http://localhost:5001/admin/login |
+| Client portal | http://localhost:5001/client/login |
+| Swagger API | http://localhost:5000/api/docs |
+| Health check API | http://localhost:5000/health |
+
+### 6. Login
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@sanatagroup.id` | `admin123` |
+| Editor | `editor@sanatagroup.id` | `admin123` |
+
+> Password di atas hanya untuk mesin lokal. **Ganti di produksi.**
+
+### 7. Build produksi (opsional)
+
+```bash
+npm run build:backend      # prisma generate + tsc -> backend/dist
+npm run build:web          # next build -> frontend-next/.next
+```
+
+Jalankan hasil build:
+
+```bash
+# Backend
+cd backend && node dist/index.js
+
+# Frontend
+cd frontend-next && npx next start -p 5001
+```
+
+Panduan deploy lengkap (PM2 + Nginx + HTTPS, CentOS/Ubuntu) ada di bagian
+**[Deployment (PM2 + Nginx)](#deployment-pm2--nginx)**.
+
+### 8. Verifikasi (opsional, tapi berguna)
+
+Tiga perintah di bawah sudah dipakai untuk memvalidasi dokumentasi ini:
+
+```bash
+npm run verify:env    # file .env.example lengkap? tidak ada rahasia bocor?
+npm run lint          # ESLint frontend (Next.js 16)
+npm run typecheck     # tsc --noEmit backend
+npm run verify:boot   # nyalakan backend + frontend dari hasil build, cek /health & route
+```
+
+Hasil pada commit ini:
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run lint` | 0 error, 447 warning (`no-unused-vars`, `react-hooks/exhaustive-deps`) |
+| `npm run typecheck` | 0 error |
+| `npm run build:web` | sukses |
+| `npm run verify:env` | seluruh variabel wajib & opsional ada, tidak ada rahasia nyata |
+| `npm run verify:boot` | backend `/health` → 200; frontend `/`, `/admin/login`, `/client/login` → 200 |
+
+> **Catatan lint.** Next.js 16 sudah menghapus `next lint`, jadi ESLint
+> dijalankan langsung lewat `eslint` (config: `frontend-next/eslint.config.mjs`).
+> Warning yang tersisa bukan error dan tidak memblokir build — tapi
+> **`react-hooks/exhaustive-deps`** sebaiknya dibereskan karena bisa
+> menyebabkan bug stale-closure. Perintah perbaikan: `npm run lint:fix`.
+
+---
+
 ## Architecture
 
 ```
@@ -313,6 +481,8 @@ for construction project clients to monitor their projects. Routes under `/clien
    ```bash
    cp backend/.env.example backend/.env
    ```
+   (atau sekali jalan: `npm run setup:env` — menyalin kedua file env sekaligus, aman diulang karena file yang sudah ada tidak ditimpa)
+
    Sesuaikan `DATABASE_URL` dengan kredensial PostgreSQL Anda (lihat tutorial di bawah).
    Replace `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` with strong random values before deploying anywhere beyond local dev.
 
@@ -2015,8 +2185,14 @@ equivalent built-in tools were used instead throughout.
 
 | Command | Description |
 |---|---|
+| `npm run setup:env` | Salin `.env.example` → `.env` (backend) dan `.env.local` (frontend). Aman diulang — file yang sudah ada tidak ditimpa |
+| `npm run verify:env` | Periksa kelengkapan & keamanan file `.env.example` (tanpa menyalakan app) |
+| `npm run verify:boot` | Buktikan `.env.example` cukup: nyalakan backend + frontend dari hasil build, cek `/health` dan route utama |
 | `npm run dev:backend` | Start API in watch mode |
 | `npm run dev:web` | Start the Next.js site (public + admin) |
+| `npm run lint` | Jalankan ESLint pada frontend (Next.js 16) |
+| `npm run lint:fix` | ESLint dengan auto-fix |
+| `npm run typecheck` | Type-check backend (`tsc --noEmit`) |
 | `npm run build:backend` | Generate Prisma Client, then compile backend to `backend/dist` |
 | `npm run build:web` | Build the Next.js site to `frontend-next/.next` |
 | `npm run prisma:migrate` | Run Prisma migrations |
