@@ -6,7 +6,7 @@
  * yang dibaca `adminFetch` di `@/lib/adminApi.client`.
  */
 
-import { adminFetch, AdminApiError } from "@/lib/adminApi.client";
+import { adminFetch } from "@/lib/adminApi.client";
 import {
   buildTopicQuery,
   type AdminNotification,

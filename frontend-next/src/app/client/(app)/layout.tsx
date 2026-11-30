@@ -41,20 +41,26 @@ type Theme = "light" | "dark";
 
 function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     const stored = localStorage.getItem("client_theme") as Theme | null;
     const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     const initial = stored ?? (systemPrefersDark ? "dark" : "light");
-    setTheme(initial);
+
+    // Update DOM (sistem eksternal) tetap sinkron di dalam effect.
     document.documentElement.setAttribute("data-theme", initial);
     if (initial === "dark") {
       document.documentElement.classList.add("dark");
     } else {
       document.documentElement.classList.remove("dark");
     }
+
+    // State React diperbarui lewat microtask supaya tidak terjadi
+    // cascading render saat effect body dieksekusi. Nilai akhirnya sama:
+    // tema awal mengikuti localStorage/preferensi sistem.
+    queueMicrotask(() => {
+      setTheme(initial);
+    });
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -67,7 +73,7 @@ function useTheme() {
     });
   }, []);
 
-  return { theme, toggleTheme, mounted };
+  return { theme, toggleTheme };
 }
 
 // ============================================================================
@@ -284,7 +290,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, toggleTheme, mounted } = useTheme();
+  const { theme, toggleTheme } = useTheme();
   const { unreadCount, setUnreadCount } = useSocket();
 
   const [user, setUser] = useState<Client | null>(null);
@@ -348,9 +354,17 @@ function AppShell({ children }: { children: React.ReactNode }) {
     checkAuth();
   }, [router, setUnreadCount]);
 
-  useEffect(() => {
+  // Menu mobile harus menutup setiap kali rute berubah. Pola "reset state
+  // saat nilai prop berubah" dilakukan saat render (bukan di dalam effect)
+  // supaya tidak memicu cascading render.
+  // `appliedPathname` bernilai `null` sampai pathname pertama kali
+  // diproses. Dengan begitu menu mobile ikut tertutup saat komponen
+  // ter-mount, lalu tetap menutup setiap kali rute berubah.
+  const [appliedPathname, setAppliedPathname] = useState<string | null>(null);
+  if (appliedPathname !== pathname) {
+    setAppliedPathname(pathname);
     setIsMobileMenuOpen(false);
-  }, [pathname]);
+  }
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {

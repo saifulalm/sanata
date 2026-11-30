@@ -307,8 +307,12 @@ export default function ChatPanel({ projectId, onClose, isEmbedded = false }: Ch
   }, [conversation, cursor, hasMore]);
 
   // Initial load
+  // Dijalankan lewat microtask supaya `setState` tidak terjadi sinkron di
+  // body effect (menimbulkan cascading render).
   useEffect(() => {
-    loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
   // Join project room when connected
@@ -342,7 +346,12 @@ export default function ChatPanel({ projectId, onClose, isEmbedded = false }: Ch
       }
     };
 
-    const handleReadAll = (data: { convId: string; readBy: any }) => {
+    // `readBy` berisi identitas pembaca: userId, userType (CLIENT/ADMIN),
+    // dan userName. Hanya `userType` yang dipakai untuk menandai flag baca.
+    const handleReadAll = (data: {
+      convId: string;
+      readBy: { userId: string; userType: string; userName?: string };
+    }) => {
       if (data.convId === conversation?.conversation?.id) {
         setMessages((prev) =>
           prev.map((m) => ({

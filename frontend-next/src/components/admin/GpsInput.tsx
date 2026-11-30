@@ -323,7 +323,9 @@ export function GpsInput({
 
         {showResults && searchResults.length === 0 && searchQuery.length >= 3 && !isSearching && (
           <div className="absolute z-50 mt-1 w-full rounded-xl border border-white/10 bg-charcoal-900 p-4 text-center">
-            <p className="text-sm text-charcoal-500">Tidak ada hasil untuk "{searchQuery}"</p>
+            <p className="text-sm text-charcoal-500">
+              Tidak ada hasil untuk &quot;{searchQuery}&quot;
+            </p>
           </div>
         )}
 

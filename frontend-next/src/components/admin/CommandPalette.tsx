@@ -80,7 +80,12 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
     const saved = localStorage.getItem("cmd-palette-recent");
     if (saved) {
       try {
-        setRecentItems(JSON.parse(saved));
+        const parsed: CommandItem[] = JSON.parse(saved);
+        // Penulisan state lewat microtask supaya tidak terjadi cascading
+        // render di body effect.
+        queueMicrotask(() => {
+          setRecentItems(parsed);
+        });
       } catch {
         // Ignore parse errors
       }
@@ -115,10 +120,14 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
     return { type: "recent" as const, items: recentItems };
   }, [items, query, recentItems]);
 
-  // Sync showActions with query state (side effect must not be inside useMemo)
-  useEffect(() => {
+  // Sync showActions with query state (side effect must not be inside useMemo).
+  // Penyesuaian dilakukan saat render (pola "adjust state saat props/value
+  // berubah") supaya tidak memicu cascading render.
+  const [lastQuery, setLastQuery] = useState(query);
+  if (lastQuery !== query) {
+    setLastQuery(query);
     setShowActions(true);
-  }, [query]);
+  }
 
   // Index management
   const safeIndex = results.items.length > 0 ? Math.min(activeIndex, results.items.length - 1) : 0;
@@ -338,7 +347,7 @@ export function CommandPalette({ items }: { items: CommandItem[] }) {
                     {query ? "Tidak ada hasil untuk" : "Mulai ketik untuk mencari"}
                   </p>
                   {query && (
-                    <p className="mt-1 font-medium text-white">"{query}"</p>
+                    <p className="mt-1 font-medium text-white">&quot;{query}&quot;</p>
                   )}
                 </div>
               )}

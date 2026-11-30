@@ -716,7 +716,9 @@ export function collectionPageJsonLd(
     journal: { type: "Blog", name: "Insight & Artikel" },
   };
 
-  const { type: itemType, name } = typeMap[type];
+  // Hanya `name` yang dipakai di payload JSON-LD; label `type` pada
+  // `typeMap` dipertahankan sebagai metadatainternal.
+  const { name } = typeMap[type];
 
   return {
     "@context": "https://schema.org",

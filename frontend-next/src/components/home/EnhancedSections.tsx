@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { useInView } from "framer-motion";
 import {
   Users,
@@ -231,7 +232,7 @@ export function TestimonialsSection({ testimonials = defaultTestimonials }: { te
                   {/* Content */}
                   <div className="pt-8">
                     <p className="text-lg leading-relaxed text-charcoal-100">
-                      "{testimonial.content}"
+                      &quot;{testimonial.content}&quot;
                     </p>
                   </div>
 
@@ -446,12 +447,12 @@ export function CTASection() {
             >
               Hubungi Kami <ChevronRight size={16} />
             </a>
-            <a
+            <Link
               href="/projects"
               className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-8 py-4 text-sm font-semibold uppercase tracking-[0.2em] text-white transition hover:bg-white/10"
             >
               Lihat Portfolio
-            </a>
+            </Link>
           </div>
         </div>
       </div>

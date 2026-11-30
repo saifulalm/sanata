@@ -59,7 +59,7 @@ function getPasswordStrength(password: string): { score: number; label: string; 
   ];
 
   const metCount = requirements.filter(r => r.met).length;
-  let score = metCount;
+  const score = metCount;
   let label = "";
   let color = "bg-charcoal-700";
 

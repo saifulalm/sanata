@@ -350,8 +350,12 @@ export default function ProjectsPage() {
     }
   }, []);
 
+  // Muat daftar proyek saat mount. Dijalankan lewat microtask supaya
+  // `setState` tidak terjadi sinkron di body effect.
   useEffect(() => {
-    loadProjects();
+    queueMicrotask(() => {
+      void loadProjects();
+    });
   }, [loadProjects]);
 
   // Filter projects

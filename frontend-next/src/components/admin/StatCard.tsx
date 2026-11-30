@@ -50,7 +50,11 @@ export function StatCard({
   // Animasi counter untuk angka
   useEffect(() => {
     if (!animated || typeof value !== "number") {
-      setDisplayValue(value);
+      // Penulisan state lewat microtask supaya tidak menyebabkan cascading
+      // render di body effect.
+      queueMicrotask(() => {
+        setDisplayValue(value);
+      });
       return;
     }
 
@@ -62,7 +66,9 @@ export function StatCard({
     let current = 0;
     let step = 0;
 
-    setIsAnimating(true);
+    queueMicrotask(() => {
+      setIsAnimating(true);
+    });
     const timer = setInterval(() => {
       step++;
       current = Math.min(Math.round(increment * step), numericValue);

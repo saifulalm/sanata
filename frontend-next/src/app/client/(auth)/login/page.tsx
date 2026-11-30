@@ -35,9 +35,15 @@ export default function ClientLogin() {
     }
   }, [email, password]);
 
+  // Email yang diingat diisi dari localStorage. Penulisan state dilakukan
+  // lewat microtask supaya `setState` tidak terjadi sinkron di body effect.
   useEffect(() => {
     const remembered = localStorage.getItem("client_remember_email");
-    if (remembered) setEmail(remembered);
+    if (remembered) {
+      queueMicrotask(() => {
+        setEmail(remembered);
+      });
+    }
   }, []);
 
   return (

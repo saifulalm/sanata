@@ -146,11 +146,14 @@ export function BlueprintChatWidget({
   // Initial greeting
   useEffect(() => {
     if (messages.length === 0) {
-      setMessages([
-        {
-          id: "welcome",
-          role: "assistant",
-          content: `_selamat datang di SANATA CONSTRUCTION_
+      // Penulisan state lewat microtask supaya tidak menyebabkan cascading
+      // render di body effect. Sapaan tetap muncul saat komponen ter-mount.
+      queueMicrotask(() => {
+        setMessages([
+          {
+            id: "welcome",
+            role: "assistant",
+            content: `_selamat datang di SANATA CONSTRUCTION_
 
 🏗️ *Asisten Virtual* — saya siap membantu Anda soal rencana bangun dan renovasi.
 
@@ -160,9 +163,10 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
 🔧 *Layanan* — apa saja yang kami tawarkan  
 📍 *Survei Lokasi* — bagaimana prosesnya
 💬 *Konsultasi* — jadwal bicara dengan tim kami`,
-          timestamp: new Date(),
-        },
-      ]);
+            timestamp: new Date(),
+          },
+        ]);
+      });
     }
   }, []);
 
@@ -503,7 +507,7 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                 {!isTyping && messages.length <= 2 && (
                   <div className="space-y-2 pt-2">
                     <p className="text-[10px] uppercase tracking-widest text-charcoal-500 font-mono">
-                      // Quick Actions
+                      {"// Quick Actions"}
                     </p>
                     <div className="grid gap-2">
                       {quickActions.map((action, i) => (
@@ -531,7 +535,7 @@ Silakan tanyakan apa saja, atau pilih topik di bawah:
                 {contacts.length > 0 && (
                   <div className="space-y-2 border-t border-white/10 pt-3">
                     <p className="text-[10px] uppercase tracking-widest text-charcoal-500 font-mono">
-                      // Bicara dengan tim
+                      {"// Bicara dengan tim"}
                     </p>
                     <div className="grid gap-2">
                       {contacts.map((contact) => (

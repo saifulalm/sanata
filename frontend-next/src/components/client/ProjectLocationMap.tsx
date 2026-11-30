@@ -8,6 +8,7 @@
  * Falls back gracefully to a static map image if JS is disabled or geocoding fails.
  */
 import { useEffect, useRef, useState } from "react";
+import type { Map as LeafletMap, Marker } from "leaflet";
 import { MapPin, Navigation, AlertCircle } from "lucide-react";
 
 interface ProjectLocationMapProps {
@@ -43,8 +44,10 @@ async function geocodeNominatim(address: string): Promise<GeoResult | null> {
 
 export default function ProjectLocationMap({ location, projectTitle }: ProjectLocationMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const leafletMap = useRef<any>(null);
-  const markerRef = useRef<any>(null);
+  // Instance peta Leaflet disimpan di ref karena objeknya bukan data yang
+  // perlu memicu render ulang React.
+  const leafletMap = useRef<LeafletMap | null>(null);
+  const markerRef = useRef<Marker | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +55,26 @@ export default function ProjectLocationMap({ location, projectTitle }: ProjectLo
 
   // Geocode when location changes
   useEffect(() => {
-    if (!location) { setCoords(null); setError("Lokasi tidak tersedia"); return; }
-    setLoading(true);
-    setError(null);
-    setCoords(null);
+    if (!location) {
+      // Reset state dilakukan lewat microtask supaya tidak terjadi
+      // cascading render di body effect.
+      queueMicrotask(() => {
+        setCoords(null);
+        setError("Lokasi tidak tersedia");
+      });
+      return;
+    }
+
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      setLoading(true);
+      setError(null);
+      setCoords(null);
+    });
+
     geocodeNominatim(location).then((result) => {
+      if (cancelled) return;
       setLoading(false);
       if (result) {
         setCoords({ lat: parseFloat(result.lat), lon: parseFloat(result.lon) });
@@ -64,21 +82,25 @@ export default function ProjectLocationMap({ location, projectTitle }: ProjectLo
         setError("Tidak dapat menemukan lokasi di peta");
       }
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, [location]);
 
   // Initialize Leaflet map once coords are available
   useEffect(() => {
     if (!coords || !mapRef.current || leafletMap.current) return;
 
-    let L: any;
-    let map: any;
-    let marker: any;
+    let L: typeof import("leaflet");
+    let map: LeafletMap;
+    let marker: Marker;
 
     import("leaflet").then((leafletModule) => {
       L = leafletModule.default ?? leafletModule;
 
       // Fix default marker icon paths (common Leaflet + bundler issue)
-      delete (L.Icon.Default.prototype as any)._getIconUrl;
+      delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
       L.Icon.Default.mergeOptions({
         iconRetinaUrl:
           "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",

@@ -85,9 +85,25 @@ export interface Progress {
   currentProgress: number;
 }
 
+// Struktur data laporan harian sesuai payload backend `saveDailyReportAction`.
+// Diformat rigid agar tidak ada `any` yang bocor ke komponen pemakai.
+export interface WeatherLogEntry {
+  hour: string;
+  weather: string;
+}
+
+export interface WorkActivityEntry {
+  building: string;
+  activities: string[];
+}
+
 export interface DailyReport {
-  id: string; date: string; weatherMorning?: string; weatherAfternoon?: string; weatherLog?: any; workforce?: any;
-  equipment?: string; materials?: string; activities?: string; workActivities?: any[]; obstacles?: string; notes?: string; photos: Photo[];
+  id: string; date: string; weatherMorning?: string; weatherAfternoon?: string;
+  weatherLog?: WeatherLogEntry[] | null;
+  workforce?: Record<string, number> | null;
+  equipment?: string; materials?: string; activities?: string;
+  workActivities?: WorkActivityEntry[] | null;
+  obstacles?: string; notes?: string; photos: Photo[];
 }
 
 export interface Photo { id: string; url: string; caption?: string; location?: string; takenAt?: string; }
@@ -97,6 +113,13 @@ export interface QCRecord {
   result: "PASS" | "FAIL" | "REWORK"; defectDesc?: string; isRework: boolean; holdPoint: boolean; isReleased: boolean;
   weather?: string; temperature?: number; latitude?: number; longitude?: number; notes?: string; photos: Photo[];
   photosCount: number; createdAt: string; worker?: { id: string; name: string };
+}
+
+export interface QCSummary {
+  total: number;
+  passed: number;
+  failed: number;
+  rework: number;
 }
 
 export interface Notification { id: string; type: string; title: string; message: string; link?: string; isRead: boolean; readAt?: string; createdAt: string; rabId?: string; }
@@ -290,6 +313,39 @@ export function startAccessTokenRefreshScheduler(): () => void {
   return () => clearInterval(timer);
 }
 
+/**
+ * Ubah error yang tertangkap (`unknown`) menjadi bentuk `ApiError` yang
+ * seragam supaya pemanggil selalu punya `status` dan `message`.
+ *
+ * Error dari `fetchJson` sudah berbentuk objek `{ ok, status, message }`,
+ * sedangkan error lain (mis. JSON parse) bisa berupa `Error` biasa.
+ */
+function toApiError(e: unknown): ApiError {
+  if (e && typeof e === "object") {
+    const candidate = e as Partial<ApiError>;
+    if (typeof candidate.status === "number" && typeof candidate.message === "string") {
+      return {
+        ok: false,
+        status: candidate.status,
+        message: candidate.message,
+        errors: candidate.errors,
+      };
+    }
+  }
+  return {
+    ok: false,
+    status: 500,
+    message: e instanceof Error ? e.message : "Request failed",
+  };
+}
+
+/**
+ * Ambil pesan error dari `unknown` untuk ditampilkan ke pengguna.
+ */
+function errorMessage(e: unknown): string {
+  return e instanceof Error && e.message ? e.message : "Request failed";
+}
+
 // Core fetch
 async function fetchJson<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -353,7 +409,7 @@ export async function login(email: string, password: string): Promise<{ success:
       return { success: true, client: res.data.client };
     }
     return { ok: false, status: 500, message: "Invalid response" };
-  } catch (e: any) { return e; }
+  } catch (e) { return toApiError(e); }
 }
 
 export async function register(data: { email: string; password: string; name: string; phone?: string; companyName?: string; }): Promise<{ success: true; client: Client } | ApiError> {
@@ -367,7 +423,7 @@ export async function register(data: { email: string; password: string; name: st
       return { success: true, client: res.data.client };
     }
     return { ok: false, status: 500, message: "Invalid response" };
-  } catch (e: any) { return e; }
+  } catch (e) { return toApiError(e); }
 }
 
 export async function logout(): Promise<void> {
@@ -383,7 +439,7 @@ export async function requestPasswordReset(email: string): Promise<{ success: bo
       body: JSON.stringify({ email }),
     });
     return res;
-  } catch (e: any) { return { success: false, message: e.message || "Request failed" }; }
+  } catch (e) { return { success: false, message: errorMessage(e) }; }
 }
 
 export async function confirmPasswordReset(token: string, password: string): Promise<{ success: boolean; message: string }> {
@@ -393,7 +449,7 @@ export async function confirmPasswordReset(token: string, password: string): Pro
       body: JSON.stringify({ token, password }),
     });
     return res;
-  } catch (e: any) { return { success: false, message: e.message || "Request failed" }; }
+  } catch (e) { return { success: false, message: errorMessage(e) }; }
 }
 
 // Profile
@@ -430,21 +486,25 @@ export async function getDailyReports(id: string, options?: { limit?: number; of
 }
 
 // S-Curve Section Data (per-section breakdown)
-export async function getSCurveSections(rabId: string): Promise<{
+export interface SCurveSection {
+  sectionId: string;
+  sectionName: string;
+  color: string;
+  totalWeight: number;
+  currentProgress: number;
+  plannedCurve: Array<{ date: string; cumulativePlanned: number }>;
+  actualCurve: Array<{ date: string; cumulativeActual: number }>;
+}
+
+export interface SCurveSectionsPayload {
   project?: { id: string; number: string; title: string };
-  sections?: Array<{
-    sectionId: string;
-    sectionName: string;
-    color: string;
-    totalWeight: number;
-    currentProgress: number;
-    plannedCurve: Array<{ date: string; cumulativePlanned: number }>;
-    actualCurve: Array<{ date: string; cumulativeActual: number }>;
-  }>;
+  sections?: SCurveSection[];
   combined?: Array<{ date: string; planned: number; actual: number }>;
-} | null> {
+}
+
+export async function getSCurveSections(rabId: string): Promise<SCurveSectionsPayload | null> {
   try {
-    const res = await authFetch<{ success: boolean; data: any }>(`/client/projects/${rabId}/s-curve/sections`);
+    const res = await authFetch<{ success: boolean; data: SCurveSectionsPayload }>(`/client/projects/${rabId}/s-curve/sections`);
     return res.success ? res.data : null;
   } catch { return null; }
 }
@@ -454,15 +514,42 @@ export async function getQCRecords(id: string, options?: { limit?: number }): Pr
   try {
     const params = new URLSearchParams();
     if (options?.limit) params.set("limit", String(options.limit));
-    const res = await authFetch<{ success: boolean; data: { records: QCRecord[]; total: number; summary: any } }>(`/client/projects/${id}/qc?${params}`);
+    const res = await authFetch<{ success: boolean; data: { records: QCRecord[]; total: number; summary: QCSummary } }>(`/client/projects/${id}/qc?${params}`);
     if (res.success) return { records: res.data.records, total: res.data.total, summary: res.data.summary };
   } catch {}
   return { records: [], total: 0, summary: null };
 }
 
 // Documents
-export async function getDocuments(id: string): Promise<any> {
-  try { const res = await authFetch<{ success: boolean; data: any }>(`/client/projects/${id}/documents`); return res.success ? res.data : null; } catch { return null; }
+export interface ProjectLetterSummary {
+  id: string;
+  number: string;
+  type: string;
+  status: string;
+  subject: string;
+  letterDate: string;
+  issuedAt?: string | null;
+  signedAt?: string | null;
+  amount?: number;
+}
+
+export interface ProjectSubmissionSummary {
+  id: string;
+  number: string;
+  type: string;
+  status: string;
+  title: string;
+  submittedAt: string;
+  clientNote?: string | null;
+}
+
+export interface ProjectDocumentsPayload {
+  letters: ProjectLetterSummary[];
+  submissions: ProjectSubmissionSummary[];
+}
+
+export async function getDocuments(id: string): Promise<ProjectDocumentsPayload | null> {
+  try { const res = await authFetch<{ success: boolean; data: ProjectDocumentsPayload }>(`/client/projects/${id}/documents`); return res.success ? res.data : null; } catch { return null; }
 }
 
 // Notifications

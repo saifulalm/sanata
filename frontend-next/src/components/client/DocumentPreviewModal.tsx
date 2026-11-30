@@ -72,9 +72,14 @@ function DocumentPreviewContent({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Reset status loading/error saat URL dokumen berganti. Penulisan state
+  // dilakukan lewat microtask supaya tidak menyebabkan cascading render
+  // di dalam body effect.
   useEffect(() => {
-    setIsLoading(true);
-    setError(null);
+    queueMicrotask(() => {
+      setIsLoading(true);
+      setError(null);
+    });
   }, [url]);
 
   if (type === "pdf") {
@@ -184,7 +189,7 @@ export default function DocumentPreviewModal({
 
   const docList = documents || [{ name, url, type, mimeType }];
   const currentDoc = docList[currentIndex];
-  const docType = getDocumentType(currentDoc.url, currentDoc.mimeType, currentDoc.type as any);
+  const docType = getDocumentType(currentDoc.url, currentDoc.mimeType, currentDoc.type);
   const totalDocs = docList.length;
 
   // Keyboard navigation
@@ -363,7 +368,7 @@ export default function DocumentPreviewModal({
                   : "border-transparent opacity-60 hover:opacity-100"
               )}
             >
-              {getDocumentType(doc.url, doc.mimeType, doc.type as any) === "image" ? (
+              {getDocumentType(doc.url, doc.mimeType, doc.type) === "image" ? (
                 <img src={doc.url} alt={doc.name} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-charcoal-800 flex items-center justify-center">

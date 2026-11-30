@@ -38,11 +38,16 @@ interface Project {
   };
 }
 
+// Ringkasan tenaga kerja per peran (mis. "Mason": 4) sesuai backend.
+interface WorkforceMap {
+  [role: string]: number;
+}
+
 interface DailyReport {
   id: string;
   date: string;
   weatherAfternoon: string | null;
-  workforce: any;
+  workforce: WorkforceMap | null;
   activities: string | null;
   equipment: string | null;
   materials: string | null;
@@ -198,7 +203,7 @@ export async function register(data: {
     }
 
     return { success: false, error: "Respons tidak valid" };
-  } catch (e) {
+  } catch {
     return { success: false, error: "Gagal terhubung ke server" };
   }
 }
@@ -271,16 +276,83 @@ export async function getProjects(): Promise<Project[]> {
   return [];
 }
 
-export async function getProjectDetails(rabId: string): Promise<any> {
+export async function getProjectDetails(rabId: string): Promise<ProjectDetails | null> {
   const res = await fetchWithAuth(`/client/projects/${rabId}`);
   const json = await res.json();
   return json.success ? json.data : null;
 }
 
-export async function getProjectProgress(rabId: string): Promise<any> {
+export async function getProjectProgress(rabId: string): Promise<ProjectProgress | null> {
   const res = await fetchWithAuth(`/client/projects/${rabId}/progress`);
   const json = await res.json();
   return json.success ? json.data : null;
+}
+
+// ============================================================
+// DETAIL & PROGRESS PROYEK
+// ============================================================
+
+interface ProjectDetails {
+  access: {
+    canViewProgress: boolean;
+    canViewDailyReports: boolean;
+    canViewPhotos: boolean;
+    canViewQC: boolean;
+    canViewDocuments: boolean;
+    canViewFinancials: boolean;
+  };
+  project: {
+    id: string;
+    number: string;
+    title: string;
+    clientName: string | null;
+    location: string | null;
+    status: string;
+    scheduleStart: string | null;
+    scheduleEnd: string | null;
+    subtotal: number;
+    discountAmount: number;
+    taxAmount: number;
+    total: number;
+    taxPct: number;
+  };
+}
+
+interface ProjectProgress {
+  project: { id: string; number: string; title: string; scheduleStart?: string; status: string; totalAmount: number };
+  plannedCurve: { date: string; planned: number }[];
+  actualCurve: { date: string; actual: number }[];
+  currentProgress: number;
+}
+
+interface QCSummary {
+  total: number;
+  passed: number;
+  failed: number;
+  rework: number;
+}
+
+interface ProjectDocuments {
+  letters: Array<{
+    id: string;
+    number: string;
+    type: string;
+    status: string;
+    subject: string;
+    letterDate: string;
+    issuedAt?: string | null;
+    signedAt?: string | null;
+    amount?: number;
+  }>;
+  submissions: Array<{
+    id: string;
+    number: string;
+    type: string;
+    status: string;
+    title: string;
+    submittedAt: string;
+    clientNote?: string | null;
+  }>;
 }
 
 // ============================================================
@@ -307,7 +379,7 @@ export async function getDailyReports(rabId: string, options?: {
 export async function getQCRecords(rabId: string, options?: {
   limit?: number;
   result?: string;
-}): Promise<{ records: QCRecord[]; total: number; summary: any }> {
+}): Promise<{ records: QCRecord[]; total: number; summary: QCSummary | null }> {
   const params = new URLSearchParams();
   if (options?.limit) params.set("limit", options.limit.toString());
   if (options?.result) params.set("result", options.result);
@@ -321,7 +393,7 @@ export async function getQCRecords(rabId: string, options?: {
 // DOCUMENTS
 // ============================================================
 
-export async function getDocuments(rabId: string): Promise<any> {
+export async function getDocuments(rabId: string): Promise<ProjectDocuments | null> {
   const res = await fetchWithAuth(`/client/projects/${rabId}/documents`);
   const json = await res.json();
   return json.success ? json.data : null;

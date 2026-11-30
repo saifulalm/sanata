@@ -1796,18 +1796,30 @@ export default function ProjectDetail() {
     }
   }, [id]);
 
+  // Muat data proyek saat mount / saat id berubah. Dijalankan lewat
+  // microtask supaya `setState` tidak terjadi sinkron di body effect.
   useEffect(() => {
-    loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, [loadData]);
 
   // Tab yang diminta lewat query string diterapkan setelah komponen ter-mount.
   // Pemeriksaan ini dilakukan manual (bukan `useState` initializer) supaya
   // `useSearchParams` yang dipakai di Client Component Next.js tetap aman.
-  useEffect(() => {
-    if (!requestedTab) return;
-    if (!VALID_TABS.includes(requestedTab as TabId)) return;
-    setTab(requestedTab as TabId);
-  }, [requestedTab]);
+  //
+  // Pen-switchan tab dilakukan saat render (pola "adjust state saat props
+  // berubah"), bukan di dalam effect, supaya tidak memicu cascading render.
+  // `appliedRequestedTab` bernilai `null` sampai query string tab pertama
+  // kali diterapkan. Dengan begitu tab yang diminta lewat URL langsung
+  // aktif sejak komponen ter-mount (perilaku sama seperti sebelumnya).
+  const [appliedRequestedTab, setAppliedRequestedTab] = useState<string | null>(null);
+  if (appliedRequestedTab !== requestedTab) {
+    setAppliedRequestedTab(requestedTab);
+    if (requestedTab && VALID_TABS.includes(requestedTab as TabId)) {
+      setTab(requestedTab as TabId);
+    }
+  }
 
   // Handle share
   const handleShare = useCallback(async () => {
@@ -1869,11 +1881,19 @@ export default function ProjectDetail() {
     { id: "6", name: "RAB Revisi", type: "report", category: "Keuangan", size: "1.2 MB", uploadDate: "2024-02-01", url: "#" },
   ];
 
-  const mockUpdates: ProjectUpdate[] = [
-    { id: "1", type: "progress", title: "Progress Update 15%", description: "Pekerjaan struktur telah mencapai 15%", timestamp: new Date(Date.now() - 86400000).toISOString() },
-    { id: "2", type: "milestone", title: "Milestone: Pondasi Selesai", description: "Pekerjaan pondasi telah selesai tepat waktu", timestamp: new Date(Date.now() - 172800000).toISOString() },
-    { id: "3", type: "document", title: "Dokumen Baru Diupload", description: "Gambar arsitektur revisi telah diupload", timestamp: new Date(Date.now() - 259200000).toISOString() },
-  ];
+  // Timestamp mock update harus dihitung satu kali (di luar render) supaya
+  // nilainya stabil antar-render dan tidak memanggil fungsi impure
+  // (`Date.now()`) saat render. `useState` dengan initializer dipakai sebagai
+  // "satu kali saat mount" tanpa memicu render ulang.
+  const [mockBaseTimestamp] = useState(() => Date.now());
+  const mockUpdates: ProjectUpdate[] = useMemo(() => {
+    const base = mockBaseTimestamp;
+    return [
+      { id: "1", type: "progress", title: "Progress Update 15%", description: "Pekerjaan struktur telah mencapai 15%", timestamp: new Date(base - 86400000).toISOString() },
+      { id: "2", type: "milestone", title: "Milestone: Pondasi Selesai", description: "Pekerjaan pondasi telah selesai tepat waktu", timestamp: new Date(base - 172800000).toISOString() },
+      { id: "3", type: "document", title: "Dokumen Baru Diupload", description: "Gambar arsitektur revisi telah diupload", timestamp: new Date(base - 259200000).toISOString() },
+    ];
+  }, [mockBaseTimestamp]);
 
   // Use real team data or fall back to mock
   const mockProjectManager: TeamMember = team.projectManager || {

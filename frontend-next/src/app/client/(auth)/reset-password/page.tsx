@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, Suspense } from "react";
+import { useState, useCallback, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { confirmPasswordReset } from "@/lib/clientPortal";
@@ -162,6 +162,16 @@ function ResetPasswordInner() {
     }
   }, [token, password, validate, router]);
 
+  // Tanpa token, pengguna diarahkan ke halaman login. Redirect dilakukan di
+  // dalam effect (bukan saat render) supaya tidak memodifikasi state global
+  // `window.location` di tengah fase render React.
+  useEffect(() => {
+    if (token === undefined || token) return;
+    if (typeof window !== "undefined") {
+      window.location.href = "/client/login";
+    }
+  }, [token]);
+
   // Loading state while checking token
   if (token === undefined) {
     return (
@@ -171,11 +181,8 @@ function ResetPasswordInner() {
     );
   }
 
-  // No token - redirect
+  // No token - redirect (handled di effect di atas)
   if (!token) {
-    if (typeof window !== "undefined") {
-      window.location.href = "/client/login";
-    }
     return (
       <div className="min-h-screen flex items-center justify-center bg-charcoal-600">
         <Loader2 className="w-8 h-8 animate-spin text-desert-400" />

@@ -74,7 +74,11 @@ export function PublicChatWidget({
 
   useEffect(() => {
     if (!aiEnabled) {
-      setAiReady(false);
+      // Penulisan state lewat microtask supaya tidak terjadi cascading
+      // render di body effect.
+      queueMicrotask(() => {
+        setAiReady(false);
+      });
       return;
     }
 

@@ -99,7 +99,12 @@ function RelativeTime({ timestamp }: { timestamp: string }) {
   const [label, setLabel] = useState("...");
 
   useEffect(() => {
-    setLabel(formatRelativeTime(timestamp));
+    // Nilai pertama dihitung lewat microtask supaya penulisan state tidak
+    // terjadi sinkron di body effect (cascading render). Interval pembaruan
+    // berikutnya tetap berjalan seperti sebelumnya.
+    queueMicrotask(() => {
+      setLabel(formatRelativeTime(timestamp));
+    });
     const interval = setInterval(() => {
       setLabel(formatRelativeTime(timestamp));
     }, 30_000); // Update every 30 seconds
@@ -413,7 +418,11 @@ export function LiveIndicator({ lastUpdate }: { lastUpdate: string }) {
 
   useEffect(() => {
     const ms = new Date(lastUpdate).getTime();
-    setSeconds(Math.floor((Date.now() - ms) / 1000));
+    // Nilai awal dihitung lewat microtask supaya penulisan state tidak
+    // terjadi sinkron di body effect (cascading render).
+    queueMicrotask(() => {
+      setSeconds(Math.floor((Date.now() - ms) / 1000));
+    });
     const interval = setInterval(() => {
       setSeconds(Math.floor((Date.now() - ms) / 1000));
     }, 1000);

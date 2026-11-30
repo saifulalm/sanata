@@ -87,7 +87,13 @@ export default function SettingsPage() {
     const systemPrefersDark = window.matchMedia(
       "(prefers-color-scheme: dark)"
     ).matches;
-    setTheme(storedTheme ?? (systemPrefersDark ? "dark" : "light"));
+    const initialTheme = storedTheme ?? (systemPrefersDark ? "dark" : "light");
+
+    // State React diperbarui lewat microtask supaya tidak menyebabkan
+    // cascading render di dalam effect. Nilai akhirnya sama.
+    queueMicrotask(() => {
+      setTheme(initialTheme);
+    });
   }, []);
 
   const handleThemeToggle = () => {

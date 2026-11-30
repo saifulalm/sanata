@@ -450,9 +450,18 @@ export default function NotificationsPage() {
   // Notifikasi baru yang masuk lewat realtime harus ikut terlihat di
   // counter lokal halaman ini — kalau tidak, angka "5 notifikasi belum
   // dibaca" di halaman terlihat stale padahal badge di sidebar sudah naik.
-  useEffect(() => {
+  //
+  // Penyalinan state ini dilakukan saat render (pola "adjust state saat
+  // props berubah") dan bukan di dalam effect, supaya tidak menimbulkan
+  // cascading render. Nilai yang dipakai di UI tetap sama.
+  // `appliedContextUnreadCount` bernilai `null` sampai sinkronisasi pertama
+  // kali terjadi. Dengan begitu saat komponen ter-mount, counter lokal
+  // langsung disalin dari context (perilaku sama seperti sebelumnya).
+  const [appliedContextUnreadCount, setAppliedContextUnreadCount] = useState<number | null>(null);
+  if (appliedContextUnreadCount !== contextUnreadCount) {
+    setAppliedContextUnreadCount(contextUnreadCount);
     setUnreadCount(contextUnreadCount);
-  }, [contextUnreadCount, setUnreadCount]);
+  }
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
@@ -474,8 +483,12 @@ export default function NotificationsPage() {
     }
   }, [filter, setContextUnreadCount]);
 
+  // Muat notifikasi saat mount / saat filter berubah. Dijalankan lewat
+  // microtask supaya `setState` tidak terjadi sinkron di body effect.
   useEffect(() => {
-    loadNotifications();
+    queueMicrotask(() => {
+      void loadNotifications();
+    });
   }, [loadNotifications]);
 
   const handleMarkRead = async (id: string) => {

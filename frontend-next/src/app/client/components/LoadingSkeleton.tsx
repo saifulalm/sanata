@@ -195,7 +195,10 @@ export const ListItemSkeleton = forwardRef<HTMLDivElement, ListItemSkeletonProps
 ListItemSkeleton.displayName = "ListItemSkeleton";
 
 // Stats Card Skeleton
-export interface StatsCardSkeletonProps extends LoadingSkeletonProps {}
+// Alias tipe untuk Stats Card Skeleton. formerly interface kosong
+// (`extends LoadingSkeletonProps {}`) yang dianggap ekuivalen dengan
+// supertype-nya oleh aturan `@typescript-eslint/no-empty-object-type`.
+export type StatsCardSkeletonProps = LoadingSkeletonProps;
 
 export const StatsCardSkeleton = forwardRef<HTMLDivElement, StatsCardSkeletonProps>(
   ({ className, ...props }, ref) => {

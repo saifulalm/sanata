@@ -10,7 +10,6 @@ import {
   checkGeolocationPermission,
   isGeolocationSupported,
   type GeoCoordinates,
-  type ReverseGeocodeResult,
   type GeolocationError,
   type GeolocationPermission,
 } from "@/lib/geolocation";
@@ -61,7 +60,9 @@ export interface UseGpsReturn {
  * ```
  */
 export function useGps(options: UseGpsOptions = {}): UseGpsReturn {
-  const { enableWatch = false, onSuccess, onError } = options;
+  // `enableWatch` sengaja tidak dipakai: pemantauan kontinu hanya diaktifkan
+  // lewat `startWatching()` secara eksplisit, bukan otomatis saat mount.
+  const { onSuccess, onError } = options;
 
   // State
   const [coordinates, setCoordinates] = useState<GeoCoordinates | null>(null);

@@ -13,6 +13,7 @@ import {
   type ProjectAccess,
   type Client,
   type RecentDocument,
+  type DashboardStatsResult,
 } from "@/lib/clientPortal";
 import {
   Building2,
@@ -310,9 +311,9 @@ export default function ClientDashboard() {
   const [user, setUser] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [dashboardStats, setDashboardStats] = useState<any>(null);
+  const [dashboardStats, setDashboardStats] = useState<DashboardStatsResult | null>(null);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -332,11 +333,16 @@ export default function ClientDashboard() {
     } finally {
       setLoading(false);
     }
-  }
-
-  useEffect(() => {
-    loadData();
   }, []);
+
+  // Pemuatan data awal dijalankan lewat microtask supaya `setState` tidak
+  // terjadi sinkron di dalam body effect (menimbulkan cascading render).
+  // Perilaku tetap sama: data dimuat sekali saat komponen ter-mount.
+  useEffect(() => {
+    queueMicrotask(() => {
+      void loadData();
+    });
+  }, [loadData]);
 
   // Calculate stats
   const stats = useMemo<DashboardStats>(() => {

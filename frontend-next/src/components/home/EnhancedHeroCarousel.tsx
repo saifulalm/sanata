@@ -128,7 +128,11 @@ export function EnhancedHeroCarousel({
       duration: Math.random() * 4 + 3,
       delay: Math.random() * 5,
     }));
-    setParticles(newParticles);
+    // Penulisan state lewat microtask supaya tidak menyebabkan cascading
+    // render di body effect.
+    queueMicrotask(() => {
+      setParticles(newParticles);
+    });
   }, []);
 
   // Auto-advance

@@ -66,7 +66,9 @@ export function BlueprintChatWrapper({
   useEffect(() => {
     // If CMS setting is false, never show
     if (!cmsEnabled) {
-      setShouldRender(false);
+      queueMicrotask(() => {
+        setShouldRender(false);
+      });
       return;
     }
 
@@ -85,7 +87,11 @@ export function BlueprintChatWrapper({
       }
     };
 
-    checkAPI();
+    // Pengecekan status AI dijalankan lewat microtask supaya penulisan
+    // state tidak terjadi sinkron di body effect (cascading render).
+    queueMicrotask(() => {
+      void checkAPI();
+    });
   }, [cmsEnabled]);
 
   // Return null = renders nothing, widget won't appear
