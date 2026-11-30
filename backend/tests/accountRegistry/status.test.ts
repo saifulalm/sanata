@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  computeChannelAccountState,
   computeChannelAccountStatus,
   computeChannelCapabilities,
   type ChannelAccountChild,
@@ -166,11 +167,41 @@ describe("computeChannelCapabilities", () => {
     expect(caps.canScrape).toBe(true);
   });
 
-  it("tak bisa scrape bila status automation RATE_LIMITED", () => {
+  it("bisa scrape meski status automation RATE_LIMITED", () => {
+    // RATE_LIMITED = sedang dibatasi, bukan account rusak. Modul scraper
+    // (`pickUsableAccount`) tetap memakainya setelah cooldown lewat, jadi
+    // kapabilitas harus ikut menyatakan "bisa dipakai".
+    // Status gabungannya tetap `DEGRADED` — lihat test status di atas.
     const caps = computeChannelCapabilities({
       ...SEHAT,
       automationAccount: {
         status: "RATE_LIMITED",
+        authType: "PRIVATE_COOKIE",
+        hasCredentials: true,
+        hasWaSessionKey: false,
+      },
+    });
+    expect(caps.canScrape).toBe(true);
+  });
+
+  it("tak bisa scrape bila akun automation berstatus CHECKPOINT", () => {
+    const caps = computeChannelCapabilities({
+      ...SEHAT,
+      automationAccount: {
+        status: "CHECKPOINT",
+        authType: "PRIVATE_COOKIE",
+        hasCredentials: true,
+        hasWaSessionKey: false,
+      },
+    });
+    expect(caps.canScrape).toBe(false);
+  });
+
+  it("tak bisa scrape bila akun automation berstatus EXPIRED", () => {
+    const caps = computeChannelCapabilities({
+      ...SEHAT,
+      automationAccount: {
+        status: "EXPIRED",
         authType: "PRIVATE_COOKIE",
         hasCredentials: true,
         hasWaSessionKey: false,
@@ -296,5 +327,95 @@ describe("computeChannelCapabilities", () => {
       },
     });
     expect(caps.canSendWhatsapp).toBe(false);
+  });
+
+  it("koneksi broadcast kanal lain tak memengaruhi kapabilitas", () => {
+    // Akun INSTAGRAM dengan koneksi TELEGRAM yang sehat — tautan antar kanal
+    // tak boleh membuat akun ini dilaporkan punya koneksi broadcast.
+    const caps = computeChannelCapabilities({
+      ...SEHAT,
+      platform: "INSTAGRAM",
+      socialAccount: null,
+      automationAccount: null,
+      broadcastConnections: [
+        { channel: "TELEGRAM", status: "CONNECTED", isEnabled: true },
+      ],
+    });
+    expect(caps.canBroadcast).toBe(false);
+  });
+
+  it("koneksi broadcast kanal lain tak memengaruhi status gabungan", () => {
+    // Tanpa penyaringan per platform, akun INSTAGRAM ini akan terhitung
+    // ACTIVE karena koneksi TELEGRAM-nya CONNECTED.
+    const child: ChannelAccountChild = {
+      platform: "INSTAGRAM",
+      socialAccount: null,
+      automationAccount: null,
+      broadcastConnections: [
+        { channel: "TELEGRAM", status: "CONNECTED", isEnabled: true },
+      ],
+    };
+    expect(computeChannelAccountStatus(child)).toBe("DISCONNECTED");
+  });
+
+  it("koneksi yang dinonaktifkan bukan tautan bermasalah", () => {
+    // Koneksi yang dimatikan admin = tak sengaja dipakai, bukan "koneksi
+    // bermasalah" — kalau dihitung, akunnya jadi DEGRADED padahal sehat.
+    const child: ChannelAccountChild = {
+      platform: "INSTAGRAM",
+      socialAccount: {
+        sessionStatus: "CONNECTED",
+        isEnabled: true,
+        hasCredentials: true,
+      },
+      automationAccount: null,
+      broadcastConnections: [
+        { channel: "INSTAGRAM", status: "DISCONNECTED", isEnabled: false },
+      ],
+    };
+    expect(computeChannelAccountStatus(child)).toBe("ACTIVE");
+  });
+});
+
+describe("computeChannelAccountState", () => {
+  it("mengembalikan status dan kapabilitas dari snapshot child yang sama", () => {
+    const state = computeChannelAccountState(SEHAT);
+    expect(state.status).toBe("ACTIVE");
+    expect(state.capabilities).toEqual({
+      canScrape: true,
+      canPublish: true,
+      canBroadcast: true,
+      canSendWhatsapp: false,
+    });
+  });
+
+  it("status dihitung dari child saat baca, bukan dari cache kolom", () => {
+    // Pin Review Focus #3: status registry tak boleh basi. Dua child dengan
+    // cache kolom yang sama (mis. kolom `status` di DB) tapi kondisi child
+    // berbeda harus menghasilkan status berbeda.
+    const cacheSebar = { status: "ACTIVE" } as const;
+
+    const sehat = computeChannelAccountState({
+      ...SEHAT,
+      socialAccount: {
+        sessionStatus: "CONNECTED",
+        isEnabled: true,
+        hasCredentials: true,
+      },
+    });
+
+    const cookieExpired = computeChannelAccountState({
+      ...SEHAT,
+      socialAccount: {
+        sessionStatus: "ERROR",
+        isEnabled: true,
+        hasCredentials: true,
+      },
+    });
+
+    // Cache kolom sama untuk keduanya, tapi status hasil hitung berbeda.
+    expect(cacheSebar.status).toBe("ACTIVE");
+    expect(sehat.status).toBe("ACTIVE");
+    expect(cookieExpired.status).toBe("DEGRADED");
   });
 });
