@@ -69,6 +69,9 @@ const RENCANA_KONKRET: string[] = [
   "desain rumah", "punya rencana", "renovat", "budget",
   // Orangnya yang sedang membangun — lead proyek yang konkret.
   "saya bangun", "bangun ruko",
+  // "proyek" hanya sah bila digabung konteks konstruksi; kata "proyek"
+  // sendiri bukan token objek (lihat TOKEN_KONSTRUKSI).
+  "proyek bangun", "proyek renovasi",
 ];
 
 /**
@@ -155,6 +158,10 @@ const PENANDA_ANGGARAN: string[] = [
   "budget", "borongan", "anggaran", "rencana biaya", "juta", "jt", "miliar",
   "milyar", "luas", "luas tanah", "m2", "m²", "meter", "rupiah", "angsuran",
   "perkiraan",
+  // "lantai" = penyebutan jumlah lantai, termasuk penanda ukuran menurut
+  // Spec §6.1 ("2 lantai", "120 m2"). Tanpa ini, "Bangun rumah 2 lantai"
+  // ikut ter-reject karena "bangun rumah" butuh penanda anggaran/ukuran.
+  "lantai",
 ];
 
 /**
@@ -169,7 +176,7 @@ const PENANDA_ANGGARAN: string[] = [
  * bukan lagi penanda anggaran.
  */
 const PENANDA_ANGGARAN_BATAS_KATA: string[] = [
-  "jt", "juta", "luas", "meter",
+  "jt", "juta", "luas", "meter", "lantai",
 ];
 
 /**
@@ -192,7 +199,11 @@ const PENANDA_ANGGARAN_BATAS_KATA: string[] = [
 const TOKEN_KONSTRUKSI: string[] = [
   "rumah", "kamar", "dapur", "atap", "pondasi", "lantai", "denah", "keramik",
   "plafon", "ruang", "dinding", "semen", "bata", "mandor", "tukang", "beton",
-  "proyek", "bongkar", "pembongkaran", "luas tanah", "rubble", "gudang",
+  // "proyek" SENGAJA TIDAK ada di sini: kata itu generik dan sering dipakai
+  // di luar konstruksi ("proyek software", "proyek aplikasi"), sehingga
+  // sebagai token objek ia memancing pesan WA ke orang yang salah.
+  // Frasa "proyek bangun" / "proyek renovasi" tetap sah sebagai evidence.
+  "bongkar", "pembongkaran", "luas tanah", "rubble", "gudang",
   "pabrik", "perumers", "kitchen", "toilet", "ruko",
 ];
 
@@ -203,7 +214,8 @@ const TOKEN_KONSTRUKSI: string[] = [
  * kombinasi ini supaya "Renovasi lantai mobil" tak terbaca sebagai signal.
  */
 const KATA_KENDARAAN: string[] = [
-  "mobil", "truck", "truk", "bus", "motor", "van",
+  "mobil", "truck", "truk", "bus", "motor", "van", "kereta", "sepeda",
+  "pesawat",
 ];
 
 /**
@@ -242,10 +254,10 @@ function escapeRegExp(value: string): string {
 }
 
 /**
- * Mendeteksi konten instruksional (tips/cara/panduan/tutorial).
+ * Mendeteksi konten instruksional (tips/panduan/tutorial/checklist/contoh).
  *
  * Kata pendek dicocokkan dengan batas kata supaya "ide" tak menabrak
- * kata lain, dan "cara" tak menabrak "caranya".
+ * kata lain.
  */
 function adaPenandaInstruksional(haystack: string): boolean {
   return PENANDA_INSTRUKSIONAL.some((penanda) => {

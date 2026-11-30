@@ -302,3 +302,45 @@ describe("isProjectSignal — fix round 3", () => {
     expect(isProjectSignal("Sedang menyataplap")).toBe(false);
   });
 });
+
+/**
+ * REGRESI FIX ROUND 4 (Tahap B4).
+ *
+ * Dua masalah yang ditemukan setelah fix round 3:
+ * (1) RECALL REGRESSION — "lantai" dicabut dari daftar penanda
+ *     anggaran/ukuran, sehingga "Bangun rumah 2 lantai" & "Bangun rumah
+ *     dua lantai" (lead proyek nyata menurut Spec §6.1 "Menyebutkan
+ *     angka") ikut ter-reject. "lantai" dipulihkan sebagai penanda
+ *     ukuran, TANPA mengorbankan pengecualian lantai kendaraan.
+ * (2) FALSE-POSITIVE — kata generik "proyek" masih jadi token objek
+ *     konstruksi, sehingga "Saya bangun proyek software" terbaca signal
+ *     (pesan WA ke orang yang salah). Kata "proyek" sendiri tak boleh
+ *     jadi token objek; frasa "proyek bangun" tetap sah sebagai evidence.
+ */
+describe("isProjectSignal — fix round 4", () => {
+  it("memulihkan 'lantai' sebagai penanda ukuran", () => {
+    expect(isProjectSignal("Bangun rumah 2 lantai")).toBe(true);
+    expect(isProjectSignal("Bangun rumah dua lantai")).toBe(true);
+  });
+
+  it("tetap mengecualikan lantai kendaraan", () => {
+    expect(isProjectSignal("Renovasi lantai mobil")).toBe(false);
+    expect(isProjectSignal("Sedang renovasi lantai mobil")).toBe(false);
+    expect(isProjectSignal("Renovasi lantai kereta")).toBe(false);
+    expect(isProjectSignal("Renovasi lantai sepeda")).toBe(false);
+  });
+
+  it("tetap menghitung 'lantai' sebagai objek bangunan", () => {
+    expect(isProjectSignal("Renovasi lantai atas")).toBe(true);
+    expect(isProjectSignal("Renovasi lantai rumah")).toBe(true);
+  });
+
+  it("tidak memakai kata 'proyek' sebagai token objek konstruksi", () => {
+    expect(isProjectSignal("Saya bangun proyek software")).toBe(false);
+    expect(isProjectSignal("Saya bangun proyek aplikasi")).toBe(false);
+  });
+
+  it("tetap menangkap lead proyek nyata yang menyebut 'proyek'", () => {
+    expect(isProjectSignal("Proyek bangun rumah saya")).toBe(true);
+  });
+});
