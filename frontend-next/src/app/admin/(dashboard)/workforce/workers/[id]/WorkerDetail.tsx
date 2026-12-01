@@ -442,15 +442,16 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
         description={`Yakin ingin menghapus "${worker.name}"? Data yang dihapus tidak dapat dikembalikan.`}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setDeleteDialog(false)}>
+            <Button
+              variant="ghost"
+              onClick={() => setDeleteDialog(false)}
+              disabled={isDeleting}
+            >
               Batal
             </Button>
-            <Button
-              variant="danger"
-              onClick={handleDelete}
-              disabled={isDeleting}
-              aria-label="Hapus"
-            >
+            {/* Tanpa aria-label: accessible name mengikuti teks tombol, sehingga
+                berubah jadi "Menghapus..." saat request berjalan (WCAG 2.5.3). */}
+            <Button variant="danger" onClick={handleDelete} disabled={isDeleting}>
               {isDeleting ? "Menghapus..." : "Hapus"}
             </Button>
           </div>
