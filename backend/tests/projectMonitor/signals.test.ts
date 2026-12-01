@@ -344,3 +344,31 @@ describe("isProjectSignal — fix round 4", () => {
     expect(isProjectSignal("Proyek bangun rumah saya")).toBe(true);
   });
 });
+
+/**
+ * Task 6 — frasa "bikin rumah" (sinonim "bangun rumah").
+ *
+ * Kalimat "Bikin rumah 100 jt bisa ga?" adalah lead ASLI — hasil probe
+ * nyata Instagram (spec §3.4, IG @herndump). Sebelumnya tak terbaca
+ * karena "bikin rumah" tak ada di daftar frasa, sehingga lead yang
+ * paling kaya justru hilang.
+ */
+describe("isProjectSignal — frasa 'bikin rumah'", () => {
+  it(" membaca 'bikin rumah' + angka anggaran sebagai signal", () => {
+    expect(isProjectSignal("Bikin rumah 100 jt bisa ga?")).toBe(true);
+  });
+
+  it(" classifies 'Bikin rumah 100 jt bisa ga?' sebagai ASKING_INFO", () => {
+    const hasil = analyzeSignal("Bikin rumah 100 jt bisa ga?");
+    expect(hasil.intentLabel).toBe("ASKING_INFO");
+    expect(hasil.intentScore).toBeGreaterThanOrEqual(30);
+  });
+
+  it(" tetap menolak 'bikin rumah' tanpa penanda anggaran (judul artikel)", () => {
+    expect(isProjectSignal("Cara bikin rumah murah dari nol")).toBe(false);
+  });
+
+  it(" tetap menolak 'bikin rumah' pada konten instruksional", () => {
+    expect(isProjectSignal("Tips bikin rumah 100 jt")).toBe(false);
+  });
+});

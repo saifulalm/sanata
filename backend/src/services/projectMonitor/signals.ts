@@ -83,7 +83,7 @@ const RENCANA_KONKRET: string[] = [
  * berita konstruksi jadi prospek. Tapi kalau teksnya sekaligus menyebut
  * anggaran ("budget 300 juta", "luas 100 m2"), itu lead proyek NYATA.
  */
-const RENCANA_UMUM: string[] = ["bangun rumah", "bangun baru", "rumah baru"];
+const RENCANA_UMUM: string[] = ["bangun rumah", "bikin rumah", "bangun baru", "rumah baru"];
 
 /** Frasa rencana umum yang murni generik — tak pernah jadi penanda gerbang. */
 const RENCANA_UMUM_GENERIK: string[] = ["rumah kekurangan"];
