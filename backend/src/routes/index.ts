@@ -35,6 +35,7 @@ import socialTopicRoutes from "@/routes/socialTopic.routes";
 import adminNotificationRoutes from "@/routes/adminNotification.routes";
 import apiCredentialRoutes from "@/routes/apiCredential.routes";
 import growthEngineRoutes from "@/routes/growthEngine.routes";
+import projectMonitorRoutes from "@/routes/projectMonitor.routes";
 import accountRegistryRoutes from "@/routes/accountRegistry.routes";
 import { createOpenwaEventsRouter } from "@/routes/openwaWebhook.routes";
 import { createSocialEventsRouter } from "@/routes/socialWebhook.routes";
@@ -109,6 +110,9 @@ router.use("/api-credentials", apiCredentialRoutes);
 
 // Growth Engine — Social Radar + Omnichannel Broadcast (WA & SEO sosial).
 router.use("/growth-engine", growthEngineRoutes);
+
+// Pantauan Proyek Konstruksi — orang yang sedang membangun + prospek CRM.
+router.use("/project-monitor", projectMonitorRoutes);
 
 // Registry akun terpadu — satu identitas untuk akun media sosial, Growth
 // Engine, dan koneksi broadcast.
