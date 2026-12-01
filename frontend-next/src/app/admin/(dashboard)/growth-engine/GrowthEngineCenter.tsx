@@ -15,6 +15,7 @@
 import { useCallback, useState, useTransition } from "react";
 import {
   Flame,
+  HardHat,
   Megaphone,
   Radar,
   RefreshCw,
@@ -30,6 +31,7 @@ import { AccountManager } from "./components/AccountManager";
 import { CampaignCenter } from "./components/CampaignCenter";
 import { CampaignForm } from "./components/CampaignForm";
 import { ChannelAccountPanel } from "./components/ChannelAccountPanel";
+import { ProjectWatchPanel } from "./components/ProjectWatchPanel";
 import { RadarScrapeForm } from "./components/RadarScrapeForm";
 import { LeadsTable, TrendsTable } from "./components/RadarTables";
 import { formatAdminError } from "@/lib/adminApi.client";
@@ -52,9 +54,14 @@ import type {
   ScrapedTrend,
 } from "@/lib/growthEngineResources";
 import type { ChannelAccount } from "@/lib/accountRegistryResources";
+import type {
+  ProjectSignalView,
+  ProjectSourceOutcome,
+  ProjectWatchRecord,
+} from "@/lib/projectMonitorResources";
 
 /** Tab utama Growth Engine. */
-type TabKey = "radar" | "broadcast" | "accounts" | "akun-terpadu";
+type TabKey = "radar" | "proyek" | "broadcast" | "accounts" | "akun-terpadu";
 
 export function GrowthEngineCenter({
   initialAccounts,
@@ -64,6 +71,9 @@ export function GrowthEngineCenter({
   initialCampaigns,
   initialLogs,
   initialMetrics,
+  projectWatches,
+  projectSignals,
+  projectStatuses,
 }: {
   initialAccounts: AutomationAccount[];
   /**
@@ -86,6 +96,15 @@ export function GrowthEngineCenter({
     firstCommentsInjected: number;
     waMessagesSent: number;
   } | null;
+  /**
+   * Data pantauan proyek konstruksi.
+   *
+   * Dimuat di Server Component lalu diteruskan sebagai prop — client
+   * `projectMonitorClient.ts` hanya boleh dipakai di browser.
+   */
+  projectWatches: ProjectWatchRecord[];
+  projectSignals: ProjectSignalView[];
+  projectStatuses: ProjectSourceOutcome[];
 }) {
   const [tab, setTab] = useState<TabKey>("radar");
   const [accounts, setAccounts] = useState<AutomationAccount[]>(initialAccounts);
@@ -202,6 +221,7 @@ export function GrowthEngineCenter({
 
   const tabs: Array<{ key: TabKey; label: string; icon: typeof Radar }> = [
     { key: "radar", label: "Social Radar", icon: Radar },
+    { key: "proyek", label: "Pantau Proyek", icon: HardHat },
     { key: "broadcast", label: "Broadcast", icon: Megaphone },
     { key: "accounts", label: "Akun", icon: Target },
     { key: "akun-terpadu", label: "Akun Terpadu", icon: Users },
@@ -345,6 +365,14 @@ export function GrowthEngineCenter({
             Muat ulang tren &amp; prospek
           </button>
         </div>
+      )}
+
+      {tab === "proyek" && (
+        <ProjectWatchPanel
+          initialWatches={projectWatches}
+          initialSignals={projectSignals}
+          initialStatuses={projectStatuses}
+        />
       )}
 
       {tab === "broadcast" && (

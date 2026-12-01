@@ -575,7 +575,7 @@ git commit -m "feat(project-monitor): tambah deteksi sinyal sedang membangun"
 - Consumes: pola enum & model existing di `backend/prisma/schema.prisma` (mis. `LeadIntentLabel`, `ScrapedLeadProfile`).
 - Produces:
   - Prisma model `ProjectWatch` — field: `id`, `name`, `keyword`, `tags Json`, `instagramHandles Json`, `isActive Boolean @default(true)`, `cronExpression String @default("17 6 * * *")`, `timezone String @default("Asia/Jakarta")`, `lastRunAt DateTime?`, `lastStatus String?`, `lastMessage String?`, `lastSignalCount Int?`, `nextRunAt DateTime?`, `createdById String?`, `createdAt DateTime @default(now())`, `updatedAt DateTime @updatedAt`, relasi `signals ProjectSignal[]`.
-  - Prisma model `ProjectSignal` — field: `id`, `watchId String?`, `watch ProjectWatch? @relation(..., onDelete: SetNull)`, `platform String`, `username String`, `displayName String?`, `profileUrl String?`, `evidenceText String @db.Text`, `evidenceChannel String`, `evidenceUrl String?`, `publishedAt DateTime?`, `role String`, `intentScore Int @default(0)`, `intentLabel String @default("GENERAL_DISCUSSION")`, `locationText String?`, `whatsapp String?`, `email String?`, `notes String? @db.Text`, `leadProfileId String?`, `lastSeenAt DateTime @default(now())`, `createdAt DateTime @default(now())`, `updatedAt DateTime @updatedAt`. `@@unique([platform, username, evidenceUrl])`, `@@index([platform, intentScore])`, `@@index([watchId])`, `@@index([leadProfileId])`, `@@map("project_signals")`.
+  - Prisma model `ProjectSignal` — field: `id`, `watchId String?`, `watch ProjectWatch? @relation(..., onDelete: SetNull)`, `platform String`, `username String`, `displayName String?`, `profileUrl String?`, `evidenceText String @db.Text`, `evidenceChannel String`, `evidenceUrl String?`, `publishedAt DateTime?`, `role String`, `intentScore Int @default(0)`, `intentLabel String @default("GENERAL_DISCUSSION")`, `locationText String?`, `whatsapp String?`, `email String?`, `notes String? @db.Text`, `leadProfileId String?`, `lastSeenAt DateTime @default(now())`, `createdAt DateTime @default(now())`, `updatedAt DateTime @updatedAt`. `evidenceKey String` (non-null, kunci dedup deterministik dari platform+username+evidenceChannel+evidenceText, dihitung di aplikasi), `@@unique([evidenceKey])`, `@@index([platform, intentScore])`, `@@index([watchId])`, `@@index([leadProfileId])`, `@@map("project_signals")`.
   - Kolom baru di `ScrapedLeadProfile`: `roleLabel String?`, `projectSignalId String?`, `watchId String?`, `locationText String?`, `lastSignalSeenAt DateTime?`.
 
 ---
@@ -713,7 +713,10 @@ model ProjectSignal {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  @@unique([platform, username, evidenceUrl])
+  /// Kunci dedup deterministik — dihitung di aplikasi dari platform+username+evidenceChannel+evidenceText.
+  evidenceKey String
+
+  @@unique([evidenceKey])
   @@index([platform, intentScore])
   @@index([watchId])
   @@index([leadProfileId])
@@ -736,7 +739,7 @@ Lalu di `model ScrapedLeadProfile`, tambahkan 5 kolom baru **sebelum** baris `cr
   lastSignalSeenAt   DateTime?
 ```
 
-**Catatan:** `evidenceUrl` nullable, tapi `@@unique([platform, username, evidenceUrl])` dengan NULL di Postgres **tidak** dianggap duplikat (NULL != NULL). Artinya dua signal dengan `evidenceUrl = null` untuk orang yang sama bisa double. Ini **disengaja** — signal tanpa URL bukti tetap layak disimpan. Kalau nanti terlihat duplikat riil, tambahkan index parsial, bukan mengubah kolom jadi non-null.
+**Catatan (REVISI 2026-12-01):** `evidenceUrl` tetap nullable (dipakai untuk audit/tautan ke sumber), TAPI unique composite `(platform, username, evidenceUrl)` DIBATAS — di Postgres NULL != NULL sehingga dedup tak berlaku saat URL kosong, dan Prisma 5.22 mengetikkan compound-unique nullable sebagai non-nullable sehingga `upsert` composite tak bisa dipakai. Karena itu dipakai kolom non-null `evidenceKey` + `@@unique([evidenceKey])`. Kolom `evidenceKey` TIDAK punya default DB — INSERT tanpa key harus gagal cepat. Baris legacy dibackfill `legacy:<id>` oleh migrasi `20261201110000_add_signal_evidence_key`.gubah kolom jadi non-null.
 
 - [ ] **Step 4: Buat file migrasi idempoten**
 
@@ -811,8 +814,8 @@ CREATE TABLE IF NOT EXISTS "project_signals" (
     CONSTRAINT "project_signals_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS "project_signals_platform_username_evidenceUrl_key"
-    ON "project_signals"("platform", "username", "evidenceUrl");
+CREATE UNIQUE INDEX IF NOT EXISTS "project_signals_evidenceKey_key"
+    ON "project_signals"("evidenceKey");
 CREATE INDEX IF NOT EXISTS "project_signals_platform_intentScore_idx" ON "project_signals"("platform", "intentScore");
 CREATE INDEX IF NOT EXISTS "project_signals_watchId_idx" ON "project_signals"("watchId");
 CREATE INDEX IF NOT EXISTS "project_signals_leadProfileId_idx" ON "project_signals"("leadProfileId");
@@ -2164,7 +2167,7 @@ git commit -m "feat(project-monitor): jembatankan sumber open dan ekspos sumber 
 **Aturan promotion (WAJIB dipatuhi):**
 1. `isProjectSignal(text)` false → **skip**, tak disimpan sama sekali.
 2. `intentLabel === "GENERAL_DISCUSSION"` → signal **disimpan**, tapi **tidak** jadi `ScrapedLeadProfile`.
-3. Signal disimpan dengan `upsert` pada `(platform, username, evidenceUrl)` — supaya running berulang tak menambah duplikat.
+3. Signal disimpan dengan `upsert` pada `evidenceKey` — kunci dedup deterministik dari `platform + username + evidenceChannel + evidenceText` yang sudah dinormalisasi (lowercase + trim). `evidenceUrl` tak lagi jadi bagian kunci. INI WAJIB: kolom `evidenceKey` non-null tanpa default DB, jadi INSERT tanpa key akan gagal.
 4. Lead disimpan dengan `upsert` pada `(platform, username)` — `ScrapedLeadProfile` punya `@@unique([platform, username])`.
 5. Kontak hanya dari bio + externalUrl — **bukan** dari `evidenceText`.
 
