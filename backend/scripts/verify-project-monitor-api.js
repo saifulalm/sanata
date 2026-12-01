@@ -5,7 +5,10 @@
  * Membutuhkan backend yang sudah jalan di http://localhost:5000.
  */
 
-const { Agent } = require("node:undici");
+// `undici` sudah jadi modul internal Node (>=18) — tak perlu di-require
+// secara terpisah. Node 26 bahkan menolak `require("node:undici")`
+// karena tak ada builtin dengan nama itu.
+const { Agent } = require("undici");
 
 const BASE = process.env.API_BASE ?? "http://localhost:5000";
 
