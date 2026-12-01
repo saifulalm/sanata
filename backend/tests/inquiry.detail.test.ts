@@ -20,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/services/auditLog.service", () => ({ recordAudit: vi.fn() }));
 
 import { detail } from "@/controllers/inquiry.controller";
+import { ApiError } from "@/utils/ApiError";
 
 const sample = {
   id: "inq-1",
@@ -41,6 +42,16 @@ function responseStub() {
   return res;
 }
 
+/**
+ * `asyncHandler` meneruskan error ke `next` dari dalam promise chain
+ * (`.catch(next)`), jadi pemanggilannya baru terjadi pada microtask
+ * berikutnya. Fungsi ini menunggu satu putaran event loop supaya
+ * `next` sempat dipanggil sebelum assertion dijalankan.
+ */
+function flushAsync() {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 describe("GET /api/inquiries/:id", () => {
   beforeEach(() => {
     mocks.findUnique.mockReset();
@@ -49,19 +60,31 @@ describe("GET /api/inquiries/:id", () => {
   test("mengembalikan data inquiry yang diminta", async () => {
     mocks.findUnique.mockResolvedValue(sample);
     const res = responseStub();
+    const next = vi.fn();
 
-    await detail({ params: { id: "inq-1" } } as any, res as any, vi.fn() as any);
+    await detail({ params: { id: "inq-1" } } as any, res as any, next);
+    await flushAsync();
 
     expect(mocks.findUnique).toHaveBeenCalledWith({ where: { id: "inq-1" } });
     expect(res.json).toHaveBeenCalledWith({ success: true, data: sample });
+    expect(next).not.toHaveBeenCalled();
   });
 
   test("menolak inquiry yang tidak ada dengan 404", async () => {
     mocks.findUnique.mockResolvedValue(null);
     const res = responseStub();
+    const next = vi.fn();
 
-    await expect(
-      detail({ params: { id: "hilang" } } as any, res as any, vi.fn() as any)
-    ).rejects.toThrow();
+    await detail({ params: { id: "hilang" } } as any, res as any, next);
+    await flushAsync();
+
+    // `asyncHandler` meneruskan error ke `next`, jadi di sinilah error 404
+    // harus terlihat — bukan sebagai penolakan promise.
+    expect(next).toHaveBeenCalledTimes(1);
+    const err = next.mock.calls[0][0];
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.statusCode).toBe(404);
+    expect(err.message).toBe("Inquiry not found");
+    expect(res.json).not.toHaveBeenCalled();
   });
 });
