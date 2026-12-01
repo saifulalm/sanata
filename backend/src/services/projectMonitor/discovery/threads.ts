@@ -42,6 +42,96 @@ export interface ThreadsCommentBlock {
 const HANDLE_PATTERN = /^[a-z][a-z0-9._]{1,39}$/i;
 
 /**
+ * Kata umum berbahasa Indonesia yang SERING muncul sebagai baris sendiri
+ * di dalam isi komentar.
+ *
+ * Tanpa daftar ini, baris seperti "rumah", "jakarta", "mantap", atau "oke"
+ * akan lolos sebagai handle — dan sisa komentarnya jadi milik handle
+ * palsu. Worse, handle palsu itu bisa lolos `isProjectSignal()` sehingga
+ * menghasilkan record CRM yang salah.
+ */
+const KATA_BUKAN_HANDLE = new Set([
+  "ada",
+  "adi",
+  "allah",
+  "amin",
+  "bang",
+  "begitu",
+  "berisik",
+  "bisa",
+  "bu",
+  "dari",
+  "dear",
+  "dengan",
+  "di",
+  "dan",
+  "dari",
+  "dulu",
+  "gak",
+  "gimana",
+  "gue",
+  "guna",
+  "ini",
+  "itu",
+  "jakarta",
+  "jadi",
+  "kak",
+  "kapan",
+  "kok",
+  "maka",
+  "makasih",
+  "malam",
+  "mba",
+  "mas",
+  "mohon",
+  "muhajir",
+  "oke",
+  "ok",
+  "pagi",
+  "pak",
+  "sampai",
+  "semoga",
+  "sore",
+  "sukses",
+  "terima kasih",
+  "tolong",
+  "tolong dong",
+  "rumah",
+  "mantap",
+  "mantep",
+  "siaap",
+  "sih",
+  "dong",
+  "wkwk",
+  "ya",
+  "yaa",
+  "yaitu",
+  "yep",
+]);
+
+/**
+ * Baris handle yang REALISTIS di halaman Threads selalu diikuti baris
+ * waktu (relatif "4d" atau absolut "10/23/26") sebelum teks komentar.
+ *
+ * Aturan ini yang membedakan handle sungguhan dari kata biasa yang
+ * kebetulan berdiri sendiri di dalam isi komentar. Tanpa itu, baris
+ * seperti "rumah" atau "oke" ikut ter-parse sebagai handle — dan sisa
+ * komentarnya jadi milik handle palsu.
+ *
+ * `KATA_UI_LEWATI` juga diterima sebagai penanda, karena pada layout
+ * terbaru baris waktu diikuti baris "·" lalu "Author".
+ */
+function berikutnyaPenandaWaktu(lines: string[], index: number): boolean {
+  const next = lines[index + 1];
+  if (next === undefined) return false;
+
+  const nextLower = next.toLowerCase();
+  if (POLA_WAKTU_RELATIF.test(next) || POLA_TANGGAL.test(next)) return true;
+  if (KATA_UI_LEWATI.has(nextLower)) return true;
+  return false;
+}
+
+/**
  * Nama tampilan (display name) juga bisa lolos `HANDLE_PATTERN`
  * ("Kontraktor"). Threads hanya memakai huruf kecil pada username,
  * jadi baris yang punya huruf besar dianggap nama tampilan, bukan
@@ -49,7 +139,9 @@ const HANDLE_PATTERN = /^[a-z][a-z0-9._]{1,39}$/i;
  */
 function adalahHandle(username: string): boolean {
   if (!HANDLE_PATTERN.test(username)) return false;
-  return username === username.toLowerCase();
+  if (username !== username.toLowerCase()) return false;
+  if (KATA_BUKAN_HANDLE.has(username)) return false;
+  return true;
 }
 
 /**
@@ -72,9 +164,16 @@ const KATA_UI_LEWATI = new Set(["·", "author", "thread", "related threads"]);
 /**
  * Penanda akhir dokumen — setelah baris ini halaman hanya berisi
  * footer (login, kebijakan, tautan).
+ *
+ * Dicocokkan PERSIS, bukan dengan `startsWith`. Kalau pakai `startsWith`,
+ * komentar yang isinya diawali "Log in ..." ikut terpotong dan hilang
+ * total. Penanda yang berupa frasa panjang ("log in to see more
+ * replies.") ditulis utuh supaya tak menabrak isi komentar.
  */
-const PENANDA_AKHIR = [
+const PENANDA_AKHIR = new Set([
   "log in",
+  "log in to see more replies.",
+  "log in to like or comment.",
   "see what people are talking about",
   "continue with instagram",
   "threads terms",
@@ -83,8 +182,15 @@ const PENANDA_AKHIR = [
   "report a problem",
   "say more with threads",
   "join threads to share thoughts",
-  "© 2026",
-];
+]);
+
+/**
+ * Penanda footer hak cipta ("© 2026", "© 2027").
+ *
+ * TAHUN TIDAK ditulis mati supaya tak perlu diubah tiap tahun — pola
+ * regex menutupnya untuk tahun berapa pun.
+ */
+const POLA_COPYRIGHT = /^©\s*\d{4}/;
 
 /**
  * Waktu relatif ("4d", "3j", "2m") — penanda waktu, bukan isi komentar.
@@ -100,10 +206,13 @@ const POLA_TANGGAL = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/;
  * Baris berisi angka kecil — jumlah like/reply/repost pada UI Threads
  * ("29", "2.3K", "58.4K").
  *
- * Angka panjang (≥5 digit) TIDAK dianggap penghitung, karena bisa berupa
- * nomor telepon yang justru jadi kontak lead.
+ * Cakupannya sampai 5 digit karena penghitung Threads bisa menunjukkan
+ * angka seperti "1,234". Angka 6 digit ke atas TIDAK dianggap
+ * penghitung — itu bentuk nomor telepon Indonesia (mis. "082242427700")
+ * yang justru jadi kontak lead, jadi harus tetap terbaca sebagai isi
+ * komentar.
  */
-const POLA_PENGHITUNG = /^\d{1,3}(?:[.,]\d+)?\s*[KMB]?$/i;
+const POLA_PENGHITUNG = /^\d{1,5}(?:[.,]\d+)?\s*[KMB]?$/i;
 
 /** Baris jumlah tayangan post ("1.8K views"). */
 const POLA_VIEWS = /^\d+(?:[.,]\d+)?\s*[KMB]?\s+views$/i;
@@ -169,7 +278,8 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
 
     // Footer halaman = akhir dokumen; tidak ada komentar setelahnya.
     const lower = line.toLowerCase();
-    if (PENANDA_AKHIR.some((penanda) => lower.startsWith(penanda))) break;
+    if (PENANDA_AKHIR.has(lower)) break;
+    if (POLA_COPYRIGHT.test(line)) break;
 
     lines.push(line);
   }
@@ -178,12 +288,17 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
   // sesudahnya adalah penulis post, yang caption-nya sudah diambil
   // lewat `fetchPublicPostDetail`. Blok itu harus dilewati, kalau tidak
   // caption akan terduplikasi sebagai komentar "@penulis".
-  const indeksViews = lines.findIndex((line) => POLA_VIEWS.test(line));
-  let handlePost: string | null = null;
-  if (indeksViews >= 0) {
-    for (let i = indeksViews + 1; i < lines.length; i += 1) {
-      if (adalahHandle(lines[i])) {
-        handlePost = lines[i].toLowerCase();
+  //
+  // Halaman Threads memuat LEBIH dari satu blok post (mis. "Related
+  // threads"), jadi SEMUA penanda views diproses — bukan cuma yang
+  // pertama. Kalau cuma yang pertama, caption post kedua bocor jadi
+  // komentar.
+  const handlePosts = new Set<string>();
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!POLA_VIEWS.test(lines[i])) continue;
+    for (let j = i + 1; j < lines.length; j += 1) {
+      if (adalahHandle(lines[j])) {
+        handlePosts.add(lines[j].toLowerCase());
         break;
       }
     }
@@ -199,14 +314,23 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
     const candidate = lines[index];
     const lower = candidate.toLowerCase();
 
-    // Kata bawaan UI & mention bukan handle.
+    // Kata bawaan UI bukan handle.
     if (KATA_UI_LEWATI.has(lower)) continue;
     if (KATA_UI_AKHIR.has(lower)) continue;
-    if (candidate.startsWith("@")) continue;
-    if (!adalahHandle(candidate)) continue;
+
+    // Baris mention ("@nama") BOLEH jadi handle — orang yang disebut
+    // dalam komentar bisa jadi komentator itu sendiri. "@"-nya
+    // dibuang supaya bisa dipakai sebagai username.
+    const tanpaTanda = candidate.startsWith("@") ? candidate.slice(1) : candidate;
+    if (!adalahHandle(tanpaTanda)) continue;
+
+    // Handle nyata selalu diikuti baris waktu. Tanpa aturan ini, kata
+    // biasa yang berdiri sendiri ("rumah", "oke") ikut ter-parse sebagai
+    // handle dan sisa komentarnya jadi milik handle palsu.
+    if (!berikutnyaPenandaWaktu(lines, index)) continue;
 
     // Blok milik penulis post sendiri — bukan komentar.
-    if (handlePost && lower === handlePost) continue;
+    if (handlePosts.has(tanpaTanda.toLowerCase())) continue;
 
     // Kumpulkan baris berikutnya sebagai isi komentar, sampai baris
     // yang juga handle (komentar berikutnya) atau baris non-teks.
@@ -234,20 +358,24 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
       if (POLA_PENGHITUNG.test(next)) break;
       // Baris handle selalu batas: komentar berikutnya dimulai di
       // situ, dan isi yang tersisa bukan milik handle sekarang.
-      if (adalahHandle(next)) break;
+      //
+      // Syaratnya handle HARUS diikuti penanda waktu — kalau tidak,
+      // kata kebetulan berbentuk handle ("sleman") jadi batas dan
+      // sisa komentarnya terpotong.
+      if (adalahHandle(next) && berikutnyaPenandaWaktu(lines, cursor)) break;
 
       body.push(next);
       cursor += 1;
     }
-
     const content = body.join(" ").trim();
     // Isi yang sama persis dengan handle (mis. sisa mention) bukan
     // komentar yang berguna.
-    if (content && content.toLowerCase() !== lower) {
-      const key = `${lower}\u0000${content}`;
+    const namaHandle = tanpaTanda.toLowerCase();
+    if (content && content.toLowerCase() !== namaHandle) {
+      const key = `${namaHandle}\u0000${content}`;
       if (!seen.has(key)) {
         seen.add(key);
-        blocks.push({ username: candidate, text: content });
+        blocks.push({ username: tanpaTanda, text: content });
       }
     }
 
@@ -267,15 +395,19 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
  * penuh harus dibaca terpisah.
  */
 async function readThreadsPageText(url: string): Promise<string | null> {
-  await assertSafeUrl(url);
-
   const { launch } = loadPuppeteer();
-  const browser = await launch({
-    headless: "shell",
-    args: ["--no-sandbox", "--disable-dev-shm-usage"],
-  });
+  let browser: PuppeteerBrowser | null = null;
 
   try {
+    // Guard SSRF DI DALAM try — kalau guard melempar, error-nya
+    // tertangani di catch dan tidak naik ke caller.
+    await assertSafeUrl(url);
+
+    browser = await launch({
+      headless: "shell",
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    });
+
     const page = await browser.newPage();
     await page.setUserAgent(BROWSER_USER_AGENT);
     await page.setViewport({ width: 1280, height: 1100 });
@@ -302,8 +434,29 @@ async function readThreadsPageText(url: string): Promise<string | null> {
     );
     return null;
   } finally {
-    await browser.close().catch(() => undefined);
+    // Browser bisa null kalau `launch` sendiri yang gagal.
+    await browser?.close().catch(() => undefined);
   }
+}
+
+/**
+ * Pembaca teks halaman post.
+ *
+ * Dipisah dari fungsi utama supaya bisa diganti di test (tanpa
+ * menyentuh jaringan) — pola yang sama dipakai modul Instagram.
+ */
+type PageTextReader = (url: string) => Promise<string | null>;
+
+let pageTextReader: PageTextReader = readThreadsPageText;
+
+/**
+ * Mengganti pembaca teks halaman (dipakai test).
+ *
+ * Hanya untuk keperluan test — production memakai pembaca sungguhan
+ * yang berbasis Puppeteer.
+ */
+export function setThreadsPageTextReader(reader: PageTextReader): void {
+  pageTextReader = reader;
 }
 
 /**
@@ -377,7 +530,20 @@ export async function discoverThreads(input: {
         // Komentar — kanal bukti "COMMENT". Komentar adalah sumber lead
         // terkaya (orang yang nanya di kolom komentar).
         if (input.maxComments > 0) {
-          const commentText = await readThreadsPageText(link.url);
+          // Fail-soft per post: satu halaman yang gagal dibaca (DNS
+          // blip, host tak diizinkan) TIDAK boleh membuang seluruh
+          // hasil run — item dari post lain tetap terpakai.
+          let commentText: string | null = null;
+          try {
+            commentText = await pageTextReader(link.url);
+          } catch (error) {
+            errors.push(
+              `${link.url}: ${
+                error instanceof Error ? error.message : "gagal membaca halaman post"
+              }`
+            );
+          }
+
           if (commentText) {
             for (const block of parseThreadsCommentBlocks(commentText).slice(
               0,

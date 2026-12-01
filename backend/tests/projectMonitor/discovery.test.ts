@@ -29,6 +29,7 @@ import {
 import {
   discoverThreads,
   parseThreadsCommentBlocks,
+  setThreadsPageTextReader,
 } from "@/services/projectMonitor/discovery/threads";
 import {
   discoverInstagram,
@@ -113,6 +114,351 @@ MashaaAllah Tabarakallah , mantap bang
 Log in to see more replies.
 Log in`;
 
+/**
+ * Fixture layout Threads terbaru + baris NAMA TAMPILAN.
+ *
+ * Nama tampilan ("Kontraktor") punya huruf besar, jadi tak lolos aturan
+ * handle huruf-kecil. Fixture ini dipakai untuk mengunci aturan itu —
+ * assertion lama ("Kontraktor" tak muncul sebagai handle) sebelumnya
+ * VACUOUS karena string itu tak pernah ada di fixture.
+ */
+const LAYOUT_TERBARU_DENGAN_NAMA_TAMPILAN = `Thread
+20.9K views
+ytha.s
+10/22/26
+Ada yg lg bangun rumah di 2026 .. gimana mental kalian saat ini ? 😅
+Translate
+64
+165
+1
+17
+keisha_iznaf
+10/23/26
+Dar der dor tapi All memulilah punya allah maha kaya
+1
+1
+Kontraktor
+10/23/26
+Jasa bangun rumah Klaten, borongan penuh
+1
+1
+ytha.s
+10/23/26
+·
+Author
+Ho oh . Langsung minta ke pemilik bumi ya kak 😭`;
+
+/**
+ * Fixture dengan kata umum yang berdiri sendiri sebagai baris.
+ *
+ * Baris seperti "rumah", "jakarta", "mantap", "oke" pernah ter-parse
+ * sebagai handle — dan sisa komentarnya jadi milik handle palsu.
+ * Handle palsu yang lolos `isProjectSignal()` akan menghasilkan record
+ * CRM yang salah, jadi fixture ini mengunci aturannya.
+ */
+const KOMENTAR_KATA_UMUM = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+budi_bangunan
+3d
+Saya mau bangun rumah
+rumah
+sleman
+jakarta
+Budget 350 juta ya kak
+mantap
+oke
+1
+1`;
+
+/**
+ * Fixture dengan kata umum yang DISUSULI penanda waktu.
+ *
+ * "rumah" diikuti baris tanggal, jadi ia lolos aturan penanda waktu —
+ * hanya daftar kata yang menahannya. Fixture ini mengisolasi aturan
+ * daftar kata dari aturan penanda waktu.
+ */
+const KATA_UMUM_DISUSULI_WAKTU = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+pembeli
+2d
+Bikin rumah 100 jt bisa ga
+rumah
+10/23/26
+Lokasi di sleman ya kak
+1
+1`;
+
+/**
+ * Fixture dengan nomor telepon pada baris sendiri.
+ *
+ * Nomor 10 digit tak boleh dianggap penghitung UI — kalau iya, kontak
+ * lead hilang dari isi komentar.
+ */
+const NOMOR_TELEPON_BARIS = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+pembeli
+2d
+Bisa konsultasi 082242427700
+1
+1`;
+
+/**
+ * Fixture dengan footer hak cipta tahun berapa pun.
+ *
+ * Tahun tak boleh ditulis mati di kode — "© 2027" harus ikut tertahan.
+ * Baris hak cipta sengaja langsung menempel setelah isi komentar (tanpa
+ * baris penghitung di antaranya), supaya ia benar-benar masuk jalur
+ * parsing dan bukan sekadar dilewati.
+ */
+const FOOTER_COPYRIGHT = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+komentator_akhir
+2d
+Komentar sebelum footer
+© 2027 Sanata
+Semua hak cipta dilindungi`;
+
+/**
+ * Fixture dengan footer "Log in".
+ *
+ * Baris "Log in" adalah footer, bukan isi komentar. Kalau pencocokan
+ * penanda memakai `startsWith`, komentar yang isinya diawali "Log in"
+ * ikut hilang — dan isi "Teks setelah log in" bocor jadi isi komentar.
+ */
+const FOOTER_LOG_IN = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+komentator_log
+1d
+Komentar sebelum footer login
+Log in
+Teks setelah log in`;
+
+/**
+ * Fixture yang mengisolasi aturan penanda di dalam isi komentar.
+ *
+ * Menguatkan: mention berdiri sendiri, penanda waktu relatif,
+ * penghitung 4 digit, dan kata "Translate" — semuanya harus TIDAK masuk
+ * ke isi komentar. Mention yang MENYISIP di dalam teks ("Halo
+ * @teman_saya ...") adalah bagian isi komentar yang wajar, jadi ia
+ * tetap boleh ada.
+ */
+const PENANDA_DALAM_ISI = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+komentator_a
+2d
+Halo @teman_saya ini komentar pertama
+@teman_lain
+3d
+1234
+komentator_b
+1d
+Komentar kedua
+Translate
+1`;
+
+/**
+ * Fixture yang mengisolasi filter di baris handle (loop luar).
+ *
+ * Baris "author", "translate", dan "@mention" secara bentuk BISA lolos
+ * aturan handle. Kalau filter loop luar tak bekerja, baris-baris itu
+ * jadi handle palsu. Semuanya disusul baris waktu supaya yang menahan
+ * mereka murni filter loop luar — bukan aturan penanda waktu.
+ *
+ * Perbedaan perilaku yang dikunci:
+ * - "author" (KATA_UI_LEWATI) hanya DILEWATI — isi sesudahnya masih
+ *   milik handle sebelumnya.
+ * - "translate" (KATA_UI_AKHIR) MENGAKHIRI isi komentar.
+ */
+const PENANDA_LOOP_LUAR = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+komentar_a
+2d
+Isi komentar pertama
+author
+3d
+Isi komentar pertama lanjutan
+komentar_b
+1d
+Isi komentar kedua
+translate
+Teks setelah translate
+1
+1
+author
+3d
+Komentar setelah author terisolasi
+1
+1
+translate
+3d
+Komentar setelah translate terisolasi
+1
+1
+@mention_only
+3d
+Komentar setelah mention terisolasi
+1`;
+
+/**
+ * Fixture dengan mention berdiri sendiri sebagai baris handle.
+ *
+ * Baris "@mention_only" secara bentuk BISA lolos aturan handle kalau
+ * filter mention tak bekerja. Konten di sesudahnya harus tetap jadi isi
+ * komentar handle yang benar.
+ */
+const MENTION_BERDIRI_SENDIRI = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+@mention_only
+3d
+Isi komentar setelah mention
+pembeli
+2d
+Komentar pembeli
+1
+1`;
+
+/**
+ * Fixture dengan isi komentar yang sama persis dengan handle-nya.
+ *
+ * Isi yang sama dengan handle tak berguna sebagai komentar — blok itu
+ * harus dibuang.
+ */
+const ISI_SAMA_DENGAN_HANDLE = `Thread
+1.2K views
+penulis_post
+3d
+Caption post yang sedang dibahas
+Translate
+12
+1
+pembeli
+2d
+pembeli
+1
+1`;
+
+/**
+ * Fixture dengan dua blok post ("Related threads").
+ *
+ * Tanpa penanganan semua blok "X views", caption post kedua bocor
+ * jadi komentar "@postauthor2".
+ */
+const DUA_BLOK_POST = `Thread
+20.9K views
+postauthor1
+10/22/26
+Caption post pertama yang sedang dibahas
+Translate
+64
+1
+komentator1
+10/23/26
+Komentar pertama yang valid
+1
+1
+Related threads
+5.4K views
+postauthor2
+10/21/26
+Caption post kedua yang panjang sekali
+Translate
+12
+1
+komentator2
+10/22/26
+Komentar kedua yang valid
+1`;
+
+/**
+ * Fixture dengan komentar yang isinya diawali "Log in".
+ *
+ * Pencocokan dengan `startsWith` akan membuang komentar ini utuh.
+ */
+const KOMENTAR_LOG_IN = `Thread
+1.2K views
+penulis_post
+2d
+Caption post yang sedang dibahas
+Translate
+12
+1
+pembeli
+2d
+Log in ke app buat lihat harga terbaru ya kak
+1
+1`;
+
+/**
+ * Fixture dengan baris handle yang TIDAK diikuti baris waktu.
+ *
+ * Baris seperti ini muncul kalau isi komentar memuat kata yang kebetulan
+ * berbentuk handle. Tanpa aturan penanda waktu, baris itu jadi handle
+ * palsu dan sisa komentarnya terpotong.
+ */
+const HANDLE_TANPA_WAKTU = `Thread
+1.2K views
+penulis_post
+2d
+Caption post yang sedang dibahas
+Translate
+12
+1
+tanpawaktu
+Bikin rumah 100 jt bisa ga
+pembeli
+3d
+Bikin rumah 100 jt bisa ga
+1
+1`;
+
 describe("parseThreadsCommentBlocks", () => {
   it(" memuat blok komentar beserta handle-nya", () => {
     const hasil = parseThreadsCommentBlocks(BLOCK_TENGAH);
@@ -156,6 +502,201 @@ describe("parseThreadsCommentBlocks", () => {
     const target = hasil.find((row) => row.username === "faisallamrs");
     expect(target?.text).toContain("aman");
     expect(target?.text).not.toContain("Translate");
+  });
+
+  // ── Kunci perilaku parser (fix round 1) ────────────────────────────
+  // Reviewer menemukan 10 dari 12 aturan parser tak terkunci test —
+  // meaning regresi pada aturan itu akan lolos hijau. Test di bawah
+  // mengunci tiap aturan satu per satu.
+
+  it(" mengunci: tanggal absolut tak ikut jadi isi komentar", () => {
+    const hasil = parseThreadsCommentBlocks(LAYOUT_TERBARU);
+    for (const row of hasil) {
+      expect(row.text).not.toMatch(/^\d{1,2}\/\d{1,2}\/\d{2,4}/);
+      expect(row.text).not.toContain("10/23/26");
+    }
+  });
+
+  it(" mengunci: penanda UI tak ikut jadi isi komentar", () => {
+    const hasil = parseThreadsCommentBlocks(LAYOUT_TERBARU);
+    for (const row of hasil) {
+      expect(row.text).not.toContain("·");
+      expect(row.text).not.toContain("Author");
+      expect(row.text).not.toContain("Translate");
+      expect(row.text).not.toContain("Log in");
+    }
+  });
+
+  it(" mengunci: baris waktu relatif bukan handle", () => {
+    const hasil = parseThreadsCommentBlocks(BLOCK_TENGAH);
+    const handles = hasil.map((row) => row.username);
+    expect(handles).not.toContain("3d");
+    expect(handles).not.toContain("4d");
+  });
+
+  it(" mengunci: satu handle boleh berkomentar lebih dari sekali", () => {
+    const hasil = parseThreadsCommentBlocks(BLOCK_TENGAH);
+    const sarhid = hasil.filter((row) => row.username === "sarhid17");
+    expect(sarhid.length).toBe(2);
+    expect(sarhid[0].text).toContain("Ini budget berapa kak");
+    expect(sarhid[1].text).toContain("Sleman kak");
+  });
+
+  it(" mengunci: nama tampilan bukan handle (fixture memuatnya)", () => {
+    const hasil = parseThreadsCommentBlocks(LAYOUT_TERBARU_DENGAN_NAMA_TAMPILAN);
+    const handles = hasil.map((row) => row.username);
+    // Baris "Kontraktor" ADA di fixture — assertion tak bisa vacuous.
+    expect(LAYOUT_TERBARU_DENGAN_NAMA_TAMPILAN).toContain("Kontraktor");
+    expect(handles).not.toContain("Kontraktor");
+    // Penulis post tetap bukan pengomentator.
+    expect(handles).not.toContain("ytha.s");
+  });
+
+  it(" mengunci: kata umum tak jadi handle palsu", () => {
+    const hasil = parseThreadsCommentBlocks(KOMENTAR_KATA_UMUM);
+    const handles = hasil.map((row) => row.username);
+    expect(handles).toContain("budi_bangunan");
+    // Phantom handle — kalau muncul, ada record CRM palsu.
+    expect(handles).not.toContain("rumah");
+    expect(handles).not.toContain("jakarta");
+    expect(handles).not.toContain("mantap");
+    expect(handles).not.toContain("oke");
+    // "sleman" TIDAK ada di daftar kata — ia harus tertahan oleh aturan
+    // penanda waktu. Ini yang mengunci aturan itu secara terpisah.
+    expect(handles).not.toContain("sleman");
+    // Konten nyatanya tak boleh hilang.
+    const target = hasil.find((row) => row.username === "budi_bangunan");
+    expect(target?.text).toContain("rumah");
+    expect(target?.text).toContain("Budget 350 juta");
+  });
+
+  it(" mengunci: handle tanpa baris waktu berikutnya bukan handle", () => {
+    // Baris handle tanpa penanda waktu setelahnya tak boleh jadi handle.
+    const hasil = parseThreadsCommentBlocks(HANDLE_TANPA_WAKTU);
+    const handles = hasil.map((row) => row.username);
+    expect(handles).not.toContain("tanpawaktu");
+    // Isi komentar aslinya tetap utuh — tak boleh hilang.
+    const target = hasil.find((row) => row.username === "pembeli");
+    expect(target?.text).toContain("Bikin rumah 100 jt bisa ga");
+  });
+
+  it(" mengunci: daftar kata menahan handle walau diikuti penanda waktu", () => {
+    // "rumah" DISUSULI baris tanggal — jadi ia lolos aturan penanda
+    // waktu. Hanya daftar kata yang menahannya. Fixture ini mengisolasi
+    // aturan daftar kata dari aturan penanda waktu.
+    const hasil = parseThreadsCommentBlocks(KATA_UMUM_DISUSULI_WAKTU);
+    const handles = hasil.map((row) => row.username);
+    expect(handles).not.toContain("rumah");
+    // Isi komentar tetap utuh — konten tak boleh hilang.
+    const target = hasil.find((row) => row.username === "pembeli");
+    expect(target?.text).toContain("Bikin rumah 100 jt bisa ga");
+    expect(target?.text).toContain("Lokasi di sleman ya kak");
+  });
+
+  it(" mengunci: nomor telepon tak dianggap penghitung UI", () => {
+    const hasil = parseThreadsCommentBlocks(NOMOR_TELEPON_BARIS);
+    const target = hasil.find((row) => row.username === "pembeli");
+    expect(target?.text).toContain("082242427700");
+  });
+
+  it(" mengunci: footer hak cipta tahun berapa pun tertahan", () => {
+    // Tahun tak boleh ditulis mati di kode.
+    const hasil = parseThreadsCommentBlocks(FOOTER_COPYRIGHT);
+    const semua = hasil.map((row) => row.text).join(" ");
+    expect(semua).not.toContain("Semua hak cipta dilindungi");
+    expect(semua).not.toContain("© 2027");
+  });
+
+  it(" mengunci: footer 'Log in' mengakhiri isi komentar", () => {
+    const hasil = parseThreadsCommentBlocks(FOOTER_LOG_IN);
+    const semua = hasil.map((row) => row.text).join(" ");
+    // Isi setelah footer tak boleh bocor jadi isi komentar.
+    expect(semua).not.toContain("Teks setelah log in");
+  });
+
+  it(" mengunci: filter loop luar menahan penanda UI & mention", () => {
+    const hasil = parseThreadsCommentBlocks(PENANDA_LOOP_LUAR);
+    const handles = hasil.map((row) => row.username);
+    // "author" adalah penanda UI — bukan handle.
+    expect(handles).not.toContain("author");
+    // "translate" adalah penanda UI — bukan handle.
+    expect(handles).not.toContain("translate");
+    // Handle sungguhan tetap terdeteksi.
+    expect(handles).toContain("komentar_a");
+    expect(handles).toContain("komentar_b");
+    const semua = hasil.map((row) => row.text).join(" ");
+    // "author" hanya dilewati — isi sesudahnya masih milik handle
+    // sebelumnya.
+    expect(semua).toContain("Isi komentar pertama lanjutan");
+    // "translate" mengakhiri isi komentar — teks sesudahnya tak ikut.
+    expect(semua).not.toContain("Teks setelah translate");
+    // Baris penanda yang berdiri sendiri di luar blok handle mana pun
+    // tak boleh jadi handle — kasus terisolasi ini mengunci filter loop
+    // luar secara terpisah dari filter di dalam isi komentar.
+    expect(handles).not.toContain("@mention_only");
+    expect(handles).not.toContain("author");
+    expect(handles).not.toContain("translate");
+    // Isi komentar yang benar-benar milik sebuah handle tetap utuh.
+    const handleB = hasil.find((row) => row.username === "komentar_b");
+    expect(handleB?.text).toContain("Isi komentar kedua");
+  });
+
+  it(" mengunci: penanda di dalam isi komentar tak ikut terbawa", () => {
+    const hasil = parseThreadsCommentBlocks(PENANDA_DALAM_ISI);
+    const semua = hasil.map((row) => row.text).join(" ");
+    // Mention berdiri sendiri tak ikut jadi isi.
+    expect(semua).not.toContain("@teman_lain");
+    // Penanda waktu relatif tak ikut jadi isi.
+    expect(semua).not.toContain("3d");
+    // Penghitung 4 digit tak ikut jadi isi.
+    expect(semua).not.toContain("1234");
+    // "Translate" tak ikut jadi isi.
+    expect(semua).not.toContain("Translate");
+    // Isi komentar yang sebenarnya tetap ada — mention yang menyisip
+    // di dalam teks tetap bagian isi yang wajar.
+    expect(semua).toContain("Halo @teman_saya ini komentar pertama");
+    expect(semua).toContain("Komentar kedua");
+  });
+
+  it(" mengunci: mention berdiri sendiri jadi handle komentator", () => {
+    const hasil = parseThreadsCommentBlocks(MENTION_BERDIRI_SENDIRI);
+    const handles = hasil.map((row) => row.username);
+    // Mention "@mention_only" adalah handle Asli — "@"-nya dibuang.
+    expect(handles).toContain("mention_only");
+    expect(handles).not.toContain("@mention_only");
+    // Konten di sesudahnya jadi isi komentarnya.
+    const target = hasil.find((row) => row.username === "mention_only");
+    expect(target?.text).toContain("Isi komentar setelah mention");
+  });
+
+  it(" mengunci: isi yang sama dengan handle dibuang", () => {
+    const hasil = parseThreadsCommentBlocks(ISI_SAMA_DENGAN_HANDLE);
+    // Blok yang isinya cuma mengulang handle tak berguna — dibuang.
+    const buyer = hasil.filter((row) => row.username === "pembeli");
+    expect(buyer).toHaveLength(0);
+  });
+
+  it(" mengunci: caption post kedua tak bocor jadi komentar", () => {
+    const hasil = parseThreadsCommentBlocks(DUA_BLOK_POST);
+    const handles = hasil.map((row) => row.username);
+    // Penulis kedua post tak boleh jadi pengomentator.
+    expect(handles).not.toContain("postauthor2");
+    const semua = hasil.map((row) => row.text).join(" ");
+    expect(semua).not.toContain("Caption post kedua yang panjang sekali");
+  });
+
+  it(" mengunci: penghitung 4-5 digit tak jadi handle", () => {
+    const hasil = parseThreadsCommentBlocks(BLOCK_TENGAH);
+    const handles = hasil.map((row) => row.username);
+    expect(handles).not.toContain("1234");
+    expect(handles).not.toContain("12345");
+  });
+
+  it(" mengunci: komentar berawalan 'Log in' tak hilang", () => {
+    const hasil = parseThreadsCommentBlocks(KOMENTAR_LOG_IN);
+    const target = hasil.find((row) => row.username === "pembeli");
+    expect(target).toBeTruthy();
+    expect(target?.text).toContain("Log in ke app");
   });
 });
 
@@ -212,6 +753,73 @@ describe("discoverThreads", () => {
     vi.mocked(fetchPublicPostLinks).mockRejectedValue(new Error("timeout"));
     const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 0 });
     expect(hasil.error).toContain("timeout");
+  });
+
+  // ── Jalur COMMENT (fix round 1) ─────────────────────────────────────
+  // Sebelumnya ketiga test memakai `maxComments: 0`, jadi jalur COMMENT
+  // — kanal bukti paling bernilai — tak pernah dijalankan sama sekali.
+
+  it(" menghasilkan item COMMENT dari komentar post", async () => {
+    setThreadsPageTextReader(async () => BLOCK_TENGAH);
+    vi.mocked(fetchPublicPostLinks).mockResolvedValue([
+      { externalId: "DgMLempEiaq", url: "https://www.threads.net/@sarhid17/post/DgMLempEiaq" },
+    ]);
+    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
+      caption: "Budget bangun rumah sekitar 350 juta",
+      authorHandle: "@sarhid17",
+      authorName: "Sarif Hidayat",
+      postedAt: new Date("2026-11-26T03:50:29.000Z"),
+      likeCount: 29,
+      commentCount: 2,
+      mediaUrl: null,
+      thumbnailUrl: null,
+      title: null,
+      notFound: false,
+    });
+
+    const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 10 });
+
+    const komentar = hasil.items.filter((item) => item.evidenceChannel === "COMMENT");
+    expect(komentar.length).toBeGreaterThan(0);
+    expect(komentar.map((item) => item.username)).toContain("pandugoldenboy");
+    // Penulis post sendiri bukan pengomentator.
+    expect(komentar.map((item) => item.username)).not.toContain("sarhid17");
+    // Penulis post tetap ada sebagai item POST.
+    expect(hasil.items.filter((item) => item.evidenceChannel === "POST")).toHaveLength(1);
+  });
+
+  it(" membuang halaman yang gagal dibaca tanpa menghilangkan item lain", async () => {
+    // Halaman pertama gagal (DNS blip / host tak diizinkan), halaman
+    // kedua sehat. Run TIDAK boleh gagal total — item POST tetap terpakai.
+    let panggilan = 0;
+    setThreadsPageTextReader(async () => {
+      panggilan += 1;
+      if (panggilan === 1) throw new Error("gagal baca halaman");
+      return BLOCK_TENGAH;
+    });
+
+    vi.mocked(fetchPublicPostLinks).mockResolvedValue([
+      { externalId: "post1", url: "https://www.threads.net/@a/post/post1" },
+      { externalId: "post2", url: "https://www.threads.net/@b/post/post2" },
+    ]);
+    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
+      caption: "Budget bangun rumah sekitar 350 juta",
+      authorHandle: "@sarhid17",
+      authorName: "Sarif Hidayat",
+      postedAt: new Date("2026-11-26T03:50:29.000Z"),
+      likeCount: 29,
+      commentCount: 2,
+      mediaUrl: null,
+      thumbnailUrl: null,
+      title: null,
+      notFound: false,
+    });
+
+    const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 10 });
+
+    // Gagal baca tak boleh melempar — hasil tetap dikembalikan.
+    expect(hasil.items.length).toBeGreaterThan(0);
+    expect(hasil.error).toContain("gagal baca halaman");
   });
 });
 
