@@ -84,6 +84,26 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+/**
+ * Ambil satu inquiry untuk halaman detail admin.
+ *
+ * Endpoint ini hanya BACA — perubahan status tetap lewat PATCH /:id/status
+ * supaya jejak audit tidak bisa dilewati. Tanpa endpoint ini, tombol "Lihat"
+ * di Kotak Masuk tidak punya tujuan dan berakhir di halaman 404.
+ *
+ * Sengaja TIDAK dibungkus `asyncHandler` di sini: fungsi ini melempar
+ * `ApiError.notFound` yang harus diteruskan ke error handler Express supaya
+ * jawabannya 404 dengan pesan "Inquiry not found". Wrapper `asyncHandler`
+ * di lapisan route (lihat `inquiry.routes.ts`) yang meneruskan error ke
+ * `next`, sehingga error tetap sampai ke error handler.
+ */
+export const detail = async (req: Request, res: Response) => {
+  const existing = await prisma.inquiry.findUnique({ where: { id: req.params.id } });
+  if (!existing) throw ApiError.notFound("Inquiry not found");
+
+  res.json({ success: true, data: existing });
+};
+
 export const updateStatus = asyncHandler(async (req: Request, res: Response) => {
   const input = inquiryStatusSchema.parse(req.body);
 
