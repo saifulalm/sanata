@@ -41,6 +41,7 @@ import {
   fetchPublicProfile,
 } from "@/services/socialPublicFallback.service";
 import { normalizeHandle } from "@/services/projectMonitor/signals";
+import { awaitHostGate } from "@/services/projectMonitor/discovery/hostThrottle";
 import type { RawDiscoveryItem } from "@/services/projectMonitor/types";
 import { assertSafeUrl } from "@/utils/ssrf";
 import { logger } from "@/lib/logger";
@@ -402,6 +403,9 @@ function loadPuppeteer(): { launch: (opts: Record<string, unknown>) => Promise<P
 async function readInstagramPageText(url: string): Promise<string | null> {
   await assertSafeUrl(url);
 
+  // Gerbang jeda per host Meta (≥20 detik).
+  await awaitHostGate(url);
+
   const { launch } = loadPuppeteer();
   const browser = await launch({
     headless: "shell",
@@ -468,6 +472,8 @@ export async function discoverInstagram(input: {
 
     let profile: Awaited<ReturnType<typeof fetchPublicProfile>> | null = null;
     try {
+      // Gerbang jeda per host Meta (≥20 detik).
+      await awaitHostGate(profileUrl);
       profile = await fetchPublicProfile(profileUrl, handle);
     } catch (error) {
       errors.push(

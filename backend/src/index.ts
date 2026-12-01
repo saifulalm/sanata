@@ -11,6 +11,10 @@ import {
   reloadAllScheduleTasks as reloadAllTopicScheduleTasks,
   stopAllScheduleTasks as stopAllTopicScheduleTasks,
 } from "@/services/socialTopicScheduler.service";
+import {
+  reloadAllProjectWatchTasks,
+  stopAllProjectWatchTasks,
+} from "@/services/projectMonitor/scheduler";
 import { createServer } from "http";
 
 async function bootstrap() {
@@ -62,6 +66,14 @@ async function bootstrap() {
   } catch (error) {
     logger.error("Gagal mendaftarkan jadwal scraping topik otomatis:", error);
   }
+
+  // Jadwal pantauan proyek (ProjectWatch) — harian, konfigurasi per
+  // pantauan. Kegagalan registrasi tak boleh memblokir start API.
+  try {
+    await reloadAllProjectWatchTasks();
+  } catch (error) {
+    logger.error("Gagal mendaftarkan jadwal pantauan proyek:", error);
+  }
 }
 
 bootstrap().catch((err) => {
@@ -81,6 +93,11 @@ function shutdownScheduler() {
     stopAllTopicScheduleTasks();
   } catch (error) {
     logger.error("Gagal menghentikan scheduler scraping topik:", error);
+  }
+  try {
+    stopAllProjectWatchTasks();
+  } catch (error) {
+    logger.error("Gagal menghentikan scheduler pantauan proyek:", error);
   }
 }
 

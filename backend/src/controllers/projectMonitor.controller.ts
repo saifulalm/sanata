@@ -10,12 +10,16 @@ import { Request, Response } from "express";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { ApiError } from "@/utils/ApiError";
 import { recordAudit } from "@/services/auditLog.service";
-import { collectSourceOutcomes } from "@/services/projectMonitor/discovery";
+import { logger } from "@/lib/logger";
 import {
   listSignals,
-  persistDiscoveredItems,
   promoteSignal,
 } from "@/services/projectMonitor/service";
+import {
+  registerProjectWatchTask,
+  runProjectWatch,
+  unregisterProjectWatchTask,
+} from "@/services/projectMonitor/scheduler";
 import { deriveTags, normalizeHandle } from "@/services/projectMonitor/signals";
 import {
   projectSignalListSchema,
@@ -73,6 +77,15 @@ export const createWatch = asyncHandler(async (req: Request, res: Response) => {
     meta: { keyword: input.keyword, tags, instagramHandles: handles },
   });
 
+  // Daftarkan jadwal cron-nya supaya pantauan berjalan otomatis —
+  // tanpa restart backend.
+  await registerProjectWatchTask(data.id).catch((error) => {
+    logger.warn(
+      `[project-monitor] Gagal mendaftarkan jadwal pantauan "${data.name}":`,
+      error
+    );
+  });
+
   res.status(201).json({ success: true, data });
 });
 
@@ -110,6 +123,14 @@ export const updateWatch = asyncHandler(async (req: Request, res: Response) => {
     entityId: data.id,
   });
 
+  // Konfigurasi cron bisa berubah — daftar ulang task-nya.
+  await registerProjectWatchTask(data.id).catch((error) => {
+    logger.warn(
+      `[project-monitor] Gagal memperbarui jadwal pantauan "${data.name}":`,
+      error
+    );
+  });
+
   res.json({ success: true, data });
 });
 
@@ -124,6 +145,10 @@ export const deleteWatch = asyncHandler(async (req: Request, res: Response) => {
   }
 
   await prisma.projectWatch.delete({ where: { id: req.params.id } });
+
+  // Lepas task cron-nya — watch yang sudah tak ada tak boleh tetap
+  // terjadwal.
+  unregisterProjectWatchTask(req.params.id);
 
   await recordAudit({
     userId: req.user!.sub,
@@ -148,40 +173,12 @@ export const runWatch = asyncHandler(async (req: Request, res: Response) => {
     throw ApiError.notFound("Pantauan tidak ditemukan.");
   }
 
-  const tags = Array.isArray(watch.tags)
-    ? (watch.tags as string[])
-    : deriveTags(watch.keyword);
-  const handles = Array.isArray(watch.instagramHandles)
-    ? (watch.instagramHandles as string[])
-    : [];
-
-  const { items, outcomes } = await collectSourceOutcomes({
-    keyword: watch.keyword,
-    tags,
-    instagramHandles: handles,
+  // Jalur manual & jalur terjadwal memakai fungsi yang SAMA — sehingga
+  // perilakunya identik (termasuk pembersihan retensi).
+  const hasil = await runProjectWatch(watch.id, {
     limit: input.limit,
     maxComments: input.maxComments,
     includeOpenSources: input.includeOpenSources,
-  });
-
-  const persist = await persistDiscoveredItems({ watchId: watch.id, items });
-
-  const failed = outcomes.filter((row) => row.status === "ERROR").length;
-  const status =
-    failed === 0
-      ? "SUCCESS"
-      : outcomes.some((row) => row.status === "OK")
-        ? "PARTIAL"
-        : "FAILED";
-
-  await prisma.projectWatch.update({
-    where: { id: watch.id },
-    data: {
-      lastRunAt: new Date(),
-      lastStatus: status,
-      lastMessage: `${persist.signalCreated} signal baru, ${persist.leadCreated} prospek baru`,
-      lastSignalCount: persist.signalCreated,
-    },
   });
 
   await recordAudit({
@@ -189,10 +186,10 @@ export const runWatch = asyncHandler(async (req: Request, res: Response) => {
     action: "CREATE",
     entity: "ProjectWatchRun",
     entityId: watch.id,
-    meta: { keyword: watch.keyword, ...persist },
+    meta: { keyword: watch.keyword, ...hasil.persist },
   });
 
-  res.json({ success: true, data: { persist, outcomes } });
+  res.json({ success: true, data: hasil });
 });
 
 /** GET /api/project-monitor/signals */

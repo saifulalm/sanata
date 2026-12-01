@@ -15,6 +15,7 @@
 
 import { fetchPublicPostDetail, fetchPublicPostLinks } from "@/services/socialPublicFallback.service";
 import { normalizeHandle } from "@/services/projectMonitor/signals";
+import { awaitHostGate } from "@/services/projectMonitor/discovery/hostThrottle";
 import type { RawDiscoveryItem } from "@/services/projectMonitor/types";
 import { assertSafeUrl } from "@/utils/ssrf";
 import { logger } from "@/lib/logger";
@@ -403,6 +404,9 @@ async function readThreadsPageText(url: string): Promise<string | null> {
     // tertangani di catch dan tidak naik ke caller.
     await assertSafeUrl(url);
 
+    // Gerbang jeda per host Meta (≥20 detik).
+    await awaitHostGate(url);
+
     browser = await launch({
       headless: "shell",
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
@@ -485,6 +489,9 @@ export async function discoverThreads(input: {
     for (const listUrl of urls) {
       let links: Array<{ externalId: string; url: string }> = [];
       try {
+        // Gerbang jeda per host Meta (≥20 detik) — berlaku juga untuk
+        // pemanggilan manual dari panel.
+        await awaitHostGate(listUrl);
         links = await fetchPublicPostLinks(listUrl);
       } catch (error) {
         errors.push(
