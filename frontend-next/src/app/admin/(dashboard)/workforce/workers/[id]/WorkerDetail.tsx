@@ -26,6 +26,7 @@ import {
   getWorkerAssessments,
   getWorkerKpis,
   getWorkerExecutions,
+  deleteWorker,
   type Worker,
   type WorkerAssessment,
   type KpiRecord,
@@ -70,6 +71,30 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
 
   const [activeTab, setActiveTab] = useState("profile");
   const [deleteDialog, setDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  /**
+   * Hapus worker lewat API DELETE.
+   *
+   * Sebelumnya tombol konfirmasi di dialog berupa <Link href=".../delete"> —
+   * route itu tidak pernah ada di Next.js, jadi admin mendarat di 404 dan
+   * menganggap worker tak bisa dihapus. Sekarang aksi hapus memanggil
+   * deleteWorker() (HTTP DELETE /api/workforce/workers/:id) lalu kembali ke
+   * daftar worker.
+   */
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    try {
+      await deleteWorker(worker.id);
+      toast(`Worker "${worker.name}" berhasil dihapus`, "success");
+      setDeleteDialog(false);
+      router.push("/admin/workforce/workers");
+    } catch {
+      toast("Gagal menghapus worker", "error");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return "—";
@@ -116,7 +141,11 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
             <Pencil size={16} />
             Edit
           </Link>
-          <Button variant="danger" onClick={() => setDeleteDialog(true)}>
+          <Button
+            variant="danger"
+            onClick={() => setDeleteDialog(true)}
+            aria-label="Hapus Worker"
+          >
             <Trash2 size={16} />
           </Button>
         </div>
@@ -416,12 +445,14 @@ export function WorkerDetail({ worker, assessments, kpis, executions }: WorkerDe
             <Button variant="ghost" onClick={() => setDeleteDialog(false)}>
               Batal
             </Button>
-            <Link
-              href={`/admin/workforce/workers/${worker.id}/delete`}
-              className="inline-flex items-center gap-2 rounded-xl bg-rose-500/10 px-4 py-2 text-sm font-medium text-rose-400 transition-all hover:bg-rose-500/20"
+            <Button
+              variant="danger"
+              onClick={handleDelete}
+              disabled={isDeleting}
+              aria-label="Hapus"
             >
-              Hapus
-            </Link>
+              {isDeleting ? "Menghapus..." : "Hapus"}
+            </Button>
           </div>
         }
       />
