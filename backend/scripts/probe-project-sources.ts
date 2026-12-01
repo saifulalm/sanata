@@ -1,99 +1,104 @@
 /**
  * Probe regresi sumber pantauan proyek.
  *
- * Menjalankan tiap sumber sungguhan lalu mencetak statusnya. Exit code 1
- * bila ada sumber AKTIF yang gagal — supaya bisa dipakai sebagai gerbang.
+ * Menjalankan tiap sumber sungguhan lalu mencetak statusnya.
  *
- * Jalankan: cd backend && npx tsx scripts/probe-project-sources.ts "bangun rumah"
+ * Exit code 1 bila ada sumber **aktif** yang gagal — supaya bisa dipakai
+ * sebagai gerbang sebelum deploy.
+ *
+ * Jalankan:
+ *   cd backend && npx tsx scripts/probe-project-sources.ts "bangun rumah"
  */
 
-import { discoverThreads } from "@/services/projectMonitor/discovery/threads";
-import { discoverInstagram } from "@/services/projectMonitor/discovery/instagram";
-import { discoverOpenSources } from "@/services/projectMonitor/discovery/openSources";
+import { collectSourceOutcomes } from "@/services/projectMonitor/discovery";
 import { blockedOutcomes } from "@/services/projectMonitor/discovery/blocked";
 import { deriveTags, isProjectSignal } from "@/services/projectMonitor/signals";
-import { extractProjectContact } from "@/services/projectMonitor/contact";
+
+/**
+ * Sumber yang statusnya HARUS berhasil — kalau gagal, gerbang gagal.
+ *
+ * Daftar ini mengikuti sumber yang benar-benar diambil otomatis.
+ * Sumber yang DITOLAK robots.txt tak masuk sini — mereka wajib tampil
+ * eksplisit dengan statusnya, bukan dianggap gagal.
+ */
+const SUMBER_AKTIF = new Set([
+  "THREADS",
+  "INSTAGRAM",
+  "BING_NEWS",
+  "MASTODON_TAG",
+  "TELEGRAM_CHANNEL",
+  "YOUTUBE_CHANNEL",
+  "RSS_FEED",
+]);
 
 async function main(): Promise<void> {
   const keyword = process.argv[2] ?? "bangun rumah";
-  const tags = deriveTags(keyword);
-  console.log(`Kata kunci: "${keyword}" → tag: ${tags.join(", ")}`);
-
-  // ------------------------------------------------------------------
-  // Threads
-  // ------------------------------------------------------------------
-  const hasil = await discoverThreads({ tags, limit: 8, maxComments: 5 });
-
-  console.log(`\n=== THREADS ===`);
-  console.log(`Item mentah: ${hasil.items.length}`);
-  if (hasil.error) console.log(`Error: ${hasil.error}`);
-
-  const signal = hasil.items.filter((item) => isProjectSignal(item.evidenceText));
-  console.log(`Item yang jadi signal: ${signal.length}`);
-
-  for (const item of signal.slice(0, 10)) {
-    console.log(
-      `- [${item.evidenceChannel}] @${item.username}: ${item.evidenceText.slice(0, 110).replace(/\n/g, " ")}`
-    );
-  }
-
-  if (signal.length === 0) {
-    console.error("GAGAL: tidak ada signal yang terdeteksi dari Threads.");
-    process.exit(1);
-  }
-
-  // ------------------------------------------------------------------
-  // Instagram
-  // ------------------------------------------------------------------
   const handles = (process.env.IG_HANDLES ?? "sudutsipil,rumahsimple,abadirizki").split(",");
-  const ig = await discoverInstagram({ handles, limit: 3, maxComments: 5 });
+  const tags = deriveTags(keyword);
 
-  console.log(`\n=== INSTAGRAM ===`);
-  console.log(`Profil dengan bio: ${ig.bios.length}`);
-  for (const bio of ig.bios) {
-    const kontak = extractProjectContact({ bioText: bio.bio, externalUrl: null });
-    console.log(`- @${bio.handle}: ${bio.bio.slice(0, 90).replace(/\n/g, " ")}`);
-    console.log(`  kontak: wa=${kontak.whatsapp ?? "-"} email=${kontak.email ?? "-"}`);
-  }
-  console.log(`Item mentah: ${ig.items.length}`);
-  if (ig.error) console.log(`Error: ${ig.error}`);
+  console.log(`Kata kunci: "${keyword}"`);
+  console.log(`Tag: ${tags.join(", ")}`);
+  console.log(`Handle IG: ${handles.join(", ")}\n`);
 
-  const signalIg = ig.items.filter((item) => isProjectSignal(item.evidenceText));
-  console.log(`Item yang jadi signal: ${signalIg.length}`);
-  for (const item of signalIg.slice(0, 10)) {
+  const { items, outcomes } = await collectSourceOutcomes({
+    keyword,
+    tags,
+    instagramHandles: handles,
+    limit: 8,
+    maxComments: 5,
+    // Sumber open ikut dijalankan — probe harus memverifikasi SEMUA
+    // sumber aktif, bukan hanya Meta.
+    includeOpenSources: true,
+  });
+
+  console.log("=== STATUS SUMBER ===");
+  for (const outcome of outcomes) {
     console.log(
-      `- [${item.evidenceChannel}] @${item.username}: ${item.evidenceText.slice(0, 110).replace(/\n/g, " ")}`
+      `[${outcome.status}] ${outcome.label} → ${outcome.itemCount} item${
+        outcome.message ? ` (${outcome.message})` : ""
+      }`
     );
   }
 
-  // ------------------------------------------------------------------
-  // Sumber open
-  // ------------------------------------------------------------------
-  const open = await discoverOpenSources({ keyword, limit: 5 });
+  console.log(`\nItem mentah: ${items.length}`);
 
-  console.log(`\n=== SUMBER OPEN ===`);
-  for (const outcome of open.outcomes) {
+  const signal = items.filter((item) => isProjectSignal(item.evidenceText));
+  console.log(`Item yang jadi signal: ${signal.length}`);
+  for (const item of signal.slice(0, 12)) {
     console.log(
-      `[${outcome.status}] ${outcome.label} → ${outcome.itemCount} item${outcome.message ? ` (${outcome.message})` : ""}`
+      `- [${item.evidenceChannel}] @${item.username}: ${item.evidenceText
+        .slice(0, 110)
+        .replace(/\n/g, " ")}`
     );
   }
-  console.log(`Total item sumber open: ${open.items.length}`);
 
-  // ------------------------------------------------------------------
-  // Sumber yang diblokir
-  // ------------------------------------------------------------------
-  console.log(`\n=== SUMBER DIBLOKIR ===`);
+  console.log("\n=== SUMBER DIBLOKIR ===");
   for (const outcome of blockedOutcomes()) {
     console.log(`[${outcome.status}] ${outcome.label}`);
   }
 
-  const jumlahOk = open.outcomes.filter((row) => row.status === "OK" && row.itemCount > 0).length;
-  if (jumlahOk < 3) {
+  // ------------------------------------------------------------------
+  // Gerbang
+  // ------------------------------------------------------------------
+  const gagal = outcomes.filter(
+    (row) => SUMBER_AKTIF.has(row.platform) && row.status === "ERROR"
+  );
+
+  if (gagal.length > 0) {
     console.error(
-      `GAGAL: hanya ${jumlahOk} sumber open yang berstatus OK dengan item > 0 (minimal 3).`
+      `\nGAGAL: ${gagal.length} sumber aktif error: ${gagal
+        .map((row) => `${row.platform} (${row.message ?? "tanpa pesan"})`)
+        .join(" | ")}`
     );
     process.exit(1);
   }
+
+  if (signal.length === 0) {
+    console.error("\nGAGAL: tidak ada signal yang terdeteksi dari sumber aktif.");
+    process.exit(1);
+  }
+
+  console.log("\nSemua sumber aktif normal.");
 }
 
 main().catch((error) => {

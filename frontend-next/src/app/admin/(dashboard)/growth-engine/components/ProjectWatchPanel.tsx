@@ -27,11 +27,13 @@ import {
   projectRoleLabel,
   projectStatusBadge,
   projectStatusLabel,
+  PROJECT_MONITOR_PROGRESS_PHASES,
   type ProjectSignalView,
   type ProjectSourceOutcome,
   type ProjectWatchRecord,
 } from "@/lib/projectMonitorResources";
 import { deleteWatch, fetchSignals, promoteSignal, runWatch } from "@/lib/projectMonitorClient";
+import { useGrowthEngineSocket, type GrowthEngineProgress } from "@/lib/growthEngineSocket";
 
 /** Props panel. */
 export function ProjectWatchPanel({
@@ -47,7 +49,31 @@ export function ProjectWatchPanel({
   const [signals, setSignals] = useState<ProjectSignalView[]>(initialSignals);
   const [statuses] = useState<ProjectSourceOutcome[]>(initialStatuses);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  /**
+   * Progres real-time lewat Socket.IO.
+   *
+   * Backend memancarkan event `growth-engine:progress` yang SAMA dengan
+   * broadcast, dengan `phase` `project-watch-*`. Hook yang ada sudah
+   * mendaftarkan listener-nya — tak perlu listener Socket.IO baru.
+   */
+  const handleSocketProgress = useCallback((payload: GrowthEngineProgress) => {
+    if (payload.phase === PROJECT_MONITOR_PROGRESS_PHASES.started) {
+      setProgress(payload.message ?? "Pencarian orang yang sedang membangun dimulai.");
+      return;
+    }
+
+    if (payload.phase === PROJECT_MONITOR_PROGRESS_PHASES.finished) {
+      setProgress(payload.message ?? "Pencarian selesai.");
+      void fetchSignals({ limit: 50 })
+        .then(setSignals)
+        .catch(() => undefined);
+    }
+  }, []);
+
+  useGrowthEngineSocket(handleSocketProgress);
 
   const handleRun = useCallback((watchId: string) => {
     setError(null);
@@ -99,6 +125,12 @@ export function ProjectWatchPanel({
       {error && (
         <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
           {error}
+        </div>
+      )}
+
+      {progress && (
+        <div className="rounded-lg border border-white/10 bg-charcoal-800/40 px-4 py-3 text-sm text-charcoal-200">
+          {progress}
         </div>
       )}
 

@@ -106,7 +106,7 @@ Lima kondisi yang paling mungkin menggigit pengguna nyata. Tiap baris dipin satu
 
 ---
 
-- [ ] **Step 1: Tulis test failing untuk `normalizeHandle`**
+- [x] **Step 1: Tulis test failing untuk `normalizeHandle`**
 
 Buat `backend/tests/projectMonitor/signals.test.ts`:
 
@@ -150,12 +150,12 @@ describe("deriveTags", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/signals.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/signals'"
 
-- [ ] **Step 3: Implementasikan `types.ts` dan `signals.ts`**
+- [x] **Step 3: Implementasikan `types.ts` dan `signals.ts`**
 
 `backend/src/services/projectMonitor/types.ts` — isi sesuai blok Interfaces di atas (tipenya saja, tanpa logika).
 
@@ -362,12 +362,12 @@ export function isProjectSignal(text: string): boolean {
 
 **Catatan implementasi:** `SEDANG_DIKERJAKAN` memuat "progress" & "progres" dengan bobot 40 — dua frasa itu sering muncul bersamaan pada satu teks ("progress renovasi"), sehingga skornya bisa 80 dan naik ke `HOT_LEAD`. Itu perilaku yang diinginkan: orang yang mengunggah progres renovasi memang lead panas. Kalau ini ternyata terlalu longgar saat Task 8 reviewing data nyata, turunkan bobot "progress"/"progres" ke 25 — **jangan** menghapus frasa itu, karena ia penanda utama tahap proyek.
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/signals.test.ts`
 Expected: PASS (8 test)
 
-- [ ] **Step 5: Tulis test failing untuk klasifikasi sinyal**
+- [x] **Step 5: Tulis test failing untuk klasifikasi sinyal**
 
 Tambahkan ke `backend/tests/projectMonitor/signals.test.ts`:
 
@@ -427,12 +427,12 @@ describe("isProjectSignal", () => {
 
 **Catatan test:** `isProjectSignal("10 tips bangun rumah murah untuk pemula")` **harus** `false`. Frasa "bangun rumah" ada di `RENCANA_KONKRET` — maka test ini akan gagal bila "bangun rumah" ikut masuk ke `RENCANA_KONKRET`. Perbaiki di `signals.ts`: pindahkan "bangun rumah" & "bangun baru" ke daftar terpisah `RENCANA_UMUM` yang **tidak** dipakai `isProjectSignal` (hanya menaikkan skor). Implementasikan `isProjectSignal` hanya mengecek `SEDANG_DIKERJAKAN`, `RENCANA_KONKRET` (tanpa frasa umum), dan `MINTA_BANTUAN`.
 
-- [ ] **Step 6: Jalankan test — harus gagal di kasus artikel berita**
+- [x] **Step 6: Jalankan test — harus gagal di kasus artikel berita**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/signals.test.ts`
 Expected: FAIL pada `isProjectSignal` kasus "10 tips bangun rumah murah untuk pemula" (mengembalikan `true`, diharapkan `false`)
 
-- [ ] **Step 7: Perbaiki `signals.ts` — pisahkan frasa umum dari penanda signal**
+- [x] **Step 7: Perbaiki `signals.ts` — pisahkan frasa umum dari penanda signal**
 
 Di `backend/src/services/projectMonitor/signals.ts`, ubah:
 
@@ -457,12 +457,12 @@ const RENCANA_UMUM = ["bangun rumah", "bangun baru", "rumah kekurangan", "rumah 
 
 Lalu di `analyzeSignal`, tambahkan `for (const phrase of RENCANA_UMUM) add(phrase, 25);` dan di `isProjectSignal`, **jangan** periksa `RENCANA_UMUM`.
 
-- [ ] **Step 8: Jalankan test untuk memastikan lulus**
+- [x] **Step 8: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/signals.test.ts`
 Expected: PASS (15 test)
 
-- [ ] **Step 9: Tulis test failing untuk ekstraksi kontak**
+- [x] **Step 9: Tulis test failing untuk ekstraksi kontak**
 
 Buat `backend/tests/projectMonitor/contact.test.ts`:
 
@@ -499,12 +499,12 @@ describe("extractProjectContact", () => {
 });
 ```
 
-- [ ] **Step 10: Jalankan test untuk memastikan gagal**
+- [x] **Step 10: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/contact.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/contact'"
 
-- [ ] **Step 11: Implementasikan `contact.ts`**
+- [x] **Step 11: Implementasikan `contact.ts`**
 
 `backend/src/services/projectMonitor/contact.ts`:
 
@@ -545,17 +545,17 @@ export function extractProjectContact(input: {
 }
 ```
 
-- [ ] **Step 12: Jalankan test untuk memastikan lulus**
+- [x] **Step 12: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/contact.test.ts`
 Expected: PASS (5 test)
 
-- [ ] **Step 13: Jalankan seluruh test projectMonitor**
+- [x] **Step 13: Jalankan seluruh test projectMonitor**
 
 Run: `cd backend && npx vitest run tests/projectMonitor`
 Expected: PASS (20 test)
 
-- [ ] **Step 14: Commit**
+- [x] **Step 14: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/ backend/tests/projectMonitor/
@@ -580,7 +580,7 @@ git commit -m "feat(project-monitor): tambah deteksi sinyal sedang membangun"
 
 ---
 
-- [ ] **Step 1: Tulis test failing untuk skema**
+- [x] **Step 1: Tulis test failing untuk skema**
 
 Buat `backend/tests/projectMonitor/schema.test.ts`:
 
@@ -624,12 +624,12 @@ describe("skema project monitor", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/schema.test.ts`
 Expected: FAIL dengan "Unknown model 'projectWatch'"
 
-- [ ] **Step 3: Tambahkan model ke `schema.prisma`**
+- [x] **Step 3: Tambahkan model ke `schema.prisma`**
 
 Di `backend/prisma/schema.prisma`, sisipkan **setelah** model `ScrapedLeadProfile` (blok yang berakhir `@@map("scraped_lead_profiles")}`):
 
@@ -741,7 +741,7 @@ Lalu di `model ScrapedLeadProfile`, tambahkan 5 kolom baru **sebelum** baris `cr
 
 **Catatan (REVISI 2026-12-01):** `evidenceUrl` tetap nullable (dipakai untuk audit/tautan ke sumber), TAPI unique composite `(platform, username, evidenceUrl)` DIBATAS — di Postgres NULL != NULL sehingga dedup tak berlaku saat URL kosong, dan Prisma 5.22 mengetikkan compound-unique nullable sebagai non-nullable sehingga `upsert` composite tak bisa dipakai. Karena itu dipakai kolom non-null `evidenceKey` + `@@unique([evidenceKey])`. Kolom `evidenceKey` TIDAK punya default DB — INSERT tanpa key harus gagal cepat. Baris legacy dibackfill `legacy:<id>` oleh migrasi `20261201110000_add_signal_evidence_key`.gubah kolom jadi non-null.
 
-- [ ] **Step 4: Buat file migrasi idempoten**
+- [x] **Step 4: Buat file migrasi idempoten**
 
 Buat `backend/prisma/migrations/20261201100000_add_project_monitor/migration.sql`:
 
@@ -863,7 +863,7 @@ EXCEPTION WHEN duplicate_column THEN null;
 END $$;
 ```
 
-- [ ] **Step 5: Terapkan migrasi**
+- [x] **Step 5: Terapkan migrasi**
 
 Run: `cd backend && npx prisma migrate deploy`
 Expected: "All migrations have been successfully applied."
@@ -872,18 +872,18 @@ Lalu regenerate client:
 Run: `cd backend && npx prisma generate`
 Expected: "Generated Prisma Client"
 
-- [ ] **Step 6: Jalankan test skema untuk memastikan lulus**
+- [x] **Step 6: Jalankan test skema untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/schema.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 7: Verifikasi idempotensi migrasi**
+- [x] **Step 7: Verifikasi idempotensi migrasi**
 
 Jalankan ulang migrasi pada DB yang sama:
 Run: `cd backend && npx prisma migrate deploy`
 Expected: "No pending migrations to apply." (bukan error) — membuktikan `IF NOT EXISTS` & `EXCEPTION WHEN duplicate_column` bekerja.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/prisma/schema.prisma backend/prisma/migrations/20261201100000_add_project_monitor/ backend/tests/projectMonitor/schema.test.ts
@@ -912,7 +912,7 @@ git commit -m "feat(project-monitor): tambah tabel project_watches dan project_s
 
 **Konteks probe (fakta, bukan asumsi):** `threads.net/tag/bangunrumah` mengembalikan 20 post; `/search?q=bangunrumah` mengembalikan 25 post. `fetchPublicPostLinks` sudah menormalkan URL & memangkas handle ganda (`/@zuck/@zuck/post/X` → `/@zuck/post/X`). Detail post mengembalikan caption + authorHandle + postedAt. Komentar **tidak** ada di `PublicPostDetail` — ia harus dibaca dari `body.innerText` halaman post.
 
-- [ ] **Step 1: Tulis test failing untuk parser komentar**
+- [x] **Step 1: Tulis test failing untuk parser komentar**
 
 Buat `backend/tests/projectMonitor/discovery.test.ts`:
 
@@ -978,12 +978,12 @@ describe("parseThreadsCommentBlocks", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/discovery/threads'"
 
-- [ ] **Step 3: Implementasikan `threads.ts`**
+- [x] **Step 3: Implementasikan `threads.ts`**
 
 Buat `backend/src/services/projectMonitor/discovery/threads.ts`:
 
@@ -1078,12 +1078,12 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
 
 **Catatan implementasi:** loop luarPkgai `index = cursor - 1` supaya baris yang sudah dipakai sebagai isi komentar tak diproses dua kali. Kalau test "mengabaikan baris angka-only" gagal (mis. "29" ikut terbaca), perketat `HANDLE_PATTERN` menjadi `/^[a-z][a-z0-9._]{2,40}$/i` — handle tak pernah diawali angka.
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 5: Implementasikan `discoverThreads`**
+- [x] **Step 5: Implementasikan `discoverThreads`**
 
 Tambahkan ke `backend/src/services/projectMonitor/discovery/threads.ts`:
 
@@ -1226,7 +1226,7 @@ async function readThreadsPageText(url: string): Promise<string | null> {
 
 **Catatan implementasi:** skrip `page.evaluate` ditulis sebagai **STRING**, bukan arrow function — `tsx`/esbuild menyisipkan helper `__name` ke arrow function yang tak tersedia di konteks browser (`ReferenceError: __name is not defined`). Pola ini sudah dipakai di `social.service.ts:951` dan `socialTopic.service.ts:187`.
 
-- [ ] **Step 6: Tambahkan test failing untuk integrasi `discoverThreads` dengan mock**
+- [x] **Step 6: Tambahkan test failing untuk integrasi `discoverThreads` dengan mock**
 
 Tambahkan ke `backend/tests/projectMonitor/discovery.test.ts`:
 
@@ -1298,12 +1298,12 @@ describe("discoverThreads", () => {
 });
 ```
 
-- [ ] **Step 7: Jalankan test untuk memastikan lulus**
+- [x] **Step 7: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS (7 test)
 
-- [ ] **Step 8: Probe nyata — buktikan discovery benar-benar menemukan orang**
+- [x] **Step 8: Probe nyata — buktikan discovery benar-benar menemukan orang**
 
 Buat `backend/scripts/probe-project-sources.ts` (versi awal, hanya Threads):
 
@@ -1356,7 +1356,7 @@ Expected: exit 0, "Item yang jadi signal: N" dengan N > 0, dan beberapa baris `@
 
 Kalau hasilnya 0, periksa: (a) apakah `fetchPublicPostLinks` mengembalikan link untuk `/search?q=<tag>`; (b) apakah `isProjectSignal` terlalu ketat untuk caption yang dipakai. Jangan lanjut ke Task 4 sebelum probe ini menghasilkan N > 0.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/discovery/threads.ts backend/tests/projectMonitor/discovery.test.ts backend/scripts/probe-project-sources.ts
@@ -1391,7 +1391,7 @@ git commit -m "feat(project-monitor): tambah discovery Threads via tag dan penca
 - Komentar IG **tidak** bisa diambil lewat selector `li` (probe: `lis` kosong). Komentar hanya ada di `innerText`.
 - `fetchPublicPostDetail` untuk IG **tidak** mengembalikan `authorHandle` (null pada probe), hanya caption + like + comment + postedAt.
 
-- [ ] **Step 1: Tulis test failing untuk parser bio**
+- [x] **Step 1: Tulis test failing untuk parser bio**
 
 Tambahkan ke `backend/tests/projectMonitor/discovery.test.ts`:
 
@@ -1421,12 +1421,12 @@ describe("parseInstagramBio", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/discovery/instagram'"
 
-- [ ] **Step 3: Implementasikan `instagram.ts` — parser bio**
+- [x] **Step 3: Implementasikan `instagram.ts` — parser bio**
 
 Buat `backend/src/services/projectMonitor/discovery/instagram.ts`:
 
@@ -1470,12 +1470,12 @@ export function parseInstagramBio(metaDescription: string | null): string | null
 }
 ```
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS (3 test baru)
 
-- [ ] **Step 5: Implementasikan parser komentar IG**
+- [x] **Step 5: Implementasikan parser komentar IG**
 
 Tambahkan ke `backend/src/services/projectMonitor/discovery/instagram.ts`:
 
@@ -1531,7 +1531,7 @@ export function parseInstagramCommentBlocks(text: string): Array<{ username: str
 }
 ```
 
-- [ ] **Step 6: Implementasikan `discoverInstagram`**
+- [x] **Step 6: Implementasikan `discoverInstagram`**
 
 Tambahkan ke `backend/src/services/projectMonitor/discovery/instagram.ts`:
 
@@ -1694,7 +1694,7 @@ async function readInstagramPageText(url: string): Promise<string | null> {
 
 **Catatan implementasi:** `parseInstagramBio` dipisah dari `fetchPublicProfile` karena `fetchPublicProfile` mengembalikan `og:description` (statistik). Probe menunjukkan `meta[description]` berisi bio dalam tanda kutip — **tetapi** `fetchPublicProfile` Maybe hanya mengambil `og:description`. Kalau test "mengambil bio asli dari dalam tanda kutip" gagal karena `profile.bio` ternyata berisi `og:description`, maka perbaiki `socialPublicFallback.service.ts`: tambahkan field `metaDescription` ke `PublicProfile` yang membaca `meta[name="description"]`, lalu `discoverInstagram` pakai `profile.metaDescription` untuk `parseInstagramBio`. **Jangan** ubah `fetchPublicProfile` untuk langsung mengembalikan bio — ia dipakai modul lain (`social.service.ts`) yang sudah mengandalkan bentuk `og:description`.
 
-- [ ] **Step 7: Tambahkan test untuk parser komentar IG**
+- [x] **Step 7: Tambahkan test untuk parser komentar IG**
 
 Tambahkan ke `backend/tests/projectMonitor/discovery.test.ts`:
 
@@ -1738,12 +1738,12 @@ describe("parseInstagramCommentBlocks", () => {
 });
 ```
 
-- [ ] **Step 8: Jalankan test untuk memastikan lulus**
+- [x] **Step 8: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS (6 test baru)
 
-- [ ] **Step 9: Probe nyata — buktikan IG menemukan bio & lead**
+- [x] **Step 9: Probe nyata — buktikan IG menemukan bio & lead**
 
 Tambahkan IG ke `backend/scripts/probe-project-sources.ts` (ganti isi `main`):
 
@@ -1785,7 +1785,7 @@ main().catch((error) => {
 Run: `cd backend && npx tsx scripts/probe-project-sources.ts "bangun rumah"`
 Expected: "Profil dengan bio: 3", mindestens satu baris kontak `wa=628...`, dan "Item yang jadi signal: N" dengan N > 0 (komentar "Bikin rumah 100 jt bisa ga?" harus terdeteksi).
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/discovery/instagram.ts backend/tests/projectMonitor/discovery.test.ts backend/scripts/probe-project-sources.ts
@@ -1823,7 +1823,7 @@ git commit -m "feat(project-monitor): tambah discovery Instagram lewat profil da
 
 **Penting:** sumber open menghasilkan **artikel/berita**, bukan orang. Karena itu `evidenceChannel` = `"ARTICLE"`, dan item-nya hanya jadi signal bila `isProjectSignal` cocok — yang biasanya tidak terjadi untuk berita umum. Ini perilaku yang benar: sumber open berfungsi sebagai **jaring pengaman**, bukan sumber lead utama.
 
-- [ ] **Step 1: Tulis test failing untuk mapping status**
+- [x] **Step 1: Tulis test failing untuk mapping status**
 
 Tambahkan ke `backend/tests/projectMonitor/discovery.test.ts`:
 
@@ -1875,12 +1875,12 @@ describe("blockedOutcomes", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/discovery/openSources'"
 
-- [ ] **Step 3: Implementasikan `blocked.ts`**
+- [x] **Step 3: Implementasikan `blocked.ts`**
 
 Buat `backend/src/services/projectMonitor/discovery/blocked.ts`:
 
@@ -1967,12 +1967,12 @@ export function blockedOutcomes(): ProjectSourceOutcome[] {
 }
 ```
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS untuk 2 blok baru (8 test)
 
-- [ ] **Step 5: Implementasikan `openSources.ts`**
+- [x] **Step 5: Implementasikan `openSources.ts`**
 
 Buat `backend/src/services/projectMonitor/discovery/openSources.ts`:
 
@@ -2104,12 +2104,12 @@ export async function discoverOpenSources(input: {
 
 **Catatan implementasi:** `ResearchItem.author` untuk sumber berita berisi nama media ("kompas"), bukan orang. `normalizeHandle` menolak nilai yang tak valid, tapi "kompas" lolos. Item berita pun begitu akan lolos — maka `isProjectSignal` yang menjadi penyaring utama ( berita "10 tips bangun rumah" → `false`). Jangan memfilter di sini berdasarkan `sourceKind` — biarkan `isProjectSignal` yang memutuskan, dan biarkan `analyzeSignal` yang menilai peran (pemilik proyek vs kontraktor).
 
-- [ ] **Step 6: Jalankan test untuk memastikan lulus**
+- [x] **Step 6: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS (semua test)
 
-- [ ] **Step 7: Probe nyata — buktikan 6 sumber open tetap hidup lewat jembatan baru**
+- [x] **Step 7: Probe nyata — buktikan 6 sumber open tetap hidup lewat jembatan baru**
 
 Tambahkan ke `backend/scripts/probe-project-sources.ts`:
 
@@ -2132,7 +2132,7 @@ for (const outcome of blockedOutcomes()) {
 Run: `cd backend && npx tsx scripts/probe-project-sources.ts "bangun rumah"`
 Expected: minimal 4 dari 5 sumber open berstatus `OK` dengan item > 0, dan 5 sumber diblokir tampil dengan status eksplisit.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/discovery/openSources.ts backend/src/services/projectMonitor/discovery/blocked.ts backend/tests/projectMonitor/discovery.test.ts backend/scripts/probe-project-sources.ts
@@ -2171,7 +2171,7 @@ git commit -m "feat(project-monitor): jembatankan sumber open dan ekspos sumber 
 4. Lead disimpan dengan `upsert` pada `(platform, username)` — `ScrapedLeadProfile` punya `@@unique([platform, username])`.
 5. Kontak hanya dari bio + externalUrl — **bukan** dari `evidenceText`.
 
-- [ ] **Step 1: Tulis test failing untuk persistensi**
+- [x] **Step 1: Tulis test failing untuk persistensi**
 
 Buat `backend/tests/projectMonitor/service.test.ts`:
 
@@ -2349,12 +2349,12 @@ describe("promoteSignal", () => {
 
 **Catatan:** `evidenceText` "Bikin rumah 100 jt bisa ga?" **harus** jadi `ASKING_INFO` (frasa "bikin" + angka + tanya), bukan `GENERAL_DISCUSSION`. Kalau test "promoting signal GENERAL_DISCUSSION" gagal karena `leadCreated` = 1 (bukan 0), itu berarti skor terlalu tinggi — turunkan bobot `MENYEBUT_ANGKA` dari 15 ke 8, atau tambahkan frasa "bikin rumah" ke `RENCANA_UMUM`. Pilih **satu** dan konsisten — jangan dua-duanya.
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/service.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/service'"
 
-- [ ] **Step 3: Implementasikan `service.ts`**
+- [x] **Step 3: Implementasikan `service.ts`**
 
 Buat `backend/src/services/projectMonitor/service.ts`:
 
@@ -2646,17 +2646,17 @@ export async function listSignals(query: {
 
 **Catatan:** pada `promoteSignal`, variabel `contact` tak dipakai — hapus bila `tsc` menandainya sebagai unused (repo ini memakai `noUnusedLocals`? Periksa `backend/tsconfig.json`; kalau aktif, hapus blok `const contact = ...`).
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/service.test.ts`
 Expected: PASS (6 test)
 
-- [ ] **Step 5: Jalankan typecheck backend**
+- [x] **Step 5: Jalankan typecheck backend**
 
 Run: `cd backend && npm run typecheck`
 Expected: tidak ada error TypeScript.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/service.ts backend/tests/projectMonitor/service.test.ts
@@ -2697,7 +2697,7 @@ git commit -m "feat(project-monitor): simpan signal dan promosikan ke prospek CR
 
 ---
 
-- [ ] **Step 1: Tulis test failing untuk kontrak outcome**
+- [x] **Step 1: Tulis test failing untuk kontrak outcome**
 
 Tambahkan ke `backend/tests/projectMonitor/discovery.test.ts`:
 
@@ -2739,12 +2739,12 @@ describeDiscovery("collectSourceOutcomes", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/discovery/index'"
 
-- [ ] **Step 3: Implementasikan orkestrator `discovery/index.ts`**
+- [x] **Step 3: Implementasikan orkestrator `discovery/index.ts`**
 
 Buat `backend/src/services/projectMonitor/discovery/index.ts`:
 
@@ -2880,14 +2880,14 @@ export async function collectSourceOutcomes(input: {
 }
 ```
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/discovery.test.ts`
 Expected: PASS (semua test)
 
 **Catatan:** test "memuat sumber yang diblokir" memanggil `collectSourceOutcomes` dengan `tags: []` — Threads akan mengembalikan 0 item dan status `GAGAL_SUNYI`, tapi itu **tidak** membuat test gagal. Yang diuji hanya keberadaan outcome Facebook.
 
-- [ ] **Step 5: Implementasikan validator**
+- [x] **Step 5: Implementasikan validator**
 
 Buat `backend/src/validators/projectMonitor.validator.ts`:
 
@@ -2931,7 +2931,7 @@ export const projectWatchRunSchema = z.object({
 });
 ```
 
-- [ ] **Step 6: Implementasikan controller**
+- [x] **Step 6: Implementasikan controller**
 
 Buat `backend/src/controllers/projectMonitor.controller.ts`:
 
@@ -3130,7 +3130,7 @@ export const listSourceStatus = asyncHandler(async (_req: Request, res: Response
 });
 ```
 
-- [ ] **Step 7: Implementasikan routes**
+- [x] **Step 7: Implementasikan routes**
 
 Buat `backend/src/routes/projectMonitor.routes.ts`:
 
@@ -3190,12 +3190,12 @@ import projectMonitorRoutes from "@/routes/projectMonitor.routes";
 app.use("/api/project-monitor", projectMonitorRoutes);
 ```
 
-- [ ] **Step 8: Jalankan typecheck backend**
+- [x] **Step 8: Jalankan typecheck backend**
 
 Run: `cd backend && npm run typecheck`
 Expected: tidak ada error.
 
-- [ ] **Step 9: Verifikasi endpoint secara live**
+- [x] **Step 9: Verifikasi endpoint secara live**
 
 Jalankan backend (`npm run dev --workspace backend` bila belum jalan), lalu:
 
@@ -3214,7 +3214,7 @@ curl -s http://localhost:5000/api/project-monitor/sources/status \
 
 Expected: JSON berisi outcome berstatus `TIDAK_DIIZINKAN` untuk Facebook & Pinterest.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/validators/projectMonitor.validator.ts backend/src/controllers/projectMonitor.controller.ts backend/src/routes/projectMonitor.routes.ts backend/src/routes/ backend/src/services/projectMonitor/discovery/index.ts backend/tests/projectMonitor/discovery.test.ts
@@ -3250,7 +3250,7 @@ git commit -m "feat(project-monitor): tambah API pantauan proyek"
 
 **Penting — Next.js 16 + React 19:** komponen ini Client Component. `adminApi.client` membaca `document.cookie`, jadi **hanya** boleh dipakai di Client Component. Server Component (`page.tsx`) **wajib** pakai `projectMonitorApi` (server-only). Jangan campur.
 
-- [ ] **Step 1: Tulis test failing untuk panel**
+- [x] **Step 1: Tulis test failing untuk panel**
 
 Buat `frontend-next/src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.test.tsx`:
 
@@ -3370,12 +3370,12 @@ describe("ProjectWatchPanel", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd frontend-next && npx vitest run "src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.test.tsx"`
 Expected: FAIL dengan "Cannot find module '@/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel'"
 
-- [ ] **Step 3: Implementasikan `projectMonitorResources.ts`**
+- [x] **Step 3: Implementasikan `projectMonitorResources.ts`**
 
 Buat `frontend-next/src/lib/projectMonitorResources.ts`:
 
@@ -3551,7 +3551,7 @@ export function buildWatchPayload(input: ProjectWatchInput) {
 }
 ```
 
-- [ ] **Step 4: Implementasikan `projectMonitorApi.ts` & `projectMonitorClient.ts`**
+- [x] **Step 4: Implementasikan `projectMonitorApi.ts` & `projectMonitorClient.ts`**
 
 `frontend-next/src/lib/projectMonitorApi.ts`:
 
@@ -3691,7 +3691,7 @@ export async function fetchSignals(params?: {
 
 **Catatan (terverifikasi 2026-12-01):** `frontend-next/src/lib/adminApi.client.ts` mengekspor `adminFetch<T>(path, init)` — **tanpa** metode `.post`/`.delete`/`.get`. Semua request harus lewat `adminFetch` dengan `{ method, body }`. Jangan mengarang method yang tak ada.
 
-- [ ] **Step 5: Implementasikan `ProjectWatchPanel.tsx`**
+- [x] **Step 5: Implementasikan `ProjectWatchPanel.tsx`**
 
 Buat `frontend-next/src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.tsx`:
 
@@ -4006,12 +4006,12 @@ setSignals(fresh);
 
 **Catatan 3 (terverifikasi 2026-12-01):** kelas warna `charcoal-100` … `charcoal-800` ada di `frontend-next/src/app/globals.css` (`--color-charcoal-100: #C8CED0` dst). Token `line`, `surface-sunken`, `ink-strong` juga tersedia. Jangan gunakan token yang tak ada.
 
-- [ ] **Step 6: Jalankan test panel untuk memastikan lulus**
+- [x] **Step 6: Jalankan test panel untuk memastikan lulus**
 
 Run: `cd frontend-next && npx vitest run "src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.test.tsx"`
 Expected: PASS (4 test)
 
-- [ ] **Step 7: Integrasikan tab ke `GrowthEngineCenter.tsx`**
+- [x] **Step 7: Integrasikan tab ke `GrowthEngineCenter.tsx`**
 
 Di `frontend-next/src/app/admin/(dashboard)/growth-engine/GrowthEngineCenter.tsx`:
 
@@ -4050,7 +4050,7 @@ projectStatuses: ProjectSourceOutcome[];
 
 **Catatan:** ikon tab "proyek" — `Radar` sudah dipakai tab radar. Pakai ikon lain, mis. `HardHat` dari `lucide-react` (pastikan ada di versi `lucide-react@0.451.0`; kalau tak ada, pakai `Construction` atau `Building2`).
 
-- [ ] **Step 8: Muat data awal di `page.tsx`**
+- [x] **Step 8: Muat data awal di `page.tsx`**
 
 Di `frontend-next/src/app/admin/(dashboard)/growth-engine/page.tsx`, tambahkan import dan pemanggilan:
 
@@ -4079,19 +4079,19 @@ Lalu teruskan ke `<GrowthEngineCenter ... />`.
 
 **Penting:** `getWatches()` dsb. memakai `adminFetch` (server-only) — `page.tsx` adalah Server Component, jadi ini benar. Jangan pakai `projectMonitorClient.ts` di sini.
 
-- [ ] **Step 9: Jalankan lint & typecheck frontend**
+- [x] **Step 9: Jalankan lint & typecheck frontend**
 
 Run: `cd frontend-next && npm run lint`
 Expected: tidak ada error pada berkas baru.
 
-- [ ] **Step 10: Build frontend**
+- [x] **Step 10: Build frontend**
 
 Run: `cd frontend-next && npm run build`
 Expected: build sukses.
 
 **Penting (dari pengalaman proyek ini):** jangan jalankan `next build` paralel (2+ proses) — muncul "Another next build process is already running". Jalankan satu per satu.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add frontend-next/src/lib/projectMonitorResources.ts frontend-next/src/lib/projectMonitorApi.ts frontend-next/src/lib/projectMonitorClient.ts "frontend-next/src/app/admin/(dashboard)/growth-engine"
@@ -4123,7 +4123,7 @@ git commit -m "feat(project-monitor): tambah tab Pantau Proyek di Growth Engine"
 
 **Aturan:** jeda **≥ 20 detik** antar permintaan ke host yang sama. Threads & Instagram sama-sama di belakang Meta — jeda dihitung per host, bukan per platform. Jeda diterapkan di dalam discovery (bukan di scheduler) supaya pemanggilan manual juga aman.
 
-- [ ] **Step 1: Tulis test failing untuk validasi cron**
+- [x] **Step 1: Tulis test failing untuk validasi cron**
 
 Buat `backend/tests/projectMonitor/scheduler.test.ts`:
 
@@ -4153,12 +4153,12 @@ describe("isValidProjectCron", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/scheduler.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/scheduler'"
 
-- [ ] **Step 3: Implementasikan `scheduler.ts`**
+- [x] **Step 3: Implementasikan `scheduler.ts`**
 
 Buat `backend/src/services/projectMonitor/scheduler.ts`:
 
@@ -4341,12 +4341,12 @@ export async function reloadAllProjectWatchTasks(): Promise<void> {
 }
 ```
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/scheduler.test.ts`
 Expected: PASS (4 test)
 
-- [ ] **Step 5: Daftarkan scheduler saat boot**
+- [x] **Step 5: Daftarkan scheduler saat boot**
 
 Di `backend/src/index.ts`, tambahkan import & pemanggilan. Cari pola yang sudah ada:
 
@@ -4389,12 +4389,12 @@ export function stopAllProjectWatchTasks(): void {
 }
 ```
 
-- [ ] **Step 6: Jalankan typecheck & test backend**
+- [x] **Step 6: Jalankan typecheck & test backend**
 
 Run: `cd backend && npm run typecheck && npx vitest run tests/projectMonitor`
 Expected: tidak ada error; semua test PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/scheduler.ts backend/src/index.ts backend/tests/projectMonitor/scheduler.test.ts
@@ -4415,7 +4415,7 @@ git commit -m "feat(project-monitor): tambah scheduler harian pantauan proyek"
 
 ---
 
-- [ ] **Step 1: Finalisasi skrip probe**
+- [x] **Step 1: Finalisasi skrip probe**
 
 Ganti isi `backend/scripts/probe-project-sources.ts` dengan versi lengkap:
 
@@ -4495,7 +4495,7 @@ Expected: exit 0, "Semua sumber aktif normal.", dan minimal beberapa signal terc
 
 Kalau exit 1, perbaiki sumber yang bermasalah **sebelum** lanjut. Kalau `THREADS`/`INSTAGRAM` gagal, kemungkinan markup Meta berubah — perbarui parser di Task 3/4.
 
-- [ ] **Step 3: Tulis test e2e yang mengunci perilaku utama**
+- [x] **Step 3: Tulis test e2e yang mengunci perilaku utama**
 
 Buat `backend/tests/projectMonitor/e2e.test.ts`:
 
@@ -4577,17 +4577,17 @@ describe("alur pantauan proyek end-to-end", () => {
 });
 ```
 
-- [ ] **Step 4: Jalankan seluruh test projectMonitor**
+- [x] **Step 4: Jalankan seluruh test projectMonitor**
 
 Run: `cd backend && npx vitest run tests/projectMonitor`
 Expected: PASS (semua test).
 
-- [ ] **Step 5: Jalankan seluruh test backend**
+- [x] **Step 5: Jalankan seluruh test backend**
 
 Run: `cd backend && npx vitest run`
 Expected: PASS. Bila ada test lama yang gagal, **baseline-diff** dulu (git stash) sebelum menyalahkan perubahan sendiri.
 
-- [ ] **Step 6: Jalankan lint & typecheck seluruh repo**
+- [x] **Step 6: Jalankan lint & typecheck seluruh repo**
 
 Run: `npm run lint && npm run typecheck` (dari root)
 Expected: tidak ada error.
@@ -4604,7 +4604,7 @@ Expected: tidak ada error.
 
 **Penting (dari pengalaman proyek ini):** halaman admin tak akan hidrasi di browser automation kalau tab tak terlihat (`document.visibilityState === "hidden"`). Saat menguji lewat browser automation, panggil `Page.bringToFront` lebih dulu. Badge realtime di Growth Engine sering salah tampil "Terputus" bila tab tak terlihat — itu artefak pengujian, bukan bug aplikasi.
 
-- [ ] **Step 8: Update dokumentasi modul**
+- [x] **Step 8: Update dokumentasi modul**
 
 Tambahkan bagian baru ke `docs/SOCIAL_MEDIA_MODULE.md` (atau buat `docs/PANTAU-PROYEK.md` bila lebih rapi) yang menjelaskan:
 - Apa itu Pantau Proyek & bedanya dari Social Radar.
@@ -4612,7 +4612,7 @@ Tambahkan bagian baru ke `docs/SOCIAL_MEDIA_MODULE.md` (atau buat `docs/PANTAU-P
 - Aturan deteksi "sedang membangun" (peran, skor, ambang).
 - Aturan kontak (hanya bio + externalUrl).
 
-- [ ] **Step 9: Commit akhir**
+- [x] **Step 9: Commit akhir**
 
 ```bash
 git add backend/scripts/probe-project-sources.ts backend/tests/projectMonitor/e2e.test.ts docs/
@@ -4648,7 +4648,7 @@ git commit -m "test(project-monitor): tambah probe regresi sumber dan verifikasi
 
 **Mengapa Socket.IO:** siklus pantauan bisa berjalan beberapa detik (browser + jaringan). Admin perlu tahu prosesnya jalan, tak perlu reload manual. Room `growth-engine` sudah ada & dipakai Growth Engine — reuse, jangan buat room baru.
 
-- [ ] **Step 1: Tulis test failing untuk retensi**
+- [x] **Step 1: Tulis test failing untuk retensi**
 
 Buat `backend/tests/projectMonitor/retention.test.ts`:
 
@@ -4714,12 +4714,12 @@ describe("purgeStaleSignals", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+- [x] **Step 2: Jalankan test untuk memastikan gagal**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/retention.test.ts`
 Expected: FAIL dengan "Cannot find module '@/services/projectMonitor/retention.service'"
 
-- [ ] **Step 3: Implementasikan `retention.service.ts`**
+- [x] **Step 3: Implementasikan `retention.service.ts`**
 
 Buat `backend/src/services/projectMonitor/retention.service.ts`:
 
@@ -4767,12 +4767,12 @@ export async function purgeStaleSignals(): Promise<{ deleted: number }> {
 }
 ```
 
-- [ ] **Step 4: Jalankan test untuk memastikan lulus**
+- [x] **Step 4: Jalankan test untuk memastikan lulus**
 
 Run: `cd backend && npx vitest run tests/projectMonitor/retention.test.ts`
 Expected: PASS (2 test)
 
-- [ ] **Step 5: Panggil retensi dari scheduler**
+- [x] **Step 5: Panggil retensi dari scheduler**
 
 Di `backend/src/services/projectMonitor/scheduler.ts`, tambahkan import:
 
@@ -4792,7 +4792,7 @@ Dan di `runProjectWatch`, setelah `persistDiscoveredItems`:
 
 **Catatan:** pemanggilan retensi di dalam `runProjectWatch` berarti pemanggilan manual dari panel juga memicu retensi. Itu desirable — satu jalur, satu perilaku.
 
-- [ ] **Step 6: Tambahkan event Socket.IO**
+- [x] **Step 6: Tambahkan event Socket.IO**
 
 Di `backend/src/lib/socket.ts`, cari pola emit ke room Growth Engine yang sudah ada (grep `GROWTH_ENGINE_ROOM`), lalu tambahkan fungsi berikut — **pakai event yang sudah ada** (`GROWTH_ENGINE_PROGRESS_EVENT`), bukan event baru:
 
@@ -4823,7 +4823,7 @@ export function emitProjectMonitorProgress(payload: {
 
 **Catatan:** `GROWTH_ENGINE_ROOM` diimpor dari `@/services/socialRadar/constants` (file itu sengaja dipisah supaya `lib/socket.ts` & `radar.service.ts` tak saling mengimpor — lihat komentar di berkas itu).
 
-- [ ] **Step 7: Pancarkan progres dari controller**
+- [x] **Step 7: Pancarkan progres dari controller**
 
 Di `backend/src/controllers/projectMonitor.controller.ts`, tambahkan import dan emit pada `runWatch`:
 
@@ -4855,7 +4855,7 @@ Dan emit **setelah** persistensi:
   });
 ```
 
-- [ ] **Step 8: Dengarkan event di frontend**
+- [x] **Step 8: Dengarkan event di frontend**
 
 Di `frontend-next/src/lib/projectMonitorResources.ts`, tambahkan:
 
@@ -4934,7 +4934,7 @@ useGrowthEngineSocket(handleSocketProgress);
 
 Tipe `GrowthEngineProgress` di `@/lib/growthEngineSocket.ts` sudah punya field `phase: string` — jadi payload `project-watch-*` cocok tanpa perubahan tipe. Tambahkan field opsional `watchId`, `watchName`, `signalCount`, `leadCount` ke `GrowthEngineProgress` bila belum ada.
 
-- [ ] **Step 9: Jalankan typecheck & test**
+- [x] **Step 9: Jalankan typecheck & test**
 
 Run: `cd backend && npm run typecheck && npx vitest run tests/projectMonitor`
 Expected: tidak ada error; semua test PASS.
@@ -4942,7 +4942,7 @@ Expected: tidak ada error; semua test PASS.
 Run: `cd frontend-next && npm run lint`
 Expected: tidak ada error.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/src/services/projectMonitor/retention.service.ts backend/src/services/projectMonitor/scheduler.ts backend/src/lib/socket.ts backend/src/controllers/projectMonitor.controller.ts backend/tests/projectMonitor/retention.test.ts frontend-next/src/lib/projectMonitorResources.ts "frontend-next/src/app/admin/(dashboard)/growth-engine/components/ProjectWatchPanel.tsx"

@@ -17,6 +17,7 @@ import { collectSourceOutcomes } from "@/services/projectMonitor/discovery";
 import { persistDiscoveredItems, type PersistResult } from "@/services/projectMonitor/service";
 import { purgeStaleSignals } from "@/services/projectMonitor/retention.service";
 import { deriveTags } from "@/services/projectMonitor/signals";
+import { emitProjectMonitorProgress } from "@/lib/socket";
 import type { ProjectSourceOutcome } from "@/services/projectMonitor/types";
 
 /** Task cron yang sedang aktif, kunci = watchId. */
@@ -81,6 +82,13 @@ export async function runProjectWatch(
     ? (watch.instagramHandles as string[])
     : [];
 
+  emitProjectMonitorProgress({
+    phase: "project-watch-started",
+    watchId: watch.id,
+    watchName: watch.name,
+    message: "Pencarian orang yang sedang membangun dimulai.",
+  });
+
   const { items, outcomes } = await collectSourceOutcomes({
     keyword: watch.keyword,
     tags,
@@ -112,6 +120,15 @@ export async function runProjectWatch(
   // supaya signal yang baru saja ditemukan tak terhapus.
   await purgeStaleSignals().catch((error) => {
     logger.warn(`[project-monitor] Pembersihan signal lama gagal:`, error);
+  });
+
+  emitProjectMonitorProgress({
+    phase: "project-watch-finished",
+    watchId: watch.id,
+    watchName: watch.name,
+    signalCount: persist.signalCreated,
+    leadCount: persist.leadCreated,
+    message: `${persist.signalCreated} signal baru, ${persist.leadCreated} prospek baru`,
   });
 
   return {

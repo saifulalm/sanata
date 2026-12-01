@@ -12,7 +12,7 @@ import { redis } from "@/lib/redis";
 import { env } from "@/config/env";
 import { createCorsOriginDelegate } from "@/config/cors";
 import { logger } from "@/lib/logger";
-import { GROWTH_ENGINE_ROOM } from "@/services/socialRadar/constants";
+import { GROWTH_ENGINE_ROOM, GROWTH_ENGINE_PROGRESS_EVENT } from "@/services/socialRadar/constants";
 import { MARKETING_CHAT_ROOM } from "@/services/marketingChat/constants";
 
 // Types
@@ -769,6 +769,31 @@ export function isUserOnline(userId: string): boolean {
 export function broadcastToProject(rabId: string, event: string, data: any) {
   if (!io) return;
   io.to(`project:${rabId}`).emit(event, data);
+}
+
+/**
+ * Memancarkan progres pantauan proyek ke room Growth Engine.
+ *
+ * Memakai event `growth-engine:progress` yang SAMA dengan broadcast,
+ * dengan `phase` berbeda — supaya frontend tak perlu listener
+ * Socket.IO baru (hook `useGrowthEngineSocket` sudah mendaftarkan
+ * listener untuk event itu).
+ *
+ * `getIO()` bisa `null` bila socket belum di-init — itu kondisi normal
+ * saat boot, bukan error.
+ */
+export function emitProjectMonitorProgress(payload: {
+  phase: "project-watch-started" | "project-watch-finished";
+  watchId?: string;
+  watchName?: string;
+  message?: string;
+  signalCount?: number;
+  leadCount?: number;
+}): void {
+  const io = getIO();
+  if (!io) return;
+
+  io.to(GROWTH_ENGINE_ROOM).emit(GROWTH_ENGINE_PROGRESS_EVENT, payload);
 }
 
 /**

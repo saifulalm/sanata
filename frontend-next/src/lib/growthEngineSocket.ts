@@ -44,6 +44,14 @@ export interface GrowthEngineProgress {
   keyword?: string;
   platforms?: string[];
   message?: string;
+  /** Id pantauan proyek (untuk event `project-watch-*`). */
+  watchId?: string;
+  /** Nama pantauan proyek (untuk event `project-watch-*`). */
+  watchName?: string;
+  /** Jumlah signal baru yang ditemukan (untuk event `project-watch-*`). */
+  signalCount?: number;
+  /** Jumlah prospek baru yang dibuat (untuk event `project-watch-*`). */
+  leadCount?: number;
 }
 
 /**

@@ -146,6 +146,37 @@ export function projectIntentLabel(label: ProjectIntentLabel): string {
   }
 }
 
+/**
+ * Event Socket.IO progres pantauan proyek.
+ *
+ * Backend memancarkan progres PANTUAN PROYEK memakai event yang SAMA
+ * dengan broadcast Growth Engine (`growth-engine:progress`) dengan
+ * `phase` berbeda — `project-watch-started` & `project-watch-finished`.
+ *
+ * Konstanta ini dipakai frontend sebagai penanda fase — bukan sebagai
+ * nama event Socket.IO.
+ */
+export const PROJECT_MONITOR_PROGRESS_PHASES = {
+  started: "project-watch-started",
+  finished: "project-watch-finished",
+} as const;
+
+/**
+ * Bentuk payload event progres pantauan proyek.
+ *
+ * Setara dengan `GrowthEngineProgress` — field tambahan pantauan
+ * proyek (`watchId`, `watchName`, `signalCount`, `leadCount`) sudah
+ * ada di tipe itu, jadi tak ada tipe duplikat.
+ */
+export interface ProjectMonitorProgress {
+  phase: string;
+  watchId?: string;
+  watchName?: string;
+  message?: string;
+  signalCount?: number;
+  leadCount?: number;
+}
+
 /** Body pembuatan pantauan. */
 export interface ProjectWatchInput {
   name: string;
