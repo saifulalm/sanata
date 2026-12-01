@@ -7,6 +7,7 @@
  */
 
 import { Request, Response } from "express";
+import { Prisma } from "@prisma/client";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { ApiError } from "@/utils/ApiError";
 import { recordAudit } from "@/services/auditLog.service";
@@ -221,9 +222,25 @@ export const promoteProjectSignal = asyncHandler(async (req: Request, res: Respo
 /**
  * GET /api/project-monitor/sources/status
  *
- * Status tiap sumber — termasuk yang ditolak robots.txt.
+ * Status tiap sumber — termasuk yang ditolak robots.txt DAN yang aktif.
+ *
+ * Sumber aktif diambil dari `ProjectWatch.lastOutcomes` (run terakhir),
+ * lalu digabung dengan daftar sumber yang diblokir. Sumber aktif yang
+ * belum pernah dijalankan tampil dengan status "BELUM_DIJALANKAN" —
+ * bukan "0 hasil" yang menyesatkan.
  */
 export const listSourceStatus = asyncHandler(async (_req: Request, res: Response) => {
-  const { blockedOutcomes } = await import("@/services/projectMonitor/discovery/blocked");
-  res.json({ success: true, data: blockedOutcomes() });
+  const { mergeSourceOutcomes } = await import("@/services/projectMonitor/sourceStatus");
+
+  // Ambil outcome run terakhir dari seluruh pantauan. Watch terbaru
+  // yang punya outcome menang — itu run paling baru.
+  const watches = await prisma.projectWatch.findMany({
+    where: { lastOutcomes: { not: Prisma.DbNull } },
+    select: { lastOutcomes: true, lastRunAt: true },
+    orderBy: { lastRunAt: "desc" },
+  });
+
+  const merged = mergeSourceOutcomes(watches[0]?.lastOutcomes ?? null);
+
+  res.json({ success: true, data: merged });
 });

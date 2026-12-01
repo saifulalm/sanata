@@ -61,6 +61,13 @@ const statuses: ProjectSourceOutcome[] = [
     itemCount: 12,
   },
   {
+    label: "Instagram (profil & komentar)",
+    platform: "INSTAGRAM",
+    status: "BELUM_DIJALANKAN",
+    itemCount: 0,
+    message: "Sumber ini belum pernah dijalankan.",
+  },
+  {
     label: "Facebook (pencarian & grup)",
     platform: "FACEBOOK",
     status: "TIDAK_DIIZINKAN",
@@ -105,6 +112,34 @@ describe("ProjectWatchPanel", () => {
     // Alasan penolakan tampil — admin tahu kenapa sumber tak dipakai,
     // bukan sekadar melihat "0 item".
     expect(screen.getAllByText(/robots.txt/).length).toBeGreaterThan(0);
+  });
+
+  it(" menampilkan sumber AKTIF beserta jumlah itemnya", () => {
+    render(
+      <ProjectWatchPanel
+        initialWatches={watches}
+        initialSignals={signals}
+        initialStatuses={statuses}
+      />
+    );
+    // Spec §10.2: kartu per sumber — sumber yang hidup wajib tampil
+    // dengan jumlah itemnya, bukan hanya sumber yang diblokir.
+    expect(screen.getByText("Threads #bangunrumah")).toBeTruthy();
+    expect(screen.getByText("12 item")).toBeTruthy();
+  });
+
+  it(" membedakan sumber yang belum pernah dijalankan dari sumber mati", () => {
+    render(
+      <ProjectWatchPanel
+        initialWatches={watches}
+        initialSignals={signals}
+        initialStatuses={statuses}
+      />
+    );
+    // "Belum Dijalankan" tak boleh tampil sebagai "Gagal" — admin akan
+    // mencari masalah yang tak ada.
+    expect(screen.getByText("Belum Dijalankan")).toBeTruthy();
+    expect(screen.queryByText("Gagal")).toBeNull();
   });
 
   it(" menampilkan pesan kosong saat tak ada signal", () => {

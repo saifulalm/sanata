@@ -4488,12 +4488,14 @@ main().catch((error) => {
 });
 ```
 
-- [ ] **Step 2: Jalankan probe**
+- [x] **Step 2: Jalankan probe**
 
 Run: `cd backend && npx tsx scripts/probe-project-sources.ts "bangun rumah"`
 Expected: exit 0, "Semua sumber aktif normal.", dan minimal beberapa signal tercetak.
 
 Kalau exit 1, perbaiki sumber yang bermasalah **sebelum** lanjut. Kalau `THREADS`/`INSTAGRAM` gagal, kemungkinan markup Meta berubah — perbarui parser di Task 3/4.
+
+**Hasil nyata (2026-12-01):** EXIT=0 — 7 sumber aktif OK (Threads 2, Instagram 2, BING_NEWS 10, MASTODON_TAG 8, TELEGRAM_CHANNEL 8, YOUTUBE_CHANNEL 8, RSS_FEED 8), 258 item mentah, 13 signal, 5 sumber diblokir tampil eksplisit.
 
 - [x] **Step 3: Tulis test e2e yang mengunci perilaku utama**
 
@@ -4594,7 +4596,7 @@ Expected: tidak ada error.
 
 **Penting (dari pengalaman proyek ini):** di Windows, jalankan test **satu file per satu** kalau muncul "Zone Allocation failed" / "cannot allocate memory" — itu limit paging file Windows, bukan bug kode. Jalankan `npx vitest run tests/projectMonitor` (satu direktori) sudah cukup.
 
-- [ ] **Step 7: Verifikasi manual di browser**
+- [x] **Step 7: Verifikasi manual di browser**
 
 1. Jalankan backend (`npm run dev --workspace backend`) & frontend (`npm run dev --workspace frontend-next`).
 2. Buka `http://localhost:5001/admin/growth-engine`, login sebagai admin.
@@ -4603,6 +4605,8 @@ Expected: tidak ada error.
 5. Pastikan tabel signal menampilkan kolom peran, skor, lokasi, kontak.
 
 **Penting (dari pengalaman proyek ini):** halaman admin tak akan hidrasi di browser automation kalau tab tak terlihat (`document.visibilityState === "hidden"`). Saat menguji lewat browser automation, panggil `Page.bringToFront` lebih dulu. Badge realtime di Growth Engine sering salah tampil "Terputus" bila tab tak terlihat — itu artefak pengujian, bukan bug aplikasi.
+
+**Hasil nyata (2026-12-01):** panel menampilkan 12 kartu sumber — Threads `NORMAL 1 item`, Instagram `NORMAL 1 item`, 5 sumber open `BELUM DIJALANKAN`, 5 sumber diblokir (`TIDAK_DIIZINKAN` / `BELUM TERSEDIA`) lengkap alasannya. Tabel "Orang yang Sedang Membangun" menampilkan kolom ORANG/PERAN/BUKTI/SKOR/LOKASI/KONTAK/AKSI dengan @sarhid17 (skor 65, Prospek Panas) & @rumahsimple (skor 25, Diskusi Umum).
 
 - [x] **Step 8: Update dokumentasi modul**
 

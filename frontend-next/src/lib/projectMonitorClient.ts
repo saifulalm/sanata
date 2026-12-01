@@ -17,6 +17,7 @@ import { adminFetch } from "@/lib/adminApi.client";
 import {
   buildWatchPayload,
   type ProjectSignalView,
+  type ProjectSourceOutcome,
   type ProjectWatchInput,
 } from "@/lib/projectMonitorResources";
 
@@ -85,5 +86,19 @@ export async function fetchSignals(params?: {
 /** Daftar pantauan (browser). */
 export async function fetchWatches() {
   const res = await adminFetch<{ data: unknown }>("/project-monitor/watches");
+  return res.data;
+}
+
+/**
+ * Status tiap sumber (browser).
+ *
+ * Dipakai setelah menjalankan pantauan — supaya panel "Status Sumber"
+ * langsung menampilkan status terbaru (Threads/Instagram aktif) tanpa
+ * perlu reload halaman.
+ */
+export async function fetchSourceStatus(): Promise<ProjectSourceOutcome[]> {
+  const res = await adminFetch<{ data: ProjectSourceOutcome[] }>(
+    "/project-monitor/sources/status"
+  );
   return res.data;
 }

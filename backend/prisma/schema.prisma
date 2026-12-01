@@ -942,6 +942,13 @@ model ProjectWatch {
   lastStatus      String?
   lastMessage     String?
   lastSignalCount Int?
+  /// Outcome tiap sumber dari run terakhir (JSON).
+  ///
+  /// Disimpan supaya panel admin bisa menampilkan status sumber AKTIF
+  /// (Threads/Instagram) — bukan hanya sumber yang diblokir robots.txt.
+  /// Tanpa kolom ini, admin tak pernah tahu sumber utama modul ini
+  /// sehat atau mati.
+  lastOutcomes Json?
   nextRunAt       DateTime?
 
   createdById String?

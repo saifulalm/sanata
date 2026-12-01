@@ -113,6 +113,10 @@ export async function runProjectWatch(
       lastStatus: status,
       lastMessage: `${persist.signalCreated} signal baru, ${persist.leadCreated} prospek baru`,
       lastSignalCount: persist.signalCreated,
+      // Outcome tiap sumber disimpan supaya panel admin bisa menampilkan
+      // status sumber AKTIF (Threads/Instagram) — bukan hanya sumber
+      // yang diblokir robots.txt.
+      lastOutcomes: outcomes as unknown as object,
     },
   });
 

@@ -85,6 +85,7 @@ Berkas pendukung:
 | `hostThrottle.ts` | Gerbang jeda ≥20 detik per **pemilik host** (Meta). |
 | `scheduler.ts` | Cron harian via `node-cron`, `noOverlap: true`. |
 | `retention.service.ts` | Pembersihan signal lama. |
+| `sourceStatus.ts` | Menyatukan outcome run terakhir + sumber yang diblokir untuk panel "Status Sumber". |
 
 ---
 
@@ -270,7 +271,7 @@ Semua endpoint di bawah `/api/project-monitor`.
 | `POST` | `/watches/:id/run` | Jalankan satu siklus pantauan sekarang. |
 | `GET` | `/signals` | Daftar signal (filter: `platform`, `role`, `intentLabel`, `limit`, `offset`). |
 | `POST` | `/signals/:id/promote` | Jadikan signal prospek (`ScrapedLeadProfile`). |
-| `GET` | `/sources/status` | Status tiap sumber — termasuk yang ditolak robots.txt. |
+| `GET` | `/sources/status` | Status tiap sumber — aktif **dan** yang ditolak robots.txt. |
 
 Bentuk respons `POST /watches/:id/run`:
 
@@ -297,8 +298,13 @@ Bentuk respons `POST /watches/:id/run`:
 
 Tiga bagian:
 
-1. **Status Sumber** — kartu per sumber. Sumber yang ditolak menampilkan
+1. **Status Sumber** — kartu per sumber, **aktif maupun yang ditolak**.
+   Sumber aktif menampilkan status & jumlah item dari run terakhir
+   (mis. `Threads #bangunrumah ✅ 1`). Sumber yang ditolak menampilkan
    alasannya (`robots.txt`), bukan disembunyikan sebagai "0 item".
+   Sumber aktif yang belum pernah dijalankan tampil sebagai
+   `BELUM_DIJALANKAN` — dibedakan dari "Gagal" supaya admin tak
+   mencari masalah yang tak ada.
 2. **Pantauan** — daftar konfigurasi + tombol **Jalankan** & hapus.
 3. **Orang yang Sedang Membangun** — tabel signal: orang, peran, bukti (kanal +
    kutipan), skor, lokasi, kontak, tombol **Jadikan Prospek**.

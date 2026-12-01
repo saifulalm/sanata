@@ -32,7 +32,7 @@ import {
   type ProjectSourceOutcome,
   type ProjectWatchRecord,
 } from "@/lib/projectMonitorResources";
-import { deleteWatch, fetchSignals, promoteSignal, runWatch } from "@/lib/projectMonitorClient";
+import { deleteWatch, fetchSignals, fetchSourceStatus, promoteSignal, runWatch } from "@/lib/projectMonitorClient";
 import { useGrowthEngineSocket, type GrowthEngineProgress } from "@/lib/growthEngineSocket";
 
 /** Props panel. */
@@ -47,7 +47,7 @@ export function ProjectWatchPanel({
 }) {
   const [watches, setWatches] = useState<ProjectWatchRecord[]>(initialWatches);
   const [signals, setSignals] = useState<ProjectSignalView[]>(initialSignals);
-  const [statuses] = useState<ProjectSourceOutcome[]>(initialStatuses);
+  const [statuses, setStatuses] = useState<ProjectSourceOutcome[]>(initialStatuses);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -84,6 +84,10 @@ export function ProjectWatchPanel({
         // path relatif tanpa header auth dijawab 401).
         const fresh = await fetchSignals({ limit: 50 });
         setSignals(fresh);
+        // Status sumber juga berubah setelah run — sumber aktif kini
+        // punya jumlah item nyata, bukan "Belum Dijalankan".
+        const freshStatuses = await fetchSourceStatus();
+        setStatuses(freshStatuses);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Gagal menjalankan pantauan.");
       }

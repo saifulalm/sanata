@@ -11,6 +11,7 @@ export type ProjectSourceStatus =
   | "GAGAL_SUNYI"
   | "TIDAK_DIIZINKAN"
   | "TIDAK_TERSEDIA"
+  | "BELUM_DIJALANKAN"
   | "ERROR";
 
 /** Peran orang yang terdeteksi. */
@@ -83,6 +84,8 @@ export function projectStatusLabel(status: ProjectSourceStatus): string {
       return "Tidak Diizinkan";
     case "TIDAK_TERSEDIA":
       return "Belum Tersedia";
+    case "BELUM_DIJALANKAN":
+      return "Belum Dijalankan";
     default:
       return "Gagal";
   }
@@ -100,6 +103,8 @@ export function projectStatusBadge(
     case "TIDAK_DIIZINKAN":
       return "info";
     case "TIDAK_TERSEDIA":
+      return "neutral";
+    case "BELUM_DIJALANKAN":
       return "neutral";
     default:
       return "danger";

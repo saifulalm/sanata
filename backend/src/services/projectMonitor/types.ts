@@ -7,12 +7,19 @@ import type { LeadIntent } from "@/services/socialRadar/LeadProfileEnricher";
  * deteksi sinyal (Task 1) sampai lapisan penyimpanan prospek (Task 7).
  */
 
-/** Status pengambilan data dari satu sumber penemuan (Threads, Instagram, dsb). */
+/**
+ * Status pengambilan data dari satu sumber penemuan (Threads, Instagram, dsb).
+ *
+ * `BELUM_DIJALANKAN` berarti sumbernya belum pernah dijalankan — bukan
+ * sumbernya gagal. Status ini dipakai supaya panel admin bisa
+ * membedakan "belum ada siklus" dari "sumber mati".
+ */
 export type ProjectSourceStatus =
   | "OK"
   | "GAGAL_SUNYI"
   | "TIDAK_DIIZINKAN"
   | "TIDAK_TERSEDIA"
+  | "BELUM_DIJALANKAN"
   | "ERROR";
 
 /** Peran orang yang sedang membangun, menurut jenis framanya. */
