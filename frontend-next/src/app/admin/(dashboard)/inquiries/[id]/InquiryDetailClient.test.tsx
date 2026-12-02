@@ -15,8 +15,9 @@ import userEvent from "@testing-library/user-event";
  * satu-satunya yang bisa ditangkap di dalamnya.
  */
 
-const { adminFetch, toast, refresh } = vi.hoisted(() => ({
+const { adminFetch, formatAdminError, toast, refresh } = vi.hoisted(() => ({
   adminFetch: vi.fn(),
+  formatAdminError: vi.fn(),
   toast: vi.fn(),
   refresh: vi.fn(),
 }));
@@ -36,6 +37,7 @@ const inquiryFixture = {
 
 vi.mock("@/lib/adminApi.client", () => ({
   adminFetch: (path: string, init?: RequestInit) => adminFetch(path, init),
+  formatAdminError: (err: unknown, fallback: string) => formatAdminError(err, fallback),
 }));
 
 vi.mock("@/components/admin/ToastProviderWrapper", () => ({
@@ -53,7 +55,14 @@ describe("InquiryDetailClient", () => {
     adminFetch.mockReset();
     toast.mockReset();
     refresh.mockReset();
+    formatAdminError.mockReset();
     adminFetch.mockResolvedValue({ success: true, data: inquiryFixture });
+    // Mengembalikan pesan server apa adanya supaya test bisa membedakan
+    // "toast memakai formatAdminError" dari "toast memakai pesan bawaan".
+    formatAdminError.mockImplementation(
+      (err: unknown, fallback: string) =>
+        err instanceof Error && err.message ? `Server: ${err.message}` : fallback
+    );
   });
 
   test("menampilkan isi pesan lengkap dan data pengirim", () => {
@@ -69,6 +78,29 @@ describe("InquiryDetailClient", () => {
 
     expect(screen.getByRole("button", { name: /dihubungi/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /ditutup/i })).toBeTruthy();
+  });
+
+  test("menampilkan persetujuan komunikasi marketing saat pengirim menyetujui", () => {
+    render(<InquiryDetailClient inquiry={inquiryFixture} />);
+
+    expect(screen.getByText("Persetujuan Komunikasi Marketing")).toBeTruthy();
+    expect(screen.getByText("Ya")).toBeTruthy();
+  });
+
+  test("menampilkan persetujuan komunikasi marketing saat pengirim menolak", () => {
+    render(
+      <InquiryDetailClient inquiry={{ ...inquiryFixture, marketingConsent: false }} />
+    );
+
+    expect(screen.getByText("Persetujuan Komunikasi Marketing")).toBeTruthy();
+    expect(screen.getByText("Tidak")).toBeTruthy();
+  });
+
+  test("menampilkan label kanal dalam bahasa Indonesia, bukan enum mentah", () => {
+    render(<InquiryDetailClient inquiry={inquiryFixture} />);
+
+    expect(screen.getByText("WhatsApp")).toBeTruthy();
+    expect(screen.queryByText("WHATSAPP")).toBeNull();
   });
 
   test("ubah status memanggil PATCH /inquiries/:id/status lalu menampilkan toast sukses", async () => {
@@ -95,16 +127,23 @@ describe("InquiryDetailClient", () => {
     );
   });
 
-  test("gagal mengubah status → toast error dan status tidak berubah", async () => {
+  test("gagal mengubah status → toast memuat pesan dari formatAdminError dan status tidak berubah", async () => {
     const user = userEvent.setup();
-    adminFetch.mockRejectedValueOnce(new Error("boom"));
+    adminFetch.mockRejectedValueOnce(new Error("Validation failed"));
     render(<InquiryDetailClient inquiry={inquiryFixture} />);
 
     await user.click(screen.getByRole("button", { name: /dihubungi/i }));
 
+    // Pesan server harus diteruskan ke admin lewat formatAdminError.
+    await waitFor(() =>
+      expect(formatAdminError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.stringContaining("Gagal")
+      )
+    );
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.stringContaining("Gagal"),
+        "Server: Validation failed",
         "error"
       )
     );

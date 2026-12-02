@@ -3,11 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Clock, Mail, MessageSquareReply, Phone, Tag } from "lucide-react";
-import { adminFetch } from "@/lib/adminApi.client";
+import {
+  ArrowLeft,
+  Clock,
+  Mail,
+  MessageSquareReply,
+  Phone,
+  ShieldCheck,
+  Tag,
+} from "lucide-react";
+import { adminFetch, formatAdminError } from "@/lib/adminApi.client";
 import { useToast } from "@/components/admin/ToastProviderWrapper";
 import { Badge, PageHeader, Panel } from "@/components/admin/ui";
 import { formatDateTime } from "@/lib/format";
+import { CHANNEL_LABELS } from "@/app/admin/(dashboard)/broadcasts/broadcastMeta";
 import type { Inquiry } from "@/lib/adminResources";
 
 const STATUS_META: Record<
@@ -18,6 +27,31 @@ const STATUS_META: Record<
   CONTACTED: { label: "Dihubungi", tone: "warning" },
   CLOSED: { label: "Ditutup", tone: "neutral" },
 };
+
+/**
+ * Label kanal pilihan.
+ *
+ * Nilai enum dari backend ("WHATSAPP") tidak pernah ditampilkan mentah —
+ * admin melihat nama produk ("WhatsApp"). Peta label yang sama sudah dipakai
+ * panel Broadcast, jadi cukup satu sumber kebenaran di repo ini.
+ */
+function channelLabel(channel: Inquiry["preferredChannel"]): string {
+  if (!channel) return "-";
+  return CHANNEL_LABELS[channel] ?? channel;
+}
+
+/**
+ * Persetujuan komunikasi marketing.
+ *
+ * Field ini menentukan apakah pengirim boleh dihubungi ulang untuk promosi,
+ * jadi harus kelihatan di halaman detail. `undefined` berarti data lama yang
+ * tak pernah menyimpan persetujuan — ditampilkan sebagai "-", bukan "Tidak",
+ * supaya admin tak salah paham bahwa pengirim menolak.
+ */
+function consentLabel(consent: boolean | undefined): string {
+  if (consent === undefined) return "-";
+  return consent ? "Ya" : "Tidak";
+}
 
 /**
  * Detail inquiry.
@@ -44,8 +78,10 @@ export function InquiryDetailClient({ inquiry }: { inquiry: Inquiry }) {
       setStatus(next);
       toast(`Status pesan diubah menjadi "${STATUS_META[next].label}"`, "success");
       router.refresh();
-    } catch {
-      toast("Gagal mengubah status pesan", "error");
+    } catch (err) {
+      // Pesan server (mis. 422 "Validation failed") diteruskan ke admin lewat
+      // formatAdminError, supaya yang tampil bukan teks generik.
+      toast(formatAdminError(err, "Gagal mengubah status pesan"), "error");
     } finally {
       setIsPending(false);
     }
@@ -86,7 +122,15 @@ export function InquiryDetailClient({ inquiry }: { inquiry: Inquiry }) {
           </div>
           <div className="flex items-center gap-2 text-sm text-charcoal-300">
             <Clock size={15} className="shrink-0 text-charcoal-500" />
-            <span>{inquiry.preferredChannel ?? "-"}</span>
+            <span>{channelLabel(inquiry.preferredChannel)}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-charcoal-300">
+            <ShieldCheck size={15} className="shrink-0 text-charcoal-500" />
+            <span>Persetujuan Komunikasi Marketing</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-charcoal-300">
+            <span className="w-[15px] shrink-0" aria-hidden="true" />
+            <span>{consentLabel(inquiry.marketingConsent)}</span>
           </div>
         </dl>
       </Panel>
