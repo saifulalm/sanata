@@ -33,10 +33,6 @@ const getIndexableCatalogEntries = vi.fn(async () => [
 vi.mock("@/lib/seo", () => ({
   getSitemapEntries: () => getSitemapEntries(),
   getIndexableCatalogEntries: () => getIndexableCatalogEntries(),
-  getSeoConfig: async () => ({
-    siteUrl: "https://sanatagroup.id",
-    allowIndexing: true,
-  }),
 }));
 
 import SitemapPage from "./page";
@@ -56,6 +52,17 @@ describe("halaman Peta Situs", () => {
       "/projects/sanata-services",
       "/services/sanata-services",
     ]);
+  });
+
+  test("mengelompokkan tautan di dalam landmark navigasi", async () => {
+    const ui = await SitemapPage();
+    render(ui);
+
+    // Pembaca layar harus bisa mengidentifikasi daftar tautan peta situs
+    // sebagai landmark navigasi, bukan sekadar daftar biasa.
+    const nav = screen.getByRole("navigation", { name: /peta situs/i });
+    expect(nav).toBeTruthy();
+    expect(nav.querySelectorAll("h2").length).toBe(4);
   });
 
   test("entri katalog tanpa nama tetap tampil dengan label slug", async () => {

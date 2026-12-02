@@ -5,7 +5,15 @@ import { getIndexableCatalogEntries, getSitemapEntries } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Peta Situs",
   description: "Daftar seluruh halaman yang tersedia di situs SANATA GROUP.",
+  alternates: { canonical: "/sitemap" },
 };
+
+/**
+ * Cache halaman mengikuti peta XML di `app/sitemap.ts` (1 jam). Isi katalog
+ * dan artikel berubah jauh lebih lambat dari satu jam, jadi tidak perlu
+ * merender ulang tiap permintaan.
+ */
+export const revalidate = 3600;
 
 /**
  * Peta Situs versi HTML.
@@ -87,10 +95,17 @@ export default async function SitemapPage() {
         atas atau tautan di bawah untuk menjelajah situs.
       </p>
 
-      <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <nav
+        aria-label="Peta situs"
+        className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {sections.map((section) => (
           <section key={section.title}>
-            <h2 className="font-accent text-[10px] font-semibold uppercase tracking-[0.22em] text-charcoal-500">
+            {/* Judul seksi memakai `charcoal-200` (#9AA9AD): rasio kontras
+                terhadap latar gelap `.public-theme` (#1A1F22) = 6.85:1, jauh
+                di atas ambang 4.5:1. `charcoal-500` (1.41:1) praktis tak
+                terbaca dan tak boleh dipakai di tema gelap. */}
+            <h2 className="font-accent text-xs font-semibold uppercase tracking-[0.22em] text-charcoal-200">
               {section.title}
             </h2>
             <ul className="mt-3 space-y-2">
@@ -107,7 +122,7 @@ export default async function SitemapPage() {
             </ul>
           </section>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }
