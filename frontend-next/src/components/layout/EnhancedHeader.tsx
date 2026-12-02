@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu,
@@ -70,6 +71,27 @@ const moreNav: NavItem[] = [
   { label: "Gallery", href: "/gallery" },
 ];
 
+/**
+ * Halaman publik yang bisa dicari lewat tombol cari di header.
+ *
+ * Hanya route yang benar-benar ada di `app/(public)` — supaya hasil pencarian
+ * tak pernah membawa pengunjung ke halaman 404.
+ */
+const SEARCHABLE_PAGES: { label: string; href: string }[] = [
+  { label: "About Us", href: "/about" },
+  { label: "Layanan SANATA", href: "/services/sanata" },
+  { label: "Layanan RUMAMESRA", href: "/services/rumamesra" },
+  { label: "Proyek", href: "/projects" },
+  { label: "Proses", href: "/process" },
+  { label: "Karier", href: "/career" },
+  { label: "Journal", href: "/journal" },
+  { label: "Testimonial", href: "/testimonials" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Galeri", href: "/gallery" },
+  { label: "Sektor Klien", href: "/clients" },
+  { label: "Kontak", href: "/contact" },
+];
+
 export function EnhancedHeader({
   logoUrl,
   logoIconUrl,
@@ -84,6 +106,40 @@ export function EnhancedHeader({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const pathname = usePathname();
+  /** Tombol pemicu panel cari — dipakai untuk mengembalikan fokus saat panel ditutup. */
+  const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  /**
+   * Penanda menu aktif.
+   *
+   * Route di bawah path aktif (mis. `/services/rumamesra`) juga ikut aktif
+   * supaya item induk "Our Services" tetap ditandai saat sedang di submenu.
+   */
+  const isActive = (href: string) => {
+    if (!href || !pathname) return false;
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  /** Aktif bila pathname berada di bawah salah satu child (untuk dropdown "Our Services"). */
+  const isActiveGroup = (children?: NavItem[]) =>
+    (children ?? []).some((child) => isActive(child.href ?? ""));
+
+  /** Hasil pencarian: pencocokan label, mengabaikan huruf besar-kecil. */
+  const searchResults = SEARCHABLE_PAGES.filter((page) =>
+    page.label.toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  /** Tutup panel cari dan kembalikan fokus ke tombol pemicunya. */
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery("");
+    searchTriggerRef.current?.focus();
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -92,6 +148,16 @@ export function EnhancedHeader({
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Panel cari bersifat modal, jadi harus bisa ditutup dengan keyboard (Escape).
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeSearch();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [searchOpen]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
@@ -127,11 +193,16 @@ export function EnhancedHeader({
                           openDropdown === item.dropdownKey ? null : (item.dropdownKey ?? null)
                         )
                       }
+                      aria-current={
+                        isActiveGroup(item.children) ? "page" : undefined
+                      }
                       className={cn(
                         "flex items-center gap-1 rounded-xl px-4 py-2 text-sm font-medium uppercase tracking-[0.12em] transition",
                         openDropdown === item.dropdownKey
                           ? "bg-white/5 text-white"
-                          : "text-charcoal-200 hover:bg-white/5 hover:text-white"
+                          : "text-charcoal-200 hover:bg-white/5 hover:text-white",
+                        isActiveGroup(item.children) &&
+                          "border border-desert-400/20 bg-desert-400/10 text-desert-200"
                       )}
                     >
                       {item.label}
@@ -157,7 +228,13 @@ export function EnhancedHeader({
                               key={child.label}
                               href={child.href ?? "#"}
                               onClick={() => setOpenDropdown(null)}
-                              className="block rounded-xl px-3 py-2.5 text-sm text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                              aria-current={isActive(child.href ?? "") ? "page" : undefined}
+                              className={cn(
+                                "block rounded-xl px-3 py-2.5 text-sm transition hover:bg-white/5 hover:text-white",
+                                isActive(child.href ?? "")
+                                  ? "border border-desert-400/20 bg-desert-400/10 text-desert-200"
+                                  : "text-charcoal-200"
+                              )}
                             >
                               <span className="font-medium">{child.label}</span>
                               {child.description && (
@@ -175,7 +252,13 @@ export function EnhancedHeader({
                   <Link
                     key={item.label}
                     href={item.href ?? "#"}
-                    className="rounded-xl px-4 py-2 text-sm font-medium uppercase tracking-[0.12em] text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                    aria-current={isActive(item.href ?? "") ? "page" : undefined}
+                    className={cn(
+                      "rounded-xl px-4 py-2 text-sm font-medium uppercase tracking-[0.12em] transition hover:bg-white/5 hover:text-white",
+                      isActive(item.href ?? "")
+                        ? "border border-desert-400/20 bg-desert-400/10 text-desert-200"
+                        : "text-charcoal-200"
+                    )}
                   >
                     {item.label}
                   </Link>
@@ -216,7 +299,13 @@ export function EnhancedHeader({
                           key={item.label}
                           href={item.href ?? "#"}
                           onClick={() => setOpenDropdown(null)}
-                          className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                          aria-current={isActive(item.href ?? "") ? "page" : undefined}
+                          className={cn(
+                            "flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition hover:bg-white/5 hover:text-white",
+                            isActive(item.href ?? "")
+                              ? "border border-desert-400/20 bg-desert-400/10 text-desert-200"
+                              : "text-charcoal-200"
+                          )}
                         >
                           {item.label}
                         </Link>
@@ -230,7 +319,13 @@ export function EnhancedHeader({
             {/* Right actions */}
             <div className="flex items-center gap-2">
               {/* Search */}
-              <button className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-200 transition hover:bg-white/10 hover:text-white">
+              <button
+                ref={searchTriggerRef}
+                onClick={() => setSearchOpen(true)}
+                aria-label="Cari halaman"
+                aria-haspopup="dialog"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-200 transition hover:bg-white/10 hover:text-white"
+              >
                 <Search size={18} />
               </button>
 
@@ -261,6 +356,57 @@ export function EnhancedHeader({
           </div>
         </div>
       </motion.header>
+
+      {/* Panel pencarian halaman publik */}
+      <AnimatePresence>
+        {searchOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-4 pt-24 backdrop-blur-sm"
+            onClick={closeSearch}
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Cari halaman"
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#12181B] p-4 shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <input
+                autoFocus
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Cari halaman…"
+                aria-label="Kata kunci pencarian"
+                className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none"
+              />
+              <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto">
+                {searchResults.map((page) => (
+                  <li key={page.href}>
+                    <Link
+                      href={page.href}
+                      onClick={closeSearch}
+                      className="block rounded-xl px-3 py-2.5 text-sm text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                    >
+                      {page.label}
+                    </Link>
+                  </li>
+                ))}
+                {searchResults.length === 0 && (
+                  <li className="px-3 py-2.5 text-sm text-charcoal-400">
+                    Halaman tidak ditemukan.
+                  </li>
+                )}
+              </ul>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Mobile menu */}
       <AnimatePresence>
@@ -298,7 +444,13 @@ export function EnhancedHeader({
                       key={item.label}
                       href={item.href ?? "#"}
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                      aria-current={isActive(item.href ?? "") ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] transition hover:bg-white/5 hover:text-white",
+                        isActive(item.href ?? "")
+                          ? "border border-desert-400/20 bg-desert-400/10 text-desert-200"
+                          : "text-charcoal-200"
+                      )}
                     >
                       {item.label}
                     </Link>
@@ -315,7 +467,13 @@ export function EnhancedHeader({
                         key={item.label}
                         href={item.href ?? "#"}
                         onClick={() => setMobileOpen(false)}
-                        className="block rounded-xl px-4 py-3 text-sm font-medium text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                        aria-current={isActive(item.href ?? "") ? "page" : undefined}
+                        className={cn(
+                          "block rounded-xl px-4 py-3 text-sm font-medium transition hover:bg-white/5 hover:text-white",
+                          isActive(item.href ?? "")
+                            ? "border border-desert-400/20 bg-desert-400/10 text-desert-200"
+                            : "text-charcoal-200"
+                        )}
                       >
                         {item.label}
                         {item.description && (
@@ -337,7 +495,13 @@ export function EnhancedHeader({
                       key={item.label}
                       href={item.href ?? "#"}
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] text-charcoal-200 transition hover:bg-white/5 hover:text-white"
+                      aria-current={isActive(item.href ?? "") ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium uppercase tracking-[0.12em] transition hover:bg-white/5 hover:text-white",
+                        isActive(item.href ?? "")
+                          ? "border border-desert-400/20 bg-desert-400/10 text-desert-200"
+                          : "text-charcoal-200"
+                      )}
                     >
                       {item.label}
                     </Link>
