@@ -166,6 +166,17 @@ export async function getAdminInquiries(params: { page?: number; search?: string
   );
 }
 
+/**
+ * Ambil satu inquiry untuk halaman detail.
+ *
+ * Backend menyediakan GET /api/inquiries/:id (endpoint baca; perubahan status
+ * tetap lewat PATCH supaya jejak audit tak bisa dilewati).
+ */
+export async function getAdminInquiry(id: string): Promise<Inquiry> {
+  const res = await adminFetch<{ data: Inquiry }>(`/inquiries/${id}`);
+  return res.data;
+}
+
 export type BroadcastChannel =
   | "EMAIL"
   | "TELEGRAM"
