@@ -315,11 +315,16 @@ export function EnhancedHeader({
               <div className="relative">
                 <button
                   onClick={() => setOpenDropdown(openDropdown === "more" ? null : "more")}
+                  aria-current={isActiveGroup(moreNav) ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-1 rounded-xl px-4 py-2 text-sm font-medium uppercase tracking-[0.12em] transition",
                     openDropdown === "more"
                       ? "bg-white/5 text-white"
-                      : "text-charcoal-200 hover:bg-white/5 hover:text-white"
+                      : "text-charcoal-200 hover:bg-white/5 hover:text-white",
+                    // Gaya aktif diletakkan SETELAH kondisi dropdown supaya
+                    // kelas pembuka dropdown tak menimpa penanda halaman aktif.
+                    isActiveGroup(moreNav) &&
+                      "border border-desert-400/20 bg-desert-400/10 text-desert-200"
                   )}
                 >
                   Lainnya{" "}

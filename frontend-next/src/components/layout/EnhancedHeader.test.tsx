@@ -137,6 +137,21 @@ describe("EnhancedHeader", () => {
   });
 
   /**
+   * Dropdown "Lainnya" di navigasi desktop harus ditandai aktif ketika
+   * salah satu halamannya sedang dibuka — misalnya "/journal".
+   *
+   * 7 halaman publik hanya bisa dijangkau lewat dropdown ini, jadi tanpa
+   * penanda ini tak ada `aria-current="page"` sama sekali di navigasi.
+   */
+  test("dropdown lainnya ditandai aktif saat salah satu halamannya dibuka", () => {
+    pathname = "/journal";
+    render(<EnhancedHeader />);
+
+    const lain = screen.getByRole("button", { name: /lainnya/i });
+    expect(lain.getAttribute("aria-current")).toBe("page");
+  });
+
+  /**
    * Tombol tema di header publik.
    *
    * Nama yang dicari: "Mode Terang" / "Mode Gelap". Di desktop berupa tombol
