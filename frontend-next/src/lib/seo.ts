@@ -303,6 +303,12 @@ export function organizationJsonLd(
 export interface IndexableProduct {
   slug: string;
   updatedAt: string;
+  /**
+   * Nama tampilan katalog (layanan/proyek). Opsional karena sumber berbeda:
+   * `/products` tak pernah mengirim nama, sedangkan `/contents/sitemap-products`
+   * mengirimkannya. Kalau kosong, konsumen memakai `slug` sebagai label.
+   */
+  name?: string;
 }
 
 /**
@@ -340,10 +346,16 @@ export async function getIndexableCatalogEntries(): Promise<IndexableProduct[]> 
     });
     if (!res.ok) return [];
     const json = await res.json();
-    const rows = (json.data as Array<{ slug?: string; updatedAt?: string }>) ?? [];
+    const rows = (json.data as Array<{ slug?: string; updatedAt?: string; name?: string }>) ?? [];
     return rows
-      .filter((row): row is { slug: string; updatedAt?: string } => Boolean(row.slug))
-      .map((row) => ({ slug: row.slug, updatedAt: row.updatedAt ?? new Date().toISOString() }));
+      .filter((row): row is { slug: string; updatedAt?: string; name?: string } => Boolean(row.slug))
+      .map((row) => ({
+        slug: row.slug,
+        updatedAt: row.updatedAt ?? new Date().toISOString(),
+        // Nama katalog dipakai sebagai label di peta situs HTML. Kalau backend
+        // belum mengirimnya (item lama), `slug` dipakai sebagai pengganti.
+        ...(row.name ? { name: row.name } : {}),
+      }));
   } catch {
     return [];
   }

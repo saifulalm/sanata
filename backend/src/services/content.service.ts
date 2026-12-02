@@ -228,7 +228,9 @@ export async function listIndexableContents() {
 export async function listIndexableProducts() {
   return prisma.product.findMany({
     where: { isActive: true, noIndex: false },
-    select: { slug: true, updatedAt: true },
+    // `name` ikut diambil supaya peta situs HTML bisa menampilkan label yang
+    // mudah dibaca (bukan slug mentah). Kolomnya sudah ada di skema.
+    select: { slug: true, updatedAt: true, name: true },
     orderBy: { updatedAt: "desc" },
   });
 }
