@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 /**
@@ -10,28 +10,22 @@ import { render, screen } from "@testing-library/react";
  * menunjuk ke alamat yang benar.
  */
 
-// Node >= 22 mengekspos `localStorage` eksperimental global yang membayangi
-// implementasi jsdom dan melempar error saat diakses tanpa --localstorage-file.
-// Halaman login membaca localStorage untuk mengisi email yang diingat,
-// jadi di sini kita-stub dengan implementasi in-memory sederhana.
-const store = new Map<string, string>();
-Object.defineProperty(globalThis, "localStorage", {
-  configurable: true,
-  value: {
-    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
-    setItem: (k: string, v: string) => void store.set(k, String(v)),
-    removeItem: (k: string) => void store.delete(k),
-    clear: () => void store.clear(),
-    key: (i: number) => [...store.keys()][i] ?? null,
-    get length() {
-      return store.size;
-    },
-  },
-});
+// PENTING: modul stub DIJALANKAN LEBIH DAHULU daripada `./page`.
+// Semua import ESM dievaluasi sesuai urutan deklarasi, jadi stub
+// `localStorage` sudah terpasang sebelum `./page` dievaluasi. Lihat
+// `./localStorageStub.ts` untuk penjelasan lengkapnya.
+import { localStorageStore, sessionStorageStore } from "./localStorageStub";
 
 import LoginPage from "./page";
 
 describe("halaman login klien", () => {
+  // Bersihkan store tiap test supaya state `client_remember_email` tak bocor
+  // antar test (email yang disimpan di satu test akan mengisi field di test lain).
+  beforeEach(() => {
+    localStorageStore.clear();
+    sessionStorageStore.clear();
+  });
+
   test("menyediakan tautan pendaftaran akun", () => {
     render(<LoginPage />);
 
