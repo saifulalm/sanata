@@ -93,11 +93,14 @@ export function AdminShell({
 
   // Command palette memakai daftar menu yang sama, jadi entri khusus ADMIN
   // otomatis ikut tersaring untuk peran lain.
+  // `keywords` ikut diteruskan supaya admin bisa mencari menu lewat istilah
+  // lain (mis. "pinjam" untuk "Peminjaman Alat"), sama seperti drawer mobile.
   const commandItems: CommandItem[] = visibleGroups.flatMap((group) =>
     group.items.map((item) => ({
       label: item.label,
       href: item.href,
       group: group.label ?? "Umum",
+      keywords: item.keywords,
     }))
   );
 
