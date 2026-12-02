@@ -148,6 +148,17 @@ export default function ClientLogin() {
             </Link>
           </div>
 
+          {/* Pendaftaran akun — tanpa tautan ini, halaman /client/register
+              hanya bisa dicapai dengan mengetik URL. */}
+          <div className="mt-4 text-center">
+            <Link
+              href="/client/register"
+              className="text-xs uppercase tracking-[0.15em] text-charcoal-400 transition-colors hover:text-desert-400"
+            >
+              Belum punya akun? Daftar
+            </Link>
+          </div>
+
           <Link
             href="/"
             className="mt-6 block text-center text-xs uppercase tracking-[0.18em] text-charcoal-400 transition-colors hover:text-desert-400"
