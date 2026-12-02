@@ -1,5 +1,20 @@
 import { describe, expect, test } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { navGroups, findNavHref, searchNav } from "./navRegistry";
+
+/**
+ * Berkas list QC dibaca statis supaya tersinkron dengan implementasi nyata.
+ * Rute detail QC ada di /(dashboard)/workforce/qc/[id], jadi polanya ditulis
+ * longgar terhadap prefiks path.
+ */
+const qcListSource = readFileSync(
+  join(process.cwd(), "src/app/admin/(dashboard)/workforce/qc", "QcList.tsx"),
+  "utf-8"
+);
+const qcPageContainsDetailLink = /href=\{`\/admin\/(?:workforce\/)?qc\/\$\{[^}]+\}`\}/.test(
+  qcListSource
+);
 
 /**
  * Registry menu adalah SATU sumber kebenaran definisi navigasi admin.
@@ -50,5 +65,19 @@ describe("navRegistry", () => {
 
   test("searchNav mengembalikan array kosong untuk query tak cocok", () => {
     expect(searchNav("zzzqqqxxx")).toEqual([]);
+  });
+
+  test("memuat entri Peminjaman Alat dan detail QC yang punya halaman", () => {
+    const peminjaman = findNavHref("/admin/workforce/loans");
+    expect(peminjaman).toBeDefined();
+    expect(peminjaman?.label).toBe("Peminjaman Alat");
+
+    // Detail QC punya halaman (/admin/qc/:id) tapi tak bisa dijangkau
+    // dari daftar QC — tanpa tautan di situ, halaman itu effectively mati.
+    expect(findNavHref("/admin/qc")).toBeUndefined();
+  });
+
+  test("halaman QC punya tautan ke detail QC", () => {
+    expect(qcPageContainsDetailLink).toBe(true);
   });
 });

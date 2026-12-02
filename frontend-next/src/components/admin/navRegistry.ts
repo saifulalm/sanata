@@ -31,6 +31,7 @@ import {
   Bell,
   MessagesSquare,
   Radar,
+  HandCoins,
   type LucideIcon,
 } from "lucide-react";
 
@@ -165,6 +166,14 @@ export const navGroups: NavGroup[] = [
         label: "Tools & Inventory",
         icon: Wrench,
         keywords: "alat equipment persediaan inventaris tools",
+      },
+      // Peminjaman alat dulunya hanya terjangkau lewat tautan di dalam
+      // modul lain, jadi tak ketemu dari sidebar maupun command palette.
+      {
+        href: "/admin/workforce/loans",
+        label: "Peminjaman Alat",
+        icon: HandCoins,
+        keywords: "peminjaman loans alat pinjam barang kembali",
       },
     ],
   },
