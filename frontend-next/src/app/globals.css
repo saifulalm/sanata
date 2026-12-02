@@ -133,13 +133,126 @@ body {
   }
 }
 
+/*
+ * Token permukaan & teks untuk situs publik.
+ *
+ * Ditempatkan di sini (bukan di @theme) supaya bisa ditimpa per tema tanpa
+ * memengaruhi portal klien dan panel admin, yang punya token sendiri.
+ */
+.public-layout {
+  --public-surface-0: #1A1F22;
+  --public-surface-1: #1E2428;
+  --public-surface-2: #12181B;
+  --public-surface-3: #0C1012;
+  --public-ink: #C8CED0;
+}
+
 /* ── Public Theme ────────────────────────────────────────────────── */
 .public-theme {
+  /* Warna latar memakai token agar bisa dibalik di mode terang. */
   background:
     radial-gradient(ellipse at top, rgba(201, 173, 130, 0.08), transparent 50%),
     radial-gradient(ellipse at 80% 15%, rgba(201, 173, 130, 0.05), transparent 40%),
-    linear-gradient(180deg, #1A1F22 0%, #1E2428 50%, #1A1F22 100%);
-  color: #C8CED0;
+    linear-gradient(180deg, var(--public-surface-0) 0%, var(--public-surface-1) 50%, var(--public-surface-0) 100%);
+  color: var(--public-ink);
+}
+
+/*
+ * Mode terang untuk situs publik.
+ *
+ * Dipicu oleh atribut `data-theme="light"` di <html> — mekanismenya sama
+ * dengan portal klien. Cakupannya hanya `.public-layout`, jadi panel admin
+ * dan portal klien tidak ikut berubah.
+ *
+ * Yang dibalik:
+ *  - token warna Tailwind (charcoal & white) — ini menutup majority kelas
+ *    yang dipakai halaman publik: `text-white`, `border-white/10`,
+ *    `bg-charcoal-800/70`, `text-charcoal-300`, dan sejenisnya;
+ *  - token permukaan publik (`--public-surface-*`);
+ *  - kelas dengan hex hardcoded yang tidak mengikuti token (lihat 3c);
+ *  - `.prose-content` dan `.rte-content` (konten CMS) yang warnanya hex.
+ */
+[data-theme="light"] .public-layout {
+  /* "Putih" di situs publik berarti tinta gelap pada latar terang. */
+  --color-white: #1B2226;
+
+  /* Skala charcoal dibalik arahnya: yang tadinya terang jadi gelap. */
+  --color-charcoal-50: #12181B;
+  --color-charcoal-100: #192023;
+  --color-charcoal-200: #2C3A40;
+  --color-charcoal-300: #44565C;
+  --color-charcoal-400: #6C848A;
+  --color-charcoal-500: #8797A0;
+
+  /* Permukaan: yang tadinya gelap jadi terang. */
+  --color-charcoal-600: #B9C3C7;
+  --color-charcoal-700: #D7DEE0;
+  --color-charcoal-800: #E9EDEE;
+  --color-charcoal-900: #F3F6F7;
+  --color-charcoal-950: #FFFFFF;
+
+  /*
+   * Skala desert ikut dibalik.
+   *
+   * Tanpa ini, aksen desert (mis. `text-desert-200` pada tombol CTA dan
+   * `text-desert-300` pada tautan) tetap terang dan nyaris tak terlihat di
+   * latar terang. Nilai dipilih supaya kontras teks tetap terbaca.
+   */
+  --color-desert-50: #FFFFFF;
+  --color-desert-100: #F7F1E7;
+  --color-desert-200: #8A6E3F;
+  --color-desert-300: #6E5630;
+  --color-desert-400: #5A4526;
+  --color-desert-500: #46341C;
+  --color-desert-600: #382813;
+  --color-desert-700: #2A1E0D;
+  --color-desert-800: #1D1507;
+  --color-desert-900: #120D04;
+  --color-desert-950: #0A0702;
+
+  /* Token permukaan publik. */
+  --public-surface-0: #F7F9FA;
+  --public-surface-1: #EDF1F2;
+  --public-surface-2: #FFFFFF;
+  --public-surface-3: #E4E9EB;
+
+  --public-ink: #20282C;
+
+  /*
+   * Latar wrapper publik.
+   *
+   * `body` punya latar gelap global; wrapper `.public-layout` menutupnya
+   * supaya mode terang tidak menyisakan strip gelap di tepi layar.
+   */
+  background: var(--public-surface-0);
+  color: var(--public-ink);
+
+  /* Latar yang di-hardcode sebagai hex (kelas arbitrer Tailwind). */
+  .bg-\[\#1A1F22\] {
+    background-color: var(--public-surface-1);
+  }
+  .bg-\[\#12181B\] {
+    background-color: var(--public-surface-2);
+  }
+  .bg-\[\#0C1012\] {
+    background-color: var(--public-surface-3);
+  }
+
+  /* Konten CMS: warna hex di dalam .prose-content & .rte-content. */
+  .prose-content,
+  .rte-content {
+    color: #2C3A40;
+  }
+  .prose-content h2,
+  .rte-content h2,
+  .prose-content strong,
+  .rte-content strong {
+    color: #12181B;
+  }
+  .prose-content blockquote,
+  .rte-content blockquote {
+    color: #44565C;
+  }
 }
 
 /* ── Panel admin ──────────────────────────────────────────────────────

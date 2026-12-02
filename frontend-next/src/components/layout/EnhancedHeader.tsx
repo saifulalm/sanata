@@ -39,6 +39,28 @@ interface NavItem {
   children?: NavItem[];
 }
 
+/** Kunci localStorage untuk pilihan tema situs publik. */
+const PUBLIC_THEME_KEY = "public_theme";
+
+type PublicTheme = "dark" | "light";
+
+/**
+ * Terapkan tema publik ke dokumen.
+ *
+ * Mechanismenya `data-theme` di <html> — sama dengan portal klien
+ * (`app/client/(app)/layout.tsx`) — BUKAN kelas `dark`. Kelas `dark` milik
+ * Tailwind `darkMode: "class"` dan dipakai portal klien sebagai "mode gelap";
+ * menyentuhnya di sini akan membalik seluruh varian `dark:` portal.
+ *
+ * CSS situs publik berada di `globals.css` pada blok
+ * `[data-theme="light"] .public-layout`, jadi atribut ini yang mengaktifkan
+ * tema terang.
+ */
+const applyTheme = (next: PublicTheme) => {
+  document.documentElement.setAttribute("data-theme", next);
+  window.localStorage.setItem(PUBLIC_THEME_KEY, next);
+};
+
 const mainNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
@@ -105,7 +127,7 @@ export function EnhancedHeader({
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<PublicTheme>("dark");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -159,9 +181,33 @@ export function EnhancedHeader({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [searchOpen]);
 
+  /**
+   * Pulihkan tema pilihan pengunjung saat mount.
+   *
+   * Hanya BACA localStorage di sini — tidak menulis, supaya efek mount tak
+   * mengubah state tersimpan. Penulisan terjadi di `toggleTheme`.
+   *
+   * `setTheme` dijadwalkan lewat `queueMicrotask` (pola yang sama dipakai
+   * portal klien di `app/client/(app)/layout.tsx`) supaya tidak memicu
+   * cascading render saat body efek dieksekusi. Nilai akhirnya sama: tema
+   * awal mengikuti localStorage.
+   */
+  useEffect(() => {
+    const stored = window.localStorage.getItem(PUBLIC_THEME_KEY);
+    if (stored === "light" || stored === "dark") {
+      document.documentElement.setAttribute("data-theme", stored);
+      queueMicrotask(() => {
+        setTheme(stored);
+      });
+    }
+  }, []);
+
   const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-    // In a real app, this would also update document.documentElement
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      applyTheme(next);
+      return next;
+    });
   };
 
   return (
@@ -172,7 +218,7 @@ export function EnhancedHeader({
         className={cn(
           "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
           isScrolled
-            ? "border-b border-white/10 bg-[#1A1F22]/95 backdrop-blur-2xl"
+            ? "border-b border-white/10 bg-[var(--public-surface-1)]/95 backdrop-blur-2xl"
             : "bg-transparent"
         )}
       >
@@ -221,7 +267,7 @@ export function EnhancedHeader({
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: 10 }}
-                          className="absolute left-1/2 top-full mt-2 w-80 -translate-x-1/2 rounded-2xl border border-white/10 bg-[#12181B] p-2 shadow-xl backdrop-blur-xl"
+                          className="absolute left-1/2 top-full mt-2 w-80 -translate-x-1/2 rounded-2xl border border-white/10 bg-[var(--public-surface-2)] p-2 shadow-xl backdrop-blur-xl"
                         >
                           {item.children.map((child) => (
                             <Link
@@ -292,7 +338,7 @@ export function EnhancedHeader({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute left-1/2 top-full mt-2 w-48 -translate-x-1/2 rounded-2xl border border-white/10 bg-[#12181B] p-2 shadow-xl backdrop-blur-xl"
+                      className="absolute left-1/2 top-full mt-2 w-48 -translate-x-1/2 rounded-2xl border border-white/10 bg-[var(--public-surface-2)] p-2 shadow-xl backdrop-blur-xl"
                     >
                       {moreNav.map((item) => (
                         <Link
@@ -332,6 +378,8 @@ export function EnhancedHeader({
               {/* Theme toggle */}
               <button
                 onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
+                title={theme === "dark" ? "Mode Terang" : "Mode Gelap"}
                 className="hidden h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-charcoal-200 transition hover:bg-white/10 hover:text-white lg:flex"
               >
                 {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -374,7 +422,7 @@ export function EnhancedHeader({
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
-              className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#12181B] p-4 shadow-2xl"
+              className="w-full max-w-lg rounded-2xl border border-white/10 bg-[var(--public-surface-2)] p-4 shadow-2xl"
               onClick={(event) => event.stopPropagation()}
             >
               <input
@@ -424,7 +472,7 @@ export function EnhancedHeader({
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed bottom-0 right-0 top-0 z-50 w-80 overflow-y-auto border-l border-white/10 bg-[#1A1F22] p-6 lg:hidden"
+              className="fixed bottom-0 right-0 top-0 z-50 w-80 overflow-y-auto border-l border-white/10 bg-[var(--public-surface-1)] p-6 lg:hidden"
             >
               <div className="mb-6 flex items-center justify-between">
                 <Logo variant="icon" src={logoIconUrl} />

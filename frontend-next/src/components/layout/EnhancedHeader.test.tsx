@@ -5,18 +5,49 @@ import userEvent from "@testing-library/user-event";
 /**
  * Header publik.
  *
- * Dua hal yang diuji di sini:
+ * Tiga hal yang diuji di sini:
  * - Tombol cari (dulu mati, tanpa onClick) membuka panel pencarian berisi
  *   tautan halaman publik yang bisa diklik, bisa disaring, dan bisa ditutup
  *   dengan tombol Escape.
  * - Item menu yang sedang dibuka ditandai `aria-current="page"` supaya
  *   pengunjung tahu dia sedang di halaman mana.
- *
- * CATATAN: toggle tema TIDAK diuji di file ini — itu pekerjaan terpisah (Task 5b)
- * yang menyentuh `globals.css` dan token warna mode terang.
+ * - Tombol tema mengubah atribut `data-theme` di elemen `<html>` dan pilihan
+ *   MODE TERANG/GELAP disimpan di localStorage (`public_theme`) supaya
+ *   bertahan setelah reload.
  */
 
 let pathname = "/";
+
+/**
+ * Polyfill localStorage untuk jsdom.
+ *
+ * jsdom di repo ini dijalankan tanpa `url` non-opaque, jadi `window.localStorage`
+ * bernilai `undefined` (bukan melempar). Browser sungguhan selalu punya
+ * localStorage, jadi di sini kita sediakan tiruan sederhana yang cukup
+ * untuk kebutuhan test tema.
+ */
+function installLocalStoragePolyfill() {
+  const store = new Map<string, string>();
+  const storage: Storage = {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (key: string) => (store.has(key) ? store.get(key)! : null),
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
+    removeItem: (key: string) => void store.delete(key),
+    setItem: (key: string, value: string) => void store.set(key, String(value)),
+  };
+  Object.defineProperty(window, "localStorage", {
+    value: storage,
+    configurable: true,
+    writable: true,
+  });
+}
+
+if (typeof window !== "undefined" && !window.localStorage) {
+  installLocalStoragePolyfill();
+}
 
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
@@ -33,6 +64,10 @@ import { EnhancedHeader } from "./EnhancedHeader";
 describe("EnhancedHeader", () => {
   beforeEach(() => {
     pathname = "/";
+    // Setiap test mulai dari kondisi bersih: tanpa tema tersimpan dan
+    // tanpa atribut `data-theme` di elemen html.
+    window.localStorage.clear();
+    document.documentElement.removeAttribute("data-theme");
   });
 
   test("tombol cari membuka panel berisi tautan halaman publik", async () => {
@@ -99,5 +134,37 @@ describe("EnhancedHeader", () => {
 
     const active = document.querySelector('a[aria-current="page"]');
     expect(active?.getAttribute("href")).toBe("/services/rumamesra");
+  });
+
+  /**
+   * Tombol tema di header publik.
+   *
+   * Nama yang dicari: "Mode Terang" / "Mode Gelap". Di desktop berupa tombol
+   * berikon dengan `aria-label`, di mobile berupa tombol berlabel teks —
+   * jadi pakai `getAllByRole` dan ambil yang pertama agar aman bila keduanya
+   * ada di DOM.
+   */
+  const getThemeButtons = () =>
+    screen.getAllByRole("button", { name: /mode terang|mode gelap/i });
+
+  test("tombol tema mengubah atribut data-theme di elemen html", async () => {
+    const user = userEvent.setup();
+    render(<EnhancedHeader />);
+
+    // Tombol tema desktop (berikon) selalu ada di DOM; tombol versi mobile
+    // hanya dirender saat drawer dibuka. Ambil yang pertama.
+    const toggle = getThemeButtons()[0];
+    await user.click(toggle);
+
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  test("pilihan tema disimpan dan dipulihkan dari localStorage", async () => {
+    window.localStorage.setItem("public_theme", "light");
+    render(<EnhancedHeader />);
+
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    });
   });
 });

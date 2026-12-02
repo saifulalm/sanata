@@ -65,9 +65,9 @@ export async function EnhancedFooter() {
 
   return (
     /* SANATA Brand: Desert Charcoal footer */
-    <footer id="contact-footer" className="relative overflow-hidden border-t border-white/10 bg-[#12181B] text-white">
+    <footer id="contact-footer" className="relative overflow-hidden border-t border-white/10 bg-[var(--public-surface-2)] text-white">
       {/* SANATA Brand: Desert radial gradients */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(201,173,130,0.1),_transparent_28%),radial-gradient(circle_at_78%_22%,_rgba(201,173,130,0.08),_transparent_24%),linear-gradient(180deg,rgba(18,24,27,0.95),rgba(12,16,18,1))]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(201,173,130,0.1),_transparent_28%),radial-gradient(circle_at_78%_22%,_rgba(201,173,130,0.08),_transparent_24%),linear-gradient(180deg,var(--public-surface-2),var(--public-surface-3))]" />
       <div
         className="absolute inset-0 opacity-15"
         style={{
@@ -98,7 +98,7 @@ export async function EnhancedFooter() {
                   href={item.href}
                   target={item.href?.startsWith("http") ? "_blank" : undefined}
                   rel={item.href?.startsWith("http") ? "noopener noreferrer" : undefined}
-                  className="group rounded-[1.4rem] border border-white/10 bg-[#0C1012]/65 p-4 transition hover:border-desert-400/30"
+                  className="group rounded-[1.4rem] border border-white/10 bg-[var(--public-surface-3)]/65 p-4 transition hover:border-desert-400/30"
                 >
                   {/* SANATA Brand: Desert icon */}
                   <item.icon size={16} className="text-desert-400" />

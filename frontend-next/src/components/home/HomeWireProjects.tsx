@@ -25,13 +25,13 @@ function ProjectCard({ project }: { project: ProductItem }) {
               className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#1A1F22_0%,#0C1012_100%)]">
+            <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,var(--public-surface-1)_0%,var(--public-surface-3)_100%)]">
               <Building2 size={40} className="text-desert-400/40" aria-hidden="true" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C1012]/85 via-transparent to-transparent" aria-hidden="true" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--public-surface-3)]/85 via-transparent to-transparent" aria-hidden="true" />
           {project.category && (
-            <span className="absolute left-4 top-4 rounded-full border border-desert-400/30 bg-[#0C1012]/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-desert-200 backdrop-blur-xl">
+            <span className="absolute left-4 top-4 rounded-full border border-desert-400/30 bg-[var(--public-surface-3)]/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-desert-200 backdrop-blur-xl">
               {project.category.name}
             </span>
           )}

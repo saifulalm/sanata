@@ -72,7 +72,7 @@ export function HeroSceneCarousel({
         aria-label={label}
         aria-live={paused || reduceMotion || intervalMs <= 0 ? "polite" : "off"}
         /* SANATA Brand: Desert Charcoal container */
-        className="relative min-h-[25rem] overflow-hidden rounded-[1.8rem] border border-white/10 bg-[#0C1012]/80 shadow-[0_40px_120px_rgba(0,0,0,0.4)]"
+        className="relative min-h-[25rem] overflow-hidden rounded-[1.8rem] border border-white/10 bg-[var(--public-surface-3)]/80 shadow-[0_40px_120px_rgba(0,0,0,0.4)]"
       >
         {current.imageUrl ? (
           <Image
@@ -107,7 +107,7 @@ export function HeroSceneCarousel({
               onClick={() => go(-1)}
               aria-label="Scene sebelumnya"
               aria-controls={panelId}
-              className="rounded-full border border-white/15 bg-[#0C1012]/60 p-2 text-charcoal-200 backdrop-blur transition hover:border-desert-400/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-400"
+              className="rounded-full border border-white/15 bg-[var(--public-surface-3)]/60 p-2 text-charcoal-200 backdrop-blur transition hover:border-desert-400/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-400"
             >
               <ChevronLeft size={18} />
             </button>
@@ -116,7 +116,7 @@ export function HeroSceneCarousel({
               onClick={() => go(1)}
               aria-label="Scene berikutnya"
               aria-controls={panelId}
-              className="rounded-full border border-white/15 bg-[#0C1012]/60 p-2 text-charcoal-200 backdrop-blur transition hover:border-desert-400/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-400"
+              className="rounded-full border border-white/15 bg-[var(--public-surface-3)]/60 p-2 text-charcoal-200 backdrop-blur transition hover:border-desert-400/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-400"
             >
               <ChevronRight size={18} />
             </button>
@@ -160,7 +160,7 @@ export function HeroSceneCarousel({
             aria-label={`Tampilkan scene ${index + 1} dari ${scenes.length}: ${scene.title}`}
             /* SANATA Brand: Desert active state */
             className={clsx(
-              "relative overflow-hidden rounded-[1.4rem] border bg-[#0C1012]/80 p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-400",
+              "relative overflow-hidden rounded-[1.4rem] border bg-[var(--public-surface-3)]/80 p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-desert-400",
               safeActive === index ? "border-desert-400/45 shadow-[0_0_35px_rgba(201,173,130,0.1)]" : "border-white/10 hover:border-desert-400/25"
             )}
           >

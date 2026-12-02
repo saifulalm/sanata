@@ -158,7 +158,7 @@ export function EnhancedHeroCarousel({
     <div
       ref={containerRef}
       /* SANATA Brand: Desert Charcoal container */
-      className="relative h-[480px] overflow-hidden rounded-[2rem] border border-white/10 bg-[#0C1012]/80"
+      className="relative h-[480px] overflow-hidden rounded-[2rem] border border-white/10 bg-[var(--public-surface-3)]/80"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >

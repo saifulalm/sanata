@@ -4,7 +4,7 @@ import { Container } from "@/components/ui/Container";
 export function PageHero({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {
   return (
     /* SANATA Brand: Desert Charcoal background with Desert radial */
-    <section className="relative overflow-hidden border-b border-white/10 bg-[radial-gradient(circle_at_top,_rgba(201,173,130,0.1),_transparent_28%),radial-gradient(circle_at_78%_20%,_rgba(201,173,130,0.08),_transparent_22%),linear-gradient(180deg,#1A1F22_0%,#12181B_100%)] pb-16 pt-36 text-white">
+    <section className="relative overflow-hidden border-b border-white/10 bg-[radial-gradient(circle_at_top,_rgba(201,173,130,0.1),_transparent_28%),radial-gradient(circle_at_78%_20%,_rgba(201,173,130,0.08),_transparent_22%),linear-gradient(180deg,var(--public-surface-1)_0%,var(--public-surface-2)_100%)] pb-16 pt-36 text-white">
       {/* SANATA Brand: Desert grid pattern */}
       <div
         className="absolute inset-0 opacity-[0.12]"

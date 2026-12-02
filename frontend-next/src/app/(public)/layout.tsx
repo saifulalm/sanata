@@ -53,6 +53,17 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <div className="public-layout min-h-screen flex flex-col">
+      {/*
+       * Terapkan tema publik sebelum render pertama.
+       *
+       * Tanpa skrip ini halaman publik berkedip gelap lalu terang setelah
+       * hidrasi. Kunci localStorage sama dengan yang dipakai EnhancedHeader.
+       */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{var t=localStorage.getItem("public_theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}`,
+        }}
+      />
       <SiteHeader logoUrl={logoUrl} logoIconUrl={logoIconUrl} />
             <main className="public-theme flex-1">{children}</main>
             <EnhancedFooter />
