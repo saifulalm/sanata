@@ -181,8 +181,8 @@ body {
   --color-charcoal-100: #192023;
   --color-charcoal-200: #2C3A40;
   --color-charcoal-300: #44565C;
-  --color-charcoal-400: #6C848A;
-  --color-charcoal-500: #8797A0;
+  --color-charcoal-400: #55696F;
+  --color-charcoal-500: #5C7076;
 
   /* Permukaan: yang tadinya gelap jadi terang. */
   --color-charcoal-600: #B9C3C7;
@@ -192,23 +192,75 @@ body {
   --color-charcoal-950: #FFFFFF;
 
   /*
-   * Skala desert ikut dibalik.
+   * Skala desert: token TIDAK diubah di sini.
    *
-   * Tanpa ini, aksen desert (mis. `text-desert-200` pada tombol CTA dan
-   * `text-desert-300` pada tautan) tetap terang dan nyaris tak terlihat di
-   * latar terang. Nilai dipilih supaya kontras teks tetap terbaca.
+   * Token desert dipakai dua peran sekaligus: sebagai LATAR (mis.
+   * `bg-desert-400/15` pada tombol CTA) dan sebagai TEKS (mis.
+   * `text-desert-200` pada label tombol yang sama). Satu nilai token tak
+   * bisa melayani dua peran itu kalau latar ikut berubah.
+   *
+   * Karena itu, tokennya dibiarkan apa adanya (warna tan asli) agar semua
+   * varian `bg-desert-*` — termasuk yang ber-alpha dan gradient — tetap
+   * memakai warna brand, sementara peran TEKS ditangani terpisah lewat
+   * override kelas `.text-desert-*` di bawah.
+   *
+   * Hasilnya:
+   *   - `text-desert-200/300/400` di atas permukaan terang → terbaca;
+   *   - `bg-desert-400/15` (tan terang) + `text-desert-100` (gelap) → terbaca;
+   *   - `bg-desert-500` (tan) + `text-white` (tinta gelap) → terbaca.
+   *
+   * Nilai override dipilih dari perhitungan rasio kontras WCAG terhadap
+   * `--public-surface-0` (#F7F9FA) dan permukaan turunannya.
    */
-  --color-desert-50: #FFFFFF;
-  --color-desert-100: #F7F1E7;
-  --color-desert-200: #8A6E3F;
-  --color-desert-300: #6E5630;
-  --color-desert-400: #5A4526;
-  --color-desert-500: #46341C;
-  --color-desert-600: #382813;
-  --color-desert-700: #2A1E0D;
-  --color-desert-800: #1D1507;
-  --color-desert-900: #120D04;
-  --color-desert-950: #0A0702;
+  --color-desert-50: #FAF6F0;
+  --color-desert-100: #F2E6D6;
+  --color-desert-200: #E6CEAF;
+  --color-desert-300: #D4B98C;
+  --color-desert-400: #C9AD82;
+  --color-desert-500: #B89A6F;
+  --color-desert-600: #9A7D54;
+  --color-desert-700: #7C6343;
+  --color-desert-800: #5E4932;
+  --color-desert-900: #402F21;
+  --color-desert-950: #221810;
+
+  /*
+   * Palet non-brand yang dipakai halaman publik.
+   *
+   * Token ini berasal dari `@theme` global, jadi tidak ikut terbalik
+   * bersama skala charcoal. Tanpa override, `text-slate-200`,
+   * `text-amber-300`, dan `text-emerald-100` tetap terang — nyaris putih
+   * di atas latar terang, praktis tak terbaca.
+   */
+  --color-slate-100: #EDF1F2;
+  --color-slate-200: #2C3A40;
+  --color-slate-500: #5C7076;
+  --color-slate-600: #44565C;
+  --color-gray-100: #EDF1F2;
+  --color-gray-200: #D7DEE0;
+  --color-gray-700: #374151;
+  --color-gray-800: #1F2937;
+  --color-gray-900: #111827;
+  --color-amber-50: #FDF6E3;
+  --color-amber-100: #6B4E13;
+  --color-amber-200: #5F470D;
+  --color-amber-300: #5A4310;
+  --color-amber-400: #B45309;
+  --color-amber-700: #92400E;
+  --color-emerald-50: #E6F5EE;
+  --color-emerald-100: #14532D;
+  --color-emerald-300: #166534;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #047857;
+  --color-emerald-700: #15803D;
+  --color-red-50: #FDECEC;
+  --color-red-100: #7F1D1D;
+  --color-red-200: #7A1D1D;
+  --color-red-300: #7F1D1D;
+  --color-red-400: #DC2626;
+  --color-red-700: #B91C1C;
+  --color-blue-50: #E8EFFE;
+  --color-blue-700: #1D4ED8;
 
   /* Token permukaan publik. */
   --public-surface-0: #F7F9FA;
@@ -216,6 +268,7 @@ body {
   --public-surface-2: #FFFFFF;
   --public-surface-3: #E4E9EB;
 
+  /* Tinta default situs publik di mode terang. */
   --public-ink: #20282C;
 
   /*
@@ -227,15 +280,100 @@ body {
   background: var(--public-surface-0);
   color: var(--public-ink);
 
-  /* Latar yang di-hardcode sebagai hex (kelas arbitrer Tailwind). */
-  .bg-\[\#1A1F22\] {
-    background-color: var(--public-surface-1);
+  /*
+   * PERAN TEKS untuk skala desert.
+   *
+   * Kelas `.text-desert-*` di-override ke warna gelap supaya aksen brand
+   * sebagai TEKS tetap terbaca di atas permukaan terang. Tokennya sendiri
+   * sengaja tidak diubah, karena token itu juga jadi dasar semua varian
+   * `bg-desert-*` (latar) — lihat catatan di atas.
+   *
+   * Nilai dipilih dari rasio kontras WCAG terhadap `--public-surface-0`
+   * (#F7F9FA):
+   *   desert-100 #3B2C16 → 12.76
+   *   desert-200 #6E5630 →  6.55
+   *   desert-300 #5F4A28 →  7.96
+   *   desert-400 #4A381F → 10.60
+   */
+  .text-desert-100 {
+    color: #3B2C16;
   }
-  .bg-\[\#12181B\] {
-    background-color: var(--public-surface-2);
+  .text-desert-200 {
+    color: #6E5630;
   }
-  .bg-\[\#0C1012\] {
-    background-color: var(--public-surface-3);
+  .text-desert-300 {
+    color: #5F4A28;
+  }
+  .text-desert-400 {
+    color: #4A381F;
+  }
+
+  /*
+   * Varian ber-alpha.
+   *
+   * `text-desert-400/40`dst. di mode gelap sengaja samar (nomor dekoratif,
+   * ikon placeholder). Di mode terang, alpha yang rendah membuat teksnya
+   * nyaris hilang di atas putih — jadi alpha-nya dinaikkan lewat override
+   * kelas, bukan lewat token.
+   */
+  .text-desert-400\/20 {
+    color: #8A6E3F;
+  }
+  .text-desert-400\/40 {
+    color: #6E5630;
+  }
+  .text-desert-400\/60 {
+    color: #5A4526;
+  }
+  .text-desert-400\/80 {
+    color: #4A381F;
+  }
+
+  /*
+   * State hover.
+   *
+   * Override di atas lebih spesifik daripada utility `hover:text-desert-*`
+   * bawaan Tailwind, jadi tanpa aturan ini tombol tak memberi umpan balik
+   * hover di mode terang.
+   */
+  .hover\:text-desert-400:hover,
+  .group-hover\:text-desert-400:hover {
+    color: #2A1E0D;
+  }
+  .hover\:text-desert-300:hover,
+  .group-hover\:text-desert-300:hover {
+    color: #3B2C16;
+  }
+  .hover\:text-desert-200:hover,
+  .group-hover\:text-desert-200:hover {
+    color: #4A381F;
+  }
+
+  /*
+   * Ikon di atas latar TAN solid.
+   *
+   * Avatar WhatsApp memakai `bg-desert-400 text-charcoal-950` — dua peran
+   * dalam satu elemen: latar tan dan ikon. Karena `--color-charcoal-950`
+   * adalah permukaan putih di mode terang, ikon putih di atas tan hanya
+   * berkontras 1.89 (tak terlihat).
+   *
+   * Perbaikannya: ikon di atas latar tan memakai tinta gelap, bukan putih.
+   * Selector menggabungkan kedua kelas karena keduanya ada pada elemen
+   * yang sama.
+   */
+  .bg-desert-400.text-charcoal-950 {
+    color: #1B2226;
+  }
+
+  /*
+   * Varian ber-alpha pada palet non-brand.
+   *
+   * `text-amber-300/60` dipakai untuk label kecil uppercase. Dengan alpha
+   * 60% di atas putih, teksnya nyaris hilang — jadi di mode terang alpha
+   * ditiadakan dan warnanya dipakai penuh.
+   */
+  .text-amber-300\/60 {
+    color: #5A4310;
   }
 
   /* Konten CMS: warna hex di dalam .prose-content & .rte-content. */
@@ -248,6 +386,18 @@ body {
   .prose-content strong,
   .rte-content strong {
     color: #12181B;
+  }
+  .prose-content h3,
+  .rte-content h3 {
+    color: #4A381F;
+  }
+  .prose-content a,
+  .rte-content a {
+    color: #4A381F;
+  }
+  .prose-content a:hover,
+  .rte-content a:hover {
+    color: #2A1E0D;
   }
   .prose-content blockquote,
   .rte-content blockquote {

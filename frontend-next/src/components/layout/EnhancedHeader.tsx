@@ -187,10 +187,20 @@ export function EnhancedHeader({
    * Hanya BACA localStorage di sini — tidak menulis, supaya efek mount tak
    * mengubah state tersimpan. Penulisan terjadi di `toggleTheme`.
    *
+   * Sumber tema, berurutan prioritas:
+   *  1. `public_theme` di localStorage — pilihan eksplisit pengunjung;
+   *  2. atribut `data-theme` yang sudah ada di `<html>`.
+   *
+   * Poin (2) penting: router App Router hanya mengganti isi `<body>` saat
+   * soft-navigate, jadi atribut yang ditulis portal klien (mis.
+   * `data-theme="light"`) ikut terbawa ke situs publik. Tanpa sinkronisasi
+   * ini, state React tetap "dark" sementara halaman sudah terang — tombol
+   * berlabel "Mode Terang" dan klik pertama tak mengubah tampilan sama
+   * sekali.
+   *
    * `setTheme` dijadwalkan lewat `queueMicrotask` (pola yang sama dipakai
    * portal klien di `app/client/(app)/layout.tsx`) supaya tidak memicu
-   * cascading render saat body efek dieksekusi. Nilai akhirnya sama: tema
-   * awal mengikuti localStorage.
+   * cascading render saat body efek dieksekusi.
    */
   useEffect(() => {
     const stored = window.localStorage.getItem(PUBLIC_THEME_KEY);
@@ -198,6 +208,15 @@ export function EnhancedHeader({
       document.documentElement.setAttribute("data-theme", stored);
       queueMicrotask(() => {
         setTheme(stored);
+      });
+      return;
+    }
+
+    // Belum ada pilihan tersimpan — ikuti atribut yang sudah ada di <html>.
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "light" || attr === "dark") {
+      queueMicrotask(() => {
+        setTheme(attr);
       });
     }
   }, []);

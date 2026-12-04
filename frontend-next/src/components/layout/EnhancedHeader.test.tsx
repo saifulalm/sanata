@@ -182,4 +182,35 @@ describe("EnhancedHeader", () => {
       expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     });
   });
+
+  /**
+   * Regresi I5: state tombol tema harus mengikuti atribut `data-theme` yang
+   * sudah ada di `<html>`.
+   *
+   * Skenario nyata: pengunjung pernah membuka portal klien (portal menulis
+   * `data-theme="light"` di `<html>`), lalu soft-navigate ke situs publik
+   * tanpa `public_theme` tersimpan. Atribut itu terbawa, sementara state
+   * React tetap "dark" — tombol berlabel "Mode Terang" padahal halaman sudah
+   * terang, jadi klik pertama tak mengubah apa pun.
+   */
+  test("state tema mengikuti atribut data-theme yang sudah ada di html", async () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    render(<EnhancedHeader />);
+
+    await waitFor(() => {
+      // Mode sekarang terang, jadi tombol harus menawarkan "Mode Gelap".
+      expect(screen.getAllByRole("button", { name: /mode gelap/i }).length).toBeGreaterThan(0);
+    });
+  });
+
+  test("public_theme di localStorage menang atas atribut data-theme", async () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    window.localStorage.setItem("public_theme", "dark");
+    render(<EnhancedHeader />);
+
+    await waitFor(() => {
+      // Tersimpan "dark" → tombol menawarkan "Mode Terang".
+      expect(screen.getAllByRole("button", { name: /mode terang/i }).length).toBeGreaterThan(0);
+    });
+  });
 });
