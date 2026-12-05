@@ -9,7 +9,12 @@
 
 import "server-only";
 import { adminFetch } from "@/lib/adminApi";
-import type { CashAdvance } from "@/lib/cashAdvance";
+import {
+  isCashAdvanceStatus,
+  type CashAdvance,
+  type CashAdvanceStatus,
+  type CashAdvanceStatusFilter,
+} from "@/lib/cashAdvance";
 import type { PaginatedMeta } from "@/lib/api";
 
 /** Jumlah baris per halaman, sama dengan default modul dokumen proyek. */
@@ -21,18 +26,34 @@ const PAGE_SIZE = "15";
  * Filter opsional (`rabId`, `status`, `search`) hanya dikirim kalau ada
  * isinya supaya backend tidak perlu membedakan "filter kosong" dan
  * "filter tidak diberikan".
+ *
+ * Filter `status` sengaja tidak memakai `string` bebas: filter yang salah
+ * ketik akan diabaikan backend, jadi pemanggil menyangka daftar sudah
+ * terfilter padahal yang tampil semua DBM. Karena itu:
+ *
+ * - Status yang ditulis sebagai literal kompilasi hanya bisa berupa status DBM
+ *   yang sah — salah ketik seperti `"SUBMITED"` gagal saat build.
+ * - Status yang datang dari luar (misalnya query URL) bertipe `string` dan
+ *   wajib diperiksa runtime; nilai yang tidak dikenal dibuang di sini, bukan
+ *   diteruskan ke backend.
+ *
+ * `S` membuat tipe parameter mengikuti bentuk nilai yang dikirim pemanggil:
+ * literal dijaga ketat, string dinamis tetap diterima tetapi diverifikasi
+ * lebih dulu.
  */
-export async function getCashAdvances(params: {
+export async function getCashAdvances<S extends string = CashAdvanceStatus>(params: {
   page?: number;
   rabId?: string;
-  status?: string;
+  status?: CashAdvanceStatusFilter<S>;
   search?: string;
 }) {
+  // Status dari luar tidak bisa dipercaya apa adanya, jadi disaring dulu.
+  const status = isCashAdvanceStatus(params.status) ? params.status : undefined;
   const qs = new URLSearchParams({
     page: String(params.page ?? 1),
     pageSize: PAGE_SIZE,
     ...(params.rabId ? { rabId: params.rabId } : {}),
-    ...(params.status ? { status: params.status } : {}),
+    ...(status ? { status } : {}),
     ...(params.search ? { search: params.search } : {}),
   });
   return adminFetch<{ data: CashAdvance[]; meta: PaginatedMeta }>(`/cash-advances?${qs.toString()}`);

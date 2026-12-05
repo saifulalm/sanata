@@ -9,18 +9,81 @@
  * bentuk STRING (hasil `Prisma.Decimal.toString()`), bukan `number`. Kalau
  * diubah jadi number, nilai rupiah bertingkat miliar bisa kehilangan
  * presisi desimalnya saat di-JSON-kan.
+ *
+ * Catatan format: `Prisma.Decimal.toString()` membuang nol di belakang koma,
+ * jadi bentuk string yang tiba di frontend TIDAK seragam jumlah desimalnya —
+ * `12500000.00` tersimpan sebagai `"12500000"`, sedangkan `1234.567` setelah
+ * pembulatan uang menjadi `"1234.57"`. Karena itu angka-angka ini tidak boleh
+ * diasumsikan selalu dua desimal dan tidak boleh di-slice sendiri; format
+ * tampilan (pemisah ribuan, pembulatan tampilan) harus diurus frontend lewat
+ * `formatRupiah` / `formatNumber` dari `@/lib/format`.
  */
 
 import type { Tone } from "@/lib/projectDocs";
 
+/**
+ * Daftar status DBM yang sah, sama dengan isi enum backend `CashAdvanceStatus`.
+ *
+ * Dipakai sebagai sumber kebenaran: tipe status dan type guard diturunkan dari
+ * daftar ini, supaya daftar status tidak ditulis ulang di beberapa tempat dan
+ * tidak bisa melenceng dari enum backend.
+ */
+export const CASH_ADVANCE_STATUSES = [
+  "DRAFT",
+  "SUBMITTED",
+  "APPROVED_INTERNAL",
+  "REJECTED",
+  "CANCELLED",
+  "CAIR",
+] as const;
+
 /** Status lifecycle DBM, sama dengan enum backend `CashAdvanceStatus`. */
-export type CashAdvanceStatus =
-  | "DRAFT"
-  | "SUBMITTED"
-  | "APPROVED_INTERNAL"
-  | "REJECTED"
-  | "CANCELLED"
-  | "CAIR";
+export type CashAdvanceStatus = (typeof CASH_ADVANCE_STATUSES)[number];
+
+/**
+ * Pemeriksa apakah sebuah nilai adalah status DBM yang sah.
+ *
+ * Nilai status bisa datang dari luar (misalnya query URL pada halaman daftar),
+ * sehingga sebelum dipakai sebagai filter harus diperiksa lebih dulu. Tanpa
+ * ini, filter yang salah ketik akan diabaikan backend dan pemanggil justru
+ * mengira hasilnya sudah terfilter.
+ */
+export function isCashAdvanceStatus(value: unknown): value is CashAdvanceStatus {
+  return (
+    typeof value === "string" &&
+    (CASH_ADVANCE_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Tipe yang menandai status DBM yang tidak dikenal.
+ *
+ * Sengaja tidak pernah berlaku untuk nilai apa pun, sehingga status yang
+ * salah ketik ditolak pada saat build dengan pesan yang menyebut filter status
+ * — bukan sekadar "tidak bisa diassign".
+ */
+export type StatusDbmTidakDikenal = {
+  readonly __statusDbmTidakDikenal: "Status DBM ini tidak dikenal; pakai CashAdvanceStatus";
+};
+
+/**
+ * Tipe filter status untuk client API DBM.
+ *
+ * Kalau `S` berupa status DBM yang sah, tipe ini menerima status tersebut.
+ * Kalau `S` berupa `string` biasa (nilai yang datang dari query URL, yang
+ * isinya tidak diketahui pengkompilasi saat kode ditulis), tipe ini tetap
+ * menerima `string` — tetapi nilainya wajib diperiksa runtime lewat
+ * `isCashAdvanceStatus` sebelum dipakai sebagai filter.
+ *
+ * Status yang bukan keduanya membuat tipe ini menjadi
+ * `StatusDbmTidakDikenal`, sehingga pemanggilan dengan salah ketik gagal saat
+ * build.
+ */
+export type CashAdvanceStatusFilter<S extends string> = S extends CashAdvanceStatus
+  ? S
+  : string extends S
+    ? string
+    : StatusDbmTidakDikenal;
 
 /** Label status DBM dalam Bahasa Indonesia untuk ditampilkan ke pengguna. */
 export const CASH_ADVANCE_STATUS_LABEL: Record<CashAdvanceStatus, string> = {
@@ -67,13 +130,43 @@ export interface CashAdvance {
     title: string;
     clientName: string | null;
   };
-  /** Persentase DBM terhadap nilai kontrak, string desimal (mis. "10.5"). */
+  /**
+   * Persentase DBM terhadap nilai kontrak, string desimal.
+   *
+   * Contoh: `"10.5"`. Backend membulatkan persentase ke dua desimal saat
+   * menyimpan, tapi `Prisma.Decimal.toString()` membuang nol di belakang koma,
+   * sehingga `10.50` menjadi `"10.5"`. Jumlah desimalnya tidak seragam —
+   * persentase ditampilkan lewat `formatNumber`.
+   */
   percent: string;
-  /** Nominal DBM dalam rupiah, string (mis. "12500000.00"). */
+  /**
+   * Nominal DBM dalam rupiah, string desimal.
+   *
+   * Contoh: `"12500000"` (bukan `"12500000.00"`) — `Prisma.Decimal.toString()`
+   * membuang nol di belakang koma. Nilai uang bulat dapat tampil tanpa desimal
+   * sama sekali, jadi format tampilan (pemisah ribuan) harus diurus frontend
+   * lewat `formatRupiah`, bukan dengan menambahkan desimal secara manual.
+   */
   amount: string;
-  /** Nilai kontrak acuan saat DBM dibuat, string. */
+  /**
+   * Nilai kontrak acuan saat DBM dibuat, string desimal.
+   *
+   * Contoh: `"1500000000"`. Seperti `amount`, jumlah desimalnya tidak
+   * seragam dan tampilan harus lewat `formatRupiah`.
+   */
   contractValue: string;
-  /** Tanggal pengajuan (YYYY-MM-DD). */
+  /**
+   * Tanggal pengajuan (YYYY-MM-DD).
+   *
+   * Bertipe `string` (bukan `string | null`) karena kolom `requestDate` pada
+   * model `CashAdvance` di Prisma bersifat wajib (`DateTime`, bukan
+   * `DateTime?`), jadi nilainya selalu ada di basis data. Perhatikan bahwa
+   * serializer backend menulis `row.requestDate ? isoDate(...) : null` —
+   * cabang `null` di sana hanya jinak untuk baris mock/partial dan tidak bisa
+   * terjadi untuk kolom wajib ini. Kalau suatu saat kolomnya dibuat nullable,
+   * tipe ini harus ikut berubah menjadi `string | null` (dan pemanggilnya
+   * harus menangani nilai kosong).
+   */
   requestDate: string;
   /** Tanggal pencairan (YYYY-MM-DD), null bila belum dicairkan. */
   disbursedAt: string | null;

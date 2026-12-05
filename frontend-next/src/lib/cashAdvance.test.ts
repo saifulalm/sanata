@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   CASH_ADVANCE_STATUS_LABEL,
   CASH_ADVANCE_STATUS_TONE,
   type CashAdvanceStatus,
+  type CashAdvanceStatusFilter,
+  type StatusDbmTidakDikenal,
 } from "./cashAdvance";
 
 // Modul `server-only` melempar error saat diimpor di lingkungan non-server,
@@ -79,5 +81,29 @@ describe("client API DBM", () => {
 
     expect(adminFetchMock.mock.calls[0][0]).toBe("/cash-advances/ca-1");
     expect(hasil).toEqual(dbm);
+  });
+
+  it("filter status dibatasi pada status DBM yang sah", () => {
+    // Tipe-level: filter status harus berupa status DBM yang dikenal, bukan
+    // string bebas — supaya salah ketik gagal saat kompilasi, bukan diam-diam
+    // mengembalikan seluruh daftar DBM.
+    expectTypeOf<CashAdvanceStatusFilter<"SUBMITTED">>().toEqualTypeOf<"SUBMITTED">();
+    expectTypeOf<CashAdvanceStatusFilter<CashAdvanceStatus>>().toEqualTypeOf<CashAdvanceStatus>();
+    // String dinamis (misalnya dari query URL) tetap diterima, tapi wajib
+    // diverifikasi runtime lewat `isCashAdvanceStatus`.
+    expectTypeOf<CashAdvanceStatusFilter<string>>().toEqualTypeOf<string>();
+    // Status yang tidak dikenal tidak boleh lolos.
+    expectTypeOf<CashAdvanceStatusFilter<"SUBMITED">>().toEqualTypeOf<StatusDbmTidakDikenal>();
+  });
+
+  it("status yang tidak dikenal tidak dikirim sebagai filter", async () => {
+    adminFetchMock.mockResolvedValue({ data: [], meta: {} });
+
+    // Nilai dari luar tidak bisa dipercaya: filter yang tidak dikenal dibuang,
+    // bukan diteruskan ke backend (backend akan mengabaikannya diam-diam).
+    await getCashAdvances({ status: "SUBMITED" as CashAdvanceStatus });
+
+    const path = adminFetchMock.mock.calls[0][0] as string;
+    expect(path).not.toContain("status=");
   });
 });
