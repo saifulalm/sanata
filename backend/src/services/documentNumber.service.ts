@@ -48,6 +48,8 @@ export const DOCUMENT_SERIES = {
   AJU_RENCANA: { code: "AJU-RCN", withOrg: false },
   MEMO_IN: { code: "SM-IN", withOrg: false },
   MEMO_OUT: { code: "SM-OUT", withOrg: false },
+  /// Deklarasi cash advance / uang muka.
+  DBM: { code: "DBM", withOrg: false },
   /// Rangkaian lama yang sebelumnya dinomori sendiri-sendiri.
   SPH: { code: "SPH", withOrg: false },
   BAP: { code: "BAP", withOrg: false },
