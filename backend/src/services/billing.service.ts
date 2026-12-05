@@ -44,13 +44,21 @@ interface BillingSnapshot {
   periodEnd: string;
   lines: BillingLine[];
   subtotal: string;
+  /** Rincian termin sebelumnya yang ditagih — belum termasuk uang muka DBM. */
+  previousBillingValue?: string;
+  /** Total uang muka DBM (`CAIR`) yang memotong termin ini. */
+  advanceOffset?: string;
 }
 
 const startOfDay = startOfUtcDay;
 
 /** Nilai terpasang kumulatif s/d `periodEnd`, dirinci per item. */
-export async function computeProgressValue(rabId: string, periodEnd: Date) {
-  const rab = await prisma.rab.findUnique({
+export async function computeProgressValue(
+  rabId: string,
+  periodEnd: Date,
+  client: Prisma.TransactionClient = prisma
+) {
+  const rab = await client.rab.findUnique({
     where: { id: rabId },
     include: {
       sections: {
@@ -100,6 +108,20 @@ export async function computeProgressValue(rabId: string, periodEnd: Date) {
 }
 
 /**
+ * Rincian nilai yang sudah "dibayar" sebelum termin ini.
+ *
+ * `previousBilling` = termin-termin sebelumnya yang sudah ditagih.
+ * `advanceOffset`  = total uang muka DBM yang sudah dicairkan dan memotong termin.
+ * `total`         = penjumlahan keduanya — inilah angka yang mengurangi
+ *                    nilai kumulatif untuk menghasilkan nilai termin ini.
+ */
+export interface BilledSoFar {
+  previousBilling: Prisma.Decimal;
+  advanceOffset: Prisma.Decimal;
+  total: Prisma.Decimal;
+}
+
+/**
  * Yang sudah ditagih pada termin sebelumnya — pembatalan tidak ikut dihitung —
  * ditambah DBM yang sudah dicairkan.
  *
@@ -107,9 +129,24 @@ export async function computeProgressValue(rabId: string, periodEnd: Date) {
  * "sudah ditagih" supaya termin pertama otomatis berkurang sebesar DBM.
  * DBM yang baru disetujui atasan belum pernah diterima kontraktor, jadi
  * memotong termin darinya berarti menagih klien kurang dari yang seharusnya.
+ *
+ * Aturan pencocokan waktu — DBM yang dicairkan memotong termin PERTAMA yang
+ * terbit setelah pencairan, apa pun periodenya. Tidak ada korelasi antara
+ * tanggal pencairan DBM (`disbursedAt`) dan batas periode termin (`periodEnd`):
+ * kalau DBM cair pada periode berikutnya lalu orang menerbitkan termin untuk
+ * periode yang sudah lewat, pemotongan tetap terjadi pada termin itu. Ini
+ * keputusan produk yang berlaku; jangan diubah diam-diam.
+ *
+ * Rinciannya dipisah agar tampilan dan berita acara bisa memisahkan "termin
+ * sebelumnya yang ditagih" dari "uang muka DBM yang terpisah dan sudah
+ * diterima klien" — keduanya dijumlahkan, tapi bukan hal yang sama.
  */
-async function billedSoFar(rabId: string, excludeId?: string) {
-  const previous = await prisma.progressBilling.findMany({
+async function billedSoFar(
+  rabId: string,
+  excludeId?: string,
+  client: Prisma.TransactionClient = prisma
+): Promise<BilledSoFar> {
+  const previous = await client.progressBilling.findMany({
     where: {
       rabId,
       status: { not: "CANCELLED" },
@@ -118,33 +155,54 @@ async function billedSoFar(rabId: string, excludeId?: string) {
     select: { currentValue: true },
   });
 
-  const advances = await prisma.cashAdvance.findMany({
+  const advances = await client.cashAdvance.findMany({
     where: { rabId, status: "CAIR" },
     select: { amount: true },
   });
 
-  return previous
-    .reduce<Prisma.Decimal>((acc, p) => acc.plus(toDecimal(p.currentValue)), new Prisma.Decimal(0))
-    .plus(disbursedAdvanceTotal(advances));
+  const previousBilling = previous.reduce<Prisma.Decimal>(
+    (acc, p) => acc.plus(toDecimal(p.currentValue)),
+    new Prisma.Decimal(0)
+  );
+  const advanceOffset = disbursedAdvanceTotal(advances);
+
+  return {
+    previousBilling,
+    advanceOffset,
+    total: previousBilling.plus(advanceOffset),
+  };
+}
+
+/**
+ * Kunci baris RAB proyek sampai transaksi selesai.
+ *
+ * Penguncian membuat pembuatan termin dan pencairan DBM pada proyek yang sama
+ * saling menunggu: termin yang sedang dibuat membaca "sudah ditagih"
+ * SETELAH pencairan DBM yang mendahulunya selesai menulis. Tanpa ini, DBM bisa
+ * saja dicairkan di antara pembacaan dan penulisan termin sehingga `previousValue`
+ * yang tersimpan tidak memuat DBM tersebut.
+ */
+async function lockRab(tx: Prisma.TransactionClient, rabId: string) {
+  await tx.$queryRaw`SELECT id FROM "Rab" WHERE id = ${rabId} FOR UPDATE`;
 }
 
 /** Pratinjau tanpa menyimpan — dipakai form sebelum termin dibuat. */
 export async function previewBilling(rabId: string, periodEndIso: string, retentionPct: number, taxPct: number) {
   const periodEnd = parseDateOnly(periodEndIso);
   const { lines, subtotal } = await computeProgressValue(rabId, periodEnd);
-  const previous = await billedSoFar(rabId);
-  const current = subtotal.minus(previous);
+  const billed = await billedSoFar(rabId);
+  const current = subtotal.minus(billed.total);
 
   return {
     periodEnd: isoDate(periodEnd),
     lines,
-    ...amounts(subtotal, previous, current, retentionPct, taxPct),
+    ...amounts(subtotal, billed, current, retentionPct, taxPct),
   };
 }
 
 function amounts(
   cumulative: Prisma.Decimal,
-  previous: Prisma.Decimal,
+  billed: BilledSoFar,
   current: Prisma.Decimal,
   retentionPct: number,
   taxPct: number
@@ -155,7 +213,13 @@ function amounts(
 
   return {
     cumulativeValue: money(cumulative).toString(),
-    previousValue: money(previous).toString(),
+    // `previousValue` tetap berisi TOTAL (termin sebelumnya + DBM) supaya kolom
+    // basis data dan baris termin lama tidak berubah artinya.
+    previousValue: money(billed.total).toString(),
+    // Rinciannya dipisah supaya UI dan CSV bisa memberi label yang jujur:
+    // termin yang ditagih vs uang muka DBM yang terpisah.
+    previousBillingValue: money(billed.previousBilling).toString(),
+    advanceOffset: money(billed.advanceOffset).toString(),
     currentValue: money(current).toString(),
     retentionPct: String(retentionPct),
     retentionAmount: retentionAmount.toString(),
@@ -166,43 +230,70 @@ function amounts(
 }
 
 
+/**
+ * Terbitkan termin.
+ *
+ * Seluruh pembacaan dan penulisan berjalan di dalam satu transaksi yang
+ * mengunci baris RAB proyek:
+ *
+ * - Kunci baris mencegah DBM yang dicairkan di antara pembacaan "sudah
+ *   ditagih" dan penulisan termin luput terpotong dari `previousValue`.
+ * - Kunci yang sama juga mencegah dua permintaan termin paralel pada RAB yang
+ *   sama membaca angka yang sama lalu sama-sama menagih.
+ * - Nomor BAP dialokasikan di dalam transaksi, jadi nomor yang sudah
+ *   terpakai tidak tersisa bila pembuatan terminnya batal.
+ */
 export async function createBilling(rabId: string, input: BillingInput, userId: string) {
   const periodEnd = parseDateOnly(input.periodEnd);
   const retentionPct = input.retentionPct ?? 5;
   const taxPct = input.taxPct ?? 11;
 
-  const { lines, subtotal } = await computeProgressValue(rabId, periodEnd);
-  const previous = await billedSoFar(rabId);
-  const current = subtotal.minus(previous);
+  const billing = await prisma.$transaction(async (tx) => {
+    // Kunci proyek dulu: pembacaan "sudah ditagih" dan pencairan DBM pada
+    // proyek yang sama saling menunggu.
+    await lockRab(tx, rabId);
 
-  // Termin bernilai nol atau negatif berarti tidak ada kemajuan baru yang
-  // disetujui sejak termin terakhir — menerbitkannya hanya membuat arsip kotor.
-  if (current.lessThanOrEqualTo(0)) {
-    throw ApiError.badRequest(
-      "Tidak ada kemajuan baru yang disetujui setelah termin sebelumnya, jadi tidak ada yang bisa ditagih"
-    );
-  }
+    const { lines, subtotal } = await computeProgressValue(rabId, periodEnd, tx);
+    const billed = await billedSoFar(rabId, undefined, tx);
+    const current = subtotal.minus(billed.total);
 
-  const snapshot: BillingSnapshot = { periodEnd: isoDate(periodEnd), lines, subtotal: money(subtotal).toString() };
-  const totals = amounts(subtotal, previous, current, retentionPct, taxPct);
+    // Termin bernilai nol atau negatif berarti tidak ada kemajuan baru yang
+    // disetujui sejak termin terakhir — menerbitkannya hanya membuat arsip kotor.
+    if (current.lessThanOrEqualTo(0)) {
+      throw ApiError.badRequest(
+        "Tidak ada kemajuan baru yang disetujui setelah termin sebelumnya, jadi tidak ada yang bisa ditagih"
+      );
+    }
 
-  const billing = await prisma.progressBilling.create({
-    data: {
-      rabId,
-      number: await allocateDocumentNumber("BAP"),
-      periodEnd,
-      cumulativeValue: totals.cumulativeValue,
-      previousValue: totals.previousValue,
-      currentValue: totals.currentValue,
-      retentionPct,
-      retentionAmount: totals.retentionAmount,
-      taxPct,
-      taxAmount: totals.taxAmount,
-      netAmount: totals.netAmount,
-      notes: input.notes ?? null,
-      snapshot: snapshot as unknown as Prisma.InputJsonValue,
-      createdById: userId,
-    },
+    const snapshot: BillingSnapshot = {
+      periodEnd: isoDate(periodEnd),
+      lines,
+      subtotal: money(subtotal).toString(),
+      // Rincian pemotongan DBM dibekukan di snapshot supaya berita acara
+      // yang terbit di kemudian hari tetap bisa menjelaskan angkanya.
+      previousBillingValue: money(billed.previousBilling).toString(),
+      advanceOffset: money(billed.advanceOffset).toString(),
+    };
+    const totals = amounts(subtotal, billed, current, retentionPct, taxPct);
+
+    return tx.progressBilling.create({
+      data: {
+        rabId,
+        number: await allocateDocumentNumber("BAP", tx),
+        periodEnd,
+        cumulativeValue: totals.cumulativeValue,
+        previousValue: totals.previousValue,
+        currentValue: totals.currentValue,
+        retentionPct,
+        retentionAmount: totals.retentionAmount,
+        taxPct,
+        taxAmount: totals.taxAmount,
+        netAmount: totals.netAmount,
+        notes: input.notes ?? null,
+        snapshot: snapshot as unknown as Prisma.InputJsonValue,
+        createdById: userId,
+      },
+    });
   });
 
   return serializeBilling(billing);
@@ -211,7 +302,14 @@ export async function createBilling(rabId: string, input: BillingInput, userId: 
 type BillingRow = Prisma.ProgressBillingGetPayload<Record<string, never>>;
 
 function serializeBilling(b: BillingRow) {
-  const snapshot = b.snapshot as unknown as BillingSnapshot;
+  const snapshot = b.snapshot as unknown as BillingSnapshot | null;
+
+  // Termin yang terbit sebelum pemotongan DBM belum punya rincian di
+  // snapshot-nya. Angka `previousValue`-nya murni termin, jadi dipakai utuh
+  // sebagai "termin sebelumnya" dan pemotongan DBM dianggap nol.
+  const previousBillingValue = snapshot?.previousBillingValue ?? toDecimal(b.previousValue).toString();
+  const advanceOffset = snapshot?.advanceOffset ?? "0";
+
   return {
     id: b.id,
     rabId: b.rabId,
@@ -220,6 +318,8 @@ function serializeBilling(b: BillingRow) {
     periodEnd: isoDate(startOfDay(b.periodEnd)),
     cumulativeValue: toDecimal(b.cumulativeValue).toString(),
     previousValue: toDecimal(b.previousValue).toString(),
+    previousBillingValue,
+    advanceOffset,
     currentValue: toDecimal(b.currentValue).toString(),
     retentionPct: toDecimal(b.retentionPct).toString(),
     retentionAmount: toDecimal(b.retentionAmount).toString(),
@@ -289,7 +389,10 @@ export function billingToCsv(billing: Awaited<ReturnType<typeof getBilling>>): s
 
   rows.push([]);
   rows.push(["Nilai kumulatif s/d periode", "", "", "", "", billing.cumulativeValue]);
-  rows.push(["Sudah ditagih sebelumnya", "", "", "", "", billing.previousValue]);
+  // Uang muka DBM dipisah dari tagihan termin: uang mukanya adalah pembayaran
+  // terpisah yang sudah diterima klien, bukan tagihan termin.
+  rows.push(["Sudah ditagih sebelumnya (termin)", "", "", "", "", billing.previousBillingValue]);
+  rows.push(["Uang muka DBM yang sudah dicairkan", "", "", "", "", billing.advanceOffset]);
   rows.push(["Nilai termin ini", "", "", "", "", billing.currentValue]);
   rows.push([`Retensi ${billing.retentionPct}%`, "", "", "", "", `-${billing.retentionAmount}`]);
   rows.push([`PPN ${billing.taxPct}%`, "", "", "", "", billing.taxAmount]);

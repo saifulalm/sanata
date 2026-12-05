@@ -346,6 +346,8 @@ function Totals({
   totals: {
     cumulativeValue: string;
     previousValue: string;
+    previousBillingValue?: string;
+    advanceOffset?: string;
     currentValue: string;
     retentionPct: string;
     retentionAmount: string;
@@ -354,9 +356,17 @@ function Totals({
     netAmount: string;
   };
 }) {
+  // Uang muka DBM adalah pembayaran terpisah yang sudah diterima klien, bukan
+  // tagihan termin — jadi tampilannya dipisah agar tidak terbaca sebagai
+  // "kami menagih Rp X". Termin lama yang belum punya rincian memakai nilai
+  // `previousValue` utuh dan pemotongan DBM dianggap nol.
+  const previousBilling = totals.previousBillingValue ?? totals.previousValue;
+  const advanceOffset = totals.advanceOffset ?? "0";
+
   const rows: [string, string, boolean?][] = [
     ["Nilai kumulatif s/d periode", totals.cumulativeValue],
-    ["Sudah ditagih sebelumnya", `-${totals.previousValue}`],
+    ["Sudah ditagih sebelumnya (termin)", `-${previousBilling}`],
+    ["Uang muka DBM yang sudah dicairkan", `-${advanceOffset}`],
     ["Nilai termin ini", totals.currentValue],
     [`Retensi ${Number(totals.retentionPct).toFixed(0)}%`, `-${totals.retentionAmount}`],
     [`PPN ${Number(totals.taxPct).toFixed(0)}%`, totals.taxAmount],

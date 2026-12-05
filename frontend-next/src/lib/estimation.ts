@@ -391,7 +391,12 @@ export interface BillingLine {
 
 export interface BillingTotals {
   cumulativeValue: string;
+  /** Total yang sudah ditagih: termin sebelumnya + uang muka DBM. */
   previousValue: string;
+  /** Rincian: termin sebelumnya yang ditagih saja (tanpa uang muka DBM). */
+  previousBillingValue?: string;
+  /** Rincian: total uang muka DBM yang sudah dicairkan dan memotong termin. */
+  advanceOffset?: string;
   currentValue: string;
   retentionPct: string;
   retentionAmount: string;
