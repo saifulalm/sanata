@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import {
+  Banknote,
   CalendarRange,
   ClipboardCheck,
   FileSignature,
@@ -41,6 +42,7 @@ const TABS: Tab[] = [
   { segment: "schedule", label: "Jadwal & Kurva S", icon: CalendarRange, group: "Proyek" },
 
   { segment: "submissions", label: "Pengajuan", icon: Send, group: "Pengajuan" },
+  { segment: "cash-advances", label: "Cash Advance", icon: Banknote, group: "Pengajuan" },
 
   { segment: "daily-reports", label: "Laporan Harian", icon: ClipboardCheck, group: "Pelaporan" },
   { segment: "reports", label: "Mingguan & Bulanan", icon: FileStack, group: "Pelaporan" },

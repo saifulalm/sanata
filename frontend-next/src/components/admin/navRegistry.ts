@@ -32,6 +32,7 @@ import {
   MessagesSquare,
   Radar,
   HandCoins,
+  Banknote,
   type LucideIcon,
 } from "lucide-react";
 
@@ -89,6 +90,12 @@ export const navGroups: NavGroup[] = [
         label: "Pengajuan",
         icon: Send,
         keywords: "submission pengajuan izin persetujuan",
+      },
+      {
+        href: "/admin/cash-advances",
+        label: "Cash Advance (DBM)",
+        icon: Banknote,
+        keywords: "cash advance dbm uang muka muka advance termin",
       },
       {
         href: "/admin/quotations",
