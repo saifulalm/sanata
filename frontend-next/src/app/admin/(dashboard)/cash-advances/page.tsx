@@ -90,6 +90,7 @@ export default async function AllCashAdvancesPage({
           advances={data}
           canDecide={session.role === "ADMIN"}
           showProjectColumn
+          currentUserId={session.sub}
         />
       )}
 

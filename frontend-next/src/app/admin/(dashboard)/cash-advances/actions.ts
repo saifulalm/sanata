@@ -157,11 +157,17 @@ export async function cancelCashAdvanceAction(id: string): Promise<Result> {
   }
 }
 
-/** Hapus DBM yang masih draf. */
-export async function deleteCashAdvanceAction(id: string): Promise<Result> {
+/**
+ * Hapus DBM yang masih draf.
+ *
+ * Response `DELETE` dari backend tidak memuat `rabId` (isi data kosong),
+ * sehingga papan per-proyek tak bisa disegarkan dari sisi server. Karena itu
+ * `rabId` diteruskan dari pemanggil — papan sudah tahu induk RAB dokumennya.
+ */
+export async function deleteCashAdvanceAction(id: string, rabId?: string): Promise<Result> {
   try {
     await adminFetch(`/cash-advances/${id}`, { method: "DELETE" });
-    revalidateCashAdvance();
+    revalidateCashAdvance(rabId);
     return { ok: true };
   } catch (err) {
     return fail(err, "Gagal menghapus DBM");

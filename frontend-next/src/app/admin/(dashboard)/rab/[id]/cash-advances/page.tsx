@@ -40,6 +40,7 @@ export default async function ProjectCashAdvancesPage({ params }: { params: Prom
         contractValue={rab.subtotal}
         advances={advances.data}
         canDecide={session.role === "ADMIN"}
+        currentUserId={session.sub}
       />
     </div>
   );

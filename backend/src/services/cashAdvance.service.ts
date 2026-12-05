@@ -141,6 +141,7 @@ function serialize(row: CashAdvanceRow) {
     transferRef: row.transferRef ?? null,
     status: row.status,
     notes: row.notes ?? null,
+    requestedById: row.requestedById,
     requestedByName: row.requestedBy.name,
     reviewedByName: row.reviewedBy?.name ?? null,
     reviewedAt: row.reviewedAt?.toISOString() ?? null,

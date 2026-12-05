@@ -17,12 +17,15 @@ export function CashAdvanceProjectBoard({
   contractValue,
   advances,
   canDecide,
+  currentUserId,
 }: {
   rabId: string;
   /** Nilai kontrak (sebelum PPN) sebagai dasar persentase DBM. */
   contractValue: string;
   advances: CashAdvance[];
   canDecide: boolean;
+  /** Id user pemakai yang sedang melihat papan ini. */
+  currentUserId?: string;
 }) {
   return (
     <CashAdvanceBoard
@@ -30,6 +33,7 @@ export function CashAdvanceProjectBoard({
       rabId={rabId}
       contractValue={contractValue}
       canDecide={canDecide}
+      currentUserId={currentUserId}
     />
   );
 }

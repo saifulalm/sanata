@@ -174,6 +174,15 @@ export interface CashAdvance {
   transferRef: string | null;
   status: CashAdvanceStatus;
   notes: string | null;
+  /**
+   * Id user pengaju DBM.
+   *
+   * Backend menolak pengubahan DBM milik orang lain (kecuali Admin), jadi
+   * peramban butuh id ini untuk menentukan apakah tombol aksi milik dokumen
+   * sendiri boleh ditampilkan — tanpa itu, tombol yang pasti ditolak 403 pun
+   * tetap muncul.
+   */
+  requestedById: string;
   requestedByName: string;
   reviewedByName: string | null;
   reviewedAt: string | null;

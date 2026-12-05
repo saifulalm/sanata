@@ -7,7 +7,7 @@ import {
   CASH_ADVANCE_STATUS_TONE,
   type CashAdvance,
 } from "@/lib/cashAdvance";
-import { formatDate, formatNumber, formatRupiah, todayIso } from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber, formatRupiah, todayIso } from "@/lib/format";
 import { Badge, btn, EmptyState, Panel, Td, Th, TableWrap, Toolbar, Tr, inputClass } from "@/components/admin/ui";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
 import {
@@ -30,6 +30,11 @@ import { CashAdvanceForm } from "./CashAdvanceForm";
  *
  * Pembuatan DBM hanya dimungkinkan dari papan per-proyek — di halaman global
  * pemakai tidak memilih proyek mana yang akan menjadi induk DBM-nya.
+ *
+ * DBM adalah milik pengajunya: backend menolak aksi atas dokumen milik orang
+ * lain, kecuali dilakukan Admin. Karena itu papan harus tahu siapa pemakai
+ * yang sedang melihat (`currentUserId`) — tanpa itu, tombol yang pasti
+ * ditolak 403 pun tetap tampil. Admin boleh atas nama siapa pun.
  */
 export function CashAdvanceBoard({
   advances,
@@ -37,6 +42,7 @@ export function CashAdvanceBoard({
   contractValue,
   canDecide,
   showProjectColumn,
+  currentUserId,
 }: {
   advances: CashAdvance[];
   /** RAB induknya; diisi pada papan per-proyek. */
@@ -47,12 +53,17 @@ export function CashAdvanceBoard({
   canDecide: boolean;
   /** Tampilkan kolom proyek (halaman global). */
   showProjectColumn?: boolean;
+  /** Id user pemakai yang sedang melihat papan ini. */
+  currentUserId?: string;
 }) {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CashAdvance | null>(null);
   const [disbursing, setDisbursing] = useState<CashAdvance | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  // Catatan pemeriksaan disimpan per DBM: alasan tiap dokumen bisa berbeda,
+  // jadi tidak boleh berbagi satu nilai.
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const { ask, dialogProps } = useConfirm(isPending);
 
   const run = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
@@ -125,13 +136,21 @@ export function CashAdvanceBoard({
                   <Th className="text-right">Persen</Th>
                   <Th className="text-right">Nominal</Th>
                   <Th>Tanggal pengajuan</Th>
+                  <Th>Jejak</Th>
                   <Th>Pencairan</Th>
                   <Th>Status</Th>
                   <Th className="text-right">Aksi</Th>
                 </tr>
               </thead>
               <tbody>
-                {advances.map((advance) => (
+                {advances.map((advance) => {
+                  // Pemilik dokumen boleh mengelola DBM-nya sendiri; Admin
+                  // boleh mengelola dokumen siapa pun.
+                  const isOwner = advance.requestedById === currentUserId;
+                  const canManage = isOwner || canDecide;
+                  const note = (notes[advance.id] ?? "").trim();
+
+                  return (
                   <Tr key={advance.id}>
                     <Td className="font-mono text-xs text-charcoal-300">{advance.number}</Td>
                     {showProjectColumn && (
@@ -145,6 +164,9 @@ export function CashAdvanceBoard({
                       Rp {formatRupiah(advance.amount)}
                     </Td>
                     <Td className="whitespace-nowrap text-xs">{formatDate(advance.requestDate)}</Td>
+                    <Td>
+                      <JejakPersetujuan advance={advance} />
+                    </Td>
                     <Td className="whitespace-nowrap text-xs">
                       {advance.disbursedAt ? (
                         <>
@@ -164,7 +186,7 @@ export function CashAdvanceBoard({
                     </Td>
                     <Td className="text-right">
                       <div className="flex flex-wrap justify-end gap-1.5">
-                        {advance.status === "DRAFT" && (
+                        {advance.status === "DRAFT" && canManage && (
                           <>
                             <button
                               type="button"
@@ -189,7 +211,7 @@ export function CashAdvanceBoard({
                                 ask({
                                   title: "Hapus draf DBM?",
                                   description: "Draf ini akan hilang permanen.",
-                                  onConfirm: () => run(() => deleteCashAdvanceAction(advance.id)),
+                                  onConfirm: () => run(() => deleteCashAdvanceAction(advance.id, advance.rabId)),
                                 })
                               }
                               disabled={isPending}
@@ -202,9 +224,21 @@ export function CashAdvanceBoard({
 
                         {advance.status === "SUBMITTED" && canDecide && (
                           <>
+                            {/* Catatan pemeriksaan bersifat opsional, tapi
+                                alasannya ikut tercatat pada DBM sehingga
+                                penolakan tanpa alasan tak lagi diam-diam. */}
+                            <input
+                              value={notes[advance.id] ?? ""}
+                              onChange={(e) =>
+                                setNotes((sebelumnya) => ({ ...sebelumnya, [advance.id]: e.target.value }))
+                              }
+                              placeholder="Catatan pemeriksaan (opsional)"
+                              aria-label="Catatan pemeriksaan (opsional)"
+                              className="w-56 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-white placeholder:text-charcoal-500"
+                            />
                             <button
                               type="button"
-                              onClick={() => run(() => reviewCashAdvanceAction(advance.id, "APPROVED", null))}
+                              onClick={() => run(() => reviewCashAdvanceAction(advance.id, "APPROVED", note || null))}
                               disabled={isPending}
                               className={btn("primary", "sm")}
                             >
@@ -217,7 +251,7 @@ export function CashAdvanceBoard({
                                   title: "Tolak DBM ini?",
                                   description: "DBM yang ditolak kembali menjadi draf dan dapat disunting kembali.",
                                   confirmLabel: "Tolak",
-                                  onConfirm: () => run(() => reviewCashAdvanceAction(advance.id, "REJECTED", null)),
+                                  onConfirm: () => run(() => reviewCashAdvanceAction(advance.id, "REJECTED", note || null)),
                                 })
                               }
                               disabled={isPending}
@@ -239,7 +273,7 @@ export function CashAdvanceBoard({
                           </button>
                         )}
 
-                        {advance.status === "REJECTED" && (
+                        {advance.status === "REJECTED" && canManage && (
                           <button
                             type="button"
                             onClick={() => setEditing(advance)}
@@ -250,9 +284,12 @@ export function CashAdvanceBoard({
                           </button>
                         )}
 
-                        {/* Pembatalan merusak, jadi selalu lewat konfirmasi. */}
-                        {((advance.status === "SUBMITTED" && !canDecide) ||
-                          (advance.status === "APPROVED_INTERNAL" && !canDecide)) && (
+                        {/* Pembatalan merusak, jadi selalu lewat konfirmasi.
+                            Pada DBM yang sudah disetujui, pembatalan melepas
+                            kuota nilai kontrak sehingga hanya Admin yang
+                            boleh melakukannya. */}
+                        {((advance.status === "SUBMITTED" && canManage) ||
+                          (advance.status === "APPROVED_INTERNAL" && canDecide)) && (
                           <button
                             type="button"
                             onClick={() =>
@@ -272,7 +309,8 @@ export function CashAdvanceBoard({
                       </div>
                     </Td>
                   </Tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </TableWrap>
@@ -289,6 +327,43 @@ export function CashAdvanceBoard({
       )}
 
       <ConfirmDialog {...dialogProps} />
+    </div>
+  );
+}
+
+/**
+ * Jejak persetujuan DBM.
+ *
+ * Jejak ini penting karena keputusan atas DBM menempel pada dokumen: tanpa
+ * nama pengaju dan pemeriksa, pengguna tak tahu siapa yang menunggu, dan
+ * alasan penolakan bisa hilang bersama catatan pemeriksaannya.
+ */
+function JejakPersetujuan({ advance }: { advance: CashAdvance }) {
+  return (
+    <div className="space-y-0.5 text-xs">
+      <p className="text-charcoal-200">
+        <span>Diajukan oleh</span> <span>{advance.requestedByName}</span>
+      </p>
+      {advance.submittedAt && (
+        <p className="text-charcoal-500">
+          <span>Dikirim</span> <span>{formatDateTime(advance.submittedAt)}</span>
+        </p>
+      )}
+      {advance.reviewedAt && (
+        <p className="text-charcoal-200">
+          <span>Diperiksa oleh</span> <span>{advance.reviewedByName ?? "atasan"}</span>
+        </p>
+      )}
+      {advance.reviewedAt && (
+        <p className="text-charcoal-500">
+          <span>{formatDateTime(advance.reviewedAt)}</span>
+        </p>
+      )}
+      {advance.reviewNote && (
+        <p className="text-charcoal-300">
+          <span>Catatan:</span> <span>{advance.reviewNote}</span>
+        </p>
+      )}
     </div>
   );
 }
