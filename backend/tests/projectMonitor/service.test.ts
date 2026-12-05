@@ -107,6 +107,39 @@ describe("persistDiscoveredItems", () => {
     expect(hasil.signalCreated).toBe(0);
   });
 
+  it(" menyimpan artikel berita tanpa pernah mempromosikan jadi prospek", async () => {
+    // Regresi (2026-12-01): artikel berita yang LOLOS gerbang signal
+    // ("Perkiraan Biaya Bangun Rumah Impian Tipe 70 ... Rp1 Miliar",
+    // skor 65 = HOT_LEAD) sebelumnya jadi prospek CRM palsu — identitasnya
+    // cuma host URL, bukan orang.
+    const hasil = await persistDiscoveredItems({
+      watchId: null,
+      items: [
+        {
+          platform: PLATFORM_UJI,
+          username: "artikel_berita",
+          displayName: null,
+          profileUrl: null,
+          evidenceText:
+            "Perkiraan Biaya Bangun Rumah Impian Tipe 70 di Desa Capai Rp1 Miliar",
+          evidenceChannel: "ARTICLE",
+          evidenceUrl: "https://contoh.id/artikel/biaya-bangun",
+          publishedAt: null,
+        },
+      ],
+    });
+
+    // Sinyal tetap tersimpan (admin bisa lihat aktivitas konstruksi) ...
+    expect(hasil.signalCreated).toBe(1);
+    // ... tapi TIDAK pernah jadi prospek.
+    expect(hasil.leadCreated).toBe(0);
+
+    const lead = await prisma.scrapedLeadProfile.findFirst({
+      where: { platform: PLATFORM_UJI, username: "artikel_berita" },
+    });
+    expect(lead).toBeNull();
+  });
+
   it(" tidak menggandakan saat dijalankan berulang", async () => {
     const item = {
       platform: PLATFORM_UJI,

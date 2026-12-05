@@ -6,8 +6,10 @@
 
 import { Request, Response } from "express";
 import { asyncHandler } from "@/utils/asyncHandler";
+import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/services/auditLog.service";
 import * as topicService from "@/services/socialTopic.service";
+import { listMetaSessionStatuses } from "@/services/socialTopic/session.service";
 import * as topicScheduleService from "@/services/socialTopicSchedule.service";
 import * as topicScheduler from "@/services/socialTopicScheduler.service";
 import * as notificationService from "@/services/adminNotification.service";
@@ -42,7 +44,7 @@ export const searchTopics = asyncHandler(async (req: Request, res: Response) => 
     limit: input.limit,
   });
 
-  let saved = { created: 0, updated: 0 };
+  let saved = { created: 0, updated: 0, failed: [] as Array<{ url: string; message: string }> };
   if (input.save && result.items.length > 0) {
     saved = await topicService.persistTopics(result.items, input.keyword);
   }
@@ -57,9 +59,42 @@ export const searchTopics = asyncHandler(async (req: Request, res: Response) => 
 
   res.json({
     success: true,
-    data: { items: result.items, errors: result.errors, saved },
+    data: {
+      items: result.items,
+      errors: result.errors,
+      // Status per sumber — panel menampilkan ini supaya admin tahu
+      // sumber mana yang error, butuh login, atau memang sepi.
+      //
+      // `items` per sumber sengaja TIDAK ikut dikirim: outcome cuma
+      // butuh status + jumlah. Mengirimnya berarti menggandakan isi
+      // payload (item yang sama sudah ada di `items`).
+      outcomes: result.outcomes.map((o) => ({
+        source: o.source,
+        label: o.label,
+        status: o.status,
+        count: o.count,
+        message: o.message,
+        degraded: o.degraded,
+      })),
+      saved,
+    },
   });
 });
+
+/**
+ * GET /api/social-topics/session-status
+ * Status sesi Meta (Instagram / Threads / Facebook).
+ *
+ * Endpoint ini menjawab pertanyaan "kenapa hasilnya 0?" — admin bisa
+ * lihat akun mana yang sudah terhubung dan mana yang belum, tanpa harus
+ * menebak dari output scraping.
+ */
+export const listSessionStatus = asyncHandler(
+  async (_req: Request, res: Response) => {
+    const statuses = await listMetaSessionStatuses();
+    res.json({ success: true, data: statuses });
+  }
+);
 
 /**
  * POST /api/social-topics/scrape
@@ -72,7 +107,7 @@ export const scrapeTopic = asyncHandler(async (req: Request, res: Response) => {
     ? await topicService.fetchFacebookTopics(input.url, input.limit)
     : await topicService.fetchWebTopics(input.url, input.keyword ?? "", input.limit);
 
-  let saved = { created: 0, updated: 0 };
+  let saved = { created: 0, updated: 0, failed: [] as Array<{ url: string; message: string }> };
   if (input.save && items.length > 0) {
     saved = await topicService.persistTopics(items, input.keyword ?? null);
   }
@@ -88,6 +123,22 @@ export const listTopics = asyncHandler(async (req: Request, res: Response) => {
   const query = topicListSchema.parse(req.query);
   const topics = await topicService.listStoredTopics(query);
   res.json({ success: true, data: topics });
+});
+
+/**
+ * GET /api/social-topics/stats
+ * Jumlah topik tersimpan per platform.
+ *
+ * Terpisah dari `GET /api/social-topics` karena daftar diambil dengan
+ * batas (limit 50) sedangkan kartu statistik butuh hitungan TOTAL.
+ */
+export const topicStats = asyncHandler(async (_req: Request, res: Response) => {
+  const [byPlatform, total, relevant] = await Promise.all([
+    topicService.countTopicsByPlatform(),
+    prisma.socialTopic.count(),
+    prisma.socialTopic.count({ where: { relevance: { gte: 60 } } }),
+  ]);
+  res.json({ success: true, data: { byPlatform, total, relevant } });
 });
 
 /**

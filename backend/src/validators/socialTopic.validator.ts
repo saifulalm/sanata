@@ -3,11 +3,21 @@ import { z } from "zod";
 /**
  * Validasi endpoint riset topik.
  *
- * `sources` dibatasi pada tiga sumber yang bisa dicari lewat kata kunci.
- * Sumber `FACEBOOK` dan `WEB` punya jalurnya sendiri (scrape URL / halaman
- * publik) karena tidak bisa dicari lewat query generik.
+ * `sources` dibatasi pada sumber yang bisa dicari lewat kata kunci.
+ * Sumber `WEB` punya jalurnya sendiri (scrape URL) karena tidak bisa
+ * dicari lewat query generik.
+ *
+ * CATATAN — Facebook termasuk di sini. Probe lapangan (2026-12-01)
+ * membuktikan halaman hashtag Facebook adalah satu-satunya jalur yang
+ * mengembalikan post individual — jalur `/search/posts/` dan GraphQL
+ * sama-sama diblokir Meta tanpa sesi.
  */
-export const topicSourceSchema = z.enum(["INSTAGRAM", "THREADS", "GOOGLE_NEWS"]);
+export const topicSourceSchema = z.enum([
+  "INSTAGRAM",
+  "THREADS",
+  "GOOGLE_NEWS",
+  "FACEBOOK",
+]);
 
 /**
  * Boolean dari query string atau body.
@@ -36,7 +46,7 @@ export const topicSearchSchema = z.object({
   sources: z
     .array(topicSourceSchema)
     .min(1, "Pilih minimal satu sumber.")
-    .max(3, "Maksimal tiga sumber sekaligus."),
+    .max(4, "Maksimal empat sumber sekaligus."),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   /** Simpan hasil ke database. */
   save: booleanish.default(false),

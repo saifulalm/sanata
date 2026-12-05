@@ -20,6 +20,7 @@ import {
   buildTopicQuery,
   type AdminNotification,
   type Topic,
+  type TopicSaveResult,
   type TopicSchedule,
   type TopicScheduleInput,
   type TopicScheduleListResult,
@@ -28,6 +29,7 @@ import {
   type TopicSearchResult,
   type TopicSearchSource,
   type TopicSourceInfo,
+  type TopicStats,
 } from "@/lib/socialTopicResources";
 
 /* ------------------------------ Topik ------------------------------ */
@@ -35,6 +37,18 @@ import {
 /** Daftar sumber riset beserta kemampuannya. */
 export async function getTopicSources(): Promise<TopicSourceInfo[]> {
   const res = await adminFetch<{ data: TopicSourceInfo[] }>("/social-topics/sources");
+  return res.data;
+}
+
+/**
+ * Statistik topik tersimpan.
+ *
+ * Berbeda dari `getStoredTopics` yang mengembalikan daftar berlimit —
+ * endpoint ini menghitung SELURUH data, sehingga kartu "Topik per Platform"
+ * menampilkan angka yang benar.
+ */
+export async function getTopicStats(): Promise<TopicStats> {
+  const res = await adminFetch<{ data: TopicStats }>("/social-topics/stats");
   return res.data;
 }
 
@@ -63,8 +77,8 @@ export async function scrapeTopic(input: {
   keyword?: string;
   limit?: number;
   save?: boolean;
-}): Promise<{ items: Topic[]; saved: { created: number; updated: number } }> {
-  const res = await adminFetch<{ data: { items: Topic[]; saved: { created: number; updated: number } } }>(
+}): Promise<{ items: Topic[]; saved: TopicSaveResult }> {
+  const res = await adminFetch<{ data: { items: Topic[]; saved: TopicSaveResult } }>(
     "/social-topics/scrape",
     {
       method: "POST",

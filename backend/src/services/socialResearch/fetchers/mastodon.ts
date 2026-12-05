@@ -8,6 +8,7 @@
 import { fetchJson } from "@/services/socialResearch/http";
 import { isRobotsAllowed } from "@/services/socialResearch/robots";
 import { scoreResearchRelevance } from "@/services/socialResearch/keywords";
+import { bersihkanDanPotong } from "@/services/socialResearch/text";
 import type { FetchInput, ResearchFetcherResult, ResearchItem } from "@/services/socialResearch/types";
 
 /** Bentuk data status Mastodon yang dipakai modul ini. */
@@ -138,9 +139,12 @@ export async function fetchMastodonTag(
 
     const items: ResearchItem[] = rawItems.slice(0, input.limit).map((raw) => ({
       url: raw.url,
-      title: raw.text.slice(0, 200),
-      description: raw.text.slice(0, 500),
-      author: raw.author,
+      // `bersihkanDanPotong` — bukan `slice()`. Teks Mastodon penuh emoji,
+      // dan `slice` per code unit bisa memotong pasangan surrogate →
+      // PostgreSQL menolak dengan "unexpected end of hex escape".
+      title: bersihkanDanPotong(raw.text, 200) ?? "",
+      description: bersihkanDanPotong(raw.text, 500),
+      author: bersihkanDanPotong(raw.author, 120),
       imageUrl: raw.imageUrl,
       publishedAt: raw.publishedAt,
       relevance: scoreResearchRelevance(raw.text, [input.keyword]),

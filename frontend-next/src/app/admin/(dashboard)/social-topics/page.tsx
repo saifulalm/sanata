@@ -7,7 +7,7 @@ import { requireAdminRole } from "@/lib/adminApi";
 // `socialTopicClient` memakai `adminApi.client` yang membaca `document.cookie`
 // — `document` tidak ada di server, sehingga request terkirim tanpa header
 // Authorization → backend membalas 401 → halaman gagal dimuat.
-import { getTopicSources, getStoredTopics } from "@/lib/socialTopicApi";
+import { getTopicSources, getStoredTopics, getTopicStats } from "@/lib/socialTopicApi";
 import { SocialTopicTable } from "./components/SocialTopicTable";
 import { SocialTopicSearch } from "./components/SocialTopicSearch";
 
@@ -41,14 +41,24 @@ async function PageContent({
 
   // Pengambilan data dibungkus `.catch()` supaya satu endpoint yang bermasalah
   // tidak menjatuhkan seluruh halaman — panel tetap tampil dengan data kosong.
-  const [sources, topics] = await Promise.all([
+  //
+  // PENTING — `stats` dipakai untuk kartu statistik & "Topik per Platform".
+  // Angka dihitung dari agregasi database (TOTAL), bukan dari 50 baris
+  // daftar pertama — kalau dari daftar, kartu bisa menampilkan 0 padahal
+  // ada puluhan topik tersimpan.
+  const [sources, topics, stats] = await Promise.all([
     getTopicSources().catch(() => []),
     getStoredTopics({
       search: search || undefined,
       platform: platform || undefined,
       limit: 50,
     }).catch(() => []),
+    getTopicStats().catch(() => null),
   ]);
+
+  const totalTopics = stats?.total ?? topics.length;
+  const relevantCount = stats?.relevant ?? topics.filter((t) => t.relevance >= 60).length;
+  const lowRelevanceCount = Math.max(0, totalTopics - relevantCount);
 
   return (
     <div className="space-y-6">
@@ -102,20 +112,20 @@ async function PageContent({
           <p className="text-xs text-charcoal-400">Sumber Riset</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
-          <p className="text-2xl font-semibold text-charcoal-100">{topics.length}</p>
+          <p className="text-2xl font-semibold text-charcoal-100">{totalTopics}</p>
           <p className="text-xs text-charcoal-400">Topik Tersimpan</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
           <p className="text-2xl font-semibold text-charcoal-100">
-            {topics.filter((t) => t.relevance >= 60).length}
+            {relevantCount}
           </p>
           <p className="text-xs text-charcoal-400">Relevan Tinggi (≥60)</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-charcoal-800/80 p-5">
           <p className="text-2xl font-semibold text-charcoal-100">
-            {topics.filter((t) => t.relevance < 30).length}
+            {lowRelevanceCount}
           </p>
-          <p className="text-xs text-charcoal-400">Rendah (&lt;30)</p>
+          <p className="text-xs text-charcoal-400">Rendah (&lt;60)</p>
         </div>
       </div>
 
@@ -126,7 +136,10 @@ async function PageContent({
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {sources.map((source) => {
-            const count = topics.filter((t) => t.platform === source.source).length;
+            // Hitungan dari agregasi database (TOTAL), bukan dari 50 baris
+            // daftar pertama — kalau dari daftar, kartu ini menampilkan 0
+            // padahal ada dozens topik tersimpan di luar 50 baris teratas.
+            const count = stats?.byPlatform?.[source.source] ?? 0;
             const Icon = PLATFORM_ICONS[source.source] ?? Globe;
             return (
               <div

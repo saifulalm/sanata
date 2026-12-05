@@ -166,9 +166,11 @@ export async function runSchedule(
     // 2. Simpan ke SocialTopic
     // -----------------------------------------------------------------
     let savedCount = 0;
+    let failedCount = 0;
     if (schedule.saveTopics) {
       const saved = await persistTopics(result.items, schedule.keyword);
       savedCount = saved.created + saved.updated;
+      failedCount = saved.failed.length;
     }
 
     // -----------------------------------------------------------------
@@ -181,6 +183,11 @@ export async function runSchedule(
     ];
     if (result.errors.length > 0) {
       summary.push(`${result.errors.length} sumber bermasalah`);
+    }
+    // Topik yang gagal disimpan dilaporkan, bukan disembunyikan — kalau
+    // tidak, jadwal terlihat sukses padahal ada data yang hilang.
+    if (failedCount > 0) {
+      summary.push(`${failedCount} gagal disimpan`);
     }
 
     await prisma.socialTopicSchedule.update({

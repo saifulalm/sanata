@@ -14,6 +14,7 @@ import * as cheerio from "cheerio";
 import { fetchText } from "@/services/socialResearch/http";
 import { isRobotsAllowed } from "@/services/socialResearch/robots";
 import { scoreResearchRelevance } from "@/services/socialResearch/keywords";
+import { bersihkanDanPotong } from "@/services/socialResearch/text";
 import type { FetchInput, ResearchFetcherResult, ResearchItem } from "@/services/socialResearch/types";
 
 /** Satu pesan mentah hasil parse halaman Telegram. */
@@ -84,8 +85,11 @@ export async function fetchTelegramChannel(
 
     const items: ResearchItem[] = rawItems.slice(0, input.limit).map((raw) => ({
       url: raw.url,
-      title: raw.text.slice(0, 200),
-      description: raw.text.slice(0, 500),
+      // `bersihkanDanPotong` — bukan `slice()`. Teks Telegram penuh emoji,
+      // dan `slice` per code unit bisa memotong pasangan surrogate →
+      // PostgreSQL menolak dengan "unexpected end of hex escape".
+      title: bersihkanDanPotong(raw.text, 200) ?? "",
+      description: bersihkanDanPotong(raw.text, 500),
       author: `@${channel}`,
       imageUrl: null,
       publishedAt: raw.publishedAt && !Number.isNaN(raw.publishedAt.getTime()) ? raw.publishedAt : null,

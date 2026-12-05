@@ -12,7 +12,11 @@
 export type TopicSource = "INSTAGRAM" | "THREADS" | "FACEBOOK" | "GOOGLE_NEWS" | "WEB";
 
 /** Sumber yang bisa dicari lewat kata kunci. */
-export type TopicSearchSource = "INSTAGRAM" | "THREADS" | "GOOGLE_NEWS";
+export type TopicSearchSource =
+  | "INSTAGRAM"
+  | "THREADS"
+  | "GOOGLE_NEWS"
+  | "FACEBOOK";
 
 /* --------------------------- Jadwal scraping topik --------------------------- */
 
@@ -117,12 +121,70 @@ export interface Topic {
   createdAt?: string;
 }
 
+/** Hasil penyimpanan topik. */
+export interface TopicSaveResult {
+  created: number;
+  updated: number;
+  /** Topik yang gagal disimpan — dilaporkan, bukan disembunyikan. */
+  failed: Array<{ url: string; message: string }>;
+}
+
+/** Statistik topik tersimpan. */
+export interface TopicStats {
+  /** Jumlah topik per platform — hitungan TOTAL, bukan dari daftar berlimit. */
+  byPlatform: Partial<Record<TopicSource, number>>;
+  total: number;
+  /** Topik dengan relevansi ≥ 60. */
+  relevant: number;
+}
+
+/**
+ * Status per sumber hasil pencarian.
+ *
+ * PENTING — backend mengirim ini supaya panel bisa membedakan:
+ * sumber yang error, yang butuh sesi login, yang memang sepi, dan
+ * yang berhasil. Tanpa ini, "0 hasil" tak bisa didiagnosis.
+ */
+export type TopicSourceStatus =
+  | "OK"
+  | "GAGAL_SUNYI"
+  | "BUTUH_LOGIN"
+  | "ERROR";
+
+/** Hasil satu sumber dalam pencarian. */
+export interface TopicSourceOutcome {
+  source: string;
+  /** Label human-readable dari backend. */
+  label: string;
+  status: TopicSourceStatus;
+  count: number;
+  /** Penjelasan singkat kalau ada masalah. */
+  message: string | null;
+  /** Jalur publik dipakai, kelengkapan data berkurang. */
+  degraded: boolean;
+}
+
+/** Status sesi Meta per platform. */
+export interface MetaSessionStatus {
+  platform: string;
+  /** Ada sesi yang bisa dipakai untuk scraping. */
+  available: boolean;
+  /** Username akun yang dipakai. */
+  username: string | null;
+  /** Status sesi di database (`CONNECTED`, `ERROR`, ...). */
+  sessionStatus: string | null;
+  /** Penjelasan human-readable kalau tak tersedia. */
+  message: string | null;
+}
+
 /** Hasil pencarian lintas sumber. */
 export interface TopicSearchResult {
   items: Topic[];
   /** Sumber yang gagal — ditampilkan sebagai peringatan, bukan disembunyikan. */
   errors: Array<{ source: string; message: string }>;
-  saved: { created: number; updated: number };
+  /** Status tiap sumber — sumber utama untuk diagnosis "0 hasil". */
+  outcomes: TopicSourceOutcome[];
+  saved: TopicSaveResult;
 }
 
 /** Notifikasi untuk staf internal admin. */

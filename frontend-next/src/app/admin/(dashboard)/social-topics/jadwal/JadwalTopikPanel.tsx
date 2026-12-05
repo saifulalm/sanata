@@ -65,6 +65,7 @@ const SOURCE_OPTIONS: Array<{ value: TopicSearchSource; label: string }> = [
   { value: "INSTAGRAM", label: "Instagram (hashtag)" },
   { value: "THREADS", label: "Threads (hashtag)" },
   { value: "GOOGLE_NEWS", label: "Google News (RSS)" },
+  { value: "FACEBOOK", label: "Facebook (hashtag)" },
 ];
 
 /** Ikon per sumber — dipakai di badge tabel. */
@@ -72,6 +73,7 @@ const SOURCE_ICONS: Record<TopicSearchSource, typeof Bookmark> = {
   INSTAGRAM: Bookmark,
   THREADS: Code,
   GOOGLE_NEWS: Globe,
+  FACEBOOK: Bookmark,
 };
 
 interface ScheduleForm {

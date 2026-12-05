@@ -10,7 +10,9 @@ import { adminFetch } from "@/lib/adminApi.client";
 import {
   buildTopicQuery,
   type AdminNotification,
+  type MetaSessionStatus,
   type Topic,
+  type TopicSaveResult,
   type TopicSchedule,
   type TopicScheduleInput,
   type TopicScheduleListResult,
@@ -19,13 +21,37 @@ import {
   type TopicSearchResult,
   type TopicSearchSource,
   type TopicSourceInfo,
+  type TopicStats,
 } from "@/lib/socialTopicResources";
 
 /* ------------------------------ Topik ------------------------------ */
 
+/**
+ * Timeout khusus pencarian topik.
+ *
+ * Timeout default `adminFetch` adalah 15 detik, tapi scraping hashtag
+ * Instagram & Threads lewat Chromium headless butuh 10–40 detik (dua
+ * sumber dibuka berurutan + render + scroll). Tanpa timeout khusus,
+ * request diputus di tengah jalan dan admin melihat "Permintaan ke server
+ * melebihi batas waktu" padahal backend-nya sebenarnya masih bekerja.
+ */
+const TOPIC_SEARCH_TIMEOUT_MS = 120_000;
+
 /** Daftar sumber riset beserta kemampuannya. */
 export async function getTopicSources(): Promise<TopicSourceInfo[]> {
   const res = await adminFetch<{ data: TopicSourceInfo[] }>("/social-topics/sources");
+  return res.data;
+}
+
+/**
+ * Statistik topik tersimpan.
+ *
+ * Berbeda dari `getStoredTopics` yang mengembalikan daftar berlimit —
+ * endpoint ini menghitung SELURUH data, sehingga kartu "Topik per Platform"
+ * menampilkan angka yang benar.
+ */
+export async function getTopicStats(): Promise<TopicStats> {
+  const res = await adminFetch<{ data: TopicStats }>("/social-topics/stats");
   return res.data;
 }
 
@@ -44,8 +70,25 @@ export async function searchTopics(input: {
       limit: input.limit ?? 20,
       save: input.save ?? false,
     }),
+    timeoutMs: TOPIC_SEARCH_TIMEOUT_MS,
   });
-  return res.data;
+
+  // `outcomes` mungkin tak ada kalau backend versi lama — defaultkan
+  // supaya panel tak crash saat accessing `.outcomes`.
+  return { ...res.data, outcomes: res.data.outcomes ?? [] };
+}
+
+/**
+ * Status sesi Meta per platform.
+ *
+ * Endpoint ini menjawab "kenapa hasilnya 0?" — admin bisa melihat akun
+ * mana yang sudah terhubung tanpa harus menebak dari output scraping.
+ */
+export async function getTopicSessionStatus(): Promise<MetaSessionStatus[]> {
+  const res = await adminFetch<{ data: MetaSessionStatus[] }>(
+    "/social-topics/session-status"
+  );
+  return res.data ?? [];
 }
 
 /** Scrape satu URL halaman publik. */
@@ -54,8 +97,8 @@ export async function scrapeTopic(input: {
   keyword?: string;
   limit?: number;
   save?: boolean;
-}): Promise<{ items: Topic[]; saved: { created: number; updated: number } }> {
-  const res = await adminFetch<{ data: { items: Topic[]; saved: { created: number; updated: number } } }>(
+}): Promise<{ items: Topic[]; saved: TopicSaveResult }> {
+  const res = await adminFetch<{ data: { items: Topic[]; saved: TopicSaveResult } }>(
     "/social-topics/scrape",
     {
       method: "POST",

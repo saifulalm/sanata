@@ -22,6 +22,15 @@ router.use(requireAuth, requireRole("ADMIN", "EDITOR"));
 
 /** Daftar sumber riset beserta kemampuannya. */
 router.get("/sources", topicController.listSources);
+/** Jumlah topik tersimpan per platform (statistik dashboard). */
+router.get("/stats", topicController.topicStats);
+/**
+ * Status sesi Meta per platform.
+ *
+ * PENTING — route statis, harus DI ATAS `/:id` (kalau tidak, ia tertangkap
+ * oleh parameter dan membalas 404).
+ */
+router.get("/session-status", topicController.listSessionStatus);
 /** Cari topik pada beberapa sumber sekaligus. */
 router.post("/search", topicController.searchTopics);
 /** Scrape satu URL halaman publik. */

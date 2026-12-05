@@ -146,6 +146,19 @@ export async function persistDiscoveredItems(input: {
     if (existingSignal) result.signalUpdated += 1;
     else result.signalCreated += 1;
 
+    // ARTIKEL BERITA tak pernah jadi prospek.
+    //
+    // Sumber open menghasilkan artikel, BUKAN orang. Probe nyata
+    // (2026-12-01) membuktikan: "Perkiraan Biaya Bangun Rumah Impian
+    // Tipe 70 di Desa Capai Rp1 Miliar" (kompas.com) lolos gerbang
+    // `isProjectSignal` dengan skor 65 = HOT_LEAD — kalau tak dihentikan
+    // di sini, medianya akan jadi prospek CRM palsu. Identitasnya pun
+    // bukan orang: `username` fallback-nya cuma host URL.
+    //
+    // Signalnya tetap disimpan (spec §6.3 — admin bisa melihat aktivitas
+    // konstruksi), tapi TIDAK pernah dipromosikan jadi prospek.
+    if (item.evidenceChannel === "ARTICLE") continue;
+
     // Hanya label panas yang jadi prospek.
     if (!LABEL_PROMOSI.has(analysis.intentLabel)) continue;
 
