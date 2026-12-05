@@ -6,34 +6,61 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Prisma di-mock penuh supaya test tidak menyentuh database. Fokus yang diuji:
  * - nominal DBM selalu dihitung server dari nilai kontrak, bukan dari klien;
  * - batas total DBM per proyek dijaga saat pembuatan dan saat persetujuan;
+ * - batas memakai nilai kontrak RAB saat ini, sedangkan nominal tiap DBM
+ *   memakai nilai kontrak beku saat dokumen dibuat;
+ * - pembuatan dan persetujuan berjalan di dalam transaksi yang mengunci
+ *   baris RAB proyek, sehingga dua DBM pada proyek yang sama tidak bisa
+ *   sama-sama lolos;
  * - isi DBM yang sudah disetujui tidak bisa diubah, dan nilai kontrak acuan
  *   dibekukan agar riwayat nominal tidak ikut berubah.
  */
 
-const mocks = vi.hoisted(() => ({
-  rabFindUnique: vi.fn(),
-  cashAdvanceFindMany: vi.fn(),
-  cashAdvanceCount: vi.fn(),
-  cashAdvanceFindUnique: vi.fn(),
-  cashAdvanceCreate: vi.fn(),
-  cashAdvanceUpdate: vi.fn(),
-  cashAdvanceDelete: vi.fn(),
-  cashAdvanceAggregate: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+  const rabFindUnique = vi.fn();
+  const cashAdvanceFindMany = vi.fn();
+  const cashAdvanceCount = vi.fn();
+  const cashAdvanceFindUnique = vi.fn();
+  const cashAdvanceCreate = vi.fn();
+  const cashAdvanceUpdate = vi.fn();
+  const cashAdvanceDelete = vi.fn();
+  const cashAdvanceAggregate = vi.fn();
+
+  const prismaMock = {
+    rab: { findUnique: rabFindUnique },
+    cashAdvance: {
+      findMany: cashAdvanceFindMany,
+      count: cashAdvanceCount,
+      findUnique: cashAdvanceFindUnique,
+      create: cashAdvanceCreate,
+      update: cashAdvanceUpdate,
+      delete: cashAdvanceDelete,
+      aggregate: cashAdvanceAggregate,
+    },
+    $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
+  };
+
+  // Callback transaksi menerima objek mock yang sama, sehingga pemanggilan
+  // di dalam transaksi dapat diperiksa seperti pemanggilan biasa.
+  prismaMock.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) =>
+    fn(prismaMock)
+  );
+
+  return {
+    rabFindUnique,
+    cashAdvanceFindMany,
+    cashAdvanceCount,
+    cashAdvanceFindUnique,
+    cashAdvanceCreate,
+    cashAdvanceUpdate,
+    cashAdvanceDelete,
+    cashAdvanceAggregate,
+    prismaMock,
+  };
+});
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: {
-    rab: { findUnique: mocks.rabFindUnique },
-    cashAdvance: {
-      findMany: mocks.cashAdvanceFindMany,
-      count: mocks.cashAdvanceCount,
-      findUnique: mocks.cashAdvanceFindUnique,
-      create: mocks.cashAdvanceCreate,
-      update: mocks.cashAdvanceUpdate,
-      delete: mocks.cashAdvanceDelete,
-      aggregate: mocks.cashAdvanceAggregate,
-    },
-  },
+  prisma: mocks.prismaMock,
 }));
 
 // Penomoran dokumen memakai pencatat `DocumentCounter` lewat $queryRaw —
@@ -52,6 +79,8 @@ import { ApiError } from "@/utils/ApiError";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // `clearAllMocks` menghapus riwayat panggilan, bukan implementasi mock —
+  // implementasi `$transaction` di atas tetap berlaku.
   mocks.rabFindUnique.mockResolvedValue({ id: "rab-1", subtotal: "100000000" });
   mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "0" } });
 });
@@ -81,6 +110,25 @@ describe("createCashAdvance", () => {
     await expect(
       createCashAdvance({ rabId: "rab-1", percent: 20, requestDate: "2026-12-05" }, "user-1"),
     ).rejects.toThrow(ApiError);
+  });
+
+  it("menjalankan pembuatan di dalam transaksi yang mengunci baris RAB proyek", async () => {
+    mocks.cashAdvanceCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await createCashAdvance({ rabId: "rab-1", percent: 10, requestDate: "2026-12-05" }, "user-1");
+
+    expect(mocks.prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    // Baris RAB dikunci supaya dua DBM pada proyek yang sama tidak bisa
+    // membaca kuota yang sama lalu sama-sama lolos.
+    expect(mocks.prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -143,6 +191,61 @@ describe("reviewCashAdvance", () => {
     const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
     expect(data.status).toBe("APPROVED_INTERNAL");
     expect(data.reviewedById).toBe("admin-1");
+  });
+
+  it("memakai nilai kontrak RAB saat ini sebagai dasar batas, bukan nilai kontrak beku", async () => {
+    // Nilai kontrak beku dokumen (50 juta) lebih kecil daripada nilai kontrak
+    // RAB sekarang (100 juta). Batas yang dipakai harus yang sekarang, jadi
+    // DBM 60 juta tetap boleh disetujui.
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", rabId: "rab-1", status: "SUBMITTED", number: "DBM/001/XII/2026", amount: "60000000", contractValue: "50000000", percent: "60" });
+    mocks.rabFindUnique.mockResolvedValue({ id: "rab-1", subtotal: "100000000" });
+    mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "0" } });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: { id: "admin-1", name: "Direksi" },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await reviewCashAdvance("ca-1", { decision: "APPROVED" }, "admin-1");
+
+    const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
+    expect(data.status).toBe("APPROVED_INTERNAL");
+  });
+
+  it("menolak DBM yang melebihi nilai kontrak RAB saat ini walau nilai kontrak beku lebih besar", async () => {
+    // Nilai kontrak beku (200 juta) lebih besar daripada nilai kontrak RAB
+    // sekarang (100 juta). Batas tetap yang sekarang, jadi DBM 150 juta
+    // harus ditolak.
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", rabId: "rab-1", status: "SUBMITTED", number: "DBM/001/XII/2026", amount: "150000000", contractValue: "200000000", percent: "75" });
+    mocks.rabFindUnique.mockResolvedValue({ id: "rab-1", subtotal: "100000000" });
+    mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "0" } });
+
+    await expect(
+      reviewCashAdvance("ca-1", { decision: "APPROVED" }, "admin-1"),
+    ).rejects.toThrow(/DBM/);
+  });
+
+  it("menjalankan persetujuan di dalam transaksi yang mengunci baris RAB proyek", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", rabId: "rab-1", status: "SUBMITTED", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", percent: "10" });
+    mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "0" } });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: { id: "admin-1", name: "Direksi" },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await reviewCashAdvance("ca-1", { decision: "APPROVED" }, "admin-1");
+
+    expect(mocks.prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
   });
 });
 

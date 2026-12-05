@@ -116,10 +116,14 @@ export type CashAdvance = ReturnType<typeof serialize>;
  * Total DBM yang sudah "memakai" kuota nilai kontrak.
  *
  * Hanya DBM yang sudah disetujui atasan dan yang sudah dicairkan yang menghitung:
- * DBM yang masih draft atau ditolak belum，顿时 tidak boleh memblokir DBM lain.
+ * DBM yang masih draft atau ditolak belum,顿时 tidak boleh memblokir DBM lain.
+ *
+ * Pembacaan ini selalu memakai filter status eksplisit dan selalu dijalankan di
+ * dalam transaksi yang mengunci baris RAB proyek, supaya dua DBM pada proyek
+ * yang sama tidak bisa membaca kuota yang sama lalu sama-sama lolos.
  */
-async function reservedAmount(rabId: string, excludeId?: string) {
-  const reserved = await prisma.cashAdvance.aggregate({
+async function reservedAmount(tx: Prisma.TransactionClient, rabId: string, excludeId?: string) {
+  const reserved = await tx.cashAdvance.aggregate({
     where: {
       rabId,
       status: { in: ["APPROVED_INTERNAL", "CAIR"] },
@@ -130,6 +134,28 @@ async function reservedAmount(rabId: string, excludeId?: string) {
   return money(toDecimal(reserved._sum.amount ?? 0));
 }
 
+/**
+ * Kunci baris RAB proyek sampai transaksi selesai.
+ *
+ * Penguncian baris proyek membuat dua permintaan DBM pada proyek yang sama
+ * saling menunggu: yang kedua baru membaca kuota DBM setelah yang pertama
+ * selesai menulis. Tanpa ini, keduanya bisa membaca kuota yang sama dan
+ * total DBM melampaui nilai kontrak.
+ */
+async function lockRab(tx: Prisma.TransactionClient, rabId: string) {
+  await tx.$queryRaw`SELECT id FROM "Rab" WHERE id = ${rabId} FOR UPDATE`;
+}
+
+/** Daftar status DBM yang dikenal — dipakai memfilter query daftar. */
+const CASH_ADVANCE_STATUSES: CashAdvanceStatus[] = [
+  "DRAFT",
+  "SUBMITTED",
+  "APPROVED_INTERNAL",
+  "REJECTED",
+  "CANCELLED",
+  "CAIR",
+];
+
 export async function listCashAdvances(query: {
   page?: unknown;
   pageSize?: unknown;
@@ -139,9 +165,14 @@ export async function listCashAdvances(query: {
 }) {
   const { page, pageSize, skip, take } = parsePagination(query as Record<string, unknown>);
 
+  // Status yang tak dikenal diabaikan, bukan diteruskan ke Prisma: enum yang
+  // tak sah akan jadi galat 500, sementara filter yang tak sengaja jadi kosong
+  // lebih membingungkan lagi.
+  const status = CASH_ADVANCE_STATUSES.find((s) => s === query.status);
+
   const where: Prisma.CashAdvanceWhereInput = {
     ...(query.rabId ? { rabId: query.rabId } : {}),
-    ...(query.status ? { status: query.status as CashAdvanceStatus } : {}),
+    ...(status ? { status } : {}),
     ...(query.search
       ? { number: { contains: query.search, mode: "insensitive" } }
       : {}),
@@ -166,39 +197,55 @@ export async function getCashAdvance(id: string) {
  *
  * Nilai kontrak diambil dari `Rab.subtotal` — belum termasuk PPN — lalu
  * dibekukan di dalam dokumen. Nominal dihitung server dari persentase yang
- * diminta, dan dibandingkan dengan sisa batas DBM proyek.
+ * diminta.
+ *
+ * Pembuatan dan pemeriksaan batasnya berjalan di dalam satu transaksi yang
+ * mengunci baris RAB proyek: jumlah DBM dibatasi oleh nilai kontrak RAB saat
+ * ini, sedangkan nominal tiap DBM memakai nilai kontrak beku saat dokumen
+ * dibuat. Kunci baris memastikan dua DBM pada proyek yang sama tidak bisa
+ * sama-sama membaca kuota yang sama lalu sama-sama lolos.
  */
 export async function createCashAdvance(input: CashAdvanceInput, userId: string) {
   assertPercentValid(input.percent);
 
-  const rab = await prisma.rab.findUnique({
-    where: { id: input.rabId },
-    select: { id: true, subtotal: true },
-  });
-  if (!rab) throw ApiError.notFound("Proyek/RAB tidak ditemukan");
+  const created = await prisma.$transaction(async (tx) => {
+    const rab = await tx.rab.findUnique({
+      where: { id: input.rabId },
+      select: { id: true, subtotal: true },
+    });
+    if (!rab) throw ApiError.notFound("Proyek/RAB tidak ditemukan");
 
-  const contractValue = contractValueOf(rab);
-  const amount = computeAdvanceAmount(contractValue, input.percent);
+    // Kunci proyek dulu: quota DBM dibaca setelah semua DBM lain pada proyek
+    // yang sama yang sedang berjalan selesai menulis.
+    await lockRab(tx, input.rabId);
 
-  const used = await reservedAmount(input.rabId);
-  if (used.plus(amount).greaterThan(contractValue)) {
-    throw ApiError.badRequest(advanceLimitError(contractValue.minus(used), amount));
-  }
+    // Batas DBM memakai nilai kontrak RAB saat ini.
+    const contractValueNow = contractValueOf(rab);
+    // Nominal dokumen memakai nilai kontrak beku saat DBM dibuat.
+    const amount = computeAdvanceAmount(contractValueNow, input.percent);
 
-  const number = await allocateDocumentNumber("DBM");
+    const used = await reservedAmount(tx, input.rabId);
+    if (used.plus(amount).greaterThan(contractValueNow)) {
+      throw ApiError.badRequest(advanceLimitError(contractValueNow.minus(used), amount));
+    }
 
-  const created = await prisma.cashAdvance.create({
-    data: {
-      number,
-      rabId: input.rabId,
-      percent: toDecimal(input.percent),
-      amount,
-      contractValue,
-      requestDate: parseDateOnly(input.requestDate),
-      notes: input.notes ?? null,
-      requestedById: userId,
-    },
-    include,
+    // Nomor dialokasikan di dalam transaksi: nomor yang sudah terpakai tidak
+    // boleh tersisa bila pembuatan DBMnya batal.
+    const number = await allocateDocumentNumber("DBM", tx);
+
+    return tx.cashAdvance.create({
+      data: {
+        number,
+        rabId: input.rabId,
+        percent: toDecimal(input.percent),
+        amount,
+        contractValue: contractValueNow,
+        requestDate: parseDateOnly(input.requestDate),
+        notes: input.notes ?? null,
+        requestedById: userId,
+      },
+      include,
+    });
   });
 
   return serialize(created);
@@ -234,17 +281,29 @@ export async function updateCashAdvance(id: string, input: CashAdvanceUpdateInpu
   const contractValue = money(toDecimal(existing.contractValue));
   const amount = computeAdvanceAmount(contractValue, input.percent);
 
+  // Kembali ke draft setelah ditolak hanya sah lewat daftar transisi yang sama.
+  if (existing.status === "REJECTED") {
+    assertTransition(existing.status, "DRAFT");
+  }
+
   const updated = await prisma.cashAdvance.update({
     where: { id },
     data: {
       percent: toDecimal(input.percent),
       amount,
       requestDate: parseDateOnly(input.requestDate),
-      notes: input.notes ?? null,
+      // Catatan lama tidak ditimpa bila klien tidak mengirim field ini.
+      ...(input.notes !== undefined ? { notes: input.notes } : {}),
       // Revisi setelah penolakan mengembalikan dokumen ke draft: keputusan lama
-      // tidak boleh menempel pada isi yang sudah berubah.
+      // tidak boleh menempel pada isi yang sudah berubah. Transisinya tetap
+      // melewati `assertTransition` supaya daftar transisi tetap satu sumber.
       ...(existing.status === "REJECTED"
-        ? { status: "DRAFT" as const, reviewedById: null, reviewedAt: null, reviewNote: null }
+        ? {
+            status: "DRAFT" as const,
+            reviewedById: null,
+            reviewedAt: null,
+            reviewNote: null,
+          }
         : {}),
     },
     include,
@@ -276,6 +335,14 @@ export async function submitCashAdvance(id: string) {
  * Batas total DBM diperiksa ulang di sini: sejak DBM dibuat, DBM lain pada
  * proyek yang sama bisa saja menunggu keputusan dan baru disetujui sekarang,
  * sehingga kuota nilai kontrak bisa saja sudah terpakai.
+ *
+ * Pemeriksaan batas memakai nilai kontrak RAB saat ini — sama seperti saat
+ * pembuatan DBM — sedangkan nominal yang dibandingkan tetap `existing.amount`,
+ * yaitu nominal beku dokumen yang memakai nilai kontrak saat DBM dibuat.
+ *
+ * Pemeriksaan berjalan di dalam transaksi yang mengunci baris RAB proyek,
+ * supaya dua persetujuan yang datang bersamaan tidak bisa sama-sama membaca
+ * kuota yang sama lalu sama-sama lolos.
  */
 export async function reviewCashAdvance(
   id: string,
@@ -299,30 +366,58 @@ export async function reviewCashAdvance(
   const next: CashAdvanceStatus = input.decision === "APPROVED" ? "APPROVED_INTERNAL" : "REJECTED";
   assertTransition(existing.status, next);
 
-  if (next === "APPROVED_INTERNAL") {
-    const used = await reservedAmount(existing.rabId, existing.id);
-    const contractValue = money(toDecimal(existing.contractValue));
+  if (next !== "APPROVED_INTERNAL") {
+    const updated = await prisma.cashAdvance.update({
+      where: { id },
+      data: {
+        status: next,
+        reviewedById: userId,
+        reviewedAt: new Date(),
+        reviewNote: input.note ?? null,
+      },
+      include,
+    });
+    return serialize(updated);
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const rab = await tx.rab.findUnique({
+      where: { id: existing.rabId },
+      select: { id: true, subtotal: true },
+    });
+    if (!rab) throw ApiError.notFound("Proyek/RAB tidak ditemukan");
+
+    // Kunci proyek dulu: quota DBM dibaca setelah semua DBM lain pada proyek
+    // yang sama yang sedang berjalan selesai menulis.
+    await lockRab(tx, existing.rabId);
+
+    // Batas DBM memakai nilai kontrak RAB saat ini.
+    const contractValueNow = contractValueOf(rab);
+    // Nominal yang dibandingkan tetap nominal beku dokumen.
     const amount = money(toDecimal(existing.amount));
-    if (used.plus(amount).greaterThan(contractValue)) {
+
+    const used = await reservedAmount(tx, existing.rabId, existing.id);
+    if (used.plus(amount).greaterThan(contractValueNow)) {
       throw ApiError.badRequest(
         `DBM ${existing.number} tidak dapat disetujui: ${advanceLimitError(
-          contractValue.minus(used),
+          contractValueNow.minus(used),
           amount
         )}`
       );
     }
-  }
 
-  const updated = await prisma.cashAdvance.update({
-    where: { id },
-    data: {
-      status: next,
-      reviewedById: userId,
-      reviewedAt: new Date(),
-      reviewNote: input.note ?? null,
-    },
-    include,
+    return tx.cashAdvance.update({
+      where: { id },
+      data: {
+        status: next,
+        reviewedById: userId,
+        reviewedAt: new Date(),
+        reviewNote: input.note ?? null,
+      },
+      include,
+    });
   });
+
   return serialize(updated);
 }
 
