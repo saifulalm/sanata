@@ -14,6 +14,13 @@ import { writeLimiter } from "@/middleware/rateLimiters";
  *
  * Catatan urutan: rute statis/prefix didaftarkan lebih dulu agar tidak tertangkap
  * oleh rute ber-parameter `/:id`.
+ *
+ * Catatan pembatalan: `/:id/cancel` sengaja TIDAK dibatasi `requireRole("ADMIN")`
+ * di sini, sebab Editor tetap boleh membatalkan DBM miliknya sendiri selama
+ * masih berstatus draf, dikirim, atau ditolak. Pembatalan DBM yang sudah
+ * disetujui atasan hanya boleh oleh Admin — aturan itu ditegakkan di service
+ * (`cancelCashAdvance`), karena hanya di sana status dokumen dan peran pelaku
+ * diketahui bersamaan.
  */
 const router = Router();
 

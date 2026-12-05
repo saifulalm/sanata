@@ -48,7 +48,10 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 /** Sunting isi DBM yang masih bisa diubah. */
 export const update = asyncHandler(async (req: Request, res: Response) => {
   const input = cashAdvanceUpdateSchema.parse(req.body);
-  const data = await cashAdvanceService.updateCashAdvance(req.params.id, input);
+  const data = await cashAdvanceService.updateCashAdvance(req.params.id, input, {
+    id: req.user!.sub,
+    role: req.user!.role,
+  });
   await recordAudit({
     userId: req.user!.sub,
     action: "UPDATE",
@@ -61,7 +64,10 @@ export const update = asyncHandler(async (req: Request, res: Response) => {
 
 /** Hapus DBM yang masih draf. */
 export const remove = asyncHandler(async (req: Request, res: Response) => {
-  await cashAdvanceService.deleteCashAdvance(req.params.id);
+  await cashAdvanceService.deleteCashAdvance(req.params.id, {
+    id: req.user!.sub,
+    role: req.user!.role,
+  });
   await recordAudit({
     userId: req.user!.sub,
     action: "DELETE",
@@ -73,7 +79,10 @@ export const remove = asyncHandler(async (req: Request, res: Response) => {
 
 /** Kirim DBM ke atasan untuk diperiksa. */
 export const submit = asyncHandler(async (req: Request, res: Response) => {
-  const data = await cashAdvanceService.submitCashAdvance(req.params.id);
+  const data = await cashAdvanceService.submitCashAdvance(req.params.id, {
+    id: req.user!.sub,
+    role: req.user!.role,
+  });
   await recordAudit({
     userId: req.user!.sub,
     action: "UPDATE",
@@ -114,7 +123,10 @@ export const disburse = asyncHandler(async (req: Request, res: Response) => {
 
 /** Batalkan DBM. */
 export const cancel = asyncHandler(async (req: Request, res: Response) => {
-  const data = await cashAdvanceService.cancelCashAdvance(req.params.id);
+  const data = await cashAdvanceService.cancelCashAdvance(req.params.id, {
+    id: req.user!.sub,
+    role: req.user!.role,
+  });
   await recordAudit({
     userId: req.user!.sub,
     action: "UPDATE",

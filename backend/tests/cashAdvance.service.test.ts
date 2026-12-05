@@ -70,12 +70,19 @@ vi.mock("@/services/documentNumber.service", () => ({
 }));
 
 import {
+  cancelCashAdvance,
   createCashAdvance,
+  deleteCashAdvance,
   reviewCashAdvance,
   submitCashAdvance,
   updateCashAdvance,
 } from "@/services/cashAdvance.service";
 import { ApiError } from "@/utils/ApiError";
+
+/** Pelaku tiruan untuk test: pengaju DBM dan Admin. */
+const PENGAJU = { id: "user-1", role: "EDITOR" };
+const ADMIN = { id: "admin-1", role: "ADMIN" };
+const EDITOR_LAIN = { id: "user-2", role: "EDITOR" };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -134,15 +141,15 @@ describe("createCashAdvance", () => {
 
 describe("updateCashAdvance", () => {
   it("menolak perubahan setelah DBM disetujui atasan", async () => {
-    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "APPROVED_INTERNAL", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000" });
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "APPROVED_INTERNAL", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", requestedById: "user-1" });
 
     await expect(
-      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }),
+      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, PENGAJU),
     ).rejects.toThrow(/tidak dapat diubah/i);
   });
 
   it("membekukan contractValue sehingga nominal tidak ikut berubah", async () => {
-    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "DRAFT", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000" });
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "DRAFT", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", requestedById: "user-1" });
     mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
       id: "ca-1",
       ...data,
@@ -153,7 +160,7 @@ describe("updateCashAdvance", () => {
       updatedAt: new Date(),
     }));
 
-    await updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" });
+    await updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, PENGAJU);
 
     const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
     // Nominal dihitung ulang dari nilai kontrak yang DIBEKU, bukan dari RAB sekarang.
@@ -251,8 +258,125 @@ describe("reviewCashAdvance", () => {
 
 describe("submitCashAdvance", () => {
   it("menolak submit dari status yang tidak mengizinkan", async () => {
-    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "APPROVED_INTERNAL", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000" });
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "APPROVED_INTERNAL", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", requestedById: "user-1" });
 
-    await expect(submitCashAdvance("ca-1")).rejects.toThrow(ApiError);
+    await expect(submitCashAdvance("ca-1", PENGAJU)).rejects.toThrow(ApiError);
+  });
+});
+
+/**
+ * Kepemilikan dokumen: hanya pengaju atau Admin yang boleh mengubah DBM.
+ *
+ * Pengajuan milik satu orang tidak boleh bisa disunting, dikirim, dibatalkan,
+ * atau dihapus oleh editor lain yang kebetulan punya akses endpoint yang sama.
+ */
+describe("kepemilikan dokumen DBM", () => {
+  beforeEach(() => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "ca-1",
+      status: "DRAFT",
+      number: "DBM/001/XII/2026",
+      amount: "10000000",
+      contractValue: "100000000",
+      requestedById: "user-1",
+    });
+  });
+
+  it("menolak penyuntingan DBM milik orang lain", async () => {
+    await expect(
+      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, EDITOR_LAIN),
+    ).rejects.toThrow(/milik pengaju lain/i);
+  });
+
+  it("menolak submit DBM milik orang lain", async () => {
+    await expect(submitCashAdvance("ca-1", EDITOR_LAIN)).rejects.toThrow(/milik pengaju lain/i);
+  });
+
+  it("menolak pembatalan DBM milik orang lain", async () => {
+    await expect(cancelCashAdvance("ca-1", EDITOR_LAIN)).rejects.toThrow(/milik pengaju lain/i);
+  });
+
+  it("menolak penghapusan DBM milik orang lain", async () => {
+    await expect(deleteCashAdvance("ca-1", EDITOR_LAIN)).rejects.toThrow(/milik pengaju lain/i);
+  });
+
+  it("memizinkan Admin mengubah DBM milik orang lain", async () => {
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await expect(
+      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, ADMIN),
+    ).resolves.toBeTruthy();
+  });
+});
+
+/**
+ * Pembatalan DBM yang sudah disetujui.
+ *
+ * Pembatalan melepas kuota nilai kontrak (hanya `APPROVED_INTERNAL` dan
+ * `CAIR` yang dihitung `reservedAmount`), sehingga membatalkan DBM yang sudah
+ * disetujui hanya boleh dilakukan Admin.
+ */
+describe("pembatalan DBM", () => {
+  it("menolak Editor membatalkan DBM yang sudah disetujui atasan", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "ca-1",
+      status: "APPROVED_INTERNAL",
+      number: "DBM/001/XII/2026",
+      requestedById: "user-1",
+    });
+
+    await expect(cancelCashAdvance("ca-1", PENGAJU)).rejects.toThrow(
+      /hanya dapat dibatalkan oleh Admin/i
+    );
+    expect(mocks.cashAdvanceUpdate).not.toHaveBeenCalled();
+  });
+
+  it("memungkinkan Admin membatalkan DBM yang sudah disetujui atasan", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "ca-1",
+      status: "APPROVED_INTERNAL",
+      number: "DBM/001/XII/2026",
+      requestedById: "user-1",
+    });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await expect(cancelCashAdvance("ca-1", ADMIN)).resolves.toBeTruthy();
+    expect(mocks.cashAdvanceUpdate.mock.calls[0][0].data.status).toBe("CANCELLED");
+  });
+
+  it("memungkinkan Editor membatalkan DBM berstatus DRAFT", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "ca-1",
+      status: "DRAFT",
+      number: "DBM/001/XII/2026",
+      requestedById: "user-1",
+    });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await expect(cancelCashAdvance("ca-1", PENGAJU)).resolves.toBeTruthy();
   });
 });

@@ -48,6 +48,46 @@ const ALLOWED_TRANSITIONS: Record<CashAdvanceStatus, CashAdvanceStatus[]> = {
   CAIR: [],
 };
 
+/**
+ * Pelaku yang menjalankan aksi terhadap sebuah DBM.
+ *
+ * `id` dipakai untuk memeriksa kepemilikan dokumen (hanya pengaju atau Admin
+ * yang boleh mengubahnya), `role` dipakai untuk memeriksa kewenangan khusus
+ * seperti pembatalan DBM yang sudah disetujui.
+ */
+export type CashAdvanceActor = {
+  id: string;
+  role: string;
+};
+
+/**
+ * Status DBM yang boleh dibatalkan oleh Editor.
+ *
+ * DBM yang sudah `APPROVED_INTERNAL` tidak termasuk: pembatalannya
+ * melepas kuota nilai kontrak yang sedang dipakai (`reservedAmount` hanya
+ * menghitung `APPROVED_INTERNAL` dan `CAIR`), sehingga pembatalan seperti
+ * ini membuka jalan bagi total DBM melampaui nilai kontrak. Karena itu
+ * pembatalan DBM yang sudah disetujui hanya boleh dilakukan Admin.
+ */
+const EDITOR_CANCELABLE_STATUSES: CashAdvanceStatus[] = ["DRAFT", "SUBMITTED", "REJECTED"];
+
+/**
+ * Periksa kepemilikan: apakah pelaku berhak mengubah dokumen ini.
+ *
+ * DBM adalah milik pengajunya. Orang lain boleh menyentuhnya hanya kalau
+ * dia Admin — sehingga pengajuan milik satu orang tidak bisa diubah atau
+ * dibatalkan oleh editor lain yang kebetulan punya akses endpoint yang sama.
+ */
+function assertOwnership(
+  existing: { requestedById: string },
+  actor: CashAdvanceActor,
+  pesan = "DBM ini milik pengaju lain — hanya Admin yang dapat mengubahnya"
+) {
+  if (existing.requestedById !== actor.id && actor.role !== "ADMIN") {
+    throw ApiError.forbidden(pesan);
+  }
+}
+
 function assertTransition(from: CashAdvanceStatus, to: CashAdvanceStatus) {
   if (!ALLOWED_TRANSITIONS[from].includes(to)) {
     throw ApiError.badRequest(`DBM tidak dapat berpindah dari ${from} ke ${to}`);
@@ -261,14 +301,28 @@ export async function createCashAdvance(input: CashAdvanceInput, userId: string)
  * Nilai kontrak acuan diambil dari dokumen yang ada, bukan dihitung ulang dari
  * RAB sekarang: begitulah nominal lama tetap berarti meski RAB dirubah.
  */
-export async function updateCashAdvance(id: string, input: CashAdvanceUpdateInput) {
+export async function updateCashAdvance(
+  id: string,
+  input: CashAdvanceUpdateInput,
+  actor: CashAdvanceActor
+) {
   assertPercentValid(input.percent);
 
   const existing = await prisma.cashAdvance.findUnique({
     where: { id },
-    select: { id: true, status: true, number: true, amount: true, contractValue: true },
+    select: {
+      id: true,
+      status: true,
+      number: true,
+      amount: true,
+      contractValue: true,
+      requestedById: true,
+    },
   });
   if (!existing) throw ApiError.notFound("DBM tidak ditemukan");
+
+  // Hanya pengaju DBM ini atau Admin yang boleh menyuntingnya.
+  assertOwnership(existing, actor);
 
   if (!["DRAFT", "REJECTED"].includes(existing.status)) {
     throw ApiError.badRequest(
@@ -313,12 +367,16 @@ export async function updateCashAdvance(id: string, input: CashAdvanceUpdateInpu
 }
 
 /** Kirim DBM ke atasan. */
-export async function submitCashAdvance(id: string) {
+export async function submitCashAdvance(id: string, actor: CashAdvanceActor) {
   const existing = await prisma.cashAdvance.findUnique({
     where: { id },
-    select: { id: true, status: true },
+    select: { id: true, status: true, requestedById: true },
   });
   if (!existing) throw ApiError.notFound("DBM tidak ditemukan");
+
+  // Hanya pengaju DBM ini atau Admin yang boleh mengirimkannya.
+  assertOwnership(existing, actor);
+
   assertTransition(existing.status, "SUBMITTED");
 
   const updated = await prisma.cashAdvance.update({
@@ -442,14 +500,35 @@ export async function disburseCashAdvance(id: string, input: CashAdvanceDisburse
   return serialize(updated);
 }
 
-/** Batalkan DBM. */
-export async function cancelCashAdvance(id: string) {
+/**
+ * Batalkan DBM.
+ *
+ * Pembatalan DBM yang sudah disetujui atasan hanya boleh dilakukan Admin.
+ * Alasannya mendasar: pembatalan melepas kuota nilai kontrak yang sedang
+ * dipakai — `reservedAmount` hanya menghitung DBM berstatus `APPROVED_INTERNAL`
+ * dan `CAIR` — sehingga pembatalan oleh Editor membuka jalan bagi total DBM
+ * melampaui nilai kontrak, yang dilarang spec §4 dan §8.
+ *
+ * Aturan ini tetap di service, bukan di rute: rute hanya mengatur peran umum
+ * (Admin dan Editor boleh masuk), sedangkan kewenangan per status milik
+ * service.
+ */
+export async function cancelCashAdvance(id: string, actor: CashAdvanceActor) {
   const existing = await prisma.cashAdvance.findUnique({
     where: { id },
-    select: { id: true, status: true },
+    select: { id: true, status: true, requestedById: true },
   });
   if (!existing) throw ApiError.notFound("DBM tidak ditemukan");
+
+  // Hanya pengaju DBM ini atau Admin yang boleh membatalkannya.
+  assertOwnership(existing, actor);
+
   assertTransition(existing.status, "CANCELLED");
+
+  // DBM yang sudah disetujui hanya boleh dibatalkan Admin.
+  if (actor.role !== "ADMIN" && !EDITOR_CANCELABLE_STATUSES.includes(existing.status)) {
+    throw ApiError.forbidden("DBM yang sudah disetujui hanya dapat dibatalkan oleh Admin");
+  }
 
   const updated = await prisma.cashAdvance.update({
     where: { id },
@@ -460,12 +539,16 @@ export async function cancelCashAdvance(id: string) {
 }
 
 /** Hapus DBM — hanya draf. Setelah dikirim, riwayatnya harus tetap terbaca. */
-export async function deleteCashAdvance(id: string) {
+export async function deleteCashAdvance(id: string, actor: CashAdvanceActor) {
   const existing = await prisma.cashAdvance.findUnique({
     where: { id },
-    select: { id: true, status: true },
+    select: { id: true, status: true, requestedById: true },
   });
   if (!existing) throw ApiError.notFound("DBM tidak ditemukan");
+
+  // Hanya pengaju DBM ini atau Admin yang boleh menghapusnya.
+  assertOwnership(existing, actor);
+
   if (existing.status !== "DRAFT") {
     throw ApiError.badRequest(
       "DBM yang sudah dikirim tidak dapat dihapus — batalkan saja agar jejaknya tetap ada"
