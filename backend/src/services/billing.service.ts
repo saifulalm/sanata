@@ -4,6 +4,7 @@ import { ApiError } from "@/utils/ApiError";
 import { money, percentOf, toDecimal } from "@/utils/money";
 import { isoDate, parseDateOnly, startOfUtcDay } from "@/utils/date";
 import { allocateDocumentNumber } from "@/services/documentNumber.service";
+import { disbursedAdvanceTotal } from "@/services/cashAdvance/calc";
 import type { BillingInput } from "@/validators/schedule.validator";
 
 /**
@@ -98,7 +99,15 @@ export async function computeProgressValue(rabId: string, periodEnd: Date) {
   return { rab, lines, subtotal };
 }
 
-/** Yang sudah ditagih pada termin sebelumnya — pembatalan tidak ikut dihitung. */
+/**
+ * Yang sudah ditagih pada termin sebelumnya — pembatalan tidak ikut dihitung —
+ * ditambah DBM yang sudah dicairkan.
+ *
+ * Uang muka yang benar-benar keluar (status `CAIR`) diperlakukan sebagai
+ * "sudah ditagih" supaya termin pertama otomatis berkurang sebesar DBM.
+ * DBM yang baru disetujui atasan belum pernah diterima kontraktor, jadi
+ * memotong termin darinya berarti menagih klien kurang dari yang seharusnya.
+ */
 async function billedSoFar(rabId: string, excludeId?: string) {
   const previous = await prisma.progressBilling.findMany({
     where: {
@@ -109,7 +118,14 @@ async function billedSoFar(rabId: string, excludeId?: string) {
     select: { currentValue: true },
   });
 
-  return previous.reduce<Prisma.Decimal>((acc, p) => acc.plus(toDecimal(p.currentValue)), new Prisma.Decimal(0));
+  const advances = await prisma.cashAdvance.findMany({
+    where: { rabId, status: "CAIR" },
+    select: { amount: true },
+  });
+
+  return previous
+    .reduce<Prisma.Decimal>((acc, p) => acc.plus(toDecimal(p.currentValue)), new Prisma.Decimal(0))
+    .plus(disbursedAdvanceTotal(advances));
 }
 
 /** Pratinjau tanpa menyimpan — dipakai form sebelum termin dibuat. */
