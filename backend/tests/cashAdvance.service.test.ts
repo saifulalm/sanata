@@ -73,6 +73,7 @@ import {
   cancelCashAdvance,
   createCashAdvance,
   deleteCashAdvance,
+  disburseCashAdvance,
   reviewCashAdvance,
   submitCashAdvance,
   updateCashAdvance,
@@ -253,6 +254,52 @@ describe("reviewCashAdvance", () => {
 
     expect(mocks.prismaMock.$transaction).toHaveBeenCalledTimes(1);
     expect(mocks.prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("disburseCashAdvance", () => {
+  it("menjalankan pencairan di dalam transaksi yang mengunci baris RAB proyek", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "ca-1",
+      rabId: "rab-1",
+      status: "APPROVED_INTERNAL",
+    });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      number: "DBM/001/XII/2026",
+      rabId: "rab-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: { id: "admin-1", name: "Direksi" },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await disburseCashAdvance("ca-1", {
+      disbursedAt: "2026-12-05",
+      transferRef: "TRF-001",
+    });
+
+    // Pencairan harus berjalan di dalam transaksi...
+    expect(mocks.prismaMock.$transaction).toHaveBeenCalledTimes(1);
+    // ...dan mengunci baris RAB proyek yang sama seperti pembuatan termin,
+    // supaya pencairan DBM tidak bisa menyelinap di antara pembacaan
+    // `billedSoFar` dan penulisan termin.
+    expect(mocks.prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("menolak pencairan dari status yang tidak mengizinkan", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "ca-1",
+      rabId: "rab-1",
+      status: "DRAFT",
+    });
+
+    await expect(
+      disburseCashAdvance("ca-1", { disbursedAt: "2026-12-05", transferRef: "TRF-001" }),
+    ).rejects.toThrow(ApiError);
+    expect(mocks.cashAdvanceUpdate).not.toHaveBeenCalled();
   });
 });
 

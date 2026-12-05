@@ -157,7 +157,7 @@ export type CashAdvance = ReturnType<typeof serialize>;
  * Total DBM yang sudah "memakai" kuota nilai kontrak.
  *
  * Hanya DBM yang sudah disetujui atasan dan yang sudah dicairkan yang menghitung:
- * DBM yang masih draft atau ditolak belum,顿时 tidak boleh memblokir DBM lain.
+ * DBM yang masih draft atau ditolak belum, sehingga belum boleh memblokir DBM lain.
  *
  * Pembacaan ini selalu memakai filter status eksplisit dan selalu dijalankan di
  * dalam transaksi yang mengunci baris RAB proyek, supaya dua DBM pada proyek
@@ -480,23 +480,40 @@ export async function reviewCashAdvance(
   return serialize(updated);
 }
 
-/** Catat pencairan DBM (transfer keluar). */
+/**
+ * Catat pencairan DBM (transfer keluar).
+ *
+ * Pencairan berjalan di dalam transaksi yang mengunci baris RAB proyek.
+ * Alasannya: pembuatan termin billing juga mengunci baris RAB yang sama, dan
+ * pemotongan DBM di termin bergantung pada nilai DBM yang sudah dicairkan.
+ * Tanpa kunci yang sama di kedua sisi, pencairan DBM bisa menyelinap tepat di
+ * antara pembacaan `billedSoFar` dan penulisan termin, sehingga
+ * `previousValue` termin yang tersimpan tidak lagi mencerminkan DBM pada saat
+ * termin dibuat.
+ */
 export async function disburseCashAdvance(id: string, input: CashAdvanceDisburseInput) {
-  const existing = await prisma.cashAdvance.findUnique({
-    where: { id },
-    select: { id: true, status: true },
-  });
-  if (!existing) throw ApiError.notFound("DBM tidak ditemukan");
-  assertTransition(existing.status, "CAIR");
+  const updated = await prisma.$transaction(async (tx) => {
+    const existing = await tx.cashAdvance.findUnique({
+      where: { id },
+      select: { id: true, rabId: true, status: true },
+    });
+    if (!existing) throw ApiError.notFound("DBM tidak ditemukan");
+    assertTransition(existing.status, "CAIR");
 
-  const updated = await prisma.cashAdvance.update({
-    where: { id },
-    data: {
-      status: "CAIR",
-      disbursedAt: parseDateOnly(input.disbursedAt),
-      transferRef: input.transferRef.trim(),
-    },
-    include,
+    // Kunci proyek dulu: pencairan DBM dan pembuatan termin pada proyek yang
+    // sama saling menunggu, sehingga nilai DBM yang dipotong di termin selalu
+    // mencerminkan DBM saat termin itu dibuat.
+    await lockRab(tx, existing.rabId);
+
+    return tx.cashAdvance.update({
+      where: { id },
+      data: {
+        status: "CAIR",
+        disbursedAt: parseDateOnly(input.disbursedAt),
+        transferRef: input.transferRef.trim(),
+      },
+      include,
+    });
   });
   return serialize(updated);
 }
