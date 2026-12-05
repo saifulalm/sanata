@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import clsx from "clsx";
 import { Banknote } from "lucide-react";
 import { requireAdminRole } from "@/lib/adminApi";
 import { getCashAdvances } from "@/lib/cashAdvanceApi";
@@ -59,6 +60,15 @@ export default async function AllCashAdvancesPage({
     return qs ? `/admin/cash-advances?${qs}` : "/admin/cash-advances";
   };
 
+  // Tautan navigasi halaman wajib ikut membawa saringan status yang sedang
+  // aktif. Kalau filter ikut hilang, atasan yang berpindah halaman akan
+  // mendarat di daftar DBM lain dan mengira datanya berubah sendiri.
+  const buildPageHref = (page: number) => {
+    const params = new URLSearchParams({ page: String(page) });
+    if (status) params.set("status", status);
+    return `/admin/cash-advances?${params.toString()}`;
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -94,11 +104,43 @@ export default async function AllCashAdvancesPage({
         />
       )}
 
-      {meta.totalPages > 1 && (
-        <p className="text-xs text-charcoal-500">
+      {/*
+        Ringkasan posisi halaman selalu ditampilkan, bahkan kalau baru satu
+        halaman saja: dari situ atasan tahu berapa DBM yang menunggu diperiksa.
+      */}
+      <div className="flex items-center justify-between text-sm">
+        <p className="text-charcoal-500">
           Halaman {meta.page} dari {meta.totalPages} · {meta.total} DBM
         </p>
-      )}
+        {meta.totalPages > 1 && (
+          <div className="flex gap-2">
+            <Link
+              href={buildPageHref(meta.page - 1)}
+              aria-disabled={meta.page <= 1}
+              className={clsx(
+                "rounded-xl border px-3 py-1.5 text-xs transition-all",
+                meta.page <= 1
+                  ? "pointer-events-none border-white/10 bg-white/[0.04] text-charcoal-600 opacity-40"
+                  : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
+              )}
+            >
+              Sebelumnya
+            </Link>
+            <Link
+              href={buildPageHref(meta.page + 1)}
+              aria-disabled={meta.page >= meta.totalPages}
+              className={clsx(
+                "rounded-xl border px-3 py-1.5 text-xs transition-all",
+                meta.page >= meta.totalPages
+                  ? "pointer-events-none border-white/10 bg-white/[0.04] text-charcoal-600 opacity-40"
+                  : "border-white/10 bg-white/[0.04] text-charcoal-400 hover:border-white/18 hover:bg-white/[0.07]"
+              )}
+            >
+              Berikutnya
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -30,6 +30,7 @@ export const ADMIN_ROLE_GUARDS: Record<string, readonly ("ADMIN" | "EDITOR")[]> 
   "/admin/rab": ["ADMIN", "EDITOR"],
   "/admin/quotations": ["ADMIN", "EDITOR"],
   "/admin/submissions": ["ADMIN", "EDITOR"],
+  "/admin/cash-advances": ["ADMIN", "EDITOR"],
   "/admin/inquiries": ["ADMIN", "EDITOR"],
   "/admin/broadcasts": ["ADMIN", "EDITOR"],
   "/admin/marketing": ["ADMIN", "EDITOR"],

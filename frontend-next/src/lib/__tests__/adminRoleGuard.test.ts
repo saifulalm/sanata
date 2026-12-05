@@ -13,6 +13,10 @@ describe("allowedRolesForPath", () => {
     expect(allowedRolesForPath("/admin/workforce/workers")).toEqual(["ADMIN", "EDITOR"]);
   });
 
+  it("halaman cash advance boleh untuk admin dan editor", () => {
+    expect(allowedRolesForPath("/admin/cash-advances")).toEqual(["ADMIN", "EDITOR"]);
+  });
+
   it("path tak terdaftar default ke ADMIN", () => {
     expect(allowedRolesForPath("/admin/fitur-baru-yang-belum-ada")).toEqual(["ADMIN"]);
   });
