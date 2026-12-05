@@ -61,6 +61,8 @@ model User {
   projectLetters       ProjectLetter[]
   submissionsRequested ProjectSubmission[]   @relation("SubmissionRequester")
   submissionsReviewed  ProjectSubmission[]   @relation("SubmissionReviewer")
+  cashAdvancesRequested CashAdvance[]         @relation("CashAdvanceRequester")
+  cashAdvancesReviewed  CashAdvance[]         @relation("CashAdvanceReviewer")
   quotations           Quotation[]
   rabs                 Rab[]
   approvedProgress     RabProgress[]         @relation("ProgressApprover")
@@ -1506,6 +1508,7 @@ model Rab {
   billings       ProgressBilling[]
   letters        ProjectLetter[]
   submissions    ProjectSubmission[]
+  cashAdvances   CashAdvance[]       @relation("CashAdvanceProject")
   quotations     Quotation[]
   createdBy      User                  @relation(fields: [createdById], references: [id])
   region         Region?               @relation(fields: [regionId], references: [id], onDelete: SetNull)
@@ -1966,6 +1969,50 @@ model ProjectSubmissionItem {
   submission   ProjectSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@index([submissionId])
+}
+
+/// Dokumen uang muka (cash advance) untuk satu proyek.
+///
+/// Uang muka adalah bagian dari nilai kontrak yang dibayarkan di muka agar
+/// kontraktor bisa mulai bekerja. Dokumen ini mencatat persentase yang
+/// dimintakan, nilai kontrak acuan, dan tahap persetujuannya.
+///
+/// `rabId` memakai ON DELETE CASCADE: dokumen uang muka tidak pernah hidup
+/// tanpa proyeknya, jadi menghapus proyek ikut menghapus dokumennya.
+/// `reviewedById` memakai ON DELETE SET NULL: kalau reviewer dihapus,
+/// riwayat keputusan tetap harus terbaca.
+model CashAdvance {
+  id             String             @id @default(cuid())
+  number         String             @unique
+  rabId          String
+  /// Persentase nilai kontrak yang diminta sebagai uang muka.
+  percent        Decimal            @db.Decimal(5, 2)
+  /// Nominal uang muka = contractValue * percent / 100.
+  amount         Decimal            @db.Decimal(18, 2)
+  /// Nilai kontrak acuan saat dokumen dibuat — disimpan supaya riwayat
+  /// tidak berubah ketika RAB dirubah kemudian.
+  contractValue  Decimal            @db.Decimal(18, 2)
+  requestDate    DateTime
+  /// Tanggal uang muka dicairkan (transfer keluar).
+  disbursedAt    DateTime?
+  /// Nomor bukti transfer / referensi kas.
+  transferRef    String?
+  status         CashAdvanceStatus  @default(DRAFT)
+  notes          String?
+  requestedById  String
+  reviewedById   String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  submittedAt    DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  rab            Rab                @relation("CashAdvanceProject", fields: [rabId], references: [id], onDelete: Cascade, map: "CashAdvance_rabId_fkey")
+  requestedBy    User               @relation("CashAdvanceRequester", fields: [requestedById], references: [id], map: "CashAdvance_requestedById_fkey")
+  reviewedBy     User?              @relation("CashAdvanceReviewer", fields: [reviewedById], references: [id], map: "CashAdvance_reviewedById_fkey")
+
+  @@index([rabId])
+  @@index([status])
+  @@map("cash_advances")
 }
 
 /// Buku kejadian lapangan.
@@ -3239,6 +3286,20 @@ enum SubmissionStatus {
   APPROVED_CLIENT
   REJECTED
   CANCELLED
+}
+
+/// Alur dokumen uang muka (cash advance) per proyek.
+///
+/// Meniru rantai persetujuan pengajuan proyek: pengajuan ditolak atau
+/// dibatalkan masih menyimpan statusnya sendiri supaya riwayat keputusan
+/// tetap terbaca.
+enum CashAdvanceStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED_INTERNAL
+  REJECTED
+  CANCELLED
+  CAIR
 }
 
 enum LogbookCategory {
