@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { DecimalLike, money, toDecimal } from "@/utils/money";
+import { DecimalLike, money, percentOf, toDecimal } from "@/utils/money";
 
 /**
  * Helper perhitungan murni untuk modul DBM (Dana Builders Management / uang muka).
@@ -25,7 +25,7 @@ export function contractValueOf(rab: { subtotal: Numeric }): Prisma.Decimal {
  * Nominal DBM = nilai kontrak × persen ÷ 100, dibulatkan 2 desimal (setengah ke atas).
  */
 export function computeAdvanceAmount(contractValue: Numeric, percent: Numeric): Prisma.Decimal {
-  return money(keDecimal(contractValue).mul(keDecimal(percent)).div(100));
+  return percentOf(keDecimal(contractValue), keDecimal(percent));
 }
 
 /**
