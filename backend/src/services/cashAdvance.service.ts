@@ -98,9 +98,37 @@ const include = {
   requestedBy: { select: { id: true, name: true } },
   reviewedBy: { select: { id: true, name: true } },
   rab: { select: { id: true, number: true, title: true, clientName: true } },
+  items: { orderBy: { order: "asc" as const } },
 } as const;
 
 type CashAdvanceRow = Prisma.CashAdvanceGetPayload<{ include: typeof include }>;
+
+/**
+ * Serialisasi satu baris rincian item.
+ *
+ * Angka dikirim sebagai string supaya presisi rupiah terjaga, sama dengan
+ * nominal DBM di atas.
+ */
+function serializeItem(row: CashAdvanceRow["items"][number]) {
+  return {
+    id: row.id,
+    order: row.order,
+    itemDate: row.itemDate ? isoDate(startOfUtcDay(row.itemDate)) : null,
+    description: row.description,
+    post: row.post ?? null,
+    category: row.category ?? null,
+    quantity: toDecimal(row.quantity ?? 0).toString(),
+    unit: row.unit,
+    unitPrice: toDecimal(row.unitPrice ?? 0).toString(),
+    total: toDecimal(row.total ?? 0).toString(),
+    allocation: row.allocation ?? null,
+    accommodation: row.accommodation ?? null,
+    otherAmount: row.otherAmount ? toDecimal(row.otherAmount).toString() : null,
+    itemStatus: row.itemStatus ?? null,
+    evidence: row.evidence ?? null,
+    note: row.note ?? null,
+  };
+}
 
 /**
  * Percent DBM harus berada di antara 0 dan 100.
@@ -148,6 +176,20 @@ function serialize(row: CashAdvanceRow) {
     reviewNote: row.reviewNote ?? null,
     submittedAt: row.submittedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
+    // Nomor PDF & blok tanda tangan untuk dokumen cetak.
+    documentNumber: row.documentNumber ?? null,
+    rmDate: row.rmDate ? isoDate(startOfUtcDay(row.rmDate)) : null,
+    invoiceDueDate: row.invoiceDueDate ? isoDate(startOfUtcDay(row.invoiceDueDate)) : null,
+    signerName: row.signerName ?? null,
+    signerTitle: row.signerTitle ?? null,
+    approverName: row.approverName ?? null,
+    approverTitle: row.approverTitle ?? null,
+    directorName: row.directorName ?? null,
+    directorTitle: row.directorTitle ?? null,
+    signPlace: row.signPlace ?? null,
+    signatureDate: row.signatureDate ? isoDate(startOfUtcDay(row.signatureDate)) : null,
+    // Rincian item ration — urut menurut nomor baris.
+    items: (row.items ?? []).map(serializeItem),
   };
 }
 

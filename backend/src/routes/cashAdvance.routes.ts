@@ -34,6 +34,16 @@ router.put("/:id", writeLimiter, cashAdvance.update);
 router.post("/:id/submit", writeLimiter, cashAdvance.submit);
 router.post("/:id/cancel", writeLimiter, cashAdvance.cancel);
 
+// Rincian item ration & metadata dokumen cetak.
+//
+// Segmen `items`, `document`, dan `pdf` adalah dua atau tiga segmen, jadi
+// tidak akan tertangkap oleh `/:id`. Pennyusunannya tetap dikelompokkan agar
+// urutannya jelas.
+router.post("/:id/items", writeLimiter, cashAdvance.createItem);
+router.put("/:id/items/:itemId", writeLimiter, cashAdvance.updateItem);
+router.delete("/:id/items/:itemId", writeLimiter, cashAdvance.removeItem);
+router.put("/:id/document", writeLimiter, cashAdvance.updateDocument);
+
 router.post("/:id/review", writeLimiter, requireRole("ADMIN"), cashAdvance.review);
 router.post("/:id/disburse", writeLimiter, requireRole("ADMIN"), cashAdvance.disburse);
 

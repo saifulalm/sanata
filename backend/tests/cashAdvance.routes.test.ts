@@ -31,10 +31,41 @@ const mocks = vi.hoisted(() => ({
   reviewCashAdvance: vi.fn(async () => ({ id: "ca-1", number: "DBM/001/XII/2026", amount: "10000000", status: "APPROVED_INTERNAL" })),
   disburseCashAdvance: vi.fn(async () => ({ id: "ca-1", number: "DBM/001/XII/2026", amount: "10000000", status: "CAIR" })),
   cancelCashAdvance: vi.fn(async () => ({ id: "ca-1", number: "DBM/001/XII/2026", amount: "10000000", status: "CANCELLED" })),
+  // Service rincian item & metadata dokumen cetak.
+  createCashAdvanceItem: vi.fn(async () => ({
+    id: "item-1",
+    order: 1,
+    description: "Lem Prima D",
+    quantity: "2",
+    unit: "Gln",
+    unitPrice: "184500",
+    total: "369000",
+  })),
+  updateCashAdvanceItem: vi.fn(async () => ({
+    id: "item-1",
+    order: 1,
+    description: "Lem Prima D",
+    quantity: "2",
+    unit: "Gln",
+    unitPrice: "184500",
+    total: "369000",
+  })),
+  deleteCashAdvanceItem: vi.fn(async () => undefined),
+  updateCashAdvanceDocument: vi.fn(async () => ({
+    documentNumber: "001/DBM/SNT-RSP-PP",
+    signerName: "Maulana Hasbi Hambali",
+  })),
 }));
 
 vi.mock("@/services/auditLog.service", () => ({
   recordAudit: mocks.recordAudit,
+}));
+
+vi.mock("@/services/cashAdvanceItem.service", () => ({
+  createCashAdvanceItem: mocks.createCashAdvanceItem,
+  updateCashAdvanceItem: mocks.updateCashAdvanceItem,
+  deleteCashAdvanceItem: mocks.deleteCashAdvanceItem,
+  updateCashAdvanceDocument: mocks.updateCashAdvanceDocument,
 }));
 
 vi.mock("@/services/cashAdvance.service", () => ({
@@ -91,6 +122,14 @@ describe("rute cash advance", () => {
   it("didaftarkan di router utama", () => {
     const isi = readFileSync(INDEX_PATH, "utf8");
     expect(isi).toContain('router.use("/cash-advances", cashAdvanceRoutes)');
+  });
+
+  it("mendaftarkan endpoint rincian item dan dokumen cetak", () => {
+    const isi = readFileSync(ROUTES_PATH, "utf8");
+    expect(isi).toContain('router.post("/:id/items"');
+    expect(isi).toContain('router.put("/:id/items/:itemId"');
+    expect(isi).toContain('router.delete("/:id/items/:itemId"');
+    expect(isi).toContain('router.put("/:id/document"');
   });
 });
 
@@ -253,6 +292,73 @@ describe("perilaku controller DBM", () => {
       id: "user-1",
       role: "EDITOR",
     });
+  });
+
+  it("mencatat audit untuk rincian item dan metadata dokumen", async () => {
+    const { res } = resTiruan();
+    controller.createItem(
+      reqTiruan({ sub: "user-1", role: "EDITOR", name: "Site Engineer" }, {
+        description: "Lem Prima D",
+        quantity: 2,
+        unit: "Gln",
+        unitPrice: 184500,
+      }),
+      res,
+      () => undefined
+    );
+    await tungguSelesai();
+
+    const argumen = mocks.recordAudit.mock.calls[0][0];
+    expect(argumen.entity).toBe("CashAdvanceItem");
+    expect(argumen.action).toBe("CREATE");
+    expect(argumen.userId).toBe("user-1");
+  });
+
+  it("menyerahkan total item apa adanya ke service agar dihitung server", async () => {
+    const { res } = resTiruan();
+    controller.createItem(
+      reqTiruan({ sub: "user-1", role: "EDITOR", name: "Site Engineer" }, {
+        description: "Lem Prima D",
+        quantity: 2,
+        unit: "Gln",
+        unitPrice: 184500,
+        // nilai ngawur dari klien — harus diabaikan
+        total: 999999999,
+      }),
+      res,
+      () => undefined
+    );
+    await tungguSelesai();
+
+    expect(mocks.createCashAdvanceItem).toHaveBeenCalledWith(
+      "ca-1",
+      expect.objectContaining({ description: "Lem Prima D", quantity: 2 }),
+      { id: "user-1", role: "EDITOR" }
+    );
+    // Skema validator tidak punya field `total`, jadi nilai tak sah dari klien
+    // dibuang sebelum sampai ke service.
+    const argumen = mocks.createCashAdvanceItem.mock.calls[0][1];
+    expect(argumen).not.toHaveProperty("total");
+  });
+
+  it("menyimpan metadata dokumen cetak dan mengembalikan hasilnya", async () => {
+    const { res, terkirim } = resTiruan();
+    controller.updateDocument(
+      reqTiruan({ sub: "user-1", role: "EDITOR", name: "Site Engineer" }, {
+        documentNumber: "001/DBM/SNT-RSP-PP",
+        signerName: "Maulana Hasbi Hambali",
+      }),
+      res,
+      () => undefined
+    );
+    await tungguSelesai();
+
+    expect(mocks.updateCashAdvanceDocument).toHaveBeenCalledWith(
+      "ca-1",
+      expect.objectContaining({ documentNumber: "001/DBM/SNT-RSP-PP" }),
+      { id: "user-1", role: "EDITOR" }
+    );
+    expect(terkirim.body.data.documentNumber).toBe("001/DBM/SNT-RSP-PP");
   });
 });
 
