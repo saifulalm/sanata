@@ -142,3 +142,86 @@ describe("tabel item DBM", () => {
     await prisma.cashAdvance.delete({ where: { id: a.id } });
   });
 });
+
+describe("tabel penyesuaian DBM", () => {
+  /** User uji: dibuat sekali dan dipakai ulang antar pengujian. */
+  async function buatUserTest(): Promise<string> {
+    const user = await prisma.user.create({
+      data: {
+        name: `Uji Penyesuaian DBM ${Date.now()}`,
+        email: `uji-adj-dbm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@sanata.local`,
+        passwordHash: "uji",
+        role: "ADMIN",
+      },
+      select: { id: true },
+    });
+    return user.id;
+  }
+
+  it("menyimpan penyesuaian lengkap dengan arah dan status", async () => {
+    const rab = await prisma.rab.findFirst({ select: { id: true } });
+    expect(rab).not.toBeNull();
+    if (!rab) return;
+
+    const dbm = await prisma.cashAdvance.create({
+      data: {
+        number: `TEST-ADJ-DBM/${Date.now()}`,
+        rabId: rab.id,
+        percent: 10,
+        amount: 1000000,
+        contractValue: 10000000,
+        requestDate: new Date(),
+        status: "CAIR",
+        requestedById: await buatUserTest(),
+      },
+    });
+
+    const adjustment = await prisma.cashAdvanceAdjustment.create({
+      data: {
+        number: `TEST-ADJ-DBM/2/${Date.now()}`,
+        cashAdvanceId: dbm.id,
+        rabId: rab.id,
+        direction: "KURANG",
+        amount: 250000,
+        reason: "Transfer keluar hanya 7,5 juta",
+        status: "CAIR",
+        requestDate: new Date(),
+        requestedById: await buatUserTest(),
+      },
+    });
+
+    expect(adjustment.id).toBeTruthy();
+    expect(adjustment.direction).toBe("KURANG");
+    expect(adjustment.status).toBe("CAIR");
+    expect(String(adjustment.amount)).toBe("250000");
+    expect(adjustment.reason).toBe("Transfer keluar hanya 7,5 juta");
+
+    // Penyesuaian ikut terhapus bersama DBM induknya (cascade).
+    await prisma.cashAdvance.delete({ where: { id: dbm.id } });
+    const sisa = await prisma.cashAdvanceAdjustment.findUnique({ where: { id: adjustment.id } });
+    expect(sisa).toBeNull();
+  });
+
+  it("tabel dan enum penyesuaian sesuai brief", async () => {
+    const tables = await prisma.$queryRaw<Array<{ table_name: string }>>`
+      SELECT table_name FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name = 'cash_advance_adjustments'`;
+    expect(tables.map((t) => t.table_name)).toEqual(["cash_advance_adjustments"]);
+
+    const statusValues = await prisma.$queryRaw<Array<{ enumlabel: string }>>`
+      SELECT enumlabel FROM pg_enum
+      JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+      WHERE pg_type.typname = 'CashAdvanceAdjustmentStatus'
+      ORDER BY enumsortorder`;
+    expect(statusValues.map((e) => e.enumlabel)).toEqual([
+      "DRAFT", "SUBMITTED", "APPROVED_INTERNAL", "REJECTED", "CANCELLED", "CAIR",
+    ]);
+
+    const directionValues = await prisma.$queryRaw<Array<{ enumlabel: string }>>`
+      SELECT enumlabel FROM pg_enum
+      JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+      WHERE pg_type.typname = 'AdjustmentDirection'
+      ORDER BY enumsortorder`;
+    expect(directionValues.map((e) => e.enumlabel)).toEqual(["TAMBAH", "KURANG"]);
+  });
+});

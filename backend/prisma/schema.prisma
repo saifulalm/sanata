@@ -62,6 +62,10 @@ model User {
   submissionsRequested ProjectSubmission[]   @relation("SubmissionRequester")
   submissionsReviewed  ProjectSubmission[]   @relation("SubmissionReviewer")
   cashAdvancesRequested CashAdvance[]         @relation("CashAdvanceRequester")
+  /// Penyesuaian uang muka yang diajukan user ini.
+  cashAdvanceAdjustmentsRequested CashAdvanceAdjustment[] @relation("CashAdvanceAdjustmentRequester")
+  /// Penyesuaian uang muka yang diperiksa user ini.
+  cashAdvanceAdjustmentsReviewed  CashAdvanceAdjustment[] @relation("CashAdvanceAdjustmentReviewer")
   cashAdvancesReviewed  CashAdvance[]         @relation("CashAdvanceReviewer")
   quotations           Quotation[]
   rabs                 Rab[]
@@ -1509,6 +1513,8 @@ model Rab {
   letters        ProjectLetter[]
   submissions    ProjectSubmission[]
   cashAdvances   CashAdvance[]       @relation("CashAdvanceProject")
+  /// Dokumen penyesuaian uang muka pada proyek ini.
+  cashAdvanceAdjustments CashAdvanceAdjustment[] @relation("CashAdvanceAdjustmentProject")
   quotations     Quotation[]
   createdBy      User                  @relation(fields: [createdById], references: [id])
   region         Region?               @relation(fields: [regionId], references: [id], onDelete: SetNull)
@@ -2049,6 +2055,8 @@ model CashAdvance {
   signPlace      String?
   /// Tanggal pada blok tanda tangan.
   signatureDate  DateTime?
+  /// Dokumen penyesuaian (koreksi nominal) milik DBM ini.
+  adjustments    CashAdvanceAdjustment[]  @relation("CashAdvanceAdjustments")
   rab            Rab                @relation("CashAdvanceProject", fields: [rabId], references: [id], onDelete: Cascade, map: "CashAdvance_rabId_fkey")
   requestedBy    User               @relation("CashAdvanceRequester", fields: [requestedById], references: [id], map: "CashAdvance_requestedById_fkey")
   reviewedBy     User?              @relation("CashAdvanceReviewer", fields: [reviewedById], references: [id], map: "CashAdvance_reviewedById_fkey")
@@ -2112,6 +2120,61 @@ model CashAdvanceItem {
 
   @@index([cashAdvanceId])
   @@map("cash_advance_items")
+}
+
+/// Dokumen penyesuaian uang muka — koreksi atas nominal DBM yang ternyata
+/// salah.
+///
+/// Bentuk koreksi ini adalah dokumen tersendiri, bukan kolom pada DBM dan
+/// bukan batal-lalu-buat-baru: supaya koreksi berulang (saling meniadakan)
+/// tetap punya jejak persetujuan penuh, dan supaya nomor dokumen koreksi
+/// merujuk ke DBM induknya dengan jelas.
+///
+/// DBM induknya **tidak pernah dimutasi** — nominal dan riwayat pencairannya
+/// tetap utuh. Yang berubah hanya `effectiveOffset` per DBM, yaitu nominal DBM
+/// ditambah seluruh penyesuaian yang sudah mengikat.
+model CashAdvanceAdjustment {
+  id             String                      @id @default(cuid())
+  /// Nomor dokumen penyesuaian, mis. `ADJ-DBM/001/XII/2026`.
+  number         String                      @unique
+  /// DBM yang dikoreksi.
+  cashAdvanceId  String
+  /// Proyek induk — denormalisasi disengaja: penyesuaian hampir selalu
+  /// ditanya per proyek, jadi menyimpannya menghindari satu join di tiap
+  /// query. Nilainya disalin dari DBM induk saat penyesuaian dibuat dan
+  /// tak pernah berubah, karena DBM induknya juga tak pernah berubah proyeknya.
+  rabId          String
+  /// Arah koreksi: `TAMBAH` (sesungguhnya lebih besar) atau `KURANG`
+  /// (sesungguhnya lebih kecil / ada pengembalian).
+  direction      AdjustmentDirection
+  /// Nominal koreksi — **selalu positif**. Arahnya dibawa `direction`, bukan
+  /// tanda di angka, supaya laporan "total penyesuaian" tak kehilangan arahnya.
+  amount         Decimal                     @db.Decimal(18, 2)
+  /// Alasan koreksi — wajib. Koreksi uang tanpa alasan tertulis tak bisa diaudit.
+  reason         String
+  status         CashAdvanceAdjustmentStatus @default(DRAFT)
+  requestDate    DateTime
+  /// Tanggal koreksi dicairkan (transfer keluar / pengembalian diterima).
+  disbursedAt    DateTime?
+  /// Nomor bukti transfer.
+  transferRef    String?
+  notes          String?
+  requestedById  String
+  reviewedById   String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  submittedAt    DateTime?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  cashAdvance    CashAdvance                 @relation("CashAdvanceAdjustments", fields: [cashAdvanceId], references: [id], onDelete: Cascade)
+  rab            Rab                         @relation("CashAdvanceAdjustmentProject", fields: [rabId], references: [id], onDelete: Cascade)
+  requestedBy    User                        @relation("CashAdvanceAdjustmentRequester", fields: [requestedById], references: [id])
+  reviewedBy     User?                       @relation("CashAdvanceAdjustmentReviewer", fields: [reviewedById], references: [id])
+
+  @@index([cashAdvanceId])
+  @@index([rabId])
+  @@index([status])
+  @@map("cash_advance_adjustments")
 }
 
 /// Buku kejadian lapangan.
@@ -3392,6 +3455,29 @@ enum SubmissionStatus {
 /// Meniru rantai persetujuan pengajuan proyek: pengajuan ditolak atau
 /// dibatalkan masih menyimpan statusnya sendiri supaya riwayat keputusan
 /// tetap terbaca.
+/// Status dokumen penyesuaian uang muka (koreksi nominal DBM).
+///
+/// Alurnya meniru DBM: `DRAFT` → `SUBMITTED` → `APPROVED_INTERNAL` →
+/// `REJECTED` / `CANCELLED`, lalu `CAIR` saat uangnya benar-benar bergerak.
+enum CashAdvanceAdjustmentStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED_INTERNAL
+  REJECTED
+  CANCELLED
+  CAIR
+}
+
+/// Arah koreksi uang muka: tambah atau kurang.
+///
+/// Arahnya disimpan sebagai field terpisah, bukan sebagai tanda di angka —
+/// `amount` selalu positif supaya laporan "total penyesuaian" tak kehilangan
+/// arahnya dan penjumlahan tak prone kesalahan tanda.
+enum AdjustmentDirection {
+  TAMBAH
+  KURANG
+}
+
 enum CashAdvanceStatus {
   DRAFT
   SUBMITTED
