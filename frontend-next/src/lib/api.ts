@@ -17,10 +17,41 @@ export interface PaginatedMeta {
   totalPages: number;
 }
 
-async function apiFetch<T>(path: string, revalidate = 60): Promise<T> {
+/**
+ * Tag cache Next.js untuk data katalog & artikel.
+ *
+ * Tanpa tag, satu-satunya cara penyegaran adalah TTL `revalidate` — jadi
+ * artikel yang baru disimpan admin baru terlihat di `/journal` setelah ~60
+ * detik. Tag ini membuat Server Action bisa memaksa penyegaran seketika
+ * (lihat `updateTag` di `admin/(dashboard)/contents/actions.ts` dan
+ * `admin/(dashboard)/products/actions.ts`).
+ */
+export const CONTENTS_TAG = "contents";
+export const PRODUCTS_TAG = "products";
+export const CATEGORIES_TAG = "categories";
+
+/**
+ * Tag cache untuk sebuah endpoint.
+ *
+ * `apiFetch` dan `apiFetchPaginated` dipakai bersama oleh data publik dan
+ * data panel admin. Tag diberikan per-kelas-data supaya invalidasi dari
+ * Server Action tidak ikut membatalkan cache kelas lain.
+ */
+function tagsFor(path: string, extra?: string[]): string[] | undefined {
+  const tags: string[] = [];
+  if (path.startsWith("/contents")) tags.push(CONTENTS_TAG);
+  if (path.startsWith("/products")) tags.push(PRODUCTS_TAG);
+  if (path.startsWith("/categories")) tags.push(CATEGORIES_TAG);
+  if (extra) tags.push(...extra);
+  return tags.length > 0 ? tags : undefined;
+}
+
+async function apiFetch<T>(path: string, revalidate = 60, extraTags?: string[]): Promise<T> {
   let res: Response;
   try {
-    res = await fetchWithTimeout(`${API_URL}${path}`, { next: { revalidate } });
+    res = await fetchWithTimeout(`${API_URL}${path}`, {
+      next: { revalidate, tags: tagsFor(path, extraTags) },
+    });
   } catch (error) {
     if (isHttpRequestError(error)) {
       throw new PublicApiError("Backend publik tidak dapat dijangkau.", 503);
@@ -34,10 +65,16 @@ async function apiFetch<T>(path: string, revalidate = 60): Promise<T> {
   return json.data;
 }
 
-async function apiFetchPaginated<T>(path: string, revalidate = 60): Promise<{ data: T; meta: PaginatedMeta }> {
+async function apiFetchPaginated<T>(
+  path: string,
+  revalidate = 60,
+  extraTags?: string[]
+): Promise<{ data: T; meta: PaginatedMeta }> {
   let res: Response;
   try {
-    res = await fetchWithTimeout(`${API_URL}${path}`, { next: { revalidate } });
+    res = await fetchWithTimeout(`${API_URL}${path}`, {
+      next: { revalidate, tags: tagsFor(path, extraTags) },
+    });
   } catch (error) {
     if (isHttpRequestError(error)) {
       throw new PublicApiError("Backend publik tidak dapat dijangkau.", 503);

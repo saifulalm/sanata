@@ -35,13 +35,61 @@ function boolSetting(value: string, fallback: boolean) {
 }
 
 /**
+ * Menormalkan basis URL situs menjadi URL yang pasti bisa di-parse.
+ *
+ * Nilai `seo.site_url` berasal dari CMS dan dipakai `new URL()` di root layout
+ * (`metadataBase`). Nilai yang tidak bisa di-parse — mis. domain polos tanpa
+ * skema, atau `javascript:...` — membuat root layout melempar
+ * `TypeError: Invalid URL`, dan itu menjatuhkan SELURUH situs: semua halaman
+ * publik dan panel admin membalas 500. Akibatnya admin tak bisa memperbaiki
+ * nilai itu dari panel, karena panelnya ikut mati.
+ *
+ * Backend sudah menormalkan & menolak nilai rusak saat penyimpanan, tapi nilai
+ * lama di database atau cache yang sudah terpoison bisa saja masih terbawa.
+ * Jadi lapisan ini melakukan normalisasi defensif: apa pun yang tak bisa di-parse
+ * jatuh ke `SITE_URL` bawaan.
+ */
+export function normalizeSiteUrl(raw: string, fallback: string = SITE_URL): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallback;
+
+  // Skema eksplisit dipertahankan; domain polos diasumsikan https.
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return fallback;
+    if (!isValidHost(url.hostname)) return fallback;
+    const path = url.pathname === "/" ? "" : url.pathname.replace(/\/+$/, "");
+    return `${url.origin}${path}`;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Cek host minimum yang sah.
+ *
+ * Tanpa cek ini, nilai seperti `https:` (skema tanpa `//`) menjadi
+ * `https://https` — URL yang technically valid tapi bukan domain. Host harus
+ * punya titik (mis. `sanatagroup.id`), boleh `localhost`, atau berupa alamat
+ * IP.
+ */
+function isValidHost(hostname: string): boolean {
+  if (!hostname) return false;
+  if (hostname === "localhost") return true;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return true;
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(hostname);
+}
+
+/**
  * Setelan SEO global dari CMS. Semua kunci punya cadangan, sehingga situs tetap
  * punya metadata yang benar sebelum admin pernah membuka menu SEO.
  */
 export async function getSeoConfig(): Promise<SeoConfig> {
   const content = await getSiteContent();
   const companyName = setting(content, "site.company_name", "Sanata Construction");
-  const siteUrl = (setting(content, "seo.site_url", SITE_URL) || SITE_URL).replace(/\/$/, "");
+  const siteUrl = normalizeSiteUrl(setting(content, "seo.site_url", SITE_URL) || SITE_URL);
   const ogImage = setting(content, "seo.default_og_image").trim();
 
   return {

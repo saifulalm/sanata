@@ -8,6 +8,7 @@ import type {
   CollectionItemUpdateInput,
   SettingsUpdateInput,
 } from "@/validators/siteContent.validator";
+import { normalizeSiteUrlSetting } from "@/validators/siteContent.validator";
 
 const CACHE_NS = "site-content";
 
@@ -212,8 +213,20 @@ export async function updateSettings(input: SettingsUpdateInput) {
     throw ApiError.badRequest(`Unknown setting key(s): ${unknown.map((s) => s.key).join(", ")}`);
   }
 
+  // URL kanonik situs dinormalkan sebelum ditulis: admin boleh mengetik
+  // domain polos (`sanatagroup.id`), dan nilai mentah itu akan membuat
+  // `new URL()` gagal di root layout frontend — yang menjatuhkan SELURUH
+  // situs, termasuk panel admin tempat perbaikannya dilakukan.
+  const settings = input.settings.map((setting) => ({
+    key: setting.key,
+    value:
+      setting.key === "seo.site_url"
+        ? normalizeSiteUrlSetting(setting.value)
+        : setting.value,
+  }));
+
   await prisma.$transaction(
-    input.settings.map((s) => prisma.siteSetting.update({ where: { key: s.key }, data: { value: s.value } }))
+    settings.map((s) => prisma.siteSetting.update({ where: { key: s.key }, data: { value: s.value } }))
   );
   await bumpCacheVersion(CACHE_NS);
   return listSettings();
