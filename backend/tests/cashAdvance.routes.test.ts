@@ -80,6 +80,17 @@ const mocks = vi.hoisted(() => ({
   reviewAdjustment: vi.fn(async () => ({ id: "adj-1", status: "APPROVED_INTERNAL" })),
   disburseAdjustment: vi.fn(async () => ({ id: "adj-1", status: "CAIR" })),
   cancelAdjustment: vi.fn(async () => ({ id: "adj-1", status: "CANCELLED" })),
+  listPendingAdjustments: vi.fn(async () => [
+    {
+      id: "adj-1",
+      number: "ADJ-DBM/001/XII/2026",
+      amount: "500000",
+      signedAmount: "-500000",
+      direction: "KURANG",
+      cashAdvanceId: "ca-1",
+      disbursedAt: "2026-12-07",
+    },
+  ]),
 }));
 
 vi.mock("@/services/auditLog.service", () => ({
@@ -115,6 +126,7 @@ vi.mock("@/services/cashAdvanceAdjustment.service", () => ({
   reviewAdjustment: mocks.reviewAdjustment,
   disburseAdjustment: mocks.disburseAdjustment,
   cancelAdjustment: mocks.cancelAdjustment,
+  listPendingAdjustments: mocks.listPendingAdjustments,
 }));
 
 // Auth dimock: `requireAuth` membaca payload dari header `x-test-user` (JSON),
@@ -545,6 +557,29 @@ describe("perilaku HTTP rute DBM", () => {
 
     expect(hasil.status).toBe(200);
     expect(mocks.getAdjustment).toHaveBeenCalledWith("adj-1");
+  });
+
+  it("GET /pending-adjustments mengembalikan daftar peringatan", async () => {
+    const hasil = await kirim(
+      "/cash-advances/pending-adjustments?rabId=rab-1",
+      "GET",
+      undefined,
+      { sub: "admin-1", role: "ADMIN", name: "Direksi" }
+    );
+
+    expect(hasil.status).toBe(200);
+    expect(mocks.listPendingAdjustments).toHaveBeenCalledWith("rab-1");
+  });
+
+  it("GET /pending-adjustments menolak permintaan tanpa rabId", async () => {
+    const hasil = await kirim("/cash-advances/pending-adjustments", "GET", undefined, {
+      sub: "admin-1",
+      role: "ADMIN",
+      name: "Direksi",
+    });
+
+    expect(hasil.status).toBe(400);
+    expect(mocks.listPendingAdjustments).not.toHaveBeenCalled();
   });
 
   it("POST /:id/adjustments membuat proposal penyesuaian", async () => {
