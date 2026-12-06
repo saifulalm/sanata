@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, FileText, Plus, Send, Trash2, Wallet, X } from "lucide-react";
+import Link from "next/link";
+import { Check, Download, FileText, Plus, Send, Trash2, Wallet, X } from "lucide-react";
 import {
   CASH_ADVANCE_STATUS_LABEL,
   CASH_ADVANCE_STATUS_TONE,
@@ -133,6 +134,7 @@ export function CashAdvanceBoard({
                 <tr>
                   <Th>Nomor</Th>
                   {showProjectColumn && <Th>Proyek</Th>}
+                  <Th>Nomor PDF</Th>
                   <Th className="text-right">Persen</Th>
                   <Th className="text-right">Nominal</Th>
                   <Th>Tanggal pengajuan</Th>
@@ -159,6 +161,9 @@ export function CashAdvanceBoard({
                         <p className="text-xs text-charcoal-500">{advance.rab.title}</p>
                       </Td>
                     )}
+                    <Td className="font-mono text-xs text-charcoal-400">
+                      {advance.documentNumber ?? "—"}
+                    </Td>
                     <Td className="text-right tabular-nums">{formatNumber(advance.percent)}%</Td>
                     <Td className="text-right tabular-nums text-white">
                       Rp {formatRupiah(advance.amount)}
@@ -186,6 +191,21 @@ export function CashAdvanceBoard({
                     </Td>
                     <Td className="text-right">
                       <div className="flex flex-wrap justify-end gap-1.5">
+                        {/*
+                          Unduh PDF memakai tautan ke route handler Next, bukan
+                          ke backend: token sesi ada pada cookie milik Next,
+                          jadi backend tak bisa diakses langsung dari peramban.
+                        */}
+                        {advance.status !== "CANCELLED" && (
+                          <Link
+                            href={`/admin/cash-advances/${advance.id}/pdf`}
+                            className={btn("ghost", "sm")}
+                            title={`Unduh PDF ${advance.documentNumber ?? advance.number}`}
+                          >
+                            <Download size={13} /> Unduh PDF
+                          </Link>
+                        )}
+
                         {advance.status === "DRAFT" && canManage && (
                           <>
                             <button

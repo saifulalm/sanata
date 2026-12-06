@@ -113,6 +113,46 @@ export const CASH_ADVANCE_STATUS_TONE: Record<CashAdvanceStatus, Tone> = {
 };
 
 /**
+ * Satu baris rincian item ration pada DBM.
+ *
+ * Semua angka (jumlah, harga satuan, total) dikirim dari backend sebagai
+ * string, bukan `number` — presisi rupiah, sama seperti nominal DBM di atas.
+ */
+export interface CashAdvanceItem {
+  id: string;
+  /** Nomor urut baris pada dokumen (kolom NO). */
+  order: number;
+  /** Tanggal pemakaian item (YYYY-MM-DD), null bila kosong. */
+  itemDate: string | null;
+  /** Nama item. */
+  description: string;
+  /** Kode pos biaya. */
+  post: string | null;
+  /** Kategori: PROJECT / INTERNAL / UP / EXTERNAL. */
+  category: string | null;
+  /** Jumlah — boleh pecah, misalnya 1,5. */
+  quantity: string;
+  /** Satuan. */
+  unit: string;
+  /** Harga satuan rupiah. */
+  unitPrice: string;
+  /** Total baris = jumlah × harga satuan, dihitung server. */
+  total: string;
+  /** Alokasi: "SITE" atau "OFFICE", null bila belum ditentukan. */
+  allocation: "SITE" | "OFFICE" | null;
+  /** Catatan akomodasi — terpisah dari alokasi. */
+  accommodation: string | null;
+  /** Nominal lain (kolom OTHER). */
+  otherAmount: string | null;
+  /** Status item di luar alokasi. */
+  itemStatus: string | null;
+  /** Nomor nota bukti. */
+  evidence: string | null;
+  /** Catatan bebas. */
+  note: string | null;
+}
+
+/**
  * Satu baris DBM beserta ringkasan RAB induknya.
  *
  * Semua field uang/persen (`percent`, `amount`, `contractValue`) bertipe
@@ -189,4 +229,30 @@ export interface CashAdvance {
   reviewNote: string | null;
   submittedAt: string | null;
   createdAt: string;
+  /**
+   * Nomor pada dokumen cetak (contoh: `001/DBM/SNT-RSP-PP`).
+   *
+   * Berbeda dari `number` yang dipakai sistem (`DBM/001/XII/2026`). Keduanya
+   * ditampilkan berdampingan pada PDF.
+   */
+  documentNumber: string | null;
+  /** Tanggal RM pada header dokumen cetak (YYYY-MM-DD). */
+  rmDate: string | null;
+  /** Batas akhir tagihan invoice (YYYY-MM-DD). */
+  invoiceDueDate: string | null;
+  /** Nama & jabatan penanda tangan kolom kiri. */
+  signerName: string | null;
+  signerTitle: string | null;
+  /** Nama & jabatan penanda tangan kolom tengah. */
+  approverName: string | null;
+  approverTitle: string | null;
+  /** Nama & jabatan penanda tangan kolom kanan. */
+  directorName: string | null;
+  directorTitle: string | null;
+  /** Kota pada blok tanda tangan. */
+  signPlace: string | null;
+  /** Tanggal pada blok tanda tangan (YYYY-MM-DD). */
+  signatureDate: string | null;
+  /** Rincian item ration, urut menurut nomor baris. */
+  items: CashAdvanceItem[];
 }

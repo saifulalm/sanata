@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { adminFetch, AdminApiError } from "@/lib/adminApi";
+import type { CashAdvanceItem } from "@/lib/cashAdvance";
 
 /**
  * Server action untuk dokumen DBM (Deklarasi Cash Advance / uang muka).
@@ -171,5 +172,123 @@ export async function deleteCashAdvanceAction(id: string, rabId?: string): Promi
     return { ok: true };
   } catch (err) {
     return fail(err, "Gagal menghapus DBM");
+  }
+}
+
+/**
+ * Isi satu baris rincian item ration.
+ *
+ * `total` TIDAK ikut dikirim: backend menghitung ulang dari jumlah × harga
+ * satuan, supaya angka yang menentukan besaran uang tercatat tidak pernah
+ * datang dari peramban.
+ */
+export interface CashAdvanceItemPayload {
+  itemDate: string | null;
+  description: string;
+  post: string | null;
+  category: string | null;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  allocation: "SITE" | "OFFICE" | null;
+  accommodation: string | null;
+  otherAmount: number | null;
+  itemStatus: string | null;
+  evidence: string | null;
+  note: string | null;
+}
+
+/**
+ * Hasil aksi item.
+ *
+ * `item` mengembalikan baris yang benar-benar tersimpan di server (termasuk
+ * `total` hasil hitungan server), supaya antarmuka bisa langsung
+ * memperbarui tabel dan ringkasan tanpa menunggu render ulang halaman.
+ */
+export interface CashAdvanceItemResult extends Result {
+  item?: CashAdvanceItem;
+}
+
+/** Tambah satu baris rincian item. */
+export async function createCashAdvanceItemAction(
+  cashAdvanceId: string,
+  payload: CashAdvanceItemPayload
+): Promise<CashAdvanceItemResult> {
+  try {
+    const res = await adminFetch<{ data: CashAdvanceItem }>(`/cash-advances/${cashAdvanceId}/items`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    revalidateCashAdvance();
+    return { ok: true, item: res.data };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan rincian item");
+  }
+}
+
+/** Sunting satu baris rincian item. */
+export async function updateCashAdvanceItemAction(
+  cashAdvanceId: string,
+  itemId: string,
+  payload: CashAdvanceItemPayload
+): Promise<CashAdvanceItemResult> {
+  try {
+    const res = await adminFetch<{ data: CashAdvanceItem }>(`/cash-advances/${cashAdvanceId}/items/${itemId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    revalidateCashAdvance();
+    return { ok: true, item: res.data };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan perubahan rincian item");
+  }
+}
+
+/** Hapus satu baris rincian item. */
+export async function deleteCashAdvanceItemAction(
+  cashAdvanceId: string,
+  itemId: string
+): Promise<Result> {
+  try {
+    await adminFetch(`/cash-advances/${cashAdvanceId}/items/${itemId}`, { method: "DELETE" });
+    revalidateCashAdvance();
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menghapus rincian item");
+  }
+}
+
+/**
+ * Isi metadata dokumen cetak: nomor PDF, tanggal RM, batas invoice, dan blok
+ * tanda tangan.
+ */
+export interface CashAdvanceDocumentPayload {
+  documentNumber: string | null;
+  rmDate: string | null;
+  invoiceDueDate: string | null;
+  signerName: string | null;
+  signerTitle: string | null;
+  approverName: string | null;
+  approverTitle: string | null;
+  directorName: string | null;
+  directorTitle: string | null;
+  signPlace: string | null;
+  signatureDate: string | null;
+}
+
+/** Simpan metadata dokumen cetak. */
+export async function updateCashAdvanceDocumentAction(
+  cashAdvanceId: string,
+  payload: CashAdvanceDocumentPayload
+): Promise<Result> {
+  try {
+    await adminFetch(`/cash-advances/${cashAdvanceId}/document`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    revalidateCashAdvance();
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan metadata dokumen cetak");
   }
 }

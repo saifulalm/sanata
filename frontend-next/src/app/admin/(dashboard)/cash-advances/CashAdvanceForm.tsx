@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Save, X } from "lucide-react";
 import type { CashAdvance } from "@/lib/cashAdvance";
 import { formatRupiah, todayIso } from "@/lib/format";
 import { btn, inputClass, Panel, textareaClass } from "@/components/admin/ui";
 import { createCashAdvanceAction, updateCashAdvanceAction } from "./actions";
+import { CashAdvanceDocumentMeta } from "./CashAdvanceDocumentMeta";
+import { CashAdvanceItemEditor } from "./CashAdvanceItemEditor";
 
 /**
  * Formulir deklarasi DBM.
@@ -15,6 +18,11 @@ import { createCashAdvanceAction, updateCashAdvanceAction } from "./actions";
  * nilai kontrak RAB, supaya besaran uang yang keluar tidak bisa ditentukan
  * oleh angka yang dipalsukan di sisi klien. Pratinjau nominal di bawah
  * karena itu murni informatif.
+ *
+ * Rincian item ration dan metadata dokumen cetak punya formulirnya sendiri
+ * (lihat `CashAdvanceItemEditor` dan `CashAdvanceDocumentMeta`) karena keduanya
+ * punya aturan mengunci sendiri: setelah DBM dikirim, isinya tak boleh
+ * berubah diam-diam.
  */
 export function CashAdvanceForm({
   rabId,
@@ -34,6 +42,7 @@ export function CashAdvanceForm({
   const [notes, setNotes] = useState(advance?.notes ?? "");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   const percentNumber = Number(percent);
   const percentValid = percent.trim() !== "" && Number.isFinite(percentNumber) && percentNumber >= 0 && percentNumber <= 100;
@@ -155,6 +164,23 @@ export function CashAdvanceForm({
           </button>
         </div>
       </form>
+
+      {/*
+        Rincian item & metadata cetak hanya tersedia pada DBM yang sudah ada.
+        DBM yang baru dibuat belum punya id, jadi belum bisa ditumpuki baris
+        item —makanya blok ini disembunyikan sampai DBM pertama tersimpan.
+      */}
+      {advance && (
+        <div className="mt-4 space-y-4">
+          <CashAdvanceItemEditor
+            cashAdvanceId={advance.id}
+            items={advance.items ?? []}
+            readOnly={advance.status !== "DRAFT" && advance.status !== "REJECTED"}
+            onChanged={() => router.refresh()}
+          />
+          <CashAdvanceDocumentMeta advance={advance} />
+        </div>
+      )}
     </Panel>
   );
 }

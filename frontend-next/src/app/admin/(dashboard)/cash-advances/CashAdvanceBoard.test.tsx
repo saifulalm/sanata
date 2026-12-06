@@ -13,6 +13,10 @@ vi.mock("./actions", () => ({
   disburseCashAdvanceAction: vi.fn(async () => ({ ok: true })),
   cancelCashAdvanceAction: vi.fn(async () => ({ ok: true })),
   deleteCashAdvanceAction: vi.fn(async () => ({ ok: true })),
+  updateCashAdvanceDocumentAction: vi.fn(async () => ({ ok: true })),
+  createCashAdvanceItemAction: vi.fn(async () => ({ ok: true })),
+  updateCashAdvanceItemAction: vi.fn(async () => ({ ok: true })),
+  deleteCashAdvanceItemAction: vi.fn(async () => ({ ok: true })),
 }));
 
 /** Id pengguna yang dipakai sebagai pengaju dokumen uji. */
@@ -44,6 +48,18 @@ function advance(
     reviewNote: null,
     submittedAt: null,
     createdAt: "2026-12-05T00:00:00.000Z",
+    documentNumber: null,
+    rmDate: null,
+    invoiceDueDate: null,
+    signerName: null,
+    signerTitle: null,
+    approverName: null,
+    approverTitle: null,
+    directorName: null,
+    directorTitle: null,
+    signPlace: null,
+    signatureDate: null,
+    items: [],
     ...perubahan,
   };
 }
@@ -206,6 +222,35 @@ describe("CashAdvanceBoard", () => {
       expect(screen.queryByRole("button", { name: /tolak/i })).toBeNull();
       expect(screen.queryByRole("button", { name: /batalkan/i })).toBeNull();
       expect(screen.queryByRole("button", { name: /cairkan/i })).toBeNull();
+    });
+  });
+
+  describe("unduh PDF DBM", () => {
+    it("menampilkan tombol unduh PDF pada DBM yang sudah dikirim", () => {
+      render(
+        <CashAdvanceBoard
+          advances={[advance("SUBMITTED")]}
+          canDecide={false}
+          currentUserId={PEMILIK}
+          showProjectColumn
+        />
+      );
+
+      const tautan = screen.getByRole("link", { name: /unduh pdf/i });
+      expect(tautan).toHaveAttribute("href", "/admin/cash-advances/ca-1/pdf");
+    });
+
+    it("menampilkan nomor PDF pada kolom nomor dokumen", () => {
+      render(
+        <CashAdvanceBoard
+          advances={[advance("DRAFT", { documentNumber: "001/DBM/SNT-RSP-PP" })]}
+          canDecide={false}
+          currentUserId={PEMILIK}
+          showProjectColumn
+        />
+      );
+
+      expect(screen.getByText("001/DBM/SNT-RSP-PP")).toBeInTheDocument();
     });
   });
 
