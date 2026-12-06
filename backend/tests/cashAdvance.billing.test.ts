@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   progressBillingFindMany: vi.fn(),
   progressBillingCreate: vi.fn(),
   cashAdvanceFindMany: vi.fn(),
+  cashAdvanceAdjustmentFindMany: vi.fn(),
   rabFindUnique: vi.fn(),
   queryRaw: vi.fn(),
   allocateDocumentNumber: vi.fn(),
@@ -40,6 +41,7 @@ const txClient = {
     create: mocks.progressBillingCreate,
   },
   cashAdvance: { findMany: mocks.cashAdvanceFindMany },
+  cashAdvanceAdjustment: { findMany: mocks.cashAdvanceAdjustmentFindMany },
 };
 
 vi.mock("@/lib/prisma", () => ({
@@ -50,6 +52,7 @@ vi.mock("@/lib/prisma", () => ({
       create: mocks.progressBillingCreate,
     },
     cashAdvance: { findMany: mocks.cashAdvanceFindMany },
+    cashAdvanceAdjustment: { findMany: mocks.cashAdvanceAdjustmentFindMany },
     rab: { findUnique: mocks.rabFindUnique },
   },
 }));
@@ -100,6 +103,18 @@ const FIXTURE_DBM = [
   { status: "CAIR", amount: "5000000" },
 ];
 
+/**
+ * Fixture penyesuaian DBM dengan status beragam.
+ *
+ * Mock `findMany` menyaringnya memakai `where.status`, sehingga hanya baris
+ * `CAIR` yang boleh ikut memotong termin — sama seperti perlakuan DBM.
+ */
+const FIXTURE_ADJUSTMENT = [
+  { status: "DRAFT", direction: "KURANG", amount: "9000000" },
+  { status: "APPROVED_INTERNAL", direction: "TAMBAH", amount: "7000000" },
+  { status: "CAIR", direction: "KURANG", amount: "2000000" },
+];
+
 describe("pemotongan DBM dari termin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -109,6 +124,8 @@ describe("pemotongan DBM dari termin", () => {
       ({ where }: { where: { status?: string } }) =>
         FIXTURE_DBM.filter((d) => d.status === where.status)
     );
+    // Tanpa penyesuaian: test DBM lama harus tetap menguji perilaku DBM saja.
+    mocks.cashAdvanceAdjustmentFindMany.mockResolvedValue([]);
     mocks.progressBillingCreate.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
       Promise.resolve({ id: "billing-1", createdAt: new Date("2026-12-05"), ...data })
     );
@@ -159,6 +176,94 @@ describe("pemotongan DBM dari termin", () => {
   });
 });
 
+/**
+ * Penyesuaian DBM memotong termin.
+ *
+ * Ini uji yang paling mahal kalau gagal: penyesuaian yang tak pernah masuk
+ * hitungan termin membuat nominal uang muka salah sampai proyek selesai.
+ */
+describe("pemotongan penyesuaian DBM dari termin", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // RAB dengan progres: supaya `createBilling` punya kemajuan untuk ditagih
+    // (RAB kosong membuat createBilling menolak karena tak ada kemajuan).
+    mocks.rabFindUnique.mockResolvedValue(RAB_PROGRES);
+    mocks.progressBillingFindMany.mockResolvedValue([]);
+    mocks.cashAdvanceFindMany.mockImplementation(
+      ({ where }: { where: { status?: string } }) =>
+        FIXTURE_DBM.filter((d) => d.status === where.status)
+    );
+    // Tanpa penyesuaian: test DBM lama harus tetap menguji perilaku DBM saja.
+        mocks.cashAdvanceAdjustmentFindMany.mockImplementation(
+      ({ where }: { where: { status?: string } }) =>
+        FIXTURE_ADJUSTMENT.filter((d) => d.status === where.status)
+    );
+    mocks.progressBillingCreate.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
+      Promise.resolve({ id: "billing-1", createdAt: new Date("2026-12-05"), ...data })
+    );
+    mocks.allocateDocumentNumber.mockResolvedValue("BAP/001/2026");
+    mocks.queryRaw.mockResolvedValue([{ id: "rab-1" }]);
+  });
+
+  it("memotong termin dengan selisih penyesuaian CAIR bertanda", async () => {
+    // DBM CAIR 5.000.000; penyesuaian KURANG CAIR 2.000.000 → 3.000.000.
+    const hasil = await previewBilling("rab-1", "2026-12-31", 5, 11);
+
+    expect(hasil.advanceOffset).toBe("3000000");
+    expect(hasil.previousValue).toBe("3000000");
+  });
+
+  it("tidak memotong termin dengan penyesuaian yang belum CAIR", async () => {
+    // Fixture memuat penyesuaian `APPROVED_INTERNAL` TAMBAH 7.000.000 — kalau
+    // filter status dilepas, angka ini ikut masuk dan test ini gagal.
+    const hasil = await previewBilling("rab-1", "2026-12-31", 5, 11);
+
+    expect(hasil.advanceOffset).toBe("3000000");
+  });
+
+  it("memotong termin dengan penyesuaian TAMBAH CAIR", async () => {
+    mocks.cashAdvanceAdjustmentFindMany.mockImplementation(
+      ({ where }: { where: { status?: string } }) =>
+        where.status === "CAIR"
+          ? [{ status: "CAIR", direction: "TAMBAH", amount: "1000000" }]
+          : []
+    );
+
+    const hasil = await previewBilling("rab-1", "2026-12-31", 5, 11);
+
+    // DBM CAIR 5.000.000 + penyesuaian TAMBAH CAIR 1.000.000.
+    expect(hasil.advanceOffset).toBe("6000000");
+  });
+
+  it("memecah pemotongan menjadi komponen uang muka dan komponen koreksi", async () => {
+    const hasil = await previewBilling("rab-1", "2026-12-31", 5, 11);
+
+    // Uang muka DBM saja: 5.000.000. Koreksi: -2.000.000.
+    expect(hasil.advanceOffsetDbm).toBe("5000000");
+    expect(hasil.advanceOffsetAdjustment).toBe("-2000000");
+    // Total tetap sama: uang muka + koreksi.
+    expect(hasil.advanceOffset).toBe("3000000");
+  });
+
+  it("hanya penyesuaian CAIR yang diambil dari database", async () => {
+    await previewBilling("rab-1", "2026-12-31", 5, 11);
+
+    const where = mocks.cashAdvanceAdjustmentFindMany.mock.calls[0][0].where;
+    expect(where.rabId).toBe("rab-1");
+    expect(where.status).toBe("CAIR");
+  });
+
+  it("membekukan rincian pemotongan pada snapshot termin", async () => {
+    await createBilling("rab-1", { periodEnd: "2026-12-31" }, "user-1");
+
+    const data = mocks.progressBillingCreate.mock.calls[0][0].data;
+    const snapshot = data.snapshot as Record<string, string>;
+    expect(snapshot.advanceOffset).toBe("3000000");
+    expect(snapshot.advanceOffsetDbm).toBe("5000000");
+    expect(snapshot.advanceOffsetAdjustment).toBe("-2000000");
+  });
+});
+
 describe("penyimpanan termin (createBilling)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -168,6 +273,8 @@ describe("penyimpanan termin (createBilling)", () => {
       ({ where }: { where: { status?: string } }) =>
         FIXTURE_DBM.filter((d) => d.status === where.status)
     );
+    // Tanpa penyesuaian: test DBM lama harus tetap menguji perilaku DBM saja.
+    mocks.cashAdvanceAdjustmentFindMany.mockResolvedValue([]);
     mocks.progressBillingCreate.mockImplementation(({ data }: { data: Record<string, unknown> }) =>
       Promise.resolve({ id: "billing-1", createdAt: new Date("2026-12-05"), ...data })
     );
@@ -228,6 +335,8 @@ describe("berita acara (CSV BAP)", () => {
     previousValue: "7000000",
     previousBillingValue: "2000000",
     advanceOffset: "5000000",
+    advanceOffsetDbm: "5000000",
+    advanceOffsetAdjustment: "0",
     currentValue: "3000000",
     retentionPct: "5",
     retentionAmount: "150",
@@ -254,5 +363,25 @@ describe("berita acara (CSV BAP)", () => {
 
     expect(csv).toContain('"Sudah ditagih sebelumnya (termin)","","","","","2000000"');
     expect(csv).toContain('"Uang muka DBM yang sudah dicairkan","","","","","5000000"');
+  });
+
+  it("koreksi penyesuaian ditulis sebagai baris terpisah", () => {
+    const csv = billingToCsv(billing);
+
+    expect(csv).toContain('"Penyesuaian DBM yang sudah dicairkan","","","","","0"');
+  });
+
+  it("termin lama tanpa komponen koreksi tetap memakai nilai bawaan nol", () => {
+    // Termin yang terbit sebelum modul penyesuaian ada tak punya
+    // `advanceOffsetAdjustment` di snapshot-nya — baris barunya muncul
+    // sebagai 0, bukan kosong.
+    const csv = billingToCsv({
+      ...billing,
+      advanceOffsetDbm: undefined as unknown as string,
+      advanceOffsetAdjustment: undefined as unknown as string,
+    });
+
+    expect(csv).toContain('"Uang muka DBM yang sudah dicairkan","","","","","5000000"');
+    expect(csv).toContain('"Penyesuaian DBM yang sudah dicairkan","","","","","0"');
   });
 });

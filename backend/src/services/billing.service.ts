@@ -4,7 +4,7 @@ import { ApiError } from "@/utils/ApiError";
 import { money, percentOf, toDecimal } from "@/utils/money";
 import { isoDate, parseDateOnly, startOfUtcDay } from "@/utils/date";
 import { allocateDocumentNumber } from "@/services/documentNumber.service";
-import { disbursedAdvanceTotal } from "@/services/cashAdvance/calc";
+import { signedAdjustment, disbursedAdvanceTotal } from "@/services/cashAdvance/calc";
 import type { BillingInput } from "@/validators/schedule.validator";
 
 /**
@@ -48,6 +48,20 @@ interface BillingSnapshot {
   previousBillingValue?: string;
   /** Total uang muka DBM (`CAIR`) yang memotong termin ini. */
   advanceOffset?: string;
+  /**
+   * Komponen uang muka DBM saja, tanpa koreksi.
+   *
+   * Dipisah dari komponen koreksi supaya berita acara bisa membedakan
+   * "uang muka DBM" dari "penyesuaian DBM" — keduanya sama-sama mengurangi
+   * tagihan, tapi asal-usulnya berbeda.
+   */
+  advanceOffsetDbm?: string;
+  /**
+   * Komponen koreksi uang muka (penyesuaian bertanda).
+   *
+   * Bernilai negatif untuk penyesuaian `KURANG` — koreksi mengurangi pemotongan.
+   */
+  advanceOffsetAdjustment?: string;
 }
 
 const startOfDay = startOfUtcDay;
@@ -117,7 +131,12 @@ export async function computeProgressValue(
  */
 export interface BilledSoFar {
   previousBilling: Prisma.Decimal;
+  /** Total: uang muka DBM + koreksi penyesuaian. */
   advanceOffset: Prisma.Decimal;
+  /** Komponen uang muka DBM saja. */
+  advanceOffsetDbm: Prisma.Decimal;
+  /** Komponen koreksi penyesuaian (bertanda). */
+  advanceOffsetAdjustment: Prisma.Decimal;
   total: Prisma.Decimal;
 }
 
@@ -160,15 +179,35 @@ async function billedSoFar(
     select: { amount: true },
   });
 
+  // Penyesuaian DBM yang sudah dicairkan ikut memotong termin.
+  //
+  // Hanya status `CAIR` yang dihitung: penyesuaian yang baru disetujui atasan
+  // belum pernah diterima kontraktor, jadi memotong termin darinya berarti
+  // menagih klien kurang dari yang seharusnya — pola yang sama dengan DBM.
+  //
+  // Arahnya dibawa `direction`, jadi `KURANG` mengurangi pemotongan dan
+  // `TAMBAH` menambahnya. Nominal di `amount` selalu positif.
+  const adjustments = await client.cashAdvanceAdjustment.findMany({
+    where: { rabId, status: "CAIR" },
+    select: { direction: true, amount: true },
+  });
+
   const previousBilling = previous.reduce<Prisma.Decimal>(
     (acc, p) => acc.plus(toDecimal(p.currentValue)),
     new Prisma.Decimal(0)
   );
-  const advanceOffset = disbursedAdvanceTotal(advances);
+  const advanceOffsetDbm = disbursedAdvanceTotal(advances);
+  const advanceOffsetAdjustment = adjustments.reduce<Prisma.Decimal>(
+    (acc, adj) => acc.plus(signedAdjustment(adj.direction, adj.amount)),
+    new Prisma.Decimal(0)
+  );
+  const advanceOffset = money(advanceOffsetDbm.plus(advanceOffsetAdjustment));
 
   return {
     previousBilling,
     advanceOffset,
+    advanceOffsetDbm,
+    advanceOffsetAdjustment,
     total: previousBilling.plus(advanceOffset),
   };
 }
@@ -220,6 +259,10 @@ function amounts(
     // termin yang ditagih vs uang muka DBM yang terpisah.
     previousBillingValue: money(billed.previousBilling).toString(),
     advanceOffset: money(billed.advanceOffset).toString(),
+    // Pemotongan dipecah jadi dua komponen supaya UI dan CSV bisa memberi
+    // label yang jujur: uang muka DBM vs koreksi penyesuaian.
+    advanceOffsetDbm: money(billed.advanceOffsetDbm).toString(),
+    advanceOffsetAdjustment: money(billed.advanceOffsetAdjustment).toString(),
     currentValue: money(current).toString(),
     retentionPct: String(retentionPct),
     retentionAmount: retentionAmount.toString(),
@@ -273,6 +316,10 @@ export async function createBilling(rabId: string, input: BillingInput, userId: 
       // yang terbit di kemudian hari tetap bisa menjelaskan angkanya.
       previousBillingValue: money(billed.previousBilling).toString(),
       advanceOffset: money(billed.advanceOffset).toString(),
+      // Rincian pemotongan dipisah supaya berita acara bisa membedakan
+      // "uang muka DBM" dari "koreksi uang muka".
+      advanceOffsetDbm: money(billed.advanceOffsetDbm).toString(),
+      advanceOffsetAdjustment: money(billed.advanceOffsetAdjustment).toString(),
     };
     const totals = amounts(subtotal, billed, current, retentionPct, taxPct);
 
@@ -309,6 +356,11 @@ function serializeBilling(b: BillingRow) {
   // sebagai "termin sebelumnya" dan pemotongan DBM dianggap nol.
   const previousBillingValue = snapshot?.previousBillingValue ?? toDecimal(b.previousValue).toString();
   const advanceOffset = snapshot?.advanceOffset ?? "0";
+  // Termin yang terbit sebelum modul penyesuaian ada belum punya rincian
+  // komponennya di snapshot — nilai bawaan dipakai, sama seperti
+  // `previousBillingValue`. Termin lama: komponen koreksi dianggap nol.
+  const advanceOffsetDbm = snapshot?.advanceOffsetDbm ?? advanceOffset;
+  const advanceOffsetAdjustment = snapshot?.advanceOffsetAdjustment ?? "0";
 
   return {
     id: b.id,
@@ -320,6 +372,8 @@ function serializeBilling(b: BillingRow) {
     previousValue: toDecimal(b.previousValue).toString(),
     previousBillingValue,
     advanceOffset,
+    advanceOffsetDbm,
+    advanceOffsetAdjustment,
     currentValue: toDecimal(b.currentValue).toString(),
     retentionPct: toDecimal(b.retentionPct).toString(),
     retentionAmount: toDecimal(b.retentionAmount).toString(),
@@ -392,7 +446,25 @@ export function billingToCsv(billing: Awaited<ReturnType<typeof getBilling>>): s
   // Uang muka DBM dipisah dari tagihan termin: uang mukanya adalah pembayaran
   // terpisah yang sudah diterima klien, bukan tagihan termin.
   rows.push(["Sudah ditagih sebelumnya (termin)", "", "", "", "", billing.previousBillingValue]);
-  rows.push(["Uang muka DBM yang sudah dicairkan", "", "", "", "", billing.advanceOffset]);
+  // Baris lama dipertahankan persis — CSV termin yang sudah terbit sebelumnya
+  // harus tetap bisa direproduksi. Termin lama tak punya komponen koreksi di
+  // snapshot-nya, jadi nilainya "0".
+  rows.push([
+    "Uang muka DBM yang sudah dicairkan",
+    "",
+    "",
+    "",
+    "",
+    billing.advanceOffsetDbm ?? billing.advanceOffset,
+  ]);
+  rows.push([
+    "Penyesuaian DBM yang sudah dicairkan",
+    "",
+    "",
+    "",
+    "",
+    billing.advanceOffsetAdjustment ?? "0",
+  ]);
   rows.push(["Nilai termin ini", "", "", "", "", billing.currentValue]);
   rows.push([`Retensi ${billing.retentionPct}%`, "", "", "", "", `-${billing.retentionAmount}`]);
   rows.push([`PPN ${billing.taxPct}%`, "", "", "", "", billing.taxAmount]);

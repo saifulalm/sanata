@@ -23,7 +23,7 @@ import type {
 /**
  * Service dokumen penyesuaian DBM (koreksi nominal uang muka).
  *
- * PenyesuaianNeeded correcting DBM yang ternyata salah: transfer keluar hanya
+ * Menyesuaikan DBM yang ternyata salah: transfer keluar hanya
  * 8% padahal dideklarasikan 10%, atau klien mengembalikan sebagian uang
  * muka. Bentuk koreksinya adalah dokumen tersendiri — bukan kolom pada DBM,
  * bukan batal-lalu-buat-baru — supaya koreksi berulang (saling

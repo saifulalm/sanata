@@ -1,4 +1,4 @@
-import { Prisma, type CashAdvanceStatus } from "@prisma/client";
+import { Prisma, type CashAdvanceAdjustmentStatus, type CashAdvanceStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { money, toDecimal } from "@/utils/money";
@@ -9,6 +9,8 @@ import {
   advanceLimitError,
   contractValueOf,
   derivePercent,
+  effectiveAdvanceOffset,
+  type AdjustmentDirection,
 } from "@/services/cashAdvance/calc";
 import { normalisasiBudgetEntries } from "@/services/cashAdvance/budget";
 import type {
@@ -100,11 +102,32 @@ function assertTransition(from: CashAdvanceStatus, to: CashAdvanceStatus) {
   }
 }
 
+/**
+ * Status penyesuaian yang sudah mengikat.
+ *
+ * `APPROVED_INTERNAL` sudah disetujui atasan dan tak bisa dibatalkan, jadi
+ * ia harus menggigit sejak disetujui — bukan sejak dicairkan. `CAIR` jelas
+ * sudah mengikat. Dua status inilah yang dipakai untuk menghitung offset
+ * efektif DBM, sama dengan batas bawah per-DBM.
+ *
+ * Tipenya mutabel (bukan `as const`) supaya cocok dengan tipe filter Prisma
+ * yang menuntut array biasa.
+ */
+const BINDING_ADJUSTMENT_STATUSES: CashAdvanceAdjustmentStatus[] = [
+  "APPROVED_INTERNAL",
+  "CAIR",
+];
+
 const include = {
   requestedBy: { select: { id: true, name: true } },
   reviewedBy: { select: { id: true, name: true } },
   rab: { select: { id: true, number: true, title: true, clientName: true } },
   items: { orderBy: { order: "asc" as const } },
+  // Penyesuaian yang mengikat dipakai untuk menghitung offset efektif DBM.
+  adjustments: {
+    where: { status: { in: BINDING_ADJUSTMENT_STATUSES } },
+    select: { direction: true, amount: true },
+  },
 } as const;
 
 type CashAdvanceRow = Prisma.CashAdvanceGetPayload<{ include: typeof include }>;
@@ -198,6 +221,15 @@ function serialize(row: CashAdvanceRow) {
     signatureDate: row.signatureDate ? isoDate(startOfUtcDay(row.signatureDate)) : null,
     // Tabel anggaran per lokasi untuk dokumen cetak.
     budgetEntries: normalisasiBudgetEntries(row.budgetEntries),
+    // Offset efektif: nominal DBM ditambah penyesuaian yang mengikat.
+    // Angka inilah yang benar-benar memotong termin — bukan `amount`.
+    effectiveAmount: effectiveAdvanceOffset(
+      row.amount,
+      (row.adjustments ?? []).map((adj) => ({
+        direction: adj.direction as AdjustmentDirection,
+        amount: adj.amount,
+      }))
+    ).toString(),
     // Rincian item ration — urut menurut nomor baris.
     items: (row.items ?? []).map(serializeItem),
   };
