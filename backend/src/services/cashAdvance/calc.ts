@@ -23,9 +23,39 @@ export function contractValueOf(rab: { subtotal: Numeric }): Prisma.Decimal {
 
 /**
  * Nominal DBM = nilai kontrak × persen ÷ 100, dibulatkan 2 desimal (setengah ke atas).
+ *
+ * Fungsi ini **tidak lagi** dipakai untuk menghitung nominal DBM: sejak
+ * dokumen acuan memakai nominal rupiah absolut, nominal berasal dari pemohon
+ * dan persentase diturunkan (lihat `derivePercent`). Fungsinya tetap dipakai
+ * untuk hal lain yang memang berbasis persentase, dan tetap diuji supaya
+ * tak ikut rusak.
  */
 export function computeAdvanceAmount(contractValue: Numeric, percent: Numeric): Prisma.Decimal {
   return percentOf(keDecimal(contractValue), keDecimal(percent));
+}
+
+/**
+ * Turunkan persentase dari nominal DBM terhadap nilai kontrak.
+ *
+ * Persentase kini hanya **catatan turunan**: dokumen acuan (surat deklarasi
+ * uang muka lapangan) menyebut nominal rupiah absolut — "Rp 754.000" —
+ * tanpa persentase sama sekali. Jadi angka ini tak pernah menentukan besaran
+ * uang yang keluar; ia cuma memberi konteks "berapa besar uang muka ini
+ * terhadap nilai kontrak" untuk laporan dan panel admin.
+ *
+ * Presisi 4 desimal, bukan 2: persentase turunan dari nominal kecil terhadap
+ * nilai kontrak besar bisa sangat kecil (Rp 754.000 dari Rp 12,5 miliar =
+ * 0,006%), dan dua desimal akan membulatkan 0,005% jadi 0,01% sehingga
+ * catatan turunan kehilangan makna.
+ *
+ * Nilai kontrak nol membuat pembagian tak terdefinisi. Di situ catatan
+ * turunan yang tak ada lebih jujur daripada galat, jadi hasilnya nol.
+ */
+export function derivePercent(amount: Numeric, contractValue: Numeric): Prisma.Decimal {
+  const nominal = keDecimal(amount);
+  const kontrak = keDecimal(contractValue);
+  if (kontrak.isZero()) return new Prisma.Decimal(0);
+  return nominal.div(kontrak).mul(100).toDecimalPlaces(4, Prisma.Decimal.ROUND_HALF_UP);
 }
 
 /**

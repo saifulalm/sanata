@@ -153,6 +153,52 @@ export interface CashAdvanceItem {
 }
 
 /**
+ * Satu baris anggaran per lokasi (SITE / OFFICE) pada tabel budget dokumen
+ * cetak DBM.
+ *
+ * Seluruh field boleh null — sel kosong dicetak "Rp -" pada dokumen, bukan
+ * "Rp 0". Jadi `null` berarti "tak diisi", dan `""` tak pernah muncul.
+ */
+export interface CashAdvanceBudgetEntry {
+  /** Tanggal delivery (YYYY-MM-DD). */
+  deliveryDate: string | null;
+  /** Nomor SBM. */
+  sbmNumber: string | null;
+  /** Kategori (mis. PROJECT). */
+  category: string | null;
+  /** Nama proyek / kategori proyek. */
+  project: string | null;
+  /** Jumlah. */
+  qty: string | null;
+  /** Satuan. */
+  satuan: string | null;
+  /** Kolom NILAI, string desimal. */
+  nilai: string | null;
+  /** Kolom TAMBAHAN CA, string desimal. */
+  tambahanCa: string | null;
+  /** Kolom TOTAL MATERIAL, string desimal. */
+  totalMaterial: string | null;
+  /** Kolom TOTAL MATERIAL + DELIVERY, string desimal. */
+  totalMaterialDelivery: string | null;
+  /** Kolom APPROVED, string desimal. */
+  approved: string | null;
+  /** Catatan bebas pada baris. */
+  keterangan: string | null;
+}
+
+/**
+ * Tabel anggaran per lokasi pada dokumen cetak.
+ *
+ * Selalu punya kedua kunci (SITE dan OFFICE); lokasi yang kosong bernilai
+ * `null` — bukan objek kosong — supaya frontend bisa membedakan "baris ini
+ * belum diisi" dari "baris ini diisi tapi kolomnya kosong".
+ */
+export interface CashAdvanceBudgetEntries {
+  SITE: CashAdvanceBudgetEntry | null;
+  OFFICE: CashAdvanceBudgetEntry | null;
+}
+
+/**
  * Satu baris DBM beserta ringkasan RAB induknya.
  *
  * Semua field uang/persen (`percent`, `amount`, `contractValue`) bertipe
@@ -173,12 +219,17 @@ export interface CashAdvance {
   /**
    * Persentase DBM terhadap nilai kontrak, string desimal.
    *
-   * Contoh: `"10.5"`. Backend membulatkan persentase ke dua desimal saat
-   * menyimpan, tapi `Prisma.Decimal.toString()` membuang nol di belakang koma,
-   * sehingga `10.50` menjadi `"10.5"`. Jumlah desimalnya tidak seragam —
-   * persentase ditampilkan lewat `formatNumber`.
+   * Ini **catatan turunan**, bukan input: dokumen acuan yang dipakai lapangan
+   * menyebut nominal rupiah mutlak dan tak memuat persentase sama sekali,
+   * jadi server yang menurunkannya dari nominal ÷ nilai kontrak. Nilainya
+   * bisa `null` kalau nilai kontraknya nol, sehingga persentasenya tak bisa
+   * dihitung.
+   *
+   * Jumlah desimalnya tidak seragam — `Prisma.Decimal.toString()` membuang nol
+   * di belakang koma, sehingga `10.5000` menjadi `"10.5"`. Persentase
+   * ditampilkan lewat `formatNumber`.
    */
-  percent: string;
+  percent: string | null;
   /**
    * Nominal DBM dalam rupiah, string desimal.
    *
@@ -253,6 +304,8 @@ export interface CashAdvance {
   signPlace: string | null;
   /** Tanggal pada blok tanda tangan (YYYY-MM-DD). */
   signatureDate: string | null;
+  /** Tabel anggaran per lokasi untuk tabel budget dokumen cetak. */
+  budgetEntries: CashAdvanceBudgetEntries;
   /** Rincian item ration, urut menurut nomor baris. */
   items: CashAdvanceItem[];
 }

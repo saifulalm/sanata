@@ -29,6 +29,26 @@ const dbm = {
   directorTitle: "Direktur",
   signPlace: "Tangerang",
   signatureDate: new Date("2026-12-03T00:00:00Z"),
+  // Entri anggaran tabel budget, sesuai dokumen acuan: SITE berisi tanggal
+  // delivery + nomor SBM dan nominal 754.000 di tiap kolom nilai, OFFICE
+  // kosong (dicetak "Rp -").
+  budgetEntries: {
+    SITE: {
+      deliveryDate: "2026-11-21",
+      sbmNumber: "001/SBM/SNT-SNT-RSP-PP",
+      category: "PROJECT",
+      project: "PROJECT",
+      qty: "",
+      satuan: "",
+      nilai: 754000,
+      tambahanCa: 754000,
+      totalMaterial: 754000,
+      totalMaterialDelivery: 754000,
+      approved: 754000,
+      keterangan: "",
+    },
+    OFFICE: null,
+  },
   rab: { title: "Project Risera Padel Club" },
 };
 
@@ -39,34 +59,46 @@ const dbm = {
  * bisa dibandingkan langsung: `754.000 − 713.500 = 40.500` = `Remaining` =
  * `UANG di SITE` = `SALDO LAPANGAN` pada dokumen acuan.
  */
-const itemSpecs: Array<[string, number, string, number, string | null, string | null]> = [
-  ["Lem Prima D", 2, "Gln", 184500, "SITE", "001.1/DBM/SNT-RSP-PP"],
-  ["Semen Portland 40kg", 1, "Sak", 42000, "SITE", "001.2/DBM/SNT-RSP-PP"],
-  ["Pasir Beton", 1, "m3", 11000, "SITE", "001.3/DBM/SNT-RSP-PP"],
-  ["Besi Beton 10mm", 1, "Lon", 19000, "SITE", "001.4/DBM/SNT-RSP-PP"],
-  ["Cat Tembok", 1, "Pail", 28500, "SITE", "001.5/DBM/SNT-RSP-PP"],
-  ["Sengkang 2 inch", 1, "Lembar", 200000, "SITE", "001.6/DBM/SNT-RSP-PP"],
-  ["Paku 10cm", 2, "Kg", 22000, "SITE", "001.7/DBM/SNT-RSP-PP"],
+/**
+ * Tujuh baris item, taken persis dari dokumen acuan
+ * `001/DBM/SNT-RSP-PP_signed-2.pdf` (bukan data karangan).
+ *
+ * Nilainya disamakan dengan dokumen acuan supaya hasil rekonsiliasi bisa
+ * dibandingkan langsung: `754.000 − 713.500 = 40.500` = `Remaining` =
+ * `UANG di SITE` = `SALDO LAPANGAN` pada dokumen acuan.
+ */
+const itemSpecs: Array<
+  [string, string, number, string, number, string, string | null, string | null]
+> = [
+  ["Lem Prima D", "2026-11-20", 2, "Gln", 184500, "PROJECT", "001.1/DBM/SNT-RSP-PP", "SITE"],
+  ["Makan Ops", "2026-11-20", 2, "Ls", 21000, "PROJECT", "001.2/DBM/SNT-RSP-PP", "SITE"],
+  ["Kopi Ops", "2026-11-20", 1, "Ls", 11000, "PROJECT", "001.3/DBM/SNT-RSP-PP", "SITE"],
+  ["Air Mineral+Camilan", "2026-11-20", 1, "Ls", 19000, "PROJECT", "001.4/DBM/SNT-RSP-PP", "SITE"],
+  ["Rokok Ops", "2026-11-20", 1, "Bks", 28500, "PROJECT", "001.5/DBM/SNT-RSP-PP", "SITE"],
+  ["Upah Pekerja", "2026-11-25", 1, "Org", 200000, "PROJECT", "001.6/DBM/SNT-RSP-PP", "SITE"],
+  ["Makan Ops", "2026-11-25", 2, "Ls", 22000, "PROJECT", "001.7/DBM/SNT-RSP-PP", "SITE"],
 ];
 
-const items = itemSpecs.map(([description, quantity, unit, unitPrice, allocation, evidence], index) => ({
-  id: `item-${index + 1}`,
-  order: index + 1,
-  itemDate: new Date("2026-11-20T00:00:00Z"),
-  description,
-  post: "PROJECT",
-  category: "PROJECT",
-  quantity,
-  unit,
-  unitPrice,
-  total: quantity * unitPrice,
-  allocation,
-  accommodation: null,
-  otherAmount: null,
-  itemStatus: null,
-  evidence,
-  note: null,
-}));
+const items = itemSpecs.map(
+  ([description, itemDate, quantity, unit, unitPrice, category, evidence, allocation], index) => ({
+    id: `item-${index + 1}`,
+    order: index + 1,
+    itemDate: new Date(`${itemDate}T00:00:00Z`),
+    description,
+    post: "PROJECT",
+    category,
+    quantity,
+    unit,
+    unitPrice,
+    total: quantity * unitPrice,
+    allocation,
+    accommodation: null,
+    otherAmount: null,
+    itemStatus: null,
+    evidence,
+    note: null,
+  })
+);
 
 async function main() {
   const model = buildCashAdvancePdfModel(dbm as never, items as never);

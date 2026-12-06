@@ -128,6 +128,52 @@ describe("buildCashAdvancePdfModel", () => {
     expect(model.reconciliation.totalItems).toBe("429000");
   });
 
+  it("menyusun baris TOTAL dari jumlah seluruh item", () => {
+    // Dokumen acuan menutup tabel item dengan baris TOTAL = Rp 713.500.
+    const model = buildCashAdvancePdfModel(dbm(), [
+      item({ total: 369000, allocation: "SITE" }),
+      item({ id: "item-2", order: 2, total: 344500, allocation: "SITE" }),
+    ]);
+
+    expect(model.totalRow).toBeDefined();
+    expect(model.totalRow!.cells[model.totalRow!.totalIndex]).toBe("Rp 713.500");
+  });
+
+  it("mencetak nilai kosong sebagai 'Rp -' pada tabel budget, bukan 'Rp 0'", () => {
+    // Dokumen acuan menulis baris OFFICE sebagai "Rp -", bukan "Rp 0".
+    const model = buildCashAdvancePdfModel(dbm(), [item()]);
+
+    const barisOffice = model.budgetRows.find((b) => b.lokasi === "OFFICE");
+    expect(barisOffice).toBeDefined();
+    // Tanpa alokasi, kolom nilai dicetak sebagai "Rp -".
+    expect(barisOffice!.cells[model.budgetColumns.findIndex((c) => c.key === "nilai")]).toBe("Rp -");
+  });
+
+  it("memakai kolom budget sesuai dokumen acuan", () => {
+    const model = buildCashAdvancePdfModel(dbm(), [item()]);
+    expect(model.budgetColumns.map((c) => c.title)).toEqual([
+      "DESKRIPSI",
+      "CATEGORY",
+      "PROJECT",
+      "QTY",
+      "SATUAN",
+      "NILAI",
+      "TAMBAHAN CA",
+      "TOTAL MATERIAL",
+      "TOTAL MATERIAL + DELIVERY",
+      "APPROVED",
+      "KETERANGAN",
+    ]);
+  });
+
+  it("menandai lokasi pada kolom paling kanan, seperti dokumen acuan", () => {
+    const model = buildCashAdvancePdfModel(dbm(), [item()]);
+
+    const kolomKeterangan = model.budgetColumns.findIndex((c) => c.key === "keterangan");
+    expect(model.budgetRows.find((b) => b.lokasi === "SITE")!.cells[kolomKeterangan]).toBe("SITE");
+    expect(model.budgetRows.find((b) => b.lokasi === "OFFICE")!.cells[kolomKeterangan]).toBe("OFFICE");
+  });
+
   it("menyusun lampiran nota dari nomor evidence yang unik", () => {
     const model = buildCashAdvancePdfModel(dbm(), [
       item({ evidence: "001.1/DBM/SNT-RSP-PP" }),

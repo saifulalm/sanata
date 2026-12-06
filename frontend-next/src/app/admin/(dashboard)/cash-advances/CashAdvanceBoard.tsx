@@ -135,8 +135,8 @@ export function CashAdvanceBoard({
                   <Th>Nomor</Th>
                   {showProjectColumn && <Th>Proyek</Th>}
                   <Th>Nomor PDF</Th>
-                  <Th className="text-right">Persen</Th>
                   <Th className="text-right">Nominal</Th>
+                  <Th className="text-right">Setara kontrak</Th>
                   <Th>Tanggal pengajuan</Th>
                   <Th>Jejak</Th>
                   <Th>Pencairan</Th>
@@ -164,9 +164,16 @@ export function CashAdvanceBoard({
                     <Td className="font-mono text-xs text-charcoal-400">
                       {advance.documentNumber ?? "—"}
                     </Td>
-                    <Td className="text-right tabular-nums">{formatNumber(advance.percent)}%</Td>
                     <Td className="text-right tabular-nums text-white">
                       Rp {formatRupiah(advance.amount)}
+                    </Td>
+                    {/*
+                      Persentase adalah catatan turunan dari server (nominal ÷
+                      nilai kontrak), bukan input. Nilainya bisa kosong kalau
+                      nilai kontraknya nol.
+                    */}
+                    <Td className="text-right tabular-nums text-charcoal-400">
+                      {advance.percent === null ? "—" : `${formatNumber(advance.percent)}%`}
                     </Td>
                     <Td className="whitespace-nowrap text-xs">{formatDate(advance.requestDate)}</Td>
                     <Td>

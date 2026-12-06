@@ -34,6 +34,7 @@ function advance(
     rabId: "rab-1",
     rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
     percent: "10",
+    budgetEntries: { SITE: null, OFFICE: null },
     amount: "10000000",
     contractValue: "100000000",
     requestDate: "2026-12-05",

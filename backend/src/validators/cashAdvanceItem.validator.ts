@@ -75,8 +75,42 @@ export const cashAdvanceItemSchema = z.object({
 });
 
 /**
- * Metadata dokumen cetak: nomor PDF, tanggal RM, batas invoice, dan blok
- * tanda tangan.
+ * Satu entri anggaran per lokasi (SITE / OFFICE) pada tabel budget dokumen
+ * cetak.
+ *
+ * Bentuknya mengikuti kolom tabel budget pada dokumen acuan: tanggal
+ * delivery, nomor SBM, kategori proyek, jumlah, satuan, dan empat kolom
+ * nominal (NILAI, TAMBAHAN CA, TOTAL MATERIAL, TOTAL MATERIAL + DELIVERY,
+ * APPROVED) plus keterangan.
+ *
+ * Seluruh field boleh kosong — sel kosong dicetak "Rp -" pada dokumen, bukan
+ * "Rp 0", karena "tak ada angka" dan "angka nol" berbeda maknanya bagi
+ * pembaca dokumen.
+ */
+const budgetEntry = z
+  .object({
+    deliveryDate: dateOnly.optional().nullable(),
+    sbmNumber: z.string().trim().max(120).optional().nullable(),
+    category: z.string().trim().max(40).optional().nullable(),
+    project: z.string().trim().max(120).optional().nullable(),
+    qty: z.string().trim().max(40).optional().nullable(),
+    satuan: z.string().trim().max(40).optional().nullable(),
+    nilai: z.number().min(0).optional().nullable(),
+    tambahanCa: z.number().min(0).optional().nullable(),
+    totalMaterial: z.number().min(0).optional().nullable(),
+    totalMaterialDelivery: z.number().min(0).optional().nullable(),
+    approved: z.number().min(0).optional().nullable(),
+    keterangan: z.string().trim().max(200).optional().nullable(),
+  })
+  .strict();
+
+/**
+ * Metadata dokumen cetak: nomor PDF, tanggal RM, batas invoice, blok tanda
+ * tangan, dan tabel anggaran per lokasi.
+ *
+ * Tabel anggaran disimpan sebagai JSON karena isinya tetap berupa form isian
+ * dokumen (dua baris tetap: SITE dan OFFICE) — bukan kumpulan baris yang
+ * perlu difilter atau dilaporkan.
  */
 export const cashAdvanceDocumentSchema = z.object({
   documentNumber: documentNumber.optional().nullable(),
@@ -90,6 +124,14 @@ export const cashAdvanceDocumentSchema = z.object({
   directorTitle: z.string().trim().max(120).optional().nullable(),
   signPlace: z.string().trim().max(80).optional().nullable(),
   signatureDate: dateOnly.optional().nullable(),
+  budgetEntries: z
+    .object({
+      SITE: budgetEntry.optional().nullable(),
+      OFFICE: budgetEntry.optional().nullable(),
+    })
+    .strict()
+    .optional()
+    .nullable(),
 });
 
 export type CashAdvanceItemInput = z.infer<typeof cashAdvanceItemSchema>;

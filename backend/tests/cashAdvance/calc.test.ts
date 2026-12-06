@@ -3,6 +3,7 @@ import {
   advanceLimitError,
   computeAdvanceAmount,
   contractValueOf,
+  derivePercent,
   disbursedAdvanceTotal,
   itemTotal,
   reconciliation,
@@ -98,5 +99,27 @@ describe("reconciliation", () => {
   it("sisa negatif bila pemakaian melampaui anggaran", () => {
     const hasil = reconciliation([{ total: 900000, allocation: "SITE" }], 754000, 0);
     expect(String(hasil.remainingSite)).toBe("-146000");
+  });
+});
+
+describe("derivePercent", () => {
+  it("menurunkan persentase dari nominal terhadap nilai kontrak", () => {
+    // Rp 754.000 dari nilai kontrak Rp 12.500.000.000 = 0,006032%.
+    expect(derivePercent("754000", "12500000000").toString()).toBe("0.006");
+  });
+
+  it("memakai presisi 4 desimal agar persentase sangat kecil tak hilang", () => {
+    // 1 desimal akan jadi 0,0 — catatan turunan kehilangan makna.
+    expect(derivePercent("1", "20000").toString()).toBe("0.005");
+  });
+
+  it("nol bila nilai kontrak nol", () => {
+    // Nilai kontrak nol membuat pembagian tak terdefinisi; catatan turunan
+    // yang tak ada lebih jujur daripada galat.
+    expect(derivePercent("754000", "0").toString()).toBe("0");
+  });
+
+  it("nol bila nominal nol", () => {
+    expect(derivePercent("0", "100000000").toString()).toBe("0");
   });
 });

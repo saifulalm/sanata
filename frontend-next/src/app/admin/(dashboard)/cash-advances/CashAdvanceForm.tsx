@@ -9,20 +9,27 @@ import { btn, inputClass, Panel, textareaClass } from "@/components/admin/ui";
 import { createCashAdvanceAction, updateCashAdvanceAction } from "./actions";
 import { CashAdvanceDocumentMeta } from "./CashAdvanceDocumentMeta";
 import { CashAdvanceItemEditor } from "./CashAdvanceItemEditor";
+import { CashAdvanceBudgetEditor } from "./CashAdvanceBudgetEditor";
 
 /**
  * Formulir deklarasi DBM.
  *
- * Formulir hanya mengirim persentase, tanggal pengajuan, dan catatan.
- * Nominal TIDAK pernah dikirim dari peramban: backend menghitung ulang dari
- * nilai kontrak RAB, supaya besaran uang yang keluar tidak bisa ditentukan
- * oleh angka yang dipalsukan di sisi klien. Pratinjau nominal di bawah
- * karena itu murni informatif.
+ * Formulir mengirim nominal dalam rupiah mutlak — "Rp 754.000" — bukan
+ * persentase terhadap nilai kontrak. Alasannya mengikuti dokumen acuan yang
+ * dipakai lapangan: surat deklarasi uang muka menyebut nominal absolut dan
+ * tak memuat persentase sama sekali di header, tabel budget, maupun blok
+ * RECAP. Jadi persentase diturunkan server dari nominal ÷ nilai kontrak,
+ * dan hanya dipakai sebagai catatan laporan.
  *
- * Rincian item ration dan metadata dokumen cetak punya formulirnya sendiri
- * (lihat `CashAdvanceItemEditor` dan `CashAdvanceDocumentMeta`) karena keduanya
- * punya aturan mengunci sendiri: setelah DBM dikirim, isinya tak boleh
- * berubah diam-diam.
+ * Konsekuensinya harus jujur: nominal yang menentukan besaran uang keluar
+ * berasal dari peramban. Penjaga yang tersisa adalah **batas jumlah DBM per
+ * proyek** — total DBM pada satu proyek tak boleh melebihi nilai kontrak
+ * RAB — dan pemeriksaan itu dijalankan di server, di dalam transaksi yang
+ * mengunci baris RAB proyek.
+ *
+ * Rincian item ration, tabel anggaran, dan metadata dokumen cetak punya
+ * formulirnya sendiri karena semuanya punya aturan mengunci sendiri: setelah
+ * DBM dikirim, isinya tak boleh berubah diam-diam.
  */
 export function CashAdvanceForm({
   rabId,
@@ -31,21 +38,22 @@ export function CashAdvanceForm({
   onClose,
 }: {
   rabId: string;
-  /** Nilai kontrak acuan — hanya untuk pratinjau nominal, opsional. */
+  /** Nilai kontrak acuan — hanya untuk catatan persentase, opsional. */
   contractValue?: string;
   /** DBM yang sedang disunting; kosong berarti membuat DBM baru. */
   advance?: CashAdvance | null;
   onClose: () => void;
 }) {
-  const [percent, setPercent] = useState(advance?.percent ?? "10");
+  const [amount, setAmount] = useState(advance?.amount ?? "");
   const [requestDate, setRequestDate] = useState(advance?.requestDate ?? todayIso());
   const [notes, setNotes] = useState(advance?.notes ?? "");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  const percentNumber = Number(percent);
-  const percentValid = percent.trim() !== "" && Number.isFinite(percentNumber) && percentNumber >= 0 && percentNumber <= 100;
+  const amountNumber = Number(amount);
+  const amountValid =
+    amount.trim() !== "" && Number.isFinite(amountNumber) && amountNumber > 0;
   const contractNumber = Number(contractValue);
   const contractKnown = contractValue !== undefined && Number.isFinite(contractNumber);
 
@@ -53,8 +61,8 @@ export function CashAdvanceForm({
     event.preventDefault();
     setError("");
 
-    if (!percentValid) {
-      setError("Persentase harus berupa angka antara 0 dan 100 persen");
+    if (!amountValid) {
+      setError("Nominal DBM harus berupa angka dan lebih besar dari nol");
       return;
     }
     if (!requestDate) {
@@ -63,7 +71,7 @@ export function CashAdvanceForm({
     }
 
     const payload = {
-      percent: percentNumber,
+      amount: amountNumber,
       requestDate,
       notes: notes.trim() ? notes.trim() : null,
     };
@@ -86,8 +94,8 @@ export function CashAdvanceForm({
       title={advance ? "Sunting DBM" : "Buat DBM"}
       description={
         advance
-          ? "Ubah persentase, tanggal pengajuan, atau catatan DBM ini."
-          : "Isi persentase uang muka dari nilai kontrak. Nominal dihitung server."
+          ? "Ubah nominal, tanggal pengajuan, atau catatan DBM ini."
+          : "Isi nominal uang muka dalam rupiah. Nilainya dikunci di sisi server agar total DBM tak melebihi nilai kontrak proyek."
       }
       actions={
         <button type="button" onClick={onClose} className={btn("ghost", "sm")} disabled={isPending}>
@@ -104,18 +112,19 @@ export function CashAdvanceForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="dbm-percent" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
-              Persen dari nilai kontrak
+            <label htmlFor="dbm-amount" className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-charcoal-400">
+              Nominal uang muka (Rp)
             </label>
             <input
-              id="dbm-percent"
+              id="dbm-amount"
               type="number"
               min={0}
-              max={100}
-              step="0.01"
-              value={percent}
-              onChange={(e) => setPercent(e.target.value)}
+              step="1"
+              inputMode="numeric"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
               className={inputClass}
+              placeholder="754000"
               required
             />
           </div>
@@ -148,10 +157,22 @@ export function CashAdvanceForm({
           />
         </div>
 
-        {/* Pratinjau nominal hanya informatif; nilai final tetap dihitung server. */}
-        {contractKnown && percentValid && (
+        {/*
+          Catatan persentase hanya informatif: persentase adalah turunan dari
+          nominal terhadap nilai kontrak, bukan input yang menentukan nominal.
+        */}
+        {contractKnown && amountValid && (
           <p className="text-sm text-charcoal-300">
-            Nominal: <span className="font-semibold text-white">Rp {formatRupiah(contractNumber * percentNumber / 100)}</span>
+            Setara{" "}
+            <span className="font-semibold text-white">
+              {amountNumber / contractNumber < 0.0001
+                ? "< 0,01"
+                : `${((amountNumber / contractNumber) * 100).toLocaleString("id-ID", {
+                    maximumFractionDigits: 4,
+                  })}`}
+              %
+            </span>{" "}
+            dari nilai kontrak Rp {formatRupiah(contractNumber)}
           </p>
         )}
 
@@ -166,9 +187,10 @@ export function CashAdvanceForm({
       </form>
 
       {/*
-        Rincian item & metadata cetak hanya tersedia pada DBM yang sudah ada.
-        DBM yang baru dibuat belum punya id, jadi belum bisa ditumpuki baris
-        item —makanya blok ini disembunyikan sampai DBM pertama tersimpan.
+        Rincian item, tabel anggaran & metadata cetak hanya tersedia pada DBM
+        yang sudah ada. DBM yang baru dibuat belum punya id, jadi belum bisa
+        ditumpuki baris item —makanya blok ini disembunyikan sampai DBM pertama
+        tersimpan.
       */}
       {advance && (
         <div className="mt-4 space-y-4">
@@ -177,6 +199,10 @@ export function CashAdvanceForm({
             items={advance.items ?? []}
             readOnly={advance.status !== "DRAFT" && advance.status !== "REJECTED"}
             onChanged={() => router.refresh()}
+          />
+          <CashAdvanceBudgetEditor
+            advance={advance}
+            readOnly={advance.status !== "DRAFT" && advance.status !== "REJECTED"}
           />
           <CashAdvanceDocumentMeta advance={advance} />
         </div>

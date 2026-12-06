@@ -7,9 +7,10 @@ import { parsePagination, buildMeta } from "@/utils/pagination";
 import { allocateDocumentNumber } from "@/services/documentNumber.service";
 import {
   advanceLimitError,
-  computeAdvanceAmount,
   contractValueOf,
+  derivePercent,
 } from "@/services/cashAdvance/calc";
+import { normalisasiBudgetEntries } from "@/services/cashAdvance/budget";
 import type {
   CashAdvanceDisburseInput,
   CashAdvanceInput,
@@ -24,14 +25,19 @@ import type {
  * bisa mulai bekerja. Yang membuat modul ini bukan formulirnya, melainkan tiga
  * aturan yang dijaga supaya tidak bisa dilanggar dari mana pun:
  *
- *   1. Nominal selalu dihitung server dari nilai kontrak RAB (subtotal, belum
- *      termasuk PPN). Nilai dari klien tidak pernah dipercaya, dan validator
- *      pun tidak menerima field `amount`.
+ *   1. Nominal uang muka adalah **angka rupiah mutlak** yang diketik pemohon.
+ *      Dokumen acuan yang dipakai lapangan (surat deklarasi uang muka) menyebut
+ *      nominal mutlak — "Rp 754.000" — dan tak memuat persentase sama sekali,
+ *      sehingga persentase tak bisa lagi menentukan besaran uang yang keluar.
+ *      Persentase tetap dihitung server dari nominal ÷ nilai kontrak, tapi ia
+ *      hanya **catatan turunan** untuk laporan.
  *   2. Total DBM pada satu proyek tidak boleh melebihi nilai kontrak. Batas ini
  *      diperiksa saat pembuatan dan diperiksa ulang saat persetujuan, karena
  *      dua DBM bisa sama-sama menunggu keputusan dan baru disetujui bergantian.
+ *      Batas inilah penjaga yang tersisa setelah nominal berpindah ke sisi
+ *      pemohon — tanpa itu, nominal DBM bisa melampaui nilai kontrak proyek.
  *   3. Setelah disetujui, isi DBM tidak bisa diubah dan nilai kontrak acuannya
- *      dibekukan — sehingga riwayat nominal tetap berarti meski RAB dirubah
+ *      dibekuan — sehingga riwayat nominal tetap berarti meski RAB dirubah
  *      di kemudian hari.
  *
  * Transisi status dijaga di satu tempat (`ALLOWED_TRANSITIONS`). Tanpa itu,
@@ -131,25 +137,25 @@ function serializeItem(row: CashAdvanceRow["items"][number]) {
 }
 
 /**
- * Percent DBM harus berada di antara 0 dan 100.
+ * Nominal DBM harus berupa angka dan lebih besar dari nol.
  *
  * Validator Zod sudah menjaganya, tapi service bisa dipanggil langsung dari
- * tempat lain; helper `computeAdvanceAmount` menormalisasi `null` menjadi 0
- * secara diam-diam sehingga tanpa penjaga kedua persentase di luar rentang
- * akan lolos dan menghasilkan nominal yang tidak masuk akal.
+ * tempat lain — jadi penjaga kedua di sini bukan berlebihan. Tanpa itu,
+ * nominal negatif atau nol bisa tersimpan dan merusak rekonsiliasiRECAP:
+ * sisa anggaran jadi lebih besar dari anggaran itu sendiri.
  */
-function assertPercentValid(percent: number | null | undefined) {
-  if (typeof percent !== "number" || !Number.isFinite(percent) || percent < 0 || percent > 100) {
-    throw ApiError.badRequest("Persentase DBM harus berupa angka antara 0 dan 100 persen");
+function assertAmountValid(amount: number | null | undefined) {
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+    throw ApiError.badRequest("Nominal DBM harus berupa angka dan lebih besar dari nol");
   }
 }
 
 /**
  * Angka dari baris database.
  *
- * Kolom `percent`, `amount`, dan `contractValue` bersifat wajib di basis data,
- * tapi baris dari mock test boleh belum memuat semuanya. Nilai yang hilang
- * diperlakukan sebagai nol agar serialisasi tidak menjatuhkan seluruh dokumen.
+ * Kolom `amount` dan `contractValue` bersifat wajib di basis data, tapi baris
+ * dari mock test boleh belum memuat semuanya. Nilai yang hilang diperlakukan
+ * sebagai nol agar serialisasi tidak menjatuhkan seluruh dokumen.
  */
 function angka(nilai: Prisma.Decimal | string | number | null | undefined) {
   return toDecimal(nilai ?? 0);
@@ -161,7 +167,9 @@ function serialize(row: CashAdvanceRow) {
     number: row.number,
     rabId: row.rabId,
     rab: row.rab,
-    percent: angka(row.percent).toString(),
+    // Persentase adalah catatan turunan — null kalau nilainya belum bisa
+    // dihitung (misalnya nilai kontrak nol).
+    percent: row.percent === null || row.percent === undefined ? null : angka(row.percent).toString(),
     amount: money(angka(row.amount)).toString(),
     contractValue: money(angka(row.contractValue)).toString(),
     requestDate: row.requestDate ? isoDate(startOfUtcDay(row.requestDate)) : null,
@@ -188,6 +196,8 @@ function serialize(row: CashAdvanceRow) {
     directorTitle: row.directorTitle ?? null,
     signPlace: row.signPlace ?? null,
     signatureDate: row.signatureDate ? isoDate(startOfUtcDay(row.signatureDate)) : null,
+    // Tabel anggaran per lokasi untuk dokumen cetak.
+    budgetEntries: normalisasiBudgetEntries(row.budgetEntries),
     // Rincian item ration — urut menurut nomor baris.
     items: (row.items ?? []).map(serializeItem),
   };
@@ -289,7 +299,7 @@ export async function getCashAdvance(id: string) {
  * sama-sama membaca kuota yang sama lalu sama-sama lolos.
  */
 export async function createCashAdvance(input: CashAdvanceInput, userId: string) {
-  assertPercentValid(input.percent);
+  assertAmountValid(input.amount);
 
   const created = await prisma.$transaction(async (tx) => {
     const rab = await tx.rab.findUnique({
@@ -304,13 +314,20 @@ export async function createCashAdvance(input: CashAdvanceInput, userId: string)
 
     // Batas DBM memakai nilai kontrak RAB saat ini.
     const contractValueNow = contractValueOf(rab);
-    // Nominal dokumen memakai nilai kontrak beku saat DBM dibuat.
-    const amount = computeAdvanceAmount(contractValueNow, input.percent);
+    // Nominal adalah angka mutlak dari pemohon, dibulatkan sebagai uang.
+    const amount = money(toDecimal(input.amount));
 
+    // Batas jumlah DBM per proyek: inilah penjaga yang tersisa setelah
+    // nominal berpindah ke sisi pemohon. Tanpa batas ini, uang muka bisa
+    // melebihi nilai kontrak proyek.
     const used = await reservedAmount(tx, input.rabId);
     if (used.plus(amount).greaterThan(contractValueNow)) {
       throw ApiError.badRequest(advanceLimitError(contractValueNow.minus(used), amount));
     }
+
+    // Persentase diturunkan dari nominal terhadap nilai kontrak — catatan
+    // turunan untuk laporan, tak pernah menentukan nominal.
+    const percent = derivePercent(amount, contractValueNow);
 
     // Nomor dialokasikan di dalam transaksi: nomor yang sudah terpakai tidak
     // boleh tersisa bila pembuatan DBMnya batal.
@@ -320,7 +337,7 @@ export async function createCashAdvance(input: CashAdvanceInput, userId: string)
       data: {
         number,
         rabId: input.rabId,
-        percent: toDecimal(input.percent),
+        percent,
         amount,
         contractValue: contractValueNow,
         requestDate: parseDateOnly(input.requestDate),
@@ -342,19 +359,25 @@ export async function createCashAdvance(input: CashAdvanceInput, userId: string)
  * bukan lagi dokumen yang dibaca saat memutuskan.
  *
  * Nilai kontrak acuan diambil dari dokumen yang ada, bukan dihitung ulang dari
- * RAB sekarang: begitulah nominal lama tetap berarti meski RAB dirubah.
+ * RAB sekarang: begitulah persentase turunan lama tetap berarti meski RAB
+ * dirubah.
+ *
+ * Batas jumlah DBM per proyek diperiksa ulang saat penyunting: sejak DBM
+ * dibuat, DBM lain pada proyek yang sama bisa saja menyetujui kuota dan
+ * menyisakan sisa yang tak cukup untuk nominal baru ini.
  */
 export async function updateCashAdvance(
   id: string,
   input: CashAdvanceUpdateInput,
   actor: CashAdvanceActor
 ) {
-  assertPercentValid(input.percent);
+  assertAmountValid(input.amount);
 
   const existing = await prisma.cashAdvance.findUnique({
     where: { id },
     select: {
       id: true,
+      rabId: true,
       status: true,
       number: true,
       amount: true,
@@ -374,36 +397,58 @@ export async function updateCashAdvance(
   }
 
   // Nilai kontrak dibekukan saat DBM dibuat; penyunting hanya mengubah
-  // persentasenya, bukan acuan nilainya.
+  // nominalnya, bukan acuan nilainya.
   const contractValue = money(toDecimal(existing.contractValue));
-  const amount = computeAdvanceAmount(contractValue, input.percent);
+  const amount = money(toDecimal(input.amount));
 
-  // Kembali ke draft setelah ditolak hanya sah lewat daftar transisi yang sama.
-  if (existing.status === "REJECTED") {
-    assertTransition(existing.status, "DRAFT");
-  }
+  // Batas jumlah DBM per proyek tetap berlaku saat menyunting.
+  const updated = await prisma.$transaction(async (tx) => {
+    const rab = await tx.rab.findUnique({
+      where: { id: existing.rabId },
+      select: { id: true, subtotal: true },
+    });
+    if (!rab) throw ApiError.notFound("Proyek/RAB tidak ditemukan");
 
-  const updated = await prisma.cashAdvance.update({
-    where: { id },
-    data: {
-      percent: toDecimal(input.percent),
-      amount,
-      requestDate: parseDateOnly(input.requestDate),
-      // Catatan lama tidak ditimpa bila klien tidak mengirim field ini.
-      ...(input.notes !== undefined ? { notes: input.notes } : {}),
-      // Revisi setelah penolakan mengembalikan dokumen ke draft: keputusan lama
-      // tidak boleh menempel pada isi yang sudah berubah. Transisinya tetap
-      // melewati `assertTransition` supaya daftar transisi tetap satu sumber.
-      ...(existing.status === "REJECTED"
-        ? {
-            status: "DRAFT" as const,
-            reviewedById: null,
-            reviewedAt: null,
-            reviewNote: null,
-          }
-        : {}),
-    },
-    include,
+    await lockRab(tx, existing.rabId);
+
+    const contractValueNow = contractValueOf(rab);
+    const used = await reservedAmount(tx, existing.rabId, existing.id);
+    if (used.plus(amount).greaterThan(contractValueNow)) {
+      throw ApiError.badRequest(advanceLimitError(contractValueNow.minus(used), amount));
+    }
+
+    // Persentase turunan mengikuti nilai kontrak yang dibekukan, bukan RAB
+    // sekarang — supaya catatan persentase punya acuan yang sama seperti
+    // saat dokumen dibuat.
+    const percent = derivePercent(amount, contractValue);
+
+    // Kembali ke draft setelah ditolak hanya sah lewat daftar transisi yang sama.
+    if (existing.status === "REJECTED") {
+      assertTransition(existing.status, "DRAFT");
+    }
+
+    return tx.cashAdvance.update({
+      where: { id },
+      data: {
+        percent,
+        amount,
+        requestDate: parseDateOnly(input.requestDate),
+        // Catatan lama tidak ditimpa bila klien tidak mengirim field ini.
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        // Revisi setelah penolakan mengembalikan dokumen ke draft: keputusan lama
+        // tidak boleh menempel pada isi yang sudah berubah. Transisinya tetap
+        // melewati `assertTransition` supaya daftar transisi tetap satu sumber.
+        ...(existing.status === "REJECTED"
+          ? {
+              status: "DRAFT" as const,
+              reviewedById: null,
+              reviewedAt: null,
+              reviewNote: null,
+            }
+          : {}),
+      },
+      include,
+    });
   });
 
   return serialize(updated);
@@ -459,7 +504,6 @@ export async function reviewCashAdvance(
       number: true,
       amount: true,
       contractValue: true,
-      percent: true,
     },
   });
   if (!existing) throw ApiError.notFound("DBM tidak ditemukan");

@@ -94,7 +94,7 @@ beforeEach(() => {
 });
 
 describe("createCashAdvance", () => {
-  it("menghitung amount dari nilai kontrak, bukan dari klien", async () => {
+  it("menyimpan nominal dari pemohon dan membekukan nilai kontrak", async () => {
     mocks.cashAdvanceCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
       id: "ca-1",
       ...data,
@@ -105,18 +105,57 @@ describe("createCashAdvance", () => {
       updatedAt: new Date(),
     }));
 
-    await createCashAdvance({ rabId: "rab-1", percent: 10, requestDate: "2026-12-05" }, "user-1");
+    await createCashAdvance({ rabId: "rab-1", amount: 754000, requestDate: "2026-12-05" }, "user-1");
 
     const data = mocks.cashAdvanceCreate.mock.calls[0][0].data;
-    expect(String(data.amount)).toBe("10000000");
+    // Nominal adalah angka mutlak yang diketik pemohon — dokumen acuan
+    // tidak memakai persentase sama sekali.
+    expect(String(data.amount)).toBe("754000");
+    // Nilai kontrak tetap dibekukan sebagai acuan persentase turunan.
     expect(String(data.contractValue)).toBe("100000000");
+  });
+
+  it("menurunkan persentase dari nominal terhadap nilai kontrak", async () => {
+    mocks.cashAdvanceCreate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    // Rp 754.000 dari nilai kontrak Rp 100.000.000 = 0,754%.
+    await createCashAdvance({ rabId: "rab-1", amount: 754000, requestDate: "2026-12-05" }, "user-1");
+
+    const data = mocks.cashAdvanceCreate.mock.calls[0][0].data;
+    expect(String(data.percent)).toBe("0.754");
+  });
+
+  it("menolak nominal yang melebihi sisa batas DBM pada proyek", async () => {
+    // Batas jumlah DBM per proyek tetap berlaku walau nominal kini dari
+    // pemohon: total DBM tak boleh melebihi nilai kontrak.
+    mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "90000000" } });
+
+    await expect(
+      createCashAdvance({ rabId: "rab-1", amount: 20000000, requestDate: "2026-12-05" }, "user-1"),
+    ).rejects.toThrow(ApiError);
+  });
+
+  it("menolak nominal yang melebihi nilai kontrak", async () => {
+    mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "0" } });
+
+    await expect(
+      createCashAdvance({ rabId: "rab-1", amount: 200000000, requestDate: "2026-12-05" }, "user-1"),
+    ).rejects.toThrow(ApiError);
   });
 
   it("menolak DBM yang melebihi sisa batas DBM pada proyek", async () => {
     mocks.cashAdvanceAggregate.mockResolvedValue({ _sum: { amount: "90000000" } });
 
     await expect(
-      createCashAdvance({ rabId: "rab-1", percent: 20, requestDate: "2026-12-05" }, "user-1"),
+      createCashAdvance({ rabId: "rab-1", amount: 20000000, requestDate: "2026-12-05" }, "user-1"),
     ).rejects.toThrow(ApiError);
   });
 
@@ -131,7 +170,7 @@ describe("createCashAdvance", () => {
       updatedAt: new Date(),
     }));
 
-    await createCashAdvance({ rabId: "rab-1", percent: 10, requestDate: "2026-12-05" }, "user-1");
+    await createCashAdvance({ rabId: "rab-1", amount: 10000000, requestDate: "2026-12-05" }, "user-1");
 
     expect(mocks.prismaMock.$transaction).toHaveBeenCalledTimes(1);
     // Baris RAB dikunci supaya dua DBM pada proyek yang sama tidak bisa
@@ -145,11 +184,11 @@ describe("updateCashAdvance", () => {
     mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "APPROVED_INTERNAL", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", requestedById: "user-1" });
 
     await expect(
-      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, PENGAJU),
+      updateCashAdvance("ca-1", { amount: 15000000, requestDate: "2026-12-05" }, PENGAJU),
     ).rejects.toThrow(/tidak dapat diubah/i);
   });
 
-  it("membekukan contractValue sehingga nominal tidak ikut berubah", async () => {
+  it("menyunting nominal dan tidak menulis ulang nilai kontrak beku", async () => {
     mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "DRAFT", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", requestedById: "user-1" });
     mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
       id: "ca-1",
@@ -161,13 +200,32 @@ describe("updateCashAdvance", () => {
       updatedAt: new Date(),
     }));
 
-    await updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, PENGAJU);
+    await updateCashAdvance("ca-1", { amount: 15000000, requestDate: "2026-12-05" }, PENGAJU);
 
     const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
-    // Nominal dihitung ulang dari nilai kontrak yang DIBEKU, bukan dari RAB sekarang.
+    // Nominal disunting apa adanya — ia angka mutlak dari pemohon.
     expect(String(data.amount)).toBe("15000000");
     // Nilai kontrak beku tidak ditulis ulang saat menyunting — ia tetap seperti saat DBM dibuat.
     expect(data.contractValue).toBeUndefined();
+  });
+
+  it("menurunkan persentase turunan saat menyunting, tanpa mengubah nilai kontrak beku", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({ id: "ca-1", status: "DRAFT", number: "DBM/001/XII/2026", amount: "10000000", contractValue: "100000000", requestedById: "user-1" });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "ca-1",
+      ...data,
+      rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
+      requestedBy: { id: "user-1", name: "Site Engineer" },
+      reviewedBy: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+
+    await updateCashAdvance("ca-1", { amount: 15000000, requestDate: "2026-12-05" }, PENGAJU);
+
+    const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
+    // 15 juta dari 100 juta = 15%. Persentase mengikuti nilai kontrak BEKU.
+    expect(String(data.percent)).toBe("15");
   });
 });
 
@@ -331,7 +389,7 @@ describe("kepemilikan dokumen DBM", () => {
 
   it("menolak penyuntingan DBM milik orang lain", async () => {
     await expect(
-      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, EDITOR_LAIN),
+      updateCashAdvance("ca-1", { amount: 15000000, requestDate: "2026-12-05" }, EDITOR_LAIN),
     ).rejects.toThrow(/milik pengaju lain/i);
   });
 
@@ -359,7 +417,7 @@ describe("kepemilikan dokumen DBM", () => {
     }));
 
     await expect(
-      updateCashAdvance("ca-1", { percent: 15, requestDate: "2026-12-05" }, ADMIN),
+      updateCashAdvance("ca-1", { amount: 15000000, requestDate: "2026-12-05" }, ADMIN),
     ).resolves.toBeTruthy();
   });
 });

@@ -1,6 +1,12 @@
+import { Prisma } from "@prisma/client";
 import { ApiError } from "@/utils/ApiError";
 import { prisma } from "@/lib/prisma";
 import { toDecimal } from "@/utils/money";
+import {
+  budgetEntryForPdf,
+  normalisasiBudgetEntries,
+  type BudgetEntry,
+} from "@/services/cashAdvance/budget";
 import { reconciliation } from "@/services/cashAdvance/calc";
 
 /**
@@ -55,6 +61,35 @@ const COLUMN_WIDTHS = [
   { key: "note", title: "KETERANGAN", width: 66.8 },
 ] as const;
 
+/**
+ * Kolom tabel budget — mengikuti dokumen acuan.
+ *
+ * Urutan kolom diambil dari teks layer PDF acuan
+ * (`001/DBM/SNT-RSP-PP_signed-2.pdf`), yang memuat header sebelas kolom:
+ * DESKRIPSI · CATEGORY · PROJECT · QTY · SATUAN · NILAI · TAMBAHAN CA ·
+ * TOTAL MATERIAL · TOTAL MATERIAL + DELIVERY · APPROVED · KETERANGAN.
+ *
+ * Pada dokumen acuan, penanda lokasi ("SITE" / "OFFICE") duduk di kolom
+ * paling kanan — kolom KETERANGAN — jadi kolom itu juga jadi penanda baris.
+ *
+ * Kolom pertama memuat tanggal delivery dan nomor SBM dalam satu sel —
+ *persis seperti acuan, di sana kedua datum itu ditulis berdampingan
+ * pada satu baris (tanggal di kiri, nomor SBM di bawahnya).
+ */
+const BUDGET_COLUMNS = [
+  { key: "deskripsi", title: "DESKRIPSI" },
+  { key: "category", title: "CATEGORY" },
+  { key: "project", title: "PROJECT" },
+  { key: "qty", title: "QTY" },
+  { key: "satuan", title: "SATUAN" },
+  { key: "nilai", title: "NILAI" },
+  { key: "tambahanCa", title: "TAMBAHAN CA" },
+  { key: "totalMaterial", title: "TOTAL MATERIAL" },
+  { key: "totalMaterialDelivery", title: "TOTAL MATERIAL + DELIVERY" },
+  { key: "approved", title: "APPROVED" },
+  { key: "keterangan", title: "KETERANGAN" },
+] as const;
+
 /** Nama hari dalam Bahasa Indonesia, untuk kolom `u`. */
 const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
@@ -81,6 +116,23 @@ function formatRupiah(nilai: unknown): string {
     maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   }).format(angka.toNumber())}`;
+}
+
+/**
+ * Format rupiah untuk sel dokumen yang boleh kosong.
+ *
+ * Dokumen acuan menulis "Rp -" pada sel yang tak terisi (baris OFFICE pada
+ * tabel budget, "SISA UANG di OFFICE" pada blok RECAP), bukan "Rp 0".
+ * Bedanya penting: "Rp -" berarti "tidak ada angka di sini", sedangkan
+ * "Rp 0" berarti "angkanya nol" — dua hal yang berbeda bagi pembaca
+ * dokumen, dan membukanya jadi "Rp 0" sempat membuat pembaca mengira ada
+ * uang yang ditransfer ke kantor padahal tidak.
+ */
+function formatRupiahKosong(nilai: unknown): string {
+  if (nilai === null || nilai === undefined || nilai === "") return "Rp -";
+  const angka = toDecimal(nilai as never);
+  if (angka.isZero()) return "Rp -";
+  return formatRupiah(angka);
 }
 
 /** Format tanggal panjang gaya Indonesia: `Jumat, 20 November 2026`. */
@@ -115,6 +167,30 @@ export type PdfItem = {
   note: string | null;
 };
 
+  /**
+   * Entri anggaran per lokasi (SITE / OFFICE) pada tabel budget.
+   *
+   * Bentuknya mengikuti kolom tabel budget pada dokumen acuan: tanggal
+   * delivery, nomor SBM, kategori proyek, jumlah, satuan, dan empat kolom
+   * nominal (NILAI, TAMBAHAN CA, TOTAL MATERIAL, APPROVED) plus keterangan.
+   *
+   * Semua field nominal boleh null — sel yang kosong dicetak "Rp -".
+   */
+export type BudgetEntryPdf = {
+  deliveryDate: Date | null;
+  sbmNumber: string | null;
+  category: string | null;
+  project: string | null;
+  qty: string | null;
+  satuan: string | null;
+  nilai: string | null;
+  tambahanCa: string | null;
+  totalMaterial: string | null;
+  totalMaterialDelivery: string | null;
+  approved: string | null;
+  keterangan: string | null;
+};
+
 /** Bentuk DBM yang dipakai model dokumen. */
 export type PdfCashAdvance = {
   id: string;
@@ -132,6 +208,18 @@ export type PdfCashAdvance = {
   directorTitle: string | null;
   signPlace: string | null;
   signatureDate: Date | null;
+  /**
+   * Entri anggaran per lokasi (SITE / OFFICE) pada tabel budget.
+   *
+   * Disimpan sebagai JSON pada `CashAdvance.budgetEntries`, lalu dinormalisasi
+   * menjadi bentuk di atas sebelum dipakai. Normalisasi ada di satu tempat
+   * (`@/services/cashAdvance/budget`) supaya service, serializer, dan
+   * generator PDF tak masing-masing mengarang bentuknya sendiri.
+   */
+  budgetEntries?: {
+    SITE?: BudgetEntryPdf | null;
+    OFFICE?: BudgetEntryPdf | null;
+  } | null;
   rab: { title: string };
 };
 
@@ -145,10 +233,46 @@ export type PdfColumn = {
   index: number;
 };
 
-/** Model dokumen — hasil纯 helper murni, tanpa I/O. */
+/**
+ * Baris tabel budget (satu per lokasi: SITE / OFFICE).
+ *
+ * `lokasi` dipakai untuk mencari barisnya saat menyusun dokumen — urutan baris
+ * pada tabel acuan adalah SITE lalu OFFICE.
+ */
+export type PdfBudgetRow = {
+  lokasi: "SITE" | "OFFICE";
+  cells: string[];
+};
+
+/** Kolom tabel budget pada model dokumen. */
+export type PdfBudgetColumn = {
+  key: string;
+  title: string;
+  /** Posisi kolom pada baris sel. */
+  index: number;
+};
+
+/**
+ * Baris TOTAL penutup tabel item.
+ *
+ * `totalIndex` menandai posisi kolom TOTAL di dalam baris itu, supaya
+ * penggambar tak perlu menebak kolom mana yang memuat total.
+ */
+export type PdfTotalRow = {
+  cells: string[];
+  totalIndex: number;
+};
+
+/** Model dokumen — hasil helper murni, tanpa I/O. */
 export type CashAdvancePdfModel = {
   columns: PdfColumn[];
   rows: { cells: string[] }[];
+  /** Baris TOTAL dari jumlah seluruh item (dokumen acuan: Rp 713.500). */
+  totalRow: PdfTotalRow | null;
+  /** Kolom tabel budget. */
+  budgetColumns: PdfBudgetColumn[];
+  /** Baris tabel budget per lokasi. */
+  budgetRows: PdfBudgetRow[];
   reconciliation: {
     usedSite: string;
     usedOffice: string;
@@ -216,11 +340,72 @@ export function buildCashAdvancePdfModel(
     ],
   }));
 
-  // Fase 1: anggaran site memakai nominal DBM, anggaran office nol.
-  // Tabel budget per kategori (SBM / TAMBAHAN CA / TOTAL MATERIAL) adalah
-  // entri tersendiri dan belum ada di Fase 1.
+  // Anggaran per lokasi: pada Fase 1 SITE memakai nominal DBM dan OFFICE
+  // kosong. Entri budget per kategori (NILAI / TAMBAHAN CA / TOTAL MATERIAL)
+  // sudah bisa diisi lewat `budgetEntries` — lihat `CashAdvance.budgetEntries`.
   const budgetSite = toDecimal((dbm.amount as never) ?? 0);
   const budgetOffice = toDecimal(0);
+
+  const budgetColumns: PdfBudgetColumn[] = BUDGET_COLUMNS.map((c, index) => ({
+    key: c.key,
+    title: c.title,
+    index,
+  }));
+
+  /**
+   * Susun baris budget satu lokasi.
+   *
+   * Sel kosong dicetak sebagai "Rp -" (lihat `formatRupiahKosong`), bukan
+   * "Rp 0" — dokumen acuan memakai "Rp -" pada baris OFFICE.
+   */
+  const susunBarisBudget = (
+    lokasi: "SITE" | "OFFICE",
+    entri: BudgetEntryPdf | null,
+    nilai: Prisma.Decimal
+  ): PdfBudgetRow => {
+    const adaNilai = entri !== null && entri.nilai !== null && entri.nilai !== undefined;
+    return {
+      lokasi,
+      cells: [
+        // Tanggal delivery dan nomor SBM ditulis berdampingan dalam satu sel,
+        // persis seperti dokumen acuan.
+        [
+          entri?.deliveryDate ? formatTanggalPendek(entri.deliveryDate) : "",
+          entri?.sbmNumber ?? "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        entri?.category ?? "",
+        entri?.project ?? "",
+        entri?.qty ?? "",
+        entri?.satuan ?? "",
+        adaNilai ? formatRupiah(entri.nilai) : formatRupiahKosong(nilai),
+        entri?.tambahanCa !== null && entri?.tambahanCa !== undefined
+          ? formatRupiah(entri.tambahanCa)
+          : "Rp -",
+        entri?.totalMaterial !== null && entri?.totalMaterial !== undefined
+          ? formatRupiah(entri.totalMaterial)
+          : "Rp -",
+        entri?.totalMaterialDelivery !== null && entri?.totalMaterialDelivery !== undefined
+          ? formatRupiah(entri.totalMaterialDelivery)
+          : "Rp -",
+        entri?.approved !== null && entri?.approved !== undefined
+          ? formatRupiah(entri.approved)
+          : "Rp -",
+        // Kolom paling kanan pada dokumen acuan memuat penanda lokasi.
+        entri?.keterangan?.trim() || lokasi,
+      ],
+    };
+  };
+
+  // Entri anggaran dinormalisasi lebih dulu: kolomnya JSONB, jadi bentuknya
+  // bisa apa saja tergantung apa yang pernah tersimpan. Normalisasi ada di
+  // satu tempat supaya tak ada parsing JSON yang ditulis ulang di banyak modul.
+  const entriBudget = normalisasiBudgetEntries(dbm.budgetEntries);
+  const budgetRows: PdfBudgetRow[] = [
+    susunBarisBudget("SITE", budgetEntryForPdf(entriBudget.SITE), budgetSite),
+    susunBarisBudget("OFFICE", budgetEntryForPdf(entriBudget.OFFICE), budgetOffice),
+  ];
 
   const rekon = reconciliation(
     items.map((item) => ({
@@ -262,9 +447,31 @@ export function buildCashAdvancePdfModel(
     },
   ];
 
+  // Baris TOTAL menutup tabel item — dokumen acuan mencantumkan
+  // "Rp 713.500" pada baris ini. Tanpa baris TOTAL, pembaca harus
+  // menjumlahkan kolom sendiri dan bisa salah.
+  const totalRow: PdfTotalRow | null = rows.length
+    ? {
+        cells: (() => {
+          const kosong = Array<string>(columns.length).fill("");
+          // Nomor baris dan tanggal tidak diulang pada baris TOTAL.
+          kosong[0] = "";
+          kosong[1] = "";
+          return kosong;
+        })(),
+        totalIndex: columns.findIndex((c) => c.key === "total"),
+      }
+    : null;
+  if (totalRow) {
+    totalRow.cells[totalRow.totalIndex] = formatRupiah(totalItems);
+  }
+
   return {
     columns,
     rows,
+    totalRow,
+    budgetColumns,
+    budgetRows,
     reconciliation: {
       usedSite: rekon.usedSite.toString(),
       usedOffice: rekon.usedOffice.toString(),
@@ -466,44 +673,54 @@ function gambarDokumen(
 /**
  * Gambar tabel budget (SITE / OFFICE).
  *
- * Fase 1 belum punya entri budget per kategori, jadi SITE memakai nominal DBM
- * dan OFFICE kosong — kolom dicetak supaya bentuk dokumen sama dengan acuan.
+ * Kolom dan urutannya mengikuti dokumen acuan: DESKRIPSI · CATEGORY PROJECT ·
+ * QTY · SATUAN · NILAI · TAMBAHAN CA · TOTAL MATERIAL · TOTAL MATERIAL +
+ * DELIVERY · APPROVED · KETERANGAN.
+ *
+ * Baris pertama (SITE) memuat tanggal delivery dan nomor SBM pada kolom
+ * DESKRIPSI, sesuai acuan.
  */
 function gambarTabelBudget(doc: any, model: CashAdvancePdfModel): void {
   const margin = CASH_ADVANCE_PDF_MARGIN;
   const lebar = areaCetak();
-  const lebarKolom = [90, 200, 130, 130, 160, 160, lebar - 90 - 200 - 130 - 130 - 160 - 160];
-  const judul = ["DELIVERY", "SBM", "NILAI", "TAMBAHAN CA", "TOTAL MATERIAL", "APPROVED", "KETERANGAN"];
+
+  // Lebar kolom: kolom pertama (tanggal delivery + nomor SBM) butuh ruang
+  // paling besar karena isinya dua baris teks, kolom KETERANGAN paling
+  // kecil karena isinya bebas.
+  //
+  // Jumlah bobot WAJIB sama dengan jumlah kolom (11). Kalau bobotnya kurang,
+  // kolom terakhir tak mendapat lebar sama sekali — teksnya tergeser keluar
+  // area cetak dan tercetak terpotong.
+  const bobot = [1.9, 1.2, 0.6, 0.8, 1.1, 1.1, 1.3, 1.5, 1.1, 1.1, 0.7];
+  const totalBobot = bobot.reduce((a, b) => a + b, 0);
+  const lebarKolom = bobot.map((b) => (b / totalBobot) * lebar);
 
   const yAwal = doc.y;
-  const tinggiBaris = 16;
+  const tinggiBaris = 22;
 
   // Baris judul.
   let x = margin;
-  doc.font("Helvetica-Bold").fontSize(8);
-  judul.forEach((teks, index) => {
-    doc.text(teks, x + 3, yAwal + 4, { width: lebarKolom[index] - 6 });
+  doc.font("Helvetica-Bold").fontSize(7);
+  model.budgetColumns.forEach((kolom, index) => {
+    doc.text(kolom.title, x + 3, yAwal + 5, { width: lebarKolom[index] - 6 });
     x += lebarKolom[index];
   });
-  doc.moveTo(margin, yAwal + tinggiBaris - 3).lineTo(margin + lebar, yAwal + tinggiBaris - 3).stroke();
+  doc.moveTo(margin, yAwal + tinggiBaris - 4).lineTo(margin + lebar, yAwal + tinggiBaris - 4).stroke();
 
   // Baris SITE & OFFICE.
-  const baris = [
-    ["SITE", "", formatRupiah(model.reconciliation.budgetSite), "", formatRupiah(model.reconciliation.budgetSite), formatRupiah(model.reconciliation.budgetSite), ""],
-    ["OFFICE", "", formatRupiah(model.reconciliation.budgetOffice), "", formatRupiah(model.reconciliation.budgetOffice), formatRupiah(model.reconciliation.budgetOffice), ""],
-  ];
-
-  doc.font("Helvetica").fontSize(8);
-  baris.forEach((nilaiBaris, nomorBaris) => {
-    const y = yAwal + tinggiBaris * (nomorBaris + 1) - 3;
+  doc.font("Helvetica").fontSize(7.8);
+  model.budgetRows.forEach((baris, nomorBaris) => {
+    const y = yAwal + tinggiBaris * (nomorBaris + 1) - 4;
     let posX = margin;
-    nilaiBaris.forEach((teks, index) => {
-      doc.text(teks, posX + 3, y, { width: lebarKolom[index] - 6 });
+    baris.cells.forEach((teks, index) => {
+      if (teks) {
+        doc.text(teks, posX + 3, y, { width: lebarKolom[index] - 6 });
+      }
       posX += lebarKolom[index];
     });
   });
 
-  const yAkhir = yAwal + tinggiBaris * 3 - 3;
+  const yAkhir = yAwal + tinggiBaris * (model.budgetRows.length + 1) - 4;
   doc.moveTo(margin, yAkhir).lineTo(margin + lebar, yAkhir).stroke();
   doc.y = yAkhir + 4;
 }
@@ -568,6 +785,26 @@ function gambarTabelItem(doc: any, model: CashAdvancePdfModel): void {
 
   if (model.rows.length === 0) {
     doc.font("Helvetica-Oblique").fontSize(8).text("Belum ada rincian item.");
+    return;
+  }
+
+  // Baris TOTAL menutup tabel — dokumen acuan mencantumkan total seluruh
+  // item di sini ("Rp 713.500"), supaya pembaca tak perlu menjumlahkan
+  // kolom sendiri.
+  if (model.totalRow) {
+    doc.font("Helvetica").fontSize(6.5);
+    const tinggiBaris = 13;
+    const y = doc.y;
+    let posX = margin;
+    model.columns.forEach((kolom) => {
+      const teks = model.totalRow!.cells[kolom.index] ?? "";
+      if (teks) {
+        doc.font("Helvetica-Bold").text(teks, posX + 2, y + 3, { width: kolom.width - 4 });
+      }
+      posX += kolom.width;
+    });
+    doc.y = y + tinggiBaris;
+    doc.moveTo(margin, doc.y).lineTo(margin + lebar, doc.y).lineWidth(0.8).stroke();
   }
 }
 
@@ -580,32 +817,60 @@ function gambarTabelItem(doc: any, model: CashAdvancePdfModel): void {
 function gambarRekap(doc: any, model: CashAdvancePdfModel): void {
   const margin = CASH_ADVANCE_PDF_MARGIN;
   const lebar = areaCetak();
-  const lebarLabel = 220;
-  const lebarKolom = (lebar - lebarLabel) / 2;
+  const lebarLabel = 250;
+
+  // Dua grup kolom, masing-masing beranggota dua kolom (By Office / By Site),
+  // persis seperti dokumen acuan: grup pertama "Budget SBM (transfer by HO)"
+  // dan grup kedua "Budget SBM (transfer by HO + sisa kas)".
+  const lebarGrup = (lebar - lebarLabel) / 2;
+  const lebarKolom = lebarGrup / 2;
 
   const baris = [
-    ["Budget SBM", formatRupiah(model.reconciliation.budgetOffice), formatRupiah(model.reconciliation.budgetSite)],
-    ["Digunakan sesuai DBM", formatRupiah(model.reconciliation.usedOffice), formatRupiah(model.reconciliation.usedSite)],
-    ["Remaining", formatRupiah(model.reconciliation.remainingOffice), formatRupiah(model.reconciliation.remainingSite)],
+    ["Budget SBM (transfer by HO)", formatRupiahKosong(model.reconciliation.budgetOffice), formatRupiah(model.reconciliation.budgetSite)],
+    ["Digunakan sesuai DBM", formatRupiahKosong(model.reconciliation.usedOffice), formatRupiah(model.reconciliation.usedSite)],
+    ["Remaining", formatRupiahKosong(model.reconciliation.remainingOffice), formatRupiah(model.reconciliation.remainingSite)],
+  ];
+
+  // Grup kedua memakai label yang sedikit berbeda: anggaran di grup kedua
+  // mencakup sisa kas di kantor, sehingga angkanya bukan sekadar salinan
+  // grup pertama.
+  const barisGrup2 = [
+    ["Budget SBM (transfer by HO + sisa kas)", formatRupiahKosong(model.reconciliation.budgetOffice), formatRupiah(model.reconciliation.budgetSite)],
+    ["Digunakan sesuai DBM", formatRupiahKosong(model.reconciliation.usedOffice), formatRupiah(model.reconciliation.usedSite)],
+    ["Remaining", formatRupiahKosong(model.reconciliation.remainingOffice), formatRupiah(model.reconciliation.remainingSite)],
   ];
 
   const yAwal = doc.y;
-  doc.font("Helvetica-Bold").fontSize(8);
-  doc.text("By Office", margin + lebarLabel, yAwal + 2, { width: lebarKolom });
-  doc.text("By Site", margin + lebarLabel + lebarKolom, yAwal + 2, { width: lebarKolom });
 
+  // Judul kolom tiap grup.
+  doc.font("Helvetica-Bold").fontSize(8);
+  const judulGrup = ["By Office", "By Site"];
+  [0, 1].forEach((grup) => {
+    const xGrup = margin + lebarLabel + grup * lebarGrup;
+    judulGrup.forEach((judul, kolom) => {
+      doc.text(judul, xGrup + kolom * lebarKolom, yAwal + 2, { width: lebarKolom });
+    });
+  });
+
+  // Isi tiap grup.
   doc.font("Helvetica").fontSize(8);
-  baris.forEach((nilaiBaris, nomorBaris) => {
-    const y = yAwal + 14 + nomorBaris * 13;
-    doc.font("Helvetica-Bold").text(nilaiBaris[0], margin, y, { width: lebarLabel });
-    doc.font("Helvetica").text(nilaiBaris[1], margin + lebarLabel, y, { width: lebarKolom });
-    doc.text(nilaiBaris[2], margin + lebarLabel + lebarKolom, y, { width: lebarKolom });
+  [baris, barisGrup2].forEach((grupBaris, grup) => {
+    const xGrup = margin + lebarLabel + grup * lebarGrup;
+    grupBaris.forEach((nilaiBaris, nomorBaris) => {
+      const y = yAwal + 14 + nomorBaris * 13;
+      doc.font("Helvetica-Bold").text(nilaiBaris[0], margin + grup * (lebarLabel + lebarGrup), y, {
+        width: lebarLabel,
+      });
+      doc.font("Helvetica").text(nilaiBaris[1], xGrup, y, { width: lebarKolom });
+      doc.text(nilaiBaris[2], xGrup + lebarKolom, y, { width: lebarKolom });
+    });
   });
 
   const yAkhir = yAwal + 14 + baris.length * 13;
   doc.moveTo(margin, yAkhir).lineTo(margin + lebar, yAkhir).lineWidth(0.5).stroke();
 
-  // Ringkasan akhir: uang di site & sisa uang di office.
+  // Ringkasan akhir: uang di site, sisa uang di office, dan saldo lapangan.
+  // Nilai kosong dicetak "Rp -" sesuai dokumen acuan.
   doc.font("Helvetica-Bold").fontSize(8);
   doc.text("UANG di SITE", margin, yAkhir + 6, { width: lebarLabel });
   doc.font("Helvetica").text(
@@ -618,7 +883,7 @@ function gambarRekap(doc: any, model: CashAdvancePdfModel): void {
     width: lebarKolom,
   });
   doc.font("Helvetica").text(
-    formatRupiah(model.reconciliation.remainingOffice),
+    formatRupiahKosong(model.reconciliation.remainingOffice),
     margin + lebarLabel + lebarKolom,
     yAkhir + 6,
     { width: lebarKolom }

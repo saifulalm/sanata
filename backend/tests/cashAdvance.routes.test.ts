@@ -186,7 +186,7 @@ describe("perilaku controller DBM", () => {
     controller.create(
       reqTiruan({ sub: "user-1", role: "EDITOR", name: "Site Engineer" }, {
         rabId: "rab-1",
-        percent: 10,
+        amount: 754000,
         requestDate: "2026-12-05",
       }),
       res,
@@ -206,7 +206,7 @@ describe("perilaku controller DBM", () => {
     const { res } = resTiruan();
     controller.update(
       reqTiruan({ sub: "user-1", role: "EDITOR", name: "Site Engineer" }, {
-        percent: 15,
+        amount: 754000,
         requestDate: "2026-12-05",
       }),
       res,

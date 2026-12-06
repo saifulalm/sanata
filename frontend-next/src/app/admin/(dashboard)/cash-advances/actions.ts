@@ -42,9 +42,15 @@ function revalidateCashAdvance(rabId?: string) {
   }
 }
 
-/** Isi formulir DBM: persentase, tanggal pengajuan, dan catatan. */
+/**
+ * Isi formulir DBM: nominal rupiah, tanggal pengajuan, dan catatan.
+ *
+ * `amount` adalah nominal mutlak — dokumen acuan yang dipakai lapangan tak
+ * memuat persentase sama sekali. Persentase diturunkan server dari nominal ÷
+ * nilai kontrak, jadi tak pernah ikut dikirim dari peramban.
+ */
 export interface CashAdvancePayload {
-  percent: number;
+  amount: number;
   requestDate: string;
   notes: string | null;
 }
@@ -58,13 +64,14 @@ export interface CashAdvanceDisbursementPayload {
 /**
  * Buat DBM baru (draf).
  *
- * Nominal TIDAK ikut dikirim: backend menghitung ulang dari nilai kontrak
- * RAB dan persentase yang diberikan, supaya angka yang menentukan besaran
- * uang keluar tidak pernah datang dari peramban.
+ * Nominal ikut dikirim, karena dokumen acuan yang dipakai lapangan menyebut
+ * nominal rupiah mutlak dan tak memuat persentase. Yang menjaga besaran
+ * uang tak melampaui nilai kontrak adalah batas jumlah DBM per proyek di
+ * sisi server.
  */
 export async function createCashAdvanceAction(payload: {
   rabId: string;
-  percent: number;
+  amount: number;
   requestDate: string;
   notes: string | null;
 }): Promise<Result> {
@@ -261,6 +268,10 @@ export async function deleteCashAdvanceItemAction(
 /**
  * Isi metadata dokumen cetak: nomor PDF, tanggal RM, batas invoice, dan blok
  * tanda tangan.
+ *
+ * Tabel anggaran per lokasi ikut dalam payload yang sama, karena keduanya
+ * bagian dari satu dokumen: isian setengah jadi tak menghasilkan PDF yang
+ * bisa dibaca.
  */
 export interface CashAdvanceDocumentPayload {
   documentNumber: string | null;
@@ -274,6 +285,32 @@ export interface CashAdvanceDocumentPayload {
   directorTitle: string | null;
   signPlace: string | null;
   signatureDate: string | null;
+  /** Tabel anggaran per lokasi; `undefined` berarti "tak diubah". */
+  budgetEntries?: {
+    SITE: CashAdvanceBudgetEntryInput | null;
+    OFFICE: CashAdvanceBudgetEntryInput | null;
+  };
+}
+
+/**
+ * Isi satu baris anggaran per lokasi.
+ *
+ * Semua field opsional; yang kosong berarti sel tak terisi dan dicetak
+ * "Rp -" pada dokumen.
+ */
+export interface CashAdvanceBudgetEntryInput {
+  deliveryDate?: string | null;
+  sbmNumber?: string | null;
+  category?: string | null;
+  project?: string | null;
+  qty?: string | null;
+  satuan?: string | null;
+  nilai?: number | null;
+  tambahanCa?: number | null;
+  totalMaterial?: number | null;
+  totalMaterialDelivery?: number | null;
+  approved?: number | null;
+  keterangan?: string | null;
 }
 
 /** Simpan metadata dokumen cetak. */
@@ -290,5 +327,33 @@ export async function updateCashAdvanceDocumentAction(
     return { ok: true };
   } catch (err) {
     return fail(err, "Gagal menyimpan metadata dokumen cetak");
+  }
+}
+
+/**
+ * Simpan tabel anggaran per lokasi (SITE / OFFICE).
+ *
+ * Dipisah dari metadata cetak karena isinya bentuknya berbeda: metadata
+ * adalah daftar isian pendek, sedangkan tabel anggaran punya struktur kolom
+ * yang harus ikut utuh saat dikirim. Endpoint-nya tetap sama, tapi payload
+ * yang dikirim hanya berisi `budgetEntries` — field lain tak ikut supaya
+ * tak ada isian yang terhapus tanpa sengaja.
+ */
+export async function updateCashAdvanceBudgetAction(
+  cashAdvanceId: string,
+  budgetEntries: {
+    SITE: CashAdvanceBudgetEntryInput | null;
+    OFFICE: CashAdvanceBudgetEntryInput | null;
+  }
+): Promise<Result> {
+  try {
+    await adminFetch(`/cash-advances/${cashAdvanceId}/document`, {
+      method: "PUT",
+      body: JSON.stringify({ budgetEntries }),
+    });
+    revalidateCashAdvance();
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan tabel anggaran");
   }
 }

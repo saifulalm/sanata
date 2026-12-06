@@ -4,6 +4,11 @@ import { ApiError } from "@/utils/ApiError";
 import { toDecimal } from "@/utils/money";
 import { parseDateOnly } from "@/utils/date";
 import { itemTotal } from "@/services/cashAdvance/calc";
+import {
+  budgetEntriesToJson,
+  normalisasiBudgetEntries,
+  type CashAdvanceBudgetEntries,
+} from "@/services/cashAdvance/budget";
 import type { CashAdvanceActor } from "@/services/cashAdvance.service";
 import type {
   CashAdvanceDocumentInput,
@@ -147,14 +152,48 @@ function prepareItemData(input: CashAdvanceItemInput) {
  *
  * Pemanggilan di dalam transaksi memakai `tx` yang sama, supaya pemeriksaan
  * status dan penulisan item terjadi pada snapshot yang sama.
+ *
+ * Field metadata cetak ikut diambil karena penyuntingan metadata memakai
+ * pola "field yang tak dikirim mempertahankan nilai lama" — jadi nilai lamanya
+ * harus ada di tangan server, bukan dibaca ulang lewat query kedua.
  */
 async function readCashAdvance(
   tx: Prisma.TransactionClient,
   cashAdvanceId: string
-): Promise<{ id: string; status: string; requestedById: string }> {
+): Promise<{
+  id: string;
+  status: string;
+  requestedById: string;
+  documentNumber: string | null;
+  rmDate: Date | null;
+  invoiceDueDate: Date | null;
+  signerName: string | null;
+  signerTitle: string | null;
+  approverName: string | null;
+  approverTitle: string | null;
+  directorName: string | null;
+  directorTitle: string | null;
+  signPlace: string | null;
+  signatureDate: Date | null;
+}> {
   const row = await tx.cashAdvance.findUnique({
     where: { id: cashAdvanceId },
-    select: { id: true, status: true, requestedById: true },
+    select: {
+      id: true,
+      status: true,
+      requestedById: true,
+      documentNumber: true,
+      rmDate: true,
+      invoiceDueDate: true,
+      signerName: true,
+      signerTitle: true,
+      approverName: true,
+      approverTitle: true,
+      directorName: true,
+      directorTitle: true,
+      signPlace: true,
+      signatureDate: true,
+    },
   });
   if (!row) throw ApiError.notFound("DBM tidak ditemukan");
   return row;
@@ -284,13 +323,20 @@ export async function updateCashAdvanceDocument(
   directorTitle: string | null;
   signPlace: string | null;
   signatureDate: string | null;
+  budgetEntries: CashAdvanceBudgetEntries | null;
 }> {
   const updated = await prisma.$transaction(async (tx) => {
     const dbm = await readCashAdvance(tx, cashAdvanceId);
     assertEditable(dbm.status);
     assertOwnership(dbm, actor);
 
-    const documentNumber = input.documentNumber?.trim() || null;
+    // Nomor PDF hanya divalidasi kalau klien mengirimnya. Kalau tak
+    // dikirim, nomor lama dipertahankan (lihat catatan "field yang tak
+    // dikirim" di bawah).
+    const documentNumber =
+      input.documentNumber === undefined
+        ? undefined
+        : input.documentNumber?.trim() || null;
 
     if (documentNumber) {
       if (!DOCUMENT_NUMBER_PATTERN.test(documentNumber)) {
@@ -310,20 +356,59 @@ export async function updateCashAdvanceDocument(
 
     await tx.$queryRaw`SELECT id FROM "cash_advances" WHERE id = ${cashAdvanceId} FOR UPDATE`;
 
+    // Field yang tak dikirim (undefined) mempertahankan nilai yang sudah ada;
+    // field yang dikirim sebagai null berarti "dikosongkan" (isian dihapus
+    // pemakai). Pemisahan ini penting karena tabel anggaran dan metadata
+    // cetak disimpan lewat endpoint yang sama: satu layar boleh menyimpan
+    // tabel budget tanpa sengaja menghapus nomor PDF.
+    //
+    // `budgetEntries` sendiri mengikuti aturan yang sama — tak dikirim berarti
+    // tabelnya tak berubah.
+    const budgetEntries =
+      input.budgetEntries === undefined
+        ? undefined
+        : budgetEntriesToJson(input.budgetEntries);
+
+    /**
+     * Field teks: `undefined` mempertahankan nilai lama, `null` berarti
+     * dikosongkan, string kosong juga berarti dikosongkan.
+     */
+    const teks = (
+      nilai: string | null | undefined,
+      lama: string | null
+    ): string | null =>
+      nilai === undefined ? lama : nilai === null ? null : nilai.trim() || null;
+
     return tx.cashAdvance.update({
       where: { id: cashAdvanceId },
       data: {
         documentNumber,
-        rmDate: input.rmDate ? parseDateOnly(input.rmDate) : null,
-        invoiceDueDate: input.invoiceDueDate ? parseDateOnly(input.invoiceDueDate) : null,
-        signerName: input.signerName?.trim() || null,
-        signerTitle: input.signerTitle?.trim() || null,
-        approverName: input.approverName?.trim() || null,
-        approverTitle: input.approverTitle?.trim() || null,
-        directorName: input.directorName?.trim() || null,
-        directorTitle: input.directorTitle?.trim() || null,
-        signPlace: input.signPlace?.trim() || null,
-        signatureDate: input.signatureDate ? parseDateOnly(input.signatureDate) : null,
+        rmDate:
+          input.rmDate === undefined
+            ? undefined
+            : input.rmDate
+              ? parseDateOnly(input.rmDate)
+              : null,
+        invoiceDueDate:
+          input.invoiceDueDate === undefined
+            ? undefined
+            : input.invoiceDueDate
+              ? parseDateOnly(input.invoiceDueDate)
+              : null,
+        signerName: teks(input.signerName, dbm.signerName),
+        signerTitle: teks(input.signerTitle, dbm.signerTitle),
+        approverName: teks(input.approverName, dbm.approverName),
+        approverTitle: teks(input.approverTitle, dbm.approverTitle),
+        directorName: teks(input.directorName, dbm.directorName),
+        directorTitle: teks(input.directorTitle, dbm.directorTitle),
+        signPlace: teks(input.signPlace, dbm.signPlace),
+        signatureDate:
+          input.signatureDate === undefined
+            ? undefined
+            : input.signatureDate
+              ? parseDateOnly(input.signatureDate)
+              : null,
+        ...(budgetEntries !== undefined ? { budgetEntries } : {}),
       },
       select: {
         documentNumber: true,
@@ -337,6 +422,7 @@ export async function updateCashAdvanceDocument(
         directorTitle: true,
         signPlace: true,
         signatureDate: true,
+        budgetEntries: true,
       },
     });
   });
@@ -353,6 +439,7 @@ export async function updateCashAdvanceDocument(
     directorTitle: updated.directorTitle ?? null,
     signPlace: updated.signPlace ?? null,
     signatureDate: updated.signatureDate ? updated.signatureDate.toISOString().slice(0, 10) : null,
+    budgetEntries: normalisasiBudgetEntries(updated.budgetEntries),
   };
 }
 

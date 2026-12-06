@@ -1986,9 +1986,28 @@ model CashAdvance {
   number         String             @unique
   rabId          String
   /// Persentase nilai kontrak yang diminta sebagai uang muka.
-  percent        Decimal            @db.Decimal(5, 2)
-  /// Nominal uang muka = contractValue * percent / 100.
+  ///
+  /// Nullable dan **diturunkan server**, bukan diisi pemohon: dokumen acuan
+  /// (surat deklarasi uang muka lapangan) menyebut nominal rupiah absolut —
+  /// misalnya "Rp 754.000" — tanpa persentase sama sekali. Jadi persentase
+  ///   kini hanya catatan turunan (nominal ÷ nilai kontrak) untuk keperluan
+  ///   laporan, dan tidak pernah menentukan besaran uang yang keluar.
+  ///
+  ///   Presisi 4 desimal: persentase turunan dari nominal kecil terhadap
+  ///   nilai kontrak besar bisa sangat kecil (Rp 754.000 dari Rp 12,5 miliar
+  ///   = 0,006%), dan 2 desimal akan membulatkannya jadi 0,01% sehingga
+  ///   catatan turunan kehilangan makna.
+  percent        Decimal?           @db.Decimal(7, 4)
+  /// Nominal uang muka dalam rupiah — inilah angka yang otoritatif.
   amount         Decimal            @db.Decimal(18, 2)
+  /// Entri anggaran per lokasi (SITE / OFFICE) pada tabel budget dokumen
+  /// cetak: tanggal delivery, nomor SBM, NILAI, TAMBAHAN CA, TOTAL MATERIAL,
+  /// dan APPROVED.
+  ///
+  /// Disimpan sebagai JSON karena isinya tetap berupa form isian dokumen
+  /// (dua baris tetap), bukan kumpulan baris yang perlu difilter atau
+  /// dilaporkan — pola yang sama dipakai `ProjectSubmission.attachments`.
+  budgetEntries  Json?
   /// Nilai kontrak acuan saat dokumen dibuat — disimpan supaya riwayat
   /// tidak berubah ketika RAB dirubah kemudian.
   contractValue  Decimal            @db.Decimal(18, 2)

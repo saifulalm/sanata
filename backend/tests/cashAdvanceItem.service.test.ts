@@ -242,4 +242,101 @@ describe("updateCashAdvanceDocument", () => {
       updateCashAdvanceDocument("dbm-1", { documentNumber: "DBM-001" } as never, PENGAJU)
     ).rejects.toThrow();
   });
+
+  it("menyimpan tabel anggaran per lokasi", async () => {
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "dbm-1",
+      status: "DRAFT",
+      requestedById: "user-1",
+    });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "dbm-1",
+      ...data,
+    }));
+
+    const hasil = await updateCashAdvanceDocument(
+      "dbm-1",
+      {
+        budgetEntries: {
+          SITE: {
+            deliveryDate: "2026-11-21",
+            sbmNumber: "001/SBM/SNT-SNT-RSP-PP",
+            category: "PROJECT",
+            nilai: 754000,
+            approved: 754000,
+          },
+          OFFICE: null,
+        },
+      } as never,
+      PENGAJU
+    );
+
+    expect(hasil.budgetEntries?.SITE?.sbmNumber).toBe("001/SBM/SNT-SNT-RSP-PP");
+    expect(hasil.budgetEntries?.SITE?.nilai).toBe("754000");
+    expect(hasil.budgetEntries?.OFFICE).toBeNull();
+  });
+
+  it("mempertahankan tabel anggaran yang sudah ada saat field lain dikirim", async () => {
+    // Tabel anggaran dan metadata cetak disimpan lewat endpoint yang sama.
+    // Jadi metadata yang diperbarui tak boleh menghapus tabel budget.
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "dbm-1",
+      status: "DRAFT",
+      requestedById: "user-1",
+    });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "dbm-1",
+      ...data,
+    }));
+
+    await updateCashAdvanceDocument(
+      "dbm-1",
+      { documentNumber: "001/DBM/SNT-RSP-PP" } as never,
+      PENGAJU
+    );
+
+    const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
+    expect(data.budgetEntries).toBeUndefined();
+  });
+
+  it("mempertahankan metadata lama saat field-nya tak dikirim", async () => {
+    // Pola "tak dikirim = tak diubah" menjaga agar layar tabel anggaran tak
+    // menghapus nomor PDF yang sudah tersimpan.
+    mocks.cashAdvanceFindUnique.mockResolvedValue({
+      id: "dbm-1",
+      status: "DRAFT",
+      requestedById: "user-1",
+      documentNumber: "001/DBM/SNT-RSP-PP",
+      rmDate: null,
+      invoiceDueDate: null,
+      signerName: "Maulana Hasbi Hambali",
+      signerTitle: "Penerima Dana di Lapangan",
+      approverName: null,
+      approverTitle: null,
+      directorName: null,
+      directorTitle: null,
+      signPlace: "Tangerang",
+      signatureDate: null,
+    });
+    mocks.cashAdvanceUpdate.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "dbm-1",
+      ...data,
+    }));
+
+    await updateCashAdvanceDocument(
+      "dbm-1",
+      {
+        budgetEntries: {
+          SITE: { sbmNumber: "001/SBM/A" },
+          OFFICE: null,
+        },
+      } as never,
+      PENGAJU
+    );
+
+    const data = mocks.cashAdvanceUpdate.mock.calls[0][0].data;
+    expect(data.documentNumber).toBeUndefined();
+    expect(data.signerName).toBe("Maulana Hasbi Hambali");
+    expect(data.signPlace).toBe("Tangerang");
+  });
 });
