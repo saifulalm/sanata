@@ -31,6 +31,11 @@ export const ADMIN_ROLE_GUARDS: Record<string, readonly ("ADMIN" | "EDITOR")[]> 
   "/admin/quotations": ["ADMIN", "EDITOR"],
   "/admin/submissions": ["ADMIN", "EDITOR"],
   "/admin/cash-advances": ["ADMIN", "EDITOR"],
+  // Penyesuaian DBM adalah kotak masuk atasan untuk koreksi uang muka.
+  // Dicatat eksplisit karena prefix `/admin/cash-advances` juga akan
+  // mencocokkannya — daftar eksplisit menjaga aksesnya tak diam-diam
+  // bergantung pada perilaku prefix itu.
+  "/admin/cash-advances/adjustments": ["ADMIN", "EDITOR"],
   "/admin/inquiries": ["ADMIN", "EDITOR"],
   "/admin/broadcasts": ["ADMIN", "EDITOR"],
   "/admin/marketing": ["ADMIN", "EDITOR"],

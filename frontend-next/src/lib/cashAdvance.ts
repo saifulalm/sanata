@@ -113,6 +113,139 @@ export const CASH_ADVANCE_STATUS_TONE: Record<CashAdvanceStatus, Tone> = {
 };
 
 /**
+ * Status penyesuaian DBM (koreksi nominal uang muka).
+ *
+ * Daftar ini adalah sumber kebenaran, sama seperti `CASH_ADVANCE_STATUSES`
+ * di atas — tipe status dan type guard diturunkan dari daftar ini supaya
+ * status tak bisa melenceng dari enum backend `CashAdvanceAdjustmentStatus`.
+ */
+export const CASH_ADVANCE_ADJUSTMENT_STATUSES = [
+  "DRAFT",
+  "SUBMITTED",
+  "APPROVED_INTERNAL",
+  "REJECTED",
+  "CANCELLED",
+  "CAIR",
+] as const;
+
+/** Status lifecycle penyesuaian DBM. */
+export type CashAdvanceAdjustmentStatus =
+  (typeof CASH_ADVANCE_ADJUSTMENT_STATUSES)[number];
+
+/**
+ * Pemeriksa apakah sebuah nilai adalah status penyesuaian yang sah.
+ *
+ * Nilai status bisa datang dari luar (query URL), sehingga sebelum dipakai
+ * sebagai filter harus diperiksa lebih dulu — tanpa ini filter yang salah
+ * ketik akan diabaikan backend dan pemanggil menyangka hasilnya terfilter.
+ */
+export function isCashAdvanceAdjustmentStatus(
+  value: unknown
+): value is CashAdvanceAdjustmentStatus {
+  return (
+    typeof value === "string" &&
+    (CASH_ADVANCE_ADJUSTMENT_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+/** Label status penyesuaian dalam Bahasa Indonesia. */
+export const CASH_ADVANCE_ADJUSTMENT_STATUS_LABEL: Record<
+  CashAdvanceAdjustmentStatus,
+  string
+> = {
+  DRAFT: "Draf",
+  SUBMITTED: "Menunggu atasan",
+  APPROVED_INTERNAL: "Disetujui atasan",
+  REJECTED: "Ditolak",
+  CANCELLED: "Dibatalkan",
+  CAIR: "Dicairkan",
+};
+
+/**
+ * Warna badge status penyesuaian.
+ *
+ * `DRAFT` dan `CANCELLED` `neutral` (status akhir, tak perlu penekanan),
+ * `SUBMITTED` `warning` (menunggu keputusan), `APPROVED_INTERNAL` `info`
+ * (sudah disetujui tapi belum cair), `CAIR` `success`, `REJECTED` `danger`.
+ */
+export const CASH_ADVANCE_ADJUSTMENT_STATUS_TONE: Record<
+  CashAdvanceAdjustmentStatus,
+  Tone
+> = {
+  DRAFT: "neutral",
+  SUBMITTED: "warning",
+  APPROVED_INTERNAL: "info",
+  REJECTED: "danger",
+  CANCELLED: "neutral",
+  CAIR: "success",
+};
+
+/**
+ * Arah koreksi uang muka.
+ *
+ * `TAMBAH` berarti uang muka yang sebenarnya dicairkan lebih besar dari
+ * yang dideklarasikan; `KURANG` berarti lebih kecil (ada pengembalian).
+ * Tanda tidak pernah disimpan di angkanya — nominal `amount` selalu positif.
+ */
+export type AdjustmentDirection = "TAMBAH" | "KURANG";
+
+/** Label arah koreksi untuk ditampilkan. */
+export const ADJUSTMENT_DIRECTION_LABEL: Record<AdjustmentDirection, string> = {
+  TAMBAH: "Tambah",
+  KURANG: "Kurang",
+};
+
+/**
+ * Satu dokumen penyesuaian DBM.
+ *
+ * Semua nominal dikirim sebagai string desimal, sama seperti DBM biasa.
+ * `signedAmount` sudah dihitung server (bertanda) supaya frontend tak perlu
+ * menghitung ulang arahnya.
+ */
+export interface CashAdvanceAdjustment {
+  id: string;
+  number: string;
+  cashAdvanceId: string;
+  rabId: string;
+  direction: AdjustmentDirection;
+  /** Nominal koreksi — selalu positif, string desimal. */
+  amount: string;
+  /** Nominal bertanda — sudah dihitung server. */
+  signedAmount: string;
+  reason: string;
+  status: CashAdvanceAdjustmentStatus;
+  requestDate: string;
+  disbursedAt: string | null;
+  transferRef: string | null;
+  notes: string | null;
+  requestedById: string;
+  requestedByName: string;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  submittedAt: string | null;
+  createdAt: string;
+  /** Nomor DBM induknya — untuk ditampilkan pada papan penyesuaian. */
+  cashAdvanceNumber: string | null;
+}
+
+/**
+ * Penyesuaian `CAIR` yang belum ada termin terbit sesudah pencairannya.
+ *
+ * Keberadaannya berarti selisih koreksi belum dipikul termin mana pun —
+ * total tagihan ke klien belum sama dengan nilai pekerjaan.
+ */
+export interface PendingCashAdvanceAdjustment {
+  id: string;
+  number: string;
+  amount: string;
+  signedAmount: string;
+  direction: AdjustmentDirection;
+  cashAdvanceId: string;
+  disbursedAt: string | null;
+}
+
+/**
  * Satu baris rincian item ration pada DBM.
  *
  * Semua angka (jumlah, harga satuan, total) dikirim dari backend sebagai
@@ -239,6 +372,16 @@ export interface CashAdvance {
    * lewat `formatRupiah`, bukan dengan menambahkan desimal secara manual.
    */
   amount: string;
+  /**
+   * Offset efektif DBM: nominal DBM ditambah penyesuaian yang mengikat.
+   *
+   * Ini angka yang benar-benar memotong termin — bukan `amount`. Dihitung
+   * di backend supaya angka yang tampil dan angka yang memotong termin
+   * dijamin sama. Penyesuaian yang dihitung di sini adalah yang sudah
+   * mengikat (`APPROVED_INTERNAL` dan `CAIR`), sama dengan batas bawah
+   * per-DBM.
+   */
+  effectiveAmount: string;
   /**
    * Nilai kontrak acuan saat DBM dibuat, string desimal.
    *

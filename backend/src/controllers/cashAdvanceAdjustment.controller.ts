@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { asyncHandler } from "@/utils/asyncHandler";
+import { ApiError } from "@/utils/ApiError";
 import { recordAudit } from "@/services/auditLog.service";
 import * as cashAdvanceAdjustmentService from "@/services/cashAdvanceAdjustment.service";
 import {
@@ -25,6 +26,22 @@ export const listByCashAdvance = asyncHandler(async (req: Request, res: Response
     pageSize: req.query.pageSize,
   });
   res.json({ success: true, data: items, meta });
+});
+
+/**
+ * Penyesuaian `CAIR` yang belum ada termin terbit sesudah pencairannya.
+ *
+ * Ini peringatan, bukan daftar penyesuaian biasa: selisih koreksi yang belum
+ * terpikul termin mana pun berarti total tagihan ke klien belum sama dengan
+ * nilai pekerjaan. Peringatan harus tampil terbuka di panel proyek.
+ */
+export const listPending = asyncHandler(async (req: Request, res: Response) => {
+  const rabId = typeof req.query.rabId === "string" ? req.query.rabId : "";
+  if (!rabId) throw ApiError.badRequest("Parameter rabId wajib diisi");
+  res.json({
+    success: true,
+    data: await cashAdvanceAdjustmentService.listPendingAdjustments(rabId),
+  });
 });
 
 /** Buat proposal penyesuaian (draf). */

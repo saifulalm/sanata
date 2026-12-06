@@ -19,6 +19,7 @@ function advance(perubahan: Partial<CashAdvance> = {}): CashAdvance {
     rab: { id: "rab-1", number: "RAB/001/2026", title: "Proyek uji", clientName: "Klien" },
     percent: "10",
     amount: "754000",
+    effectiveAmount: "754000",
     contractValue: "100000000",
     requestDate: "2026-12-05",
     disbursedAt: null,

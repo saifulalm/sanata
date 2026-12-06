@@ -10,10 +10,14 @@
 import "server-only";
 import { adminFetch } from "@/lib/adminApi";
 import {
+  isCashAdvanceAdjustmentStatus,
   isCashAdvanceStatus,
   type CashAdvance,
+  type CashAdvanceAdjustment,
+  type CashAdvanceAdjustmentStatus,
   type CashAdvanceStatus,
   type CashAdvanceStatusFilter,
+  type PendingCashAdvanceAdjustment,
 } from "@/lib/cashAdvance";
 import type { PaginatedMeta } from "@/lib/api";
 
@@ -64,3 +68,73 @@ export async function getCashAdvanceById(id: string) {
   const res = await adminFetch<{ data: CashAdvance }>(`/cash-advances/${id}`);
   return res.data;
 }
+
+/**
+ * Daftar penyesuaian satu DBM.
+ *
+ * Penyesuaian menempel pada DBM induknya, jadi daftar ini diambil per DBM
+ * dan bukan per proyek — motherboard per-proyek menyatukan seluruh
+ * penyesuaian dari semua DBM di dalamnya.
+ */
+export async function getAdjustmentsByCashAdvance(cashAdvanceId: string) {
+  const res = await adminFetch<{ data: CashAdvanceAdjustment[]; meta: PaginatedMeta }>(
+    `/cash-advances/${cashAdvanceId}/adjustments?pageSize=100`
+  );
+  return res.data;
+}
+
+/**
+ * Daftar penyesuaian lintas proyek — kotak masuk atasan.
+ *
+ * Filter `status` yang datang dari luar wajib diperiksa dulu: status yang
+ * tak dikenal akan diabaikan backend, dan pemanggil menyangka daftarnya
+ * sudah terfilter padahal yang tampil semua dokumen.
+ */
+export async function getAdjustments(params: {
+  page?: number;
+  pageSize?: number;
+  rabId?: string;
+  cashAdvanceId?: string;
+  status?: string;
+  search?: string;
+}) {
+  const status = isCashAdvanceAdjustmentStatus(params.status)
+    ? params.status
+    : undefined;
+  const qs = new URLSearchParams({
+    page: String(params.page ?? 1),
+    pageSize: String(params.pageSize ?? PAGE_SIZE),
+    ...(params.rabId ? { rabId: params.rabId } : {}),
+    ...(params.cashAdvanceId ? { cashAdvanceId: params.cashAdvanceId } : {}),
+    ...(status ? { status } : {}),
+    ...(params.search ? { search: params.search } : {}),
+  });
+  return adminFetch<{ data: CashAdvanceAdjustment[]; meta: PaginatedMeta }>(
+    `/cash-advances/adjustments?${qs.toString()}`
+  );
+}
+
+/** Detail satu penyesuaian. */
+export async function getAdjustmentById(id: string) {
+  const res = await adminFetch<{ data: CashAdvanceAdjustment }>(
+    `/cash-advances/adjustments/${id}`
+  );
+  return res.data;
+}
+
+/**
+ * Penyesuaian `CAIR` yang belum ada termin terbit sesudah pencairannya.
+ *
+ * Ini yang jadi dasar peringatan di panel proyek: selisih koreksi yang
+ * belum dipikul termin mana pun berarti total tagihan ke klien belum sama
+ * dengan nilai pekerjaan.
+ */
+export async function getPendingAdjustments(rabId: string) {
+  const res = await adminFetch<{ data: PendingCashAdvanceAdjustment[] }>(
+    `/cash-advances/pending-adjustments?rabId=${encodeURIComponent(rabId)}`
+  );
+  return res.data;
+}
+
+/** Status penyesuaian yang sah — dipakai penyaringan di halaman global. */
+export type { CashAdvanceAdjustmentStatus };

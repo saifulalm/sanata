@@ -36,6 +36,12 @@ router.get("/", cashAdvance.list);
 // "adjustments" sebagai `id` dan seluruh permintaan penyesuaian mendarat
 // di handler detail DBM.
 router.get("/adjustments", cashAdvanceAdjustment.list);
+// Peringatan penyesuaian yang belum terpikul termin.
+//
+// Segmen `pending-adjustments` sengaja terpisah dari `/adjustments/:adjId`
+// supaya tak pernah bisa tertangkap sebagai `adjId` — bukan denganurutan
+// pendaftaran, tapi dengan nama segmen yang memang berbeda.
+router.get("/pending-adjustments", cashAdvanceAdjustment.listPending);
 router.get("/adjustments/:adjId", cashAdvanceAdjustment.detail);
 router.put("/adjustments/:adjId", writeLimiter, cashAdvanceAdjustment.update);
 router.delete("/adjustments/:adjId", writeLimiter, cashAdvanceAdjustment.remove);

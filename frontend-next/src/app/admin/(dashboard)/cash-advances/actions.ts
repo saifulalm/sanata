@@ -34,9 +34,14 @@ interface CashAdvanceResponse {
  * di proyek mana pun mengubah hitungan global. Karena itu keduanya selalu
  * disegarkan bersama, dan `rabId` dipakai untuk menutup papan per-proyek
  * tertentu.
+ *
+ * Halaman penyesuaian disegarkan juga karena koreksi uang muka mengubah
+ * kolom "Efektif" pada papan DBM — jadi papan DBM tak boleh menampilkan
+ * angka lama setelah koreksi disetujui.
  */
 function revalidateCashAdvance(rabId?: string) {
   revalidatePath("/admin/cash-advances");
+  revalidatePath("/admin/cash-advances/adjustments");
   if (rabId) {
     revalidatePath(`/admin/rab/${rabId}/cash-advances`);
   }
@@ -179,6 +184,160 @@ export async function deleteCashAdvanceAction(id: string, rabId?: string): Promi
     return { ok: true };
   } catch (err) {
     return fail(err, "Gagal menghapus DBM");
+  }
+}
+
+/**
+ * Isi formulir penyesuaian DBM.
+ *
+ * `amount` dikirim sebagai angka — server memverifikasi ulang nilainya
+ * (harus positif, dan untuk `KURANG` tak boleh melebihi nominal DBM induk),
+ * jadi validasi di peramban cuma untuk umpan balik cepat, bukan penjaga.
+ */
+export interface CashAdvanceAdjustmentPayload {
+  direction: "TAMBAH" | "KURANG";
+  amount: number;
+  reason: string;
+  requestDate: string;
+  notes: string | null;
+}
+
+/** Bentuk data penyesuaian yang dikembalikan backend. */
+interface AdjustmentResponse {
+  id: string;
+  rabId: string;
+}
+
+/**
+ * Buat proposal penyesuaian baru (draf).
+ *
+ * Proposal menempel pada DBM induknya — penyesuaian adalah bagian dari DBM,
+ * bukan dokumen terpisah yang menggantung.
+ */
+export async function createAdjustmentAction(
+  cashAdvanceId: string,
+  payload: CashAdvanceAdjustmentPayload
+): Promise<Result> {
+  try {
+    const created = await adminFetch<{ data: AdjustmentResponse }>(
+      `/cash-advances/${cashAdvanceId}/adjustments`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+    revalidateCashAdvance(created.data?.rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan proposal penyesuaian");
+  }
+}
+
+/** Sunting proposal penyesuaian yang masih boleh diubah. */
+export async function updateAdjustmentAction(
+  id: string,
+  payload: CashAdvanceAdjustmentPayload
+): Promise<Result> {
+  try {
+    const updated = await adminFetch<{ data: AdjustmentResponse }>(
+      `/cash-advances/adjustments/${id}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
+    revalidateCashAdvance(updated.data?.rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan perubahan penyesuaian");
+  }
+}
+
+/** Kirim proposal penyesuaian ke atasan. */
+export async function submitAdjustmentAction(id: string): Promise<Result> {
+  try {
+    const res = await adminFetch<{ data: AdjustmentResponse }>(
+      `/cash-advances/adjustments/${id}/submit`,
+      { method: "POST" }
+    );
+    revalidateCashAdvance(res.data?.rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal mengirim proposal penyesuaian");
+  }
+}
+
+/** Keputusan atasan atas proposal penyesuaian: setujui atau tolak. */
+export async function reviewAdjustmentAction(
+  id: string,
+  decision: "APPROVED" | "REJECTED",
+  note: string | null
+): Promise<Result> {
+  try {
+    const res = await adminFetch<{ data: AdjustmentResponse }>(
+      `/cash-advances/adjustments/${id}/review`,
+      {
+        method: "POST",
+        body: JSON.stringify({ decision, note }),
+      }
+    );
+    revalidateCashAdvance(res.data?.rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menyimpan keputusan penyesuaian");
+  }
+}
+
+/** Catat pencairan koreksi. */
+export async function disburseAdjustmentAction(
+  id: string,
+  payload: { disbursedAt: string; transferRef: string }
+): Promise<Result> {
+  try {
+    const res = await adminFetch<{ data: AdjustmentResponse }>(
+      `/cash-advances/adjustments/${id}/disburse`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+    revalidateCashAdvance(res.data?.rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal mencatat pencairan penyesuaian");
+  }
+}
+
+/** Batalkan proposal penyesuaian. */
+export async function cancelAdjustmentAction(id: string): Promise<Result> {
+  try {
+    const res = await adminFetch<{ data: AdjustmentResponse }>(
+      `/cash-advances/adjustments/${id}/cancel`,
+      { method: "POST" }
+    );
+    revalidateCashAdvance(res.data?.rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal membatalkan penyesuaian");
+  }
+}
+
+/**
+ * Hapus proposal penyesuaian yang masih draf.
+ *
+ * Response `DELETE` backend tak memuat `rabId`, jadi `rabId` diteruskan
+ * dari pemanggil — papan sudah tahu induk RAB dokumennya.
+ */
+export async function deleteAdjustmentAction(
+  id: string,
+  rabId?: string
+): Promise<Result> {
+  try {
+    await adminFetch(`/cash-advances/adjustments/${id}`, { method: "DELETE" });
+    revalidateCashAdvance(rabId);
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "Gagal menghapus proposal penyesuaian");
   }
 }
 

@@ -98,6 +98,14 @@ export const navGroups: NavGroup[] = [
         keywords: "cash advance dbm uang muka muka advance termin",
       },
       {
+        // Koreksi uang muka punya kotak masuknya sendiri karena atasan
+        // memeriksa proposalnya lintas proyek, terpisah dari DBM biasa.
+        href: "/admin/cash-advances/adjustments",
+        label: "Penyesuaian DBM",
+        icon: Banknote,
+        keywords: "penyesuaian koreksi advance dbm uang muka",
+      },
+      {
         href: "/admin/quotations",
         label: "Surat Penawaran",
         icon: FileSignature,

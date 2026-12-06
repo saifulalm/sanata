@@ -4,9 +4,11 @@ import clsx from "clsx";
 import { notFound } from "next/navigation";
 import { requireAdminRole, AdminApiError } from "@/lib/adminApi";
 import { getRabById } from "@/lib/adminResources";
-import { getCashAdvances } from "@/lib/cashAdvanceApi";
+import { getCashAdvances, getAdjustments, getPendingAdjustments } from "@/lib/cashAdvanceApi";
+import { formatRupiah } from "@/lib/format";
 import { ProjectHeader } from "@/components/admin/ProjectHeader";
 import { CashAdvanceProjectBoard } from "./CashAdvanceProjectBoard";
+import { CashAdvanceAdjustmentBoard } from "../../../cash-advances/CashAdvanceAdjustmentBoard";
 
 export const metadata: Metadata = { title: "Cash Advance Proyek" };
 
@@ -38,10 +40,14 @@ export default async function ProjectCashAdvancesPage({
 
   let rab: Awaited<ReturnType<typeof getRabById>>;
   let advances: Awaited<ReturnType<typeof getCashAdvances>>;
+  let adjustments: Awaited<ReturnType<typeof getAdjustments>>;
+  let pending: Awaited<ReturnType<typeof getPendingAdjustments>>;
   try {
-    [rab, advances] = await Promise.all([
+    [rab, advances, adjustments, pending] = await Promise.all([
       getRabById(id),
       getCashAdvances({ rabId: id, page }),
+      getAdjustments({ rabId: id, pageSize: 100 }),
+      getPendingAdjustments(id),
     ]);
   } catch (err) {
     if (err instanceof AdminApiError && err.status === 404) notFound();
@@ -64,6 +70,38 @@ export default async function ProjectCashAdvancesPage({
       <CashAdvanceProjectBoard
         rabId={id}
         contractValue={rab.subtotal}
+        advances={advances.data}
+        canDecide={session.role === "ADMIN"}
+        currentUserId={session.sub}
+      />
+
+      {/*
+        Penyesuaian yang sudah dicairkan tapi belum ada termin terbit
+        sesudahnya berarti selisih koreksi belum dipikul termin mana pun —
+        total tagihan ke klien belum sama dengan nilai pekerjaan. Peringatan
+        ini ditampilkan terbuka, bukan disembunyikan di detail, karena
+        pemakai perlu tahu angka tagihannya belum final.
+      */}
+      {pending.length > 0 && (
+        <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+          <p className="font-semibold">Penyesuaian belum terpikul termin</p>
+          <ul className="mt-1 space-y-1">
+            {pending.map((adj) => (
+              <li key={adj.id}>
+                Penyesuaian {adj.number} (
+                {adj.direction === "TAMBAH" ? "+" : "-"} Rp{" "}
+                {formatRupiah(adj.amount)}) sudah dicairkan, tetapi belum ada
+                termin yang terbit sesudah pencairannya. Selisihnya akan
+                dipikul termin berikutnya.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Papan penyesuaian proyek. */}
+      <CashAdvanceAdjustmentBoard
+        adjustments={adjustments.data}
         advances={advances.data}
         canDecide={session.role === "ADMIN"}
         currentUserId={session.sub}

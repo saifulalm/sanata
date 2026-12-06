@@ -51,6 +51,7 @@ function advance(perubahan: Partial<CashAdvance> = {}): CashAdvance {
     percent: "10",
     budgetEntries: { SITE: null, OFFICE: null },
     amount: "10000000",
+    effectiveAmount: "10000000",
     contractValue: "100000000",
     requestDate: "2026-12-05",
     disbursedAt: null,

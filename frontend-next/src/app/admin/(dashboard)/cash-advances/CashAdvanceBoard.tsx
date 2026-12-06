@@ -19,6 +19,7 @@ import {
   submitCashAdvanceAction,
 } from "./actions";
 import { CashAdvanceForm } from "./CashAdvanceForm";
+import { CashAdvanceAdjustmentForm } from "./CashAdvanceAdjustmentForm";
 
 /**
  * Papan daftar DBM.
@@ -60,6 +61,9 @@ export function CashAdvanceBoard({
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CashAdvance | null>(null);
   const [disbursing, setDisbursing] = useState<CashAdvance | null>(null);
+  // DBM yang sedang proposes penyesuaian. Koreksi menempel pada satu DBM,
+  // jadi formulirnya butuh induk yang jelas.
+  const [adjusting, setAdjusting] = useState<CashAdvance | null>(null);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
   // Catatan pemeriksaan disimpan per DBM: alasan tiap dokumen bisa berbeda,
@@ -106,6 +110,16 @@ export function CashAdvanceBoard({
     );
   }
 
+  if (adjusting) {
+    return (
+      <CashAdvanceAdjustmentForm
+        cashAdvanceId={adjusting.id}
+        advance={adjusting}
+        onClose={() => setAdjusting(null)}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       <Toolbar>
@@ -136,6 +150,7 @@ export function CashAdvanceBoard({
                   {showProjectColumn && <Th>Proyek</Th>}
                   <Th>Nomor PDF</Th>
                   <Th className="text-right">Nominal</Th>
+                  <Th className="text-right">Efektif</Th>
                   <Th className="text-right">Setara kontrak</Th>
                   <Th>Tanggal pengajuan</Th>
                   <Th>Jejak</Th>
@@ -166,6 +181,22 @@ export function CashAdvanceBoard({
                     </Td>
                     <Td className="text-right tabular-nums text-white">
                       Rp {formatRupiah(advance.amount)}
+                    </Td>
+                    {/*
+                      Offset efektif: nominal DBM ditambah koreksi yang sudah
+                      mengikat. Kalau berbeda dari nominal, nominal aslinya
+                      ditampilkan kecil di bawahnya supaya pemakai langsung
+                      melihat bahwa ada koreksi — bukan hanya angka akhir
+                      yang muncul tanpa penjelasan.
+                    */}
+                    <Td className="text-right tabular-nums text-white">
+                      Rp {formatRupiah(advance.effectiveAmount ?? advance.amount)}
+                      {advance.effectiveAmount !== undefined &&
+                        advance.effectiveAmount !== advance.amount && (
+                          <span className="block text-xs text-charcoal-500">
+                            setelah koreksi
+                          </span>
+                        )}
                     </Td>
                     {/*
                       Persentase adalah catatan turunan dari server (nominal ÷
@@ -308,6 +339,23 @@ export function CashAdvanceBoard({
                             className={btn("secondary", "sm")}
                           >
                             <FileText size={13} /> Sunting
+                          </button>
+                        )}
+
+                        {/*
+                          Koreksi uang muka hanya mungkin untuk DBM yang sudah
+                          dicairkan — sebelum itu belum ada uang yang
+                          bergerak, jadi nominalnya masih bisa disunting lewat
+                          alur DBM biasa.
+                        */}
+                        {advance.status === "CAIR" && (
+                          <button
+                            type="button"
+                            onClick={() => setAdjusting(advance)}
+                            disabled={isPending}
+                            className={btn("secondary", "sm")}
+                          >
+                            <Wallet size={13} /> Ajukan Penyesuaian
                           </button>
                         )}
 
