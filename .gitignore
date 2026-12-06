@@ -53,6 +53,16 @@ frontend-next/write_file.ps1
 frontend-next/src/components/admin/ImageAnnotator.tsx.new
 backend/scripts/tmp-*.ts
 
+# Skrip probe audit cache CMS — alat bantu lokal sekali pakai.
+# Isinya memuat token admin hardcoded, jadi tidak boleh masuk repo.
+allsrc-tmp.txt
+check-pages.sh
+inspect-tmp.js
+login-tmp.js
+mark-tmp.js
+mark-tmp.json
+restore-tmp.js
+
 # Workspace superpowers (ledger & brief eksekusi plan).
 .superpowers/
 
