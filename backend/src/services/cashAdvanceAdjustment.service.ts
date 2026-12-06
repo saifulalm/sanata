@@ -134,6 +134,11 @@ async function lockRab(tx: Prisma.TransactionClient, rabId: string) {
  * Penyesuaian yang dimuat hanya berstatus `APPROVED_INTERNAL` atau `CAIR`,
  * karena dua-duanya sudah mengikat: batas bawah per-DBM harus menghitungnya,
  * dan penyesuaian milik dua DBM berbeda tak bisa saling meniadakan.
+ *
+ * Pemanggil WAJIB sudah mengunci baris RAB proyek sebelum memanggil ini.
+ * Urutan itu penting: pembacaan di bawah penguncian membuat snapshot data
+ * yang konsisten — dua proposal yang sama-sama berjalan lalu bergantian
+ * menulis, bukan sama-sama membaca nilai lama lalu sama-sama lolos.
  */
 async function muatKonteks(tx: Prisma.TransactionClient, cashAdvanceId: string) {
   const dbm = await tx.cashAdvance.findUnique({
@@ -148,6 +153,23 @@ async function muatKonteks(tx: Prisma.TransactionClient, cashAdvanceId: string) 
   });
 
   return { dbm, adjustments };
+}
+
+/**
+ * Baca DBM induk saja — tanpa penyesuaian — untuk mengetahui proyeknya.
+ *
+ * Proyeknya dibutuhkan lebih dulu karena baris RAB proyek harus dikunci
+ * sebelum penyesuaian dibaca. Pembacaan penyesuaian yang mendahului kunci
+ * membuat penguncian tak berguna: dua proposal yang sama-sama berjalan
+ * akan membaca offset efektif yang sama lalu sama-sama lolos batas bawah.
+ */
+async function muatDbm(tx: Prisma.TransactionClient, cashAdvanceId: string) {
+  const dbm = await tx.cashAdvance.findUnique({
+    where: { id: cashAdvanceId },
+    select: { id: true, number: true, rabId: true, amount: true, status: true },
+  });
+  if (!dbm) throw ApiError.notFound("DBM tidak ditemukan");
+  return dbm;
 }
 
 /**
@@ -366,7 +388,11 @@ export async function createAdjustment(
   cashAdvanceId: string
 ) {
   const created = await prisma.$transaction(async (tx) => {
-    const { dbm, adjustments } = await muatKonteks(tx, cashAdvanceId);
+    // DBM dibaca lebih dulu supaya proyeknya diketahui, lalu baris RAB
+    // dikunci, baru penyesuaian dibaca. Urutan "kunci sebelum baca" inilah
+    // yang membuat dua proposal `KURANG` tak bisa sama-sama lolos batas
+    // bawah: yang kedua menunggu sampai yang pertama selesai menulis.
+    const dbm = await muatDbm(tx, cashAdvanceId);
 
     // Hanya DBM yang sudah dicairkan yang bisa dikoreksi.
     if (dbm.status !== "CAIR") {
@@ -375,9 +401,11 @@ export async function createAdjustment(
       );
     }
 
-    // Kunci proyek dulu: kuota dibaca setelah semua proposal lain pada
-    // proyek yang sama yang sedang berjalan selesai menulis.
+    // Kunci proyek dulu: kuota dan batas bawah dibaca setelah semua proposal
+    // lain pada proyek yang sama yang sedang berjalan selesai menulis.
     await lockRab(tx, dbm.rabId);
+
+    const { adjustments } = await muatKonteks(tx, cashAdvanceId);
 
     const signed = signedAdjustment(input.direction, input.amount);
     const dbmAmount = money(toDecimal(dbm.amount));
@@ -442,13 +470,18 @@ export async function updateAdjustment(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const { dbm, adjustments } = await muatKonteks(tx, existing.cashAdvanceId);
+    // Urutan kunci-lebih-dulu: DBM dibaca untuk mendapat proyeknya, baris
+    // RAB dikunci, baru penyesuaian dibaca. Tanpa itu, suntingan yang
+    // berjalan bersamaan bisa membaca offset efektif yang sama.
+    const dbm = await muatDbm(tx, existing.cashAdvanceId);
 
     if (dbm.status !== "CAIR") {
       throw ApiError.badRequest("Hanya DBM yang sudah dicairkan yang bisa dikoreksi");
     }
 
     await lockRab(tx, dbm.rabId);
+
+    const { adjustments } = await muatKonteks(tx, existing.cashAdvanceId);
 
     const signed = signedAdjustment(input.direction, input.amount);
     const dbmAmount = money(toDecimal(dbm.amount));
@@ -570,7 +603,11 @@ export async function reviewAdjustment(
   }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const { dbm, adjustments } = await muatKonteks(tx, existing.cashAdvanceId);
+    // Urutan kunci-lebih-dulu, sama seperti saat pembuatan: DBM dibaca untuk
+    // mendapat proyeknya, baris RAB dikunci, baru penyesuaian dibaca.
+    // Inilah yang menangkap dua proposal `KURANG` yang sama-sama menunggu
+    // keputusan — yang kedua membaca offset setelah yang pertama mengikat.
+    const dbm = await muatDbm(tx, existing.cashAdvanceId);
 
     if (dbm.status !== "CAIR") {
       throw ApiError.badRequest("Hanya DBM yang sudah dicairkan yang bisa dikoreksi");
@@ -579,6 +616,8 @@ export async function reviewAdjustment(
     // Kunci proyek dulu: kuota dibaca setelah semua proposal lain pada
     // proyek yang sama yang sedang berjalan selesai menulis.
     await lockRab(tx, dbm.rabId);
+
+    const { adjustments } = await muatKonteks(tx, existing.cashAdvanceId);
 
     // Proposal yang sedang dinilai berstatus `SUBMITTED`, jadi tak ikut
     // menjadi penyumbang batas bawah maupun kuota — tak perlu dikecualikan.

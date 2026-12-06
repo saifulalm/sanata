@@ -271,6 +271,37 @@ describe("createAdjustment", () => {
     // membaca kuota yang sama lalu sama-sama lolos.
     expect(mocks.prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
   });
+
+  /**
+   * Penguncian RAB harus mendahului pembacaan data penyesuaian.
+   *
+   * Kalau pembacaan terjadi sebelum kunci diambil, dua proposal `KURANG`
+   * yang sama-sama berjalan bisa membaca offset efektif yang sama lalu
+   * sama-sama lolos batas bawah — persis cacat yang penguncian RAB
+   * dimaksudkan untuk mencegahnya. Urutan pemanggilan dikunci di sini
+   * karena penguncian RAB tanpa urutan baca-sebelum-tulis tak melindungi
+   * apa pun.
+   */
+  it("mengunci baris RAB sebelum membaca penyesuaian yang mengikat", async () => {
+    const urutan: string[] = [];
+
+    mocks.prismaMock.$queryRaw.mockImplementation(async () => {
+      urutan.push("lock");
+      return [];
+    });
+    mocks.adjustmentFindMany.mockImplementation(async () => {
+      urutan.push("baca-penyesuaian");
+      return [];
+    });
+
+    await createAdjustment(
+      { direction: "KURANG", amount: "500000", reason: "Kurang transfer", requestDate: "2026-12-05" },
+      "user-1"
+    );
+
+    expect(urutan[0]).toBe("lock");
+    expect(urutan.indexOf("baca-penyesuaian")).toBeGreaterThan(urutan.indexOf("lock"));
+  });
 });
 
 describe("reviewAdjustment", () => {
