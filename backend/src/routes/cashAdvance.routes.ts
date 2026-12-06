@@ -1,5 +1,6 @@
 import { Router } from "express";
 import * as cashAdvance from "@/controllers/cashAdvance.controller";
+import * as cashAdvanceAdjustment from "@/controllers/cashAdvanceAdjustment.controller";
 import { requireAuth, requireRole } from "@/middleware/auth";
 import { writeLimiter } from "@/middleware/rateLimiters";
 
@@ -27,6 +28,22 @@ const router = Router();
 router.use(requireAuth, requireRole("ADMIN", "EDITOR"));
 
 router.get("/", cashAdvance.list);
+
+// Penyesuaian DBM (koreksi nominal uang muka).
+//
+// URUTAN WAJIB: blok ini di atas blok `/:id`. `/adjustments` adalah segmen
+// statis — kalau didaftarkan setelah `/:id`, Express menganggap
+// "adjustments" sebagai `id` dan seluruh permintaan penyesuaian mendarat
+// di handler detail DBM.
+router.get("/adjustments", cashAdvanceAdjustment.list);
+router.get("/adjustments/:adjId", cashAdvanceAdjustment.detail);
+router.put("/adjustments/:adjId", writeLimiter, cashAdvanceAdjustment.update);
+router.delete("/adjustments/:adjId", writeLimiter, cashAdvanceAdjustment.remove);
+router.post("/adjustments/:adjId/submit", writeLimiter, cashAdvanceAdjustment.submit);
+router.post("/adjustments/:adjId/cancel", writeLimiter, cashAdvanceAdjustment.cancel);
+router.post("/adjustments/:adjId/review", writeLimiter, requireRole("ADMIN"), cashAdvanceAdjustment.review);
+router.post("/adjustments/:adjId/disburse", writeLimiter, requireRole("ADMIN"), cashAdvanceAdjustment.disburse);
+
 router.get("/:id", cashAdvance.detail);
 
 router.post("/", writeLimiter, cashAdvance.create);
@@ -44,6 +61,12 @@ router.put("/:id/items/:itemId", writeLimiter, cashAdvance.updateItem);
 router.delete("/:id/items/:itemId", writeLimiter, cashAdvance.removeItem);
 router.put("/:id/document", writeLimiter, cashAdvance.updateDocument);
 router.get("/:id/pdf", cashAdvance.downloadPdf);
+
+// Penyesuaian di bawah DBM. `/:id/adjustments` aman meski di bawah `/:id`:
+// Express mencocokkan segmen per segmen, jadi rute dua segmen tak akan
+// tertangkap rute satu segmen.
+router.get("/:id/adjustments", cashAdvanceAdjustment.listByCashAdvance);
+router.post("/:id/adjustments", writeLimiter, cashAdvanceAdjustment.create);
 
 router.post("/:id/review", writeLimiter, requireRole("ADMIN"), cashAdvance.review);
 router.post("/:id/disburse", writeLimiter, requireRole("ADMIN"), cashAdvance.disburse);

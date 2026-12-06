@@ -55,6 +55,31 @@ const mocks = vi.hoisted(() => ({
     documentNumber: "001/DBM/SNT-RSP-PP",
     signerName: "Maulana Hasbi Hambali",
   })),
+  // Service penyesuaian DBM.
+  listAdjustments: vi.fn(async () => ({
+    items: [],
+    meta: { page: 1, pageSize: 15, total: 0, totalPages: 0 },
+  })),
+  getAdjustment: vi.fn(async () => ({
+    id: "adj-1",
+    number: "ADJ-DBM/001/XII/2026",
+    status: "DRAFT",
+  })),
+  createAdjustment: vi.fn(async () => ({
+    id: "adj-1",
+    number: "ADJ-DBM/001/XII/2026",
+    status: "DRAFT",
+  })),
+  updateAdjustment: vi.fn(async () => ({
+    id: "adj-1",
+    number: "ADJ-DBM/001/XII/2026",
+    status: "DRAFT",
+  })),
+  deleteAdjustment: vi.fn(async () => undefined),
+  submitAdjustment: vi.fn(async () => ({ id: "adj-1", status: "SUBMITTED" })),
+  reviewAdjustment: vi.fn(async () => ({ id: "adj-1", status: "APPROVED_INTERNAL" })),
+  disburseAdjustment: vi.fn(async () => ({ id: "adj-1", status: "CAIR" })),
+  cancelAdjustment: vi.fn(async () => ({ id: "adj-1", status: "CANCELLED" })),
 }));
 
 vi.mock("@/services/auditLog.service", () => ({
@@ -76,6 +101,20 @@ vi.mock("@/services/cashAdvance.service", () => ({
   reviewCashAdvance: mocks.reviewCashAdvance,
   disburseCashAdvance: mocks.disburseCashAdvance,
   cancelCashAdvance: mocks.cancelCashAdvance,
+}));
+
+// Service penyesuaian DBM di-mock penuh supaya controller test tidak
+// menyentuh database.
+vi.mock("@/services/cashAdvanceAdjustment.service", () => ({
+  listAdjustments: mocks.listAdjustments,
+  getAdjustment: mocks.getAdjustment,
+  createAdjustment: mocks.createAdjustment,
+  updateAdjustment: mocks.updateAdjustment,
+  deleteAdjustment: mocks.deleteAdjustment,
+  submitAdjustment: mocks.submitAdjustment,
+  reviewAdjustment: mocks.reviewAdjustment,
+  disburseAdjustment: mocks.disburseAdjustment,
+  cancelAdjustment: mocks.cancelAdjustment,
 }));
 
 // Auth dimock: `requireAuth` membaca payload dari header `x-test-user` (JSON),
@@ -130,6 +169,32 @@ describe("rute cash advance", () => {
     expect(isi).toContain('router.put("/:id/items/:itemId"');
     expect(isi).toContain('router.delete("/:id/items/:itemId"');
     expect(isi).toContain('router.put("/:id/document"');
+  });
+
+  it("mendaftarkan endpoint penyesuaian DBM", () => {
+    const isi = readFileSync(ROUTES_PATH, "utf8");
+    expect(isi).toContain('router.get("/adjustments"');
+    expect(isi).toContain('router.get("/adjustments/:adjId"');
+    expect(isi).toContain('router.put("/adjustments/:adjId"');
+    expect(isi).toContain('router.delete("/adjustments/:adjId"');
+    expect(isi).toContain('router.post("/adjustments/:adjId/submit"');
+    expect(isi).toContain('router.post("/adjustments/:adjId/review"');
+    expect(isi).toContain('router.post("/adjustments/:adjId/disburse"');
+    expect(isi).toContain('router.post("/adjustments/:adjId/cancel"');
+    expect(isi).toContain('router.get("/:id/adjustments"');
+    expect(isi).toContain('router.post("/:id/adjustments"');
+  });
+
+  it("mendaftarkan rute statis /adjustments SEBELUM rute ber-parameter /:id", () => {
+    // `/adjustments` adalah segmen statis. Kalau didaftarkan setelah `/:id`,
+    // Express menganggap "adjustments" sebagai `id` dan seluruh permintaan
+    // penyesuaian mendarat di handler detail DBM.
+    const isi = readFileSync(ROUTES_PATH, "utf8");
+    const posisiAdjustments = isi.indexOf('router.get("/adjustments"');
+    const posisiId = isi.indexOf('router.get("/:id"');
+    expect(posisiAdjustments).toBeGreaterThanOrEqual(0);
+    expect(posisiId).toBeGreaterThanOrEqual(0);
+    expect(posisiAdjustments).toBeLessThan(posisiId);
   });
 });
 
@@ -456,5 +521,86 @@ describe("perilaku HTTP rute DBM", () => {
       id: "user-1",
       role: "EDITOR",
     });
+  });
+
+  it("GET /adjustments tidak tertangkap oleh rute /:id", async () => {
+    const hasil = await kirim("/cash-advances/adjustments", "GET", undefined, {
+      sub: "admin-1",
+      role: "ADMIN",
+      name: "Direksi",
+    });
+
+    // Kalau `/:id` menangkap lebih dulu, handler detail DBM yang terpanggil
+    // dan permintaan penyesuaian tak akan pernah sampai ke service.
+    expect(hasil.status).toBe(200);
+    expect(mocks.listAdjustments).toHaveBeenCalledTimes(1);
+  });
+
+  it("GET /adjustments/:adjId memanggil service penyesuaian", async () => {
+    const hasil = await kirim("/cash-advances/adjustments/adj-1", "GET", undefined, {
+      sub: "admin-1",
+      role: "ADMIN",
+      name: "Direksi",
+    });
+
+    expect(hasil.status).toBe(200);
+    expect(mocks.getAdjustment).toHaveBeenCalledWith("adj-1");
+  });
+
+  it("POST /:id/adjustments membuat proposal penyesuaian", async () => {
+    const hasil = await kirim(
+      "/cash-advances/ca-1/adjustments",
+      "POST",
+      {
+        direction: "KURANG",
+        amount: "500000",
+        reason: "Transfer keluar kurang",
+        requestDate: "2026-12-05",
+      },
+      { sub: "user-1", role: "EDITOR", name: "Site Engineer" }
+    );
+
+    expect(hasil.status).toBe(201);
+    expect(mocks.createAdjustment).toHaveBeenCalledWith(
+      expect.objectContaining({ direction: "KURANG", amount: "500000" }),
+      "user-1",
+      "ca-1"
+    );
+  });
+
+  it("menolak EDITOR yang memeriksa penyesuaian dengan 403", async () => {
+    const hasil = await kirim(
+      "/cash-advances/adjustments/adj-1/review",
+      "POST",
+      { decision: "APPROVED" },
+      { sub: "user-1", role: "EDITOR", name: "Site Engineer" }
+    );
+
+    expect(hasil.status).toBe(403);
+    expect(mocks.reviewAdjustment).not.toHaveBeenCalled();
+  });
+
+  it("menolak EDITOR yang mencatat pencairan penyesuaian dengan 403", async () => {
+    const hasil = await kirim(
+      "/cash-advances/adjustments/adj-1/disburse",
+      "POST",
+      { disbursedAt: "2026-12-07", transferRef: "TRF-1" },
+      { sub: "user-1", role: "EDITOR", name: "Site Engineer" }
+    );
+
+    expect(hasil.status).toBe(403);
+    expect(mocks.disburseAdjustment).not.toHaveBeenCalled();
+  });
+
+  it("memeriksa penyesuaian oleh ADMIN", async () => {
+    const hasil = await kirim(
+      "/cash-advances/adjustments/adj-1/review",
+      "POST",
+      { decision: "APPROVED" },
+      { sub: "admin-1", role: "ADMIN", name: "Direksi" }
+    );
+
+    expect(hasil.status).toBe(200);
+    expect(mocks.reviewAdjustment).toHaveBeenCalledTimes(1);
   });
 });
