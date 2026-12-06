@@ -43,6 +43,7 @@ router.post("/:id/items", writeLimiter, cashAdvance.createItem);
 router.put("/:id/items/:itemId", writeLimiter, cashAdvance.updateItem);
 router.delete("/:id/items/:itemId", writeLimiter, cashAdvance.removeItem);
 router.put("/:id/document", writeLimiter, cashAdvance.updateDocument);
+router.get("/:id/pdf", cashAdvance.downloadPdf);
 
 router.post("/:id/review", writeLimiter, requireRole("ADMIN"), cashAdvance.review);
 router.post("/:id/disburse", writeLimiter, requireRole("ADMIN"), cashAdvance.disburse);

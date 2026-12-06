@@ -13,6 +13,7 @@ import {
   cashAdvanceDocumentSchema,
   cashAdvanceItemSchema,
 } from "@/validators/cashAdvanceItem.validator";
+import { renderCashAdvancePdf } from "@/services/cashAdvancePdf.service";
 
 /**
  * Controller HTTP untuk dokumen DBM (Deklarasi Cash Advance / uang muka).
@@ -215,4 +216,20 @@ export const updateDocument = asyncHandler(async (req: Request, res: Response) =
     meta: { documentNumber: data.documentNumber },
   });
   res.json({ success: true, data });
+});
+
+/**
+ * Unduh PDF deklarasi cash advance.
+ *
+ * PDF dikirim apa adanya sebagai lampiran unduhan — bukan JSON — supaya
+ * peramban bisa langsung menyimpannya.
+ */
+export const downloadPdf = asyncHandler(async (req: Request, res: Response) => {
+  const buffer = await renderCashAdvancePdf(req.params.id);
+  const namaBerkas = `DBM-${req.params.id}.pdf`.replace(/[^a-zA-Z0-9-_]/g, "_");
+
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Length", String(buffer.length));
+  res.setHeader("Content-Disposition", `attachment; filename="${namaBerkas}"`);
+  res.send(buffer);
 });
