@@ -348,6 +348,8 @@ function Totals({
     previousValue: string;
     previousBillingValue?: string;
     advanceOffset?: string;
+    advanceOffsetDbm?: string;
+    advanceOffsetAdjustment?: string;
     currentValue: string;
     retentionPct: string;
     retentionAmount: string;
@@ -363,15 +365,35 @@ function Totals({
   const previousBilling = totals.previousBillingValue ?? totals.previousValue;
   const advanceOffset = totals.advanceOffset ?? "0";
 
+  // Pemotongan dipisah jadi dua komponen: uang muka DBM dan koreksi
+  // penyesuaian. Keduanya sama-sama mengurangi tagihan, tapi asal-usulnya
+  // berbeda — dan koreksi `KURANG` justru mengurangi pemotongan, jadi
+  // nilainya bisa negatif.
+  //
+  // Termin yang terbit sebelum modul penyesuaian ada belum punya rincian
+  // komponennya; komponen DBM memakai nilai totalnya dan komponen koreksi
+  // dianggap nol — persis seperti nilai bawaan di backend.
+  const advanceOffsetDbm = totals.advanceOffsetDbm ?? advanceOffset;
+  const advanceOffsetAdjustment = totals.advanceOffsetAdjustment ?? "0";
+
   const rows: [string, string, boolean?][] = [
     ["Nilai kumulatif s/d periode", totals.cumulativeValue],
     ["Sudah ditagih sebelumnya (termin)", `-${previousBilling}`],
-    ["Uang muka DBM yang sudah dicairkan", `-${advanceOffset}`],
+    ["Uang muka DBM yang sudah dicairkan", `-${advanceOffsetDbm}`],
+  ];
+
+  // Baris koreksi hanya muncul bila memang ada koreksi — termin yang tak
+  // pernah punya penyesuaian tak perlu menampilkan baris nol.
+  if (advanceOffsetAdjustment !== "0") {
+    rows.push(["Penyesuaian DBM yang sudah dicairkan", advanceOffsetAdjustment]);
+  }
+
+  rows.push(
     ["Nilai termin ini", totals.currentValue],
     [`Retensi ${Number(totals.retentionPct).toFixed(0)}%`, `-${totals.retentionAmount}`],
     [`PPN ${Number(totals.taxPct).toFixed(0)}%`, totals.taxAmount],
-    ["Total dibayarkan", totals.netAmount, true],
-  ];
+    ["Total dibayarkan", totals.netAmount, true]
+  );
 
   return (
     <table className="w-full text-sm">

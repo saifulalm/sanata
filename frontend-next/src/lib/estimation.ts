@@ -397,6 +397,21 @@ export interface BillingTotals {
   previousBillingValue?: string;
   /** Rincian: total uang muka DBM yang sudah dicairkan dan memotong termin. */
   advanceOffset?: string;
+  /**
+   * Rincian: komponen uang muka DBM saja, tanpa koreksi penyesuaian.
+   *
+   * Dipisah dari `advanceOffset` supaya ringkasan termin bisa membedakan
+   * "uang muka DBM" dari "koreksi uang muka" — keduanya sama-sama
+   * mengurangi tagihan, tapi asal-usulnya berbeda.
+   */
+  advanceOffsetDbm?: string;
+  /**
+   * Rincian: komponen koreksi uang muka (penyesuaian bertanda).
+   *
+   * Bernilai negatif untuk penyesuaian `KURANG` — koreksi mengurangi
+   * pemotongan.
+   */
+  advanceOffsetAdjustment?: string;
   currentValue: string;
   retentionPct: string;
   retentionAmount: string;
