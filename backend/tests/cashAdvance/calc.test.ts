@@ -4,6 +4,8 @@ import {
   computeAdvanceAmount,
   contractValueOf,
   disbursedAdvanceTotal,
+  itemTotal,
+  reconciliation,
 } from "@/services/cashAdvance/calc";
 
 describe("computeAdvanceAmount", () => {
@@ -43,5 +45,58 @@ describe("disbursedAdvanceTotal", () => {
 
   it("nol bila tidak ada baris", () => {
     expect(disbursedAdvanceTotal([]).toString()).toBe("0");
+  });
+});
+
+describe("itemTotal", () => {
+  it("menghitung total baris item dari jumlah dikali harga satuan", () => {
+    expect(String(itemTotal(2, 184500))).toBe("369000");
+  });
+
+  it("membulatkan ke rupiah terdekat", () => {
+    // 3 x 33.333,33 = 99.999,99 — pembulatan ke 2 desimal uang.
+    expect(String(itemTotal(3, 33333.33))).toBe("99999.99");
+  });
+
+  it("menangani jumlah desimal tanpa kehilangan presisi", () => {
+    // 1,5 x 184.500 = 276.750 — qty desimal wajib tidak terpotong jadi 1.
+    expect(String(itemTotal(1.5, 184500))).toBe("276750");
+  });
+
+  it("menganggap nilai kosong sebagai nol", () => {
+    expect(String(itemTotal(0, null))).toBe("0");
+  });
+});
+
+describe("reconciliation", () => {
+  it("memisahkan pemakaian site dan office serta menghitung sisa", () => {
+    const hasil = reconciliation(
+      [
+        { total: 369000, allocation: "SITE" },
+        { total: 42000, allocation: "SITE" },
+        { total: 50000, allocation: "OFFICE" },
+        { total: 10000, allocation: null },
+      ],
+      754000,
+      100000,
+    );
+
+    expect(String(hasil.usedSite)).toBe("411000");
+    expect(String(hasil.usedOffice)).toBe("50000");
+    expect(String(hasil.remainingSite)).toBe("343000");
+    expect(String(hasil.remainingOffice)).toBe("50000");
+    expect(String(hasil.saldoLapangan)).toBe("343000");
+  });
+
+  it("item tanpa alokasi tidak dihitung sebagai pemakaian site maupun office", () => {
+    const hasil = reconciliation([{ total: 10000, allocation: null }], 50000, 0);
+    expect(String(hasil.usedSite)).toBe("0");
+    expect(String(hasil.usedOffice)).toBe("0");
+    expect(String(hasil.remainingSite)).toBe("50000");
+  });
+
+  it("sisa negatif bila pemakaian melampaui anggaran", () => {
+    const hasil = reconciliation([{ total: 900000, allocation: "SITE" }], 754000, 0);
+    expect(String(hasil.remainingSite)).toBe("-146000");
   });
 });

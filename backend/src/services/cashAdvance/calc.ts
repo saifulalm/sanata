@@ -59,3 +59,59 @@ export function disbursedAdvanceTotal(rows: Array<{ amount: Numeric }>): Prisma.
   );
   return money(total);
 }
+
+/**
+ * Total satu baris item ration = jumlah × harga satuan, dibulatkan uang.
+ *
+ * Jumlah boleh pecah (misal 1,5 Gln), jadi perkalian tidak boleh dipotong
+ * lebih dulu: membulatkan hanya di akhir memastikan total baris sama dengan
+ * yang dihitung pemakai di kertas.
+ */
+export function itemTotal(quantity: Numeric, unitPrice: Numeric): Prisma.Decimal {
+  return money(keDecimal(quantity).mul(keDecimal(unitPrice)));
+}
+
+/**
+ * Rekonsiliasi pemakaian uang muka: berapa yang terpakai di lapangan, berapa
+ * di kantor, dan sisa masing-masing.
+ *
+ * Item tanpa alokasi (atau alokasi yang tak dikenal) sengaja diabaikan —
+ * nilainya tidak boleh dianggap sebagai pemakaian site hanya karena "kebetulan"
+ * site adalah kategori pertama.
+ *
+ * `budgetSite` dan `budgetOffice` adalah anggaran transfer per lokasi; sisa
+ * negatif berarti pemakaian melampaui anggaran, dan itu harus terlihat di
+ * dokumen, bukan disembunyikan.
+ */
+export function reconciliation(
+  items: Array<{ total: Numeric; allocation: string | null }>,
+  budgetSite: Numeric,
+  budgetOffice: Numeric
+): {
+  usedSite: Prisma.Decimal;
+  usedOffice: Prisma.Decimal;
+  remainingSite: Prisma.Decimal;
+  remainingOffice: Prisma.Decimal;
+  saldoLapangan: Prisma.Decimal;
+} {
+  const sumBy = (allocation: string) =>
+    money(
+      items
+        .filter((item) => item.allocation === allocation)
+        .reduce<Prisma.Decimal>((acc, item) => acc.plus(keDecimal(item.total)), new Prisma.Decimal(0))
+    );
+
+  const usedSite = sumBy("SITE");
+  const usedOffice = sumBy("OFFICE");
+  const remainingSite = money(keDecimal(budgetSite).minus(usedSite));
+  const remainingOffice = money(keDecimal(budgetOffice).minus(usedOffice));
+
+  return {
+    usedSite,
+    usedOffice,
+    remainingSite,
+    remainingOffice,
+    // "UANG di SITE" pada dokumen acuan = sisa anggaran lapangan.
+    saldoLapangan: remainingSite,
+  };
+}
