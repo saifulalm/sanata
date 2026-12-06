@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustmentLowerBoundError,
   advanceLimitError,
   computeAdvanceAmount,
   contractValueOf,
   derivePercent,
   disbursedAdvanceTotal,
+  effectiveAdvanceOffset,
   itemTotal,
+  quotaAdvanceTotal,
   reconciliation,
+  signedAdjustment,
 } from "@/services/cashAdvance/calc";
 
 describe("computeAdvanceAmount", () => {
@@ -121,5 +125,48 @@ describe("derivePercent", () => {
 
   it("nol bila nominal nol", () => {
     expect(derivePercent("0", "100000000").toString()).toBe("0");
+  });
+});
+
+describe("signedAdjustment", () => {
+  it("menjaga tanda sesuai arah", () => {
+    expect(signedAdjustment("TAMBAH", "250000").toString()).toBe("250000");
+    expect(signedAdjustment("KURANG", "250000").toString()).toBe("-250000");
+  });
+
+  it("membulatkan nominal sebagai uang", () => {
+    expect(signedAdjustment("TAMBAH", "1000.005").toString()).toBe("1000.01");
+  });
+});
+
+describe("effectiveAdvanceOffset", () => {
+  it("menjumlahkan nominal DBM dengan penyesuaian bertanda", () => {
+    const hasil = effectiveAdvanceOffset("3000000", [
+      { direction: "KURANG", amount: "250000" },
+      { direction: "TAMBAH", amount: "100000" },
+    ]);
+    expect(hasil.toString()).toBe("2850000");
+  });
+
+  it("nol penyesuaian berarti offset sama dengan nominal DBM", () => {
+    expect(effectiveAdvanceOffset("3000000", []).toString()).toBe("3000000");
+  });
+});
+
+describe("adjustmentLowerBoundError", () => {
+  it("menyebut nominal DBM dan nominal koreksi", () => {
+    const pesan = adjustmentLowerBoundError("3000000", "3500000");
+    expect(pesan).toContain("3.000.000");
+    expect(pesan).toContain("3.500.000");
+  });
+});
+
+describe("quotaAdvanceTotal", () => {
+  it("menjumlahkan offset efektif seluruh DBM", () => {
+    const hasil = quotaAdvanceTotal([
+      { amount: "3000000", adjustments: [{ direction: "KURANG", amount: "500000" }] },
+      { amount: "1000000", adjustments: [] },
+    ]);
+    expect(hasil.toString()).toBe("3500000");
   });
 });

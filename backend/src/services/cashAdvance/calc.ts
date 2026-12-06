@@ -58,6 +58,87 @@ export function derivePercent(amount: Numeric, contractValue: Numeric): Prisma.D
   return nominal.div(kontrak).mul(100).toDecimalPlaces(4, Prisma.Decimal.ROUND_HALF_UP);
 }
 
+/** Arah koreksi uang muka: tambah atau kurang. */
+export type AdjustmentDirection = "TAMBAH" | "KURANG";
+
+/**
+ * Nominal penyesuaian bertanda.
+ *
+ * Kolom `amount` di database selalu positif — tanda dibawa field `direction`,
+ * bukan disimpan di angkanya. Penyimpanan angka bertanda membuat laporan
+ * "total penyesuaian" kehilangan arahnya dan penjumlahan prone kesalahan
+ * tanda, jadi arah dipisahkan sejak awal.
+ */
+export function signedAdjustment(
+  direction: AdjustmentDirection,
+  amount: Numeric
+): Prisma.Decimal {
+  const nominal = money(keDecimal(amount));
+  return direction === "KURANG" ? nominal.negated() : nominal;
+}
+
+/**
+ * Offset efektif satu DBM: nominal DBM ditambah seluruh penyesuaian yang
+ * sudah mengikat (berstatus `APPROVED_INTERNAL` atau `CAIR`).
+ *
+ * Hanya penyesuaian berstatus `CAIR` yang benar-benar memotong termin, tapi
+ * untuk batas bawah per-DBM penyesuaian `APPROVED_INTERNAL` ikut dihitung —
+ * ia sudah disetujui atasan dan tak bisa dibatalkan, jadi harus menggigit
+ * sejak disetujui, bukan sejak dicairkan.
+ *
+ * Pemanggil yang memfilter status; helper ini murni menjumlahkan apa yang
+ * diberi supaya tak ada filter status yang bocor ke dua tempat.
+ */
+export function effectiveAdvanceOffset(
+  dbmAmount: Numeric,
+  adjustments: Array<{ direction: AdjustmentDirection; amount: Numeric }>
+): Prisma.Decimal {
+  return money(
+    keDecimal(dbmAmount).plus(
+      adjustments.reduce<Prisma.Decimal>(
+        (acc, adj) => acc.plus(signedAdjustment(adj.direction, adj.amount)),
+        new Prisma.Decimal(0)
+      )
+    )
+  );
+}
+
+/**
+ * Pesan galat ketika koreksi `KURANG` melebihi nominal DBM induknya.
+ *
+ * Batas bawah bersifat **per DBM**, bukan per proyek: yang dipotong termin
+ * adalah offset efektif milik masing-masing DBM, jadi DBM Rp 3 juta tak
+ * boleh dikoreksi turun melebihi Rp 3 juta meski proyeknya punya DBM lain
+ * yang lebih besar.
+ */
+export function adjustmentLowerBoundError(dbmAmount: Numeric, requested: Numeric): string {
+  return (
+    "Koreksi melebihi nominal DBM induknya. " +
+    `Nominal DBM Rp ${formatRupiah(dbmAmount)}, ` +
+    `koreksi diminta Rp ${formatRupiah(requested)}.`
+  );
+}
+
+/**
+ * Kuota nilai kontrak yang sudah terpakai oleh uang muka pada satu proyek.
+ *
+ * Kuota dihitung dari offset efektif tiap DBM — jadi penyesuaian `KURANG`
+ * membebaskan kuota dan `TAMBAH` memakainya.
+ */
+export function quotaAdvanceTotal(
+  dbms: Array<{
+    amount: Numeric;
+    adjustments: Array<{ direction: AdjustmentDirection; amount: Numeric }>;
+  }>
+): Prisma.Decimal {
+  return money(
+    dbms.reduce<Prisma.Decimal>(
+      (acc, dbm) => acc.plus(effectiveAdvanceOffset(dbm.amount, dbm.adjustments)),
+      new Prisma.Decimal(0)
+    )
+  );
+}
+
 /**
  * Format rupiah gaya id-ID tanpa desimal, contoh: 5.000.000
  */
