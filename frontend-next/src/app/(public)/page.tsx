@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
-import { HomeWireHero } from "@/components/home/HomeWireHero";
+import { HomeWireHero, DEFAULT_HERO_SCENES, DEFAULT_HERO_HEADLINE, DEFAULT_HERO_SUBHEADLINE } from "@/components/home/HomeWireHero";
 import { HomeWireAbout } from "@/components/home/HomeWireAbout";
 import { HomeWireServices } from "@/components/home/HomeWireServices";
+import { HomeWireStats } from "@/components/home/HomeWireStats";
+import { HomeWireServiceGrid } from "@/components/home/HomeWireServiceGrid";
+import { HomeWireWhy } from "@/components/home/HomeWireWhy";
 import { HomeWireProjects } from "@/components/home/HomeWireProjects";
 import { HomeWireNews } from "@/components/home/HomeWireNews";
-import { getSiteContent, setting } from "@/lib/siteContent";
+import { collection, getSiteContent, setting } from "@/lib/siteContent";
+import {
+  normalizeHeroScenes,
+  normalizeServiceItems,
+  normalizeServiceTitles,
+  normalizeStats,
+  normalizeWhyItems,
+} from "@/lib/siteContentNormalize";
 import { getSeoConfig, localBusinessJsonLd, organizationJsonLd } from "@/lib/seo";
 
 /**
@@ -48,6 +58,41 @@ export default async function HomePage() {
     whatsapp: setting(content, "contact.whatsapp") || undefined,
   };
 
+  // ── Konten CMS untuk beranda ────────────────────────────────────────────
+  // Semua seksi di bawah membaca dari koleksi & setting yang sama, jadi
+  // perubahan di panel admin langsung terlihat di halaman publik.
+  const heroScenes = normalizeHeroScenes(
+    collection(content, "home_hero_scenes"),
+    DEFAULT_HERO_SCENES,
+  );
+  const stats = normalizeStats(collection(content, "home_stats"));
+  const serviceCards = normalizeServiceItems(collection(content, "home_services"));
+  const whyItems = normalizeWhyItems(collection(content, "home_why"));
+  const sanataServiceTitles = normalizeServiceTitles(
+    collection(content, "sanata_services"),
+  );
+  const rumahesraServiceTitles = normalizeServiceTitles(
+    collection(content, "rumahesra_services"),
+  );
+
+  // Poin "Kenapa Memilih Kami" juga mengisi panel highlight di seksi About.
+  const aboutHighlights = whyItems.map((item) => ({
+    icon: item.icon,
+    label: item.title,
+    desc: item.body ?? "",
+  }));
+
+  // Jeda carousel hero dari CMS. Nilai tak valid (bukan angka, negatif)
+  // jatuh ke bawaan 4500 ms.
+  const carouselIntervalRaw = Number.parseInt(
+    setting(content, "home.hero.carousel_interval_ms", "4500"),
+    10,
+  );
+  const carouselIntervalMs =
+    Number.isFinite(carouselIntervalRaw) && carouselIntervalRaw >= 0
+      ? carouselIntervalRaw
+      : 4500;
+
   return (
     <>
       {/*
@@ -70,21 +115,44 @@ export default async function HomePage() {
       />
 
       {/* 1. Hero — carousel banner "SANATA - Your Building Partner" */}
-      <HomeWireHero />
+      <HomeWireHero
+        scenes={heroScenes}
+        headline={setting(content, "home.hero.headline", DEFAULT_HERO_HEADLINE)}
+        subheadline={setting(
+          content,
+          "home.hero.subheadline",
+          DEFAULT_HERO_SUBHEADLINE,
+        )}
+        label={setting(content, "home.hero.carousel_label", "SANATA Highlights")}
+        intervalMs={carouselIntervalMs}
+      />
 
       {/* 2. About Us */}
       <HomeWireAbout
         heading={setting(content, "home.about.heading", FALLBACK_ABOUT_HEADING)}
         description={setting(content, "home.about.body", FALLBACK_ABOUT_BODY)}
+        highlights={aboutHighlights}
       />
 
       {/* 3. Our Services — kartu brand SANATA + RUMAMESRA */}
-      <HomeWireServices />
+      <HomeWireServices
+        sanataItems={sanataServiceTitles}
+        rumahesraItems={rumahesraServiceTitles}
+      />
 
-      {/* 4. Projects / Portofolio */}
+      {/* 4. Statistik pencapaian (koleksi `home_stats`) */}
+      <HomeWireStats stats={stats} />
+
+      {/* 5. Ringkasan Layanan (koleksi `home_services`) */}
+      <HomeWireServiceGrid services={serviceCards} />
+
+      {/* 6. Kenapa Memilih Kami (koleksi `home_why`) */}
+      <HomeWireWhy items={whyItems} />
+
+      {/* 7. Projects / Portofolio */}
       <HomeWireProjects />
 
-      {/* 5. News / Jurnal */}
+      {/* 8. News / Jurnal */}
       <HomeWireNews />
     </>
   );

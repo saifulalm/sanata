@@ -102,6 +102,17 @@ export default async function AboutPage() {
   const awardItems = collection(content, "about_awards");
   const awards = awardItems.length > 0 ? awardItems.map((i) => i.title ?? "") : DEFAULT_AWARDS;
 
+  // Sertifikasi — badge legalitas & standar mutu. Koleksi `certificates`
+  // terpisah dari `about_awards` karena jenisnya berbeda: award = penghargaan,
+  // certificate = bukti sertifikasi yang sah.
+  const certificateItems = collection(content, "certificates");
+  const certificates = certificateItems
+    .map((item) => ({
+      title: item.title ?? "",
+      icon: resolveIcon(item.icon, ShieldCheck),
+    }))
+    .filter((item) => item.title.trim().length > 0);
+
   return (
     <>
       {/* About Page Schema */}
@@ -276,6 +287,39 @@ export default async function AboutPage() {
           </div>
         </Container>
       </section>
+
+      {/*
+        Sertifikasi — badge legalitas dari koleksi `certificates`.
+        Seksi ini hanya tampil kalau admin sudah mengisi koleksinya; kalau
+        kosong, badge Tak muncul (lebih baik kosong daripada menampilkan
+        klaim sertifikasi yang tak pernah diisi).
+      */}
+      {certificates.length > 0 && (
+        <section className="border-y border-white/10 bg-charcoal-800/60 py-24">
+          <Container>
+            <SectionHeading
+              eyebrow="Sertifikasi"
+              title="Legalitas & Standar Mutu"
+              align="center"
+              className="mx-auto"
+            />
+            <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {certificates.map((cert, i) => (
+                <RevealOnScroll key={`${cert.title}-${i}`} delay={i * 0.08}>
+                  <GlassPanel className="h-full p-7 text-center">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-desert-400/25 bg-desert-400/10 text-desert-300">
+                      <cert.icon size={26} />
+                    </div>
+                    <p className="font-display mt-5 text-base font-semibold text-white">
+                      {cert.title}
+                    </p>
+                  </GlassPanel>
+                </RevealOnScroll>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
 
       <section className="py-24">
         <Container>

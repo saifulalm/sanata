@@ -188,6 +188,13 @@ function SettingField({ setting }: { setting: AdminSiteSetting }) {
           className={inputClass}
         />
       )}
+      {/*
+        Nilai snapshot saat form dirender. Dipakai Server Action untuk
+        menentukan field mana yang benar-benar berubah — tanpa ini, form
+        yang memuat seluruh 121 setting akan menimpa nilai database yang
+        lebih baru dengan nilai basi milik snapshot ini.
+      */}
+      <input type="hidden" name={`setting-base:${setting.key}`} value={setting.value} />
       {aiError && <p className="mt-1 text-xs text-red-400">{aiError}</p>}
     </div>
   );
@@ -214,46 +221,62 @@ export function SettingsForm({
   }
 
   return (
-    <Panel
-      title={title}
-      description={description}
-      actions={<SaveButton />}
-    >
-      {state.status === "error" && (
-        <p className="mb-4 text-sm text-red-400">{state.message}</p>
-      )}
-      {state.status === "success" && (
-        <p className="mb-4 text-sm text-emerald-400">{state.message}</p>
-      )}
+    /*
+     * Form membungkus seluruh `Panel` — termasuk tombol "Simpan Pengaturan"
+     * yang ada di slot `actions` pada header panel.
+     *
+     * Tombol itu HARUS berada di dalam elemen `<form>`: `SaveButton` memakai
+     * `useFormStatus()` yang membaca konteks React `<form>` terdekat, jadi
+     * atribut HTML `form="..."` tak akan cukup (konteksnya tidak terbentuk)
+     * dan tombol pun tak akan pernah menampilkan status "Menyimpan...".
+     *
+     * `Panel` sendiri tidak diubah — ia dipakai hundreds kali di panel admin
+     * lain, jadi bentuknya dibiarkan apa adanya.
+     */
+    <form action={formAction}>
+      <Panel
+        title={title}
+        description={description}
+        actions={<SaveButton />}
+      >
+        {state.status === "error" && (
+          <p className="mb-4 text-sm text-red-400">{state.message}</p>
+        )}
+        {state.status === "success" && (
+          <p className="mb-4 text-sm text-emerald-400">{state.message}</p>
+        )}
 
-      <div className="space-y-6">
-        {[...groups.entries()].map(([group, items]) => (
-          <div key={group}>
-            {showGroupLabels && (
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal-500">
-                {group}
-              </p>
-            )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {items.map((setting) =>
-                setting.type === "image" ? (
-                  <div key={setting.key}>
-                    <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
-                      {setting.label}
-                    </label>
-                    <ImageSettingField
-                      name={`setting:${setting.key}`}
-                      defaultValue={setting.value}
-                    />
-                  </div>
-                ) : (
-                  <SettingField key={setting.key} setting={setting} />
-                )
+        <div className="space-y-6">
+          {[...groups.entries()].map(([group, items]) => (
+            <div key={group}>
+              {showGroupLabels && (
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-charcoal-500">
+                  {group}
+                </p>
               )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {items.map((setting) =>
+                  setting.type === "image" ? (
+                    <div key={setting.key}>
+                      <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
+                        {setting.label}
+                      </label>
+                      <ImageSettingField
+                        name={`setting:${setting.key}`}
+                        defaultValue={setting.value}
+                      />
+                      {/* Baseline snapshot — lihat catatan di `SettingField`. */}
+                      <input type="hidden" name={`setting-base:${setting.key}`} value={setting.value} />
+                    </div>
+                  ) : (
+                    <SettingField key={setting.key} setting={setting} />
+                  )
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-    </Panel>
+          ))}
+        </div>
+      </Panel>
+    </form>
   );
 }

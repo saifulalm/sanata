@@ -6,11 +6,12 @@ import type { HeroCarouselScene } from "@/components/home/HeroSceneCarousel";
 import { SCENE_ACCENT_CLASSES } from "@/components/home/SceneArtwork";
 
 /**
- * Hero utama homepage: heading brand + carousel 3 scene.
- * `imageUrl: null` agar ilustrasi lokal (building bars/circuit lines milik
- * EnhancedHeroCarousel) yang dipakai — halaman tetap tampil penuh tanpa backend.
+ * Slide hero bawaan.
+ *
+ * Dipakai hanya bila admin belum mengisi koleksi `home_hero_scenes`, atau
+ * sebagai sumber nilai cadangan saat normalisasi slide dari CMS.
  */
-const HERO_SCENES: HeroCarouselScene[] = [
+export const DEFAULT_HERO_SCENES: HeroCarouselScene[] = [
   {
     title: "Proyek yang Kami Kerjakan",
     subtitle:
@@ -40,7 +41,67 @@ const HERO_SCENES: HeroCarouselScene[] = [
   },
 ];
 
-export function HomeWireHero() {
+/** Subjudul hero bawaan — dipakai bila `home.hero.subheadline` kosong. */
+export const DEFAULT_HERO_SUBHEADLINE =
+  "Partner konstruksi Anda untuk structural engineering, civil engineering, dan fasilitas olahraga — dilengkapi RUMAMESRA untuk interior fit out & finishing hingga tuntas.";
+
+/** Judul hero bawaan — sama persis dengan H1 yang sebelumnya tertanam di kode. */
+export const DEFAULT_HERO_HEADLINE = "SANATA - Your Building Partner";
+
+/**
+ * Pisahkan judul hero menjadi baris.
+ *
+ * Admin memisahkan baris dengan tanda `|` (sesuai label di form pengaturan).
+ * Teks tanpa `|` tetap dipakai apa adanya sebagai satu baris.
+ */
+export function splitHeadline(value: string): string[] {
+  return value
+    .split("|")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+/**
+ * Pisahkan satu baris judul menjadi bagian utama dan tagline beraksen.
+ *
+ * Aturannya: teks setelah tanda " - " pertama dijadikan bagian beraksen
+ * (warna desert). Ini mempertahankan tampilan H1 yang lama —
+ * "SANATA - Your Building Partner" dengan "SANATA" polos dan sisanya aksen —
+ * tanpa perlu hardcode kata "SANATA" di dalam komponen.
+ *
+ * Baris tanpa " - " tidak dipecah; seluruhnya dianggap bagian utama.
+ */
+function splitAccent(line: string): { plain: string; accent: string | null } {
+  const dashIndex = line.indexOf(" - ");
+  if (dashIndex === -1) return { plain: line, accent: null };
+
+  const plain = line.slice(0, dashIndex).trim();
+  const accent = line.slice(dashIndex).trim();
+  return { plain, accent: accent.length > 0 ? accent : null };
+}
+
+export function HomeWireHero({
+  scenes,
+  headline,
+  subheadline,
+  label,
+  intervalMs,
+}: {
+  /** Slide hero dari koleksi `home_hero_scenes` (sudah dinormalisasi). */
+  scenes: HeroCarouselScene[];
+  /** Isi `home.hero.headline`; baris dipisah `|`. */
+  headline: string;
+  /** Isi `home.hero.subheadline`. */
+  subheadline: string;
+  /** Isi `home.hero.carousel_label`. */
+  label: string;
+  /** Isi `home.hero.carousel_interval_ms` — 0 mematikan pergantian otomatis. */
+  intervalMs: number;
+}) {
+  // Baris judul: teks admin, atau bawaan bila admin mengosongkan field.
+  const rawLines = splitHeadline(headline);
+  const headlineLines = rawLines.length > 0 ? rawLines : [DEFAULT_HERO_HEADLINE];
+
   return (
     <section className="relative overflow-hidden border-b border-white/10 bg-[radial-gradient(circle_at_top,_rgba(201,173,130,0.1),_transparent_28%),radial-gradient(circle_at_78%_20%,_rgba(201,173,130,0.08),_transparent_22%),linear-gradient(180deg,var(--public-surface-1)_0%,var(--public-surface-2)_100%)] pb-20 pt-36 text-white">
       {/* Desert grid pattern — konsisten dengan PageHero */}
@@ -59,13 +120,27 @@ export function HomeWireHero() {
         {/* Heading brand */}
         <div className="max-w-3xl">
           <p className="eyebrow-desert">Engineering &amp; Construction</p>
-          <h1 className="mt-3 font-display text-4xl font-semibold leading-tight tracking-[0.04em] text-charcoal-50 md:text-5xl lg:text-6xl">
-            SANATA <span className="text-desert-300">- Your Building Partner</span>
+          {/*
+            `font-display-heading` membaca bobot dari CMS
+            (`brand.font_weight_headline`) lewat variable CSS, bukan utility
+            `font-bold` global — jadi mengubah bobot ini tak mengubah
+            tipografi seluruh situs.
+          */}
+          <h1 className="font-display-heading mt-3 text-4xl leading-tight tracking-[0.04em] text-charcoal-50 md:text-5xl lg:text-6xl">
+            {headlineLines.map((line, index) => {
+              const { plain, accent } = splitAccent(line);
+              return (
+                <span key={`${line}-${index}`} className="block">
+                  {plain}
+                  {accent ? (
+                    <span className="text-desert-300"> {accent}</span>
+                  ) : null}
+                </span>
+              );
+            })}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-charcoal-200/85 md:text-lg">
-            Partner konstruksi Anda untuk structural engineering, civil engineering, dan
-            fasilitas olahraga — dilengkapi RUMAMESRA untuk interior fit out &
-            finishing hingga tuntas.
+          <p className="font-body mt-5 max-w-2xl text-base leading-8 text-charcoal-200/85 md:text-lg">
+            {subheadline}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
@@ -85,7 +160,11 @@ export function HomeWireHero() {
 
         {/* Carousel banner */}
         <div className="mt-12">
-          <EnhancedHeroCarousel scenes={HERO_SCENES} label="SANATA Highlights" />
+          <EnhancedHeroCarousel
+            scenes={scenes}
+            label={label}
+            intervalMs={intervalMs}
+          />
         </div>
       </Container>
     </section>

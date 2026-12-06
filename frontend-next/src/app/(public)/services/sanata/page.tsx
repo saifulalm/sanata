@@ -50,7 +50,7 @@ export default async function SanataServicesPage() {
   ]);
 
   // Layanan — override dari CMS bila tersedia, fallback ke teks Indonesia.
-  const cmsItems = collection(content, "services_sanata");
+  const cmsItems = collection(content, "sanata_services");
   const services: ServiceItem[] =
     cmsItems.length > 0
       ? cmsItems.map((item, i) => ({

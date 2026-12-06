@@ -6,8 +6,19 @@ import { BrandPillars } from "@/components/home/BrandPillars";
 /**
  * Section layanan: kartu brand SANATA + RUMAMESRA lewat <BrandPillars />
  * (sudah berisi dropdown item layanan dan CTA clickable per wireframe).
+ *
+ * Daftar layanan di dalam dropdown berasal dari koleksi `sanata_services` &
+ * `rumahesra_services`. Bila kosong, `BrandPillars` memakai daftar bawaan.
  */
-export function HomeWireServices() {
+export function HomeWireServices({
+  sanataItems,
+  rumahesraItems,
+}: {
+  /** Judul layanan SANATA dari koleksi `sanata_services`. */
+  sanataItems: string[];
+  /** Judul layanan RUMAMESRA dari koleksi `rumahesra_services`. */
+  rumahesraItems: string[];
+}) {
   return (
     <section className="border-y border-white/10 bg-charcoal-800/40 py-24">
       <Container>
@@ -22,7 +33,10 @@ export function HomeWireServices() {
         </RevealOnScroll>
       </Container>
       <RevealOnScroll className="mt-14">
-        <BrandPillars />
+        <BrandPillars
+          sanataItems={sanataItems}
+          rumahesraItems={rumahesraItems}
+        />
       </RevealOnScroll>
     </section>
   );

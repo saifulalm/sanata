@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { avenir } from "@/lib/fonts";
 import { getSeoConfig } from "@/lib/seo";
+import { getSiteContent } from "@/lib/siteContent";
+import { buildBrandOverrides, buildBrandStyle } from "@/lib/brandOverrides";
 import "./globals.css";
 
 /**
@@ -47,16 +49,40 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+/**
+ * Root layout.
+ *
+ * Override brand (warna aksen, warna dasar, font display, bobot font) diambil
+ * dari panel admin dan dipasang GLOBAL di sini — berlaku untuk situs publik
+ * DAN panel admin, sesuai keputusan pemilik proyek.
+ *
+ * Kegagalan API tidak boleh merobohkan seluruh situs: bila konten tak bisa
+ * diambil, override dilewati dan token CSS bawaan yang dipakai.
+ */
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const settings = await getSiteContent()
+    .then((content) => content.settings)
+    .catch(() => ({}) as Record<string, string>);
+
+  const brandStyle = buildBrandStyle(buildBrandOverrides(settings));
+
   return (
     <html
       lang="id"
       className={avenir.variable}
     >
+      <head>
+        {/*
+          Override brand dari CMS. Diletakkan di dalam `<head>` supaya
+          berlaku sebelum halaman mana pun digambar — tidak ada kedipan
+          warna accent lama di frame pertama.
+        */}
+        <style dangerouslySetInnerHTML={{ __html: brandStyle }} />
+      </head>
       <body className="flex min-h-screen flex-col">{children}</body>
     </html>
   );

@@ -192,37 +192,31 @@ body {
   --color-charcoal-950: #FFFFFF;
 
   /*
-   * Skala desert: token TIDAK diubah di sini.
+   * Skala desert: SENGAJA TIDAK dideklarasikan ulang di sini.
    *
-   * Token desert dipakai dua peran sekaligus: sebagai LATAR (mis.
+   * Token desert punya dua peran sekaligus: sebagai LATAR (mis.
    * `bg-desert-400/15` pada tombol CTA) dan sebagai TEKS (mis.
    * `text-desert-200` pada label tombol yang sama). Satu nilai token tak
    * bisa melayani dua peran itu kalau latar ikut berubah.
    *
-   * Karena itu, tokennya dibiarkan apa adanya (warna tan asli) agar semua
-   * varian `bg-desert-*` — termasuk yang ber-alpha dan gradient — tetap
-   * memakai warna brand, sementara peran TEKS ditangani terpisah lewat
-   * override kelas `.text-desert-*` di bawah.
+   * Dulu blok ini mendeklarasikan ulang seluruh skala desert dengan nilai
+   * yang PERSIS SAMA dengan `@theme` — jadi secara visual tak ada efek apa
+   * pun, tapi deklarasi itu tetap menang atas override brand dari CMS
+   * (spesifisitas `[data-theme="light"] .public-layout` > `html`), sehingga
+   * `brand.primary_color` tak pernah sampai ke situs publik di mode terang.
+   *
+   * Sekarang blok ini dibiarkan mewarisi nilai dari `html`, sehingga
+   * override brand dari CMS berlaku di kedua mode. Peran TEKS tetap
+   * ditangani terpisah lewat override kelas `.text-desert-*` di bawah.
    *
    * Hasilnya:
    *   - `text-desert-200/300/400` di atas permukaan terang → terbaca;
    *   - `bg-desert-400/15` (tan terang) + `text-desert-100` (gelap) → terbaca;
    *   - `bg-desert-500` (tan) + `text-white` (tinta gelap) → terbaca.
    *
-   * Nilai override dipilih dari perhitungan rasio kontras WCAG terhadap
-   * `--public-surface-0` (#F7F9FA) dan permukaan turunannya.
+   * Nilai override kelas dipilih dari perhitungan rasio kontras WCAG
+   * terhadap `--public-surface-0` (#F7F9FA) dan permukaan turunannya.
    */
-  --color-desert-50: #FAF6F0;
-  --color-desert-100: #F2E6D6;
-  --color-desert-200: #E6CEAF;
-  --color-desert-300: #D4B98C;
-  --color-desert-400: #C9AD82;
-  --color-desert-500: #B89A6F;
-  --color-desert-600: #9A7D54;
-  --color-desert-700: #7C6343;
-  --color-desert-800: #5E4932;
-  --color-desert-900: #402F21;
-  --color-desert-950: #221810;
 
   /*
    * Palet non-brand yang dipakai halaman publik.
@@ -445,6 +439,30 @@ body {
 
 :where(.admin-theme) :where(input, textarea)::placeholder {
   color: var(--color-ink-faint);
+}
+
+/* ── Brand typography dari CMS ─────────────────────────────────────
+ *
+ * Bobot headline / sub-headline / body diatur dari panel admin
+ * (`brand.font_weight_*`). Nilainya dibaca lewat variable CSS
+ * `--brand-weight-*` yang di-override di root layout.
+ *
+ * Sengaja TIDAK menimpa `--font-weight-bold` / `--font-weight-semibold`
+ * global: utility `font-bold`/`font-semibold` dipakai di seluruh situs,
+ * jadi override global akan mengubah tipografi semua halaman — bukan cuma
+ * headline. Class utility terpisah dipakai agar dampaknya terbatas.
+ * ──────────────────────────────────────────────────────────────────── */
+.font-display-heading {
+  font-family: var(--font-display);
+  font-weight: var(--brand-weight-headline, 800);
+}
+.font-display-subheading {
+  font-family: var(--font-display);
+  font-weight: var(--brand-weight-subheadline, 600);
+}
+.font-body {
+  font-family: var(--font-body);
+  font-weight: var(--brand-weight-body, 400);
 }
 
 /* ── Prose Content (HTML from CMS) ──────────────────────────────── */

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mail, MapPin, Phone, MessageCircle } from "lucide-react";
+import { Mail, MapPin, Phone, MessageCircle, Clock } from "lucide-react";
 import { PageHero } from "@/components/layout/PageHero";
 import { Container } from "@/components/ui/Container";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
@@ -36,6 +36,10 @@ export default async function ContactPage() {
     "contact.map_embed_url",
     "https://maps.google.com/maps?q=Jakarta%20Selatan&t=&z=13&ie=UTF8&iwloc=&output=embed"
   );
+
+  // Jam operasional perusahaan — diatur dari panel admin. Kosong berarti
+  // baris jam operasional tak ditampilkan sama sekali.
+  const businessHours = setting(content, "contact.hours").trim();
 
   // Build contact info for schema
   const phone = setting(content, "contact.phone");
@@ -97,6 +101,27 @@ export default async function ContactPage() {
               >
                 <MessageCircle size={18} /> Chat via WhatsApp
               </a>
+            )}
+
+            {/*
+              Jam operasional perusahaan dari setting `contact.hours`.
+              Disembunyikan kalau kosong, supaya tak ada baris dengan label
+              tanpa isi.
+            */}
+            {businessHours && (
+              <GlassPanel className="flex items-start gap-4 p-6">
+                <IconTile className="h-11 w-11 shrink-0">
+                  <Clock size={18} />
+                </IconTile>
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white">
+                    Jam Operasional
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-charcoal-300">
+                    {businessHours}
+                  </p>
+                </div>
+              </GlassPanel>
             )}
 
             <div className="overflow-hidden rounded-[1.6rem] border border-white/10">

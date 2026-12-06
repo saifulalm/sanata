@@ -17,7 +17,13 @@ interface BrandPillar {
   accentClass: string;
 }
 
-const pillars: BrandPillar[] = [
+/**
+ * Kartu brand bawaan.
+ *
+ * Daftar layanannya dipakai sebagai cadangan — begitu admin mengisi koleksi
+ * `sanata_services` / `rumahesra_services`, isi CMS yang menggantikan.
+ */
+const DEFAULT_PILLARS: BrandPillar[] = [
   {
     key: "sanata",
     brand: "SANATA",
@@ -114,12 +120,39 @@ function PillarCard({ pillar }: { pillar: BrandPillar }) {
 
 /**
  * Dua kartu brand sesuai wireframe:
- * - SANATA : Structural Engineering / Civil Engineering / Sport Facilities
- * - RUMAMESRA : Interior Fit Out Finishing
+ * * SANATA : Structural Engineering / Civil Engineering / Sport Facilities
+ * * RUMAMESRA : Interior Fit Out Finishing
  *
  * Dipakai di Homepage (section layanan) dan halaman About.
+ *
+ * `sanataItems` / `rumamesraItems` berasal dari koleksi CMS. Kalau kosong,
+ * daftar bawaan di atas yang dipakai — jadi halaman tak pernah tampil kartu
+ * dengan dropdown kosong.
  */
-export function BrandPillars({ className }: { className?: string }) {
+export function BrandPillars({
+  className,
+  sanataItems,
+  rumahesraItems,
+}: {
+  className?: string;
+  /** Judul layanan SANATA dari koleksi `sanata_services`. */
+  sanataItems?: string[];
+  /** Judul layanan RUMAMESRA dari koleksi `rumahesra_services`. */
+  rumahesraItems?: string[];
+}) {
+  const pillars: BrandPillar[] = DEFAULT_PILLARS.map((pillar) => {
+    const cmsItems =
+      pillar.key === "sanata" ? sanataItems : rumahesraItems;
+    // Hanya isi CMS yang dipakai bila punya judul yang benar-benar terisi —
+    // baris dengan judul kosong akan membuat dropdown yang isinya tak terbaca.
+    const usable = (cmsItems ?? []).filter((item) => item.trim().length > 0);
+
+    return {
+      ...pillar,
+      items: usable.length > 0 ? usable : pillar.items,
+    };
+  });
+
   return (
     <Container className={className}>
       <div className="grid gap-6 lg:grid-cols-2">

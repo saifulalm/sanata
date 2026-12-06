@@ -180,10 +180,11 @@ export function FuturisticHomePage({
   const explodedRaw = Number(setting(content, "home.exploded.explode", "40"));
   const explodedDefault = Number.isFinite(explodedRaw) ? Math.min(100, Math.max(0, explodedRaw)) : 40;
   const sanataServices = normalizeServices(collection(content, "sanata_services"), defaultSanataServices);
+  // Kunci koleksi RUMAMESRA yang sah adalah `rumahesra_services` (ejaan satu
+  // "m") — itu yang terdaftar di registry backend dan yang isinya sudah ada.
+  // `rumamesra_services` (dua "m") tidak pernah menjadi key yang valid.
   const rumamesraServices = normalizeServices(
-    collection(content, "rumamesra_services").length > 0
-      ? collection(content, "rumamesra_services")
-      : collection(content, "rumahesra_services"),
+    collection(content, "rumahesra_services"),
     defaultRumamesraServices
   );
 

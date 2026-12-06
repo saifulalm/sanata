@@ -50,7 +50,7 @@ export default async function RumamesraServicesPage() {
   ]);
 
   // Layanan — override dari CMS bila tersedia, fallback ke teks Indonesia.
-  const cmsItems = collection(content, "services_rumamesra");
+  const cmsItems = collection(content, "rumahesra_services");
   const services: ServiceItem[] =
     cmsItems.length > 0
       ? cmsItems.map((item, i) => ({

@@ -42,12 +42,26 @@ export interface ExplodedFloor {
   durationWeeks: number;
 }
 
-/** Token warna dari CMS dipetakan ke warna hex yang dipakai material - SANATA Brand */
+/**
+ * Token warna dari CMS dipetakan ke warna hex yang dipakai material — SANATA Brand.
+ *
+ * `amber` memakai warna brand yang sama dengan `copper` (keduanya #B89A6F),
+ * sedangkan `bronze` memakai turunan yang lebih gelap. Token versi lama
+ * (`cyan`, `indigo`, `emerald`) masih dipetakan karena baris `building_floors`
+ * di database masih menyimpan nilai tersebut — tanpa pemetaan ini, semua
+ * lantai lama akan jatuh ke warna desert dan naik-turun warna hilang.
+ */
 export const FLOOR_ACCENT_HEX: Record<string, string> = {
   desert: "#C9AD82",
   sand: "#D4B98C",
+  amber: "#B89A6F",
   bronze: "#9A7D54",
   copper: "#B89A6F",
+  // Aksen versi lama (koleksi `building_floors` yang tersimpan sebelum
+  // migrasi palette).
+  cyan: "#C9AD82",
+  indigo: "#9A7D54",
+  emerald: "#D4B98C",
 };
 
 export function floorAccentHex(token: string | null | undefined): string {

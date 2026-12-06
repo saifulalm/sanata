@@ -22,11 +22,42 @@ function metaValue(meta: CollectionItemInput["meta"]) {
 }
 
 /**
+ * Pastikan setiap setting bawaan punya baris di database.
+ *
+ * Dipisah dari `listSettings()` supaya endpoint publik juga bisa memakainya.
+ * Tanpa ini, setting yang baru didaftarkan di `SITE_SETTING_DEFAULTS` hanya
+ * tercipta setelah admin membuka halaman Konten Situs — sedangkan halaman
+ * publik membaca langsung dari database, sehingga nilai baru tidak pernah
+ * terkirim ke pengunjung sampai admin membuka halaman tersebut.
+ *
+ * Baris yang sudah ada TIDAK disentuh nilainya: yang milik admin.
+ */
+async function ensureDefaultSettingRows(): Promise<void> {
+  const existing = await prisma.siteSetting.findMany({ select: { key: true } });
+  const existingKeys = new Set(existing.map((s) => s.key));
+  const missing = SITE_SETTING_DEFAULTS.filter((d) => !existingKeys.has(d.key));
+
+  if (missing.length === 0) return;
+
+  await prisma.siteSetting.createMany({ data: missing });
+  await bumpCacheVersion(CACHE_NS);
+}
+
+/**
  * Seluruh konten publik dalam satu payload, dikelompokkan per koleksi.
  * Satu request saja untuk semua halaman — jauh lebih murah daripada memanggil
  * endpoint terpisah per blok, dan hasilnya di-cache.
  */
 export async function getPublicSiteContent() {
+  // Baris default WAJIB dipastikan di luar `withCache`.
+  //
+  // Fungsi yang di-cache hanya dijalankan saat cache miss. Kalau
+  // `ensureDefaultSettingRows()` diletakkan di dalam, maka setiap request
+  // yang dilayani dari cache melompatinya — dan baris setting yang hilang
+  // (mis. karena tabel dibersihkan atau setting baru ditambahkan) tak pernah
+  // dibuat ulang sampai cache kedaluwarsa.
+  await ensureDefaultSettingRows();
+
   return withCache(
     CACHE_NS,
     "public",

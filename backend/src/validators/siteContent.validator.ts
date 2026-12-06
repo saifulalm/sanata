@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { COLLECTION_KEYS, HERO_SCENE_ACCENTS, HERO_SCENE_VARIANTS } from "@/config/siteContent";
+import {
+  COLLECTION_KEYS,
+  ALL_SCENE_ACCENTS,
+  HERO_SCENE_VARIANTS,
+} from "@/config/siteContent";
 
 /**
  * Field pilihan yang tersimpan di kolom `meta`.
@@ -11,7 +15,12 @@ import { COLLECTION_KEYS, HERO_SCENE_ACCENTS, HERO_SCENE_VARIANTS } from "@/conf
 export const collectionItemMetaSchema = z
   .object({
     variant: z.enum(HERO_SCENE_VARIANTS).optional(),
-    accent: z.enum(HERO_SCENE_ACCENTS).optional(),
+    // Aksen memakai daftar GABUNGAN (kanonik + versi lama), bukan hanya
+    // `HERO_SCENE_ACCENTS`. Baris lama yang masih menyimpan `cyan`/`indigo`/
+    // `emerald` harus tetap bisa disunting admin tanpa kehilangan nilainya —
+    // kalau tidak, satu kolom yang tak sengaja disentuh membuat seluruh
+    // penyimpanan baris itu ditolak.
+    accent: z.enum(ALL_SCENE_ACCENTS).optional(),
     // Ukuran lantai untuk model 3D. Batas atas menahan salah ketik yang bisa
     // membuat satu lantai jauh lebih besar dari sisanya dan merusak framing.
     heightM: z.number().positive().max(20).optional(),

@@ -79,7 +79,41 @@ export interface CollectionDef {
 
 /** Token yang sah untuk `meta.variant` dan `meta.accent` pada hero scene. */
 export const HERO_SCENE_VARIANTS = ["tower", "transit", "subsea"] as const;
-export const HERO_SCENE_ACCENTS = ["cyan", "indigo", "amber", "emerald"] as const;
+
+/**
+ * Pilihan aksen untuk slide hero.
+ *
+ * Nilainya WAJIB sama dengan key `SCENE_ACCENT_CLASSES` di frontend
+ * (`components/home/SceneArtwork.tsx`) — kalau tidak, admin hanya offered
+ * aksen yang tidak punya kelas gradien sehingga slide tampil tanpa gaya.
+ *
+ * Aksen lama (`cyan`, `indigo`, `emerald`) masih tersimpan di baris
+ * `building_floors`; nilainya tetap diterima oleh validator (lihat
+ * `LEGACY_SCENE_ACCENTS`) supaya baris lama tak jadi gagal disimpan, dan
+ * dipetakan ke kelas yang ada saat normalisasi frontend.
+ */
+export const HERO_SCENE_ACCENTS = ["desert", "sand", "amber", "bronze"] as const;
+
+/**
+ * Aksen versi lama yang masih tersimpan di database.
+ *
+ * Tak dihapus dari daftar yang valid, tapi TIDAK lagi ditawarkan di form
+ * admin. Kalau dibuang, baris `building_floors` yang sudah menyimpan nilai
+ * lama akan ditolak validasinya begitu admin menyunting isinya — data lama
+ * jadi tak bisadiedit tanpa menggantinya lebih dulu.
+ */
+export const LEGACY_SCENE_ACCENTS = ["cyan", "indigo", "emerald"] as const;
+
+/**
+ * Seluruh nilai aksen yang sah di kolom `meta`.
+ *
+ * Gabungan aksen kanonik dan aksen lama. Dipakai validator agar baris lama
+ * tetap bisa diperbarui tanpa kehilangan nilainya.
+ */
+export const ALL_SCENE_ACCENTS = [
+  ...HERO_SCENE_ACCENTS,
+  ...LEGACY_SCENE_ACCENTS,
+] as const;
 
 export const SITE_COLLECTIONS = {
   home_stats: {
@@ -106,10 +140,10 @@ export const SITE_COLLECTIONS = {
       accent: {
         label: "Warna Aksen",
         options: [
-          { value: "cyan", label: "Cyan" },
-          { value: "indigo", label: "Indigo" },
+          { value: "desert", label: "Desert" },
+          { value: "sand", label: "Sand" },
           { value: "amber", label: "Amber" },
-          { value: "emerald", label: "Emerald" },
+          { value: "bronze", label: "Bronze" },
         ],
       },
     },
@@ -159,10 +193,10 @@ export const SITE_COLLECTIONS = {
       accent: {
         label: "Warna Lantai",
         options: [
-          { value: "cyan", label: "Cyan" },
-          { value: "indigo", label: "Indigo" },
+          { value: "desert", label: "Desert" },
+          { value: "sand", label: "Sand" },
           { value: "amber", label: "Amber" },
-          { value: "emerald", label: "Emerald" },
+          { value: "bronze", label: "Bronze" },
         ],
       },
     },
@@ -208,7 +242,7 @@ export const SITE_COLLECTIONS = {
   },
   certificates: {
     label: "Sertifikasi",
-    page: "Beranda",
+    page: "Halaman Tentang",
     description: "Badge sertifikasi dan legalitas.",
     fields: { title: "Nama Sertifikasi", icon: "Ikon" },
   },
@@ -327,9 +361,9 @@ export const SITE_SETTING_DEFAULTS: {
   type: "text" | "textarea" | "image";
   order: number;
 }[] = [
-  { key: "home.hero.headline", value: "Your|Building Partner.|Let's Build|Something Meaningful|Together.", group: "Beranda", label: "Headline Hero (pisahkan baris dengan |)", type: "textarea", order: 1 },
-  { key: "home.hero.subheadline", value: "SANATA GROUP — Solusi one-stop untuk konstruksi terstruktur, transparan, dan human-centered. Dari fondasi hingga interior.", group: "Beranda", label: "Subjudul Hero", type: "textarea", order: 2 },
-  { key: "home.hero.carousel_label", value: "Live 4D Carousel", group: "Beranda", label: "Label Carousel Hero", type: "text", order: 3 },
+  { key: "home.hero.headline", value: "SANATA - Your Building Partner", group: "Beranda", label: "Headline Hero (pisahkan baris dengan |)", type: "textarea", order: 1 },
+  { key: "home.hero.subheadline", value: "Partner konstruksi Anda untuk structural engineering, civil engineering, dan fasilitas olahraga — dilengkapi RUMAMESRA untuk interior fit out & finishing hingga tuntas.", group: "Beranda", label: "Subjudul Hero", type: "textarea", order: 2 },
+  { key: "home.hero.carousel_label", value: "SANATA Highlights", group: "Beranda", label: "Label Carousel Hero", type: "text", order: 3 },
   // 0 mematikan pergantian otomatis; pengunjung tetap bisa menggeser manual.
   { key: "home.hero.carousel_interval_ms", value: "4500", group: "Beranda", label: "Jeda Ganti Slide Hero (milidetik, 0 = mati)", type: "text", order: 4 },
   // --- Pratinjau 3D exploded view ---
@@ -339,6 +373,12 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "home.exploded.description", value: "Geser pemisah lantai untuk membedah bangunan lapis demi lapis, lalu pilih satu lantai untuk melihat rinciannya.", group: "Beranda", label: "Deskripsi Seksi 3D", type: "textarea", order: 8 },
   { key: "home.exploded.explode", value: "40", group: "Beranda", label: "Jarak Pisah Awal (0–100)", type: "text", order: 9 },
   { key: "home.exploded.autorotate", value: "true", group: "Beranda", label: "Putar Otomatis Model 3D (true/false)", type: "text", order: 10 },
+  // --- Seksi "About Us" beranda ---
+  // Nilai bawaan disalin persis dari fallback yang sebelumnya tertulis di
+  // `app/(public)/page.tsx`, sehingga tampilan situs tidak berubah sampai admin
+  // benar-benar mengeditnya.
+  { key: "home.about.heading", value: "Dua Brand, Satu Standar Pengerjaan", group: "Beranda", label: "Judul Seksi About", type: "text", order: 11 },
+  { key: "home.about.body", value: "SANATA - Your Building Partner menangani structural engineering, civil engineering, dan pembangunan fasilitas olahraga dengan standar teknik yang terukur. Dilengkapi RUMAMESRA untuk interior fit out finishing, kami menuntaskan proyek dari struktur hingga detail ruangan.", group: "Beranda", label: "Deskripsi Seksi About", type: "textarea", order: 12 },
   { key: "site.company_name", value: "SANATA GROUP", group: "Umum", label: "Nama Perusahaan", type: "text", order: 1 },
   { key: "site.tagline", value: "Your Building Partner.", group: "Umum", label: "Tagline Perusahaan", type: "text", order: 2 },
   { key: "site.since_year", value: "2010", group: "Umum", label: "Tahun Berdiri", type: "text", order: 3 },
@@ -370,10 +410,36 @@ export const SITE_SETTING_DEFAULTS: {
       { key: "about.hero.eyebrow", value: "Tentang Kami", group: "Halaman Tentang", label: "Eyebrow Hero", type: "text", order: 1 },
       { key: "about.hero.title", value: "Your Building Partner", group: "Halaman Tentang", label: "Judul Hero", type: "textarea", order: 2 },
       { key: "about.hero.description", value: "SANATA GROUP adalah perusahaan konstruksi dan built-environment professional yang menyediakan solusi one-stop terstruktur, transparan, dan human-centered. Melalui sistem terintegrasi, kami menangani structural construction (SANATA) dan interior design & finishing (RUMAMESRA).", group: "Halaman Tentang", label: "Deskripsi Hero", type: "textarea", order: 3 },
+      // Visi & Misi — nilainya disalin persis dari fallback yang sebelumnya
+      // tertulis langsung di `app/(public)/about/page.tsx`.
+      { key: "about.visi", value: "Menjadi mitra bangun tepercaya di Indonesia — penyedia solusi structural, civil, dan sport facilities kelas enterprise, sekaligus specialist interior fit out dan finishing melalui RUMAMESRA.", group: "Halaman Tentang", label: "Visi", type: "textarea", order: 4 },
+      { key: "about.misi", value: "Menghadirkan solusi konstruksi presisi dengan standar keselamatan dan kualitas tertinggi: melayani kebutuhan structural, civil, dan sport facilities melalui SANATA, serta interior fit out dan finishing melalui RUMAMESRA.", group: "Halaman Tentang", label: "Misi", type: "textarea", order: 5 },
       { key: "services.hero.eyebrow", value: "Layanan Kami", group: "Halaman Layanan", label: "Eyebrow Hero", type: "text", order: 1 },
       { key: "services.hero.title", value: "Layanan SANATA GROUP", group: "Halaman Layanan", label: "Judul Hero", type: "textarea", order: 2 },
       { key: "services.hero.description", value: "Solusi one-stop untuk konstruksi dan interior. Mulai dari perencanaan, fondasi, struktur, hingga finishing. Fleksibel sesuai kebutuhan Anda.", group: "Halaman Layanan", label: "Deskripsi Hero", type: "textarea", order: 3 },
       { key: "service.detail.price_note", value: "Harga dapat berubah sesuai hasil survei lokasi", group: "Halaman Layanan", label: "Catatan Harga Detail Layanan", type: "text", order: 4 },
+      // --- Pemilih brand (halaman /services) ---
+      { key: "services.brand.eyebrow", value: "Pilih Brand Kami", group: "Halaman Layanan", label: "Eyebrow Seksi Brand", type: "text", order: 5 },
+      { key: "services.brand.title", value: "Choose Your Brand", group: "Halaman Layanan", label: "Judul Seksi Brand", type: "text", order: 6 },
+      { key: "services.brand.description", value: "SANATA menangani rekayasa konstruksi dan sipil, sementara RUMAMESRA berfokus pada interior fit out & finishing. Pilih brand sesuai kebutuhan proyek Anda.", group: "Halaman Layanan", label: "Deskripsi Seksi Brand", type: "textarea", order: 7 },
+      // --- Halaman /services/sanata ---
+      { key: "services.sanata.hero.eyebrow", value: "Our Services", group: "Halaman Layanan", label: "Eyebrow Hero SANATA", type: "text", order: 8 },
+      { key: "services.sanata.hero.title", value: "SANATA Services", group: "Halaman Layanan", label: "Judul Hero SANATA", type: "textarea", order: 9 },
+      { key: "services.sanata.hero.description", value: "Solusi rekayasa struktur, sipil, dan fasilitas olahraga yang dikerjakan presisi oleh tim insinyur SANATA.", group: "Halaman Layanan", label: "Deskripsi Hero SANATA", type: "textarea", order: 10 },
+      { key: "services.sanata.section.eyebrow", value: "Lini Layanan", group: "Halaman Layanan", label: "Eyebrow Seksi SANATA", type: "text", order: 11 },
+      { key: "services.sanata.section.title", value: "Layanan Engineering Kami", group: "Halaman Layanan", label: "Judul Seksi SANATA", type: "text", order: 12 },
+      { key: "services.sanata.section.description", value: "Setiap lini layanan dikerjakan dengan perhitungan yang cermat, pengawasan mutu, dan komunikasi proyek yang transparan.", group: "Halaman Layanan", label: "Deskripsi Seksi SANATA", type: "textarea", order: 13 },
+      { key: "services.sanata.related.eyebrow", value: "Pekerjaan Terkait", group: "Halaman Layanan", label: "Eyebrow Related SANATA", type: "text", order: 14 },
+      { key: "services.sanata.related.title", value: "Proyek & Produk SANATA", group: "Halaman Layanan", label: "Judul Related SANATA", type: "text", order: 15 },
+      // --- Halaman /services/rumamesra ---
+      { key: "services.rumamesra.hero.eyebrow", value: "Our Services", group: "Halaman Layanan", label: "Eyebrow Hero RUMAMESRA", type: "text", order: 16 },
+      { key: "services.rumamesra.hero.title", value: "RUMAMESRA Services", group: "Halaman Layanan", label: "Judul Hero RUMAMESRA", type: "textarea", order: 17 },
+      { key: "services.rumamesra.hero.description", value: "Layanan interior fit out & finishing untuk ruang yang rapi, fungsional, dan berkarakter — dari konsultasi hingga penataan akhir.", group: "Halaman Layanan", label: "Deskripsi Hero RUMAMESRA", type: "textarea", order: 18 },
+      { key: "services.rumamesra.section.eyebrow", value: "Interior Fit Out & Finishing", group: "Halaman Layanan", label: "Eyebrow Seksi RUMAMESRA", type: "text", order: 19 },
+      { key: "services.rumamesra.section.title", value: "Layanan Interior Kami", group: "Halaman Layanan", label: "Judul Seksi RUMAMESRA", type: "text", order: 20 },
+      { key: "services.rumamesra.section.description", value: "RUMAMESRA menangani perancangan, pelaksanaan, hingga finishing ruang interior secara menyeluruh dan terkoordinasi.", group: "Halaman Layanan", label: "Deskripsi Seksi RUMAMESRA", type: "textarea", order: 21 },
+      { key: "services.rumamesra.related.eyebrow", value: "Pekerjaan Terkait", group: "Halaman Layanan", label: "Eyebrow Related RUMAMESRA", type: "text", order: 22 },
+      { key: "services.rumamesra.related.title", value: "Proyek & Produk RUMAMESRA", group: "Halaman Layanan", label: "Judul Related RUMAMESRA", type: "text", order: 23 },
       { key: "projects.hero.eyebrow", value: "Proyek & Portofolio", group: "Halaman Proyek", label: "Eyebrow Hero", type: "text", order: 1 },
       { key: "projects.hero.title", value: "Karya yang Telah Kami Selesaikan", group: "Halaman Proyek", label: "Judul Hero", type: "textarea", order: 2 },
       { key: "projects.hero.description", value: "Jelajahi proyek residensial, komersial, dan retail yang telah dikerjakan SANATA GROUP.", group: "Halaman Proyek", label: "Deskripsi Hero", type: "textarea", order: 3 },

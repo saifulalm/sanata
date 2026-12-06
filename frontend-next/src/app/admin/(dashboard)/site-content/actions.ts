@@ -125,12 +125,38 @@ export async function updateSettingsAction(
   _prev: SiteContentActionState,
   formData: FormData
 ): Promise<SiteContentActionState> {
-  // Semua field setting dikirim dengan prefix "setting:" agar mudah dipisahkan.
-  const settings = [...formData.entries()]
-    .filter(([key]) => key.startsWith("setting:"))
-    .map(([key, value]) => ({ key: key.slice("setting:".length), value: String(value) }));
+  /*
+   * Hanya field yang BENAR-BENAR diubah yang dikirim ke backend.
+   *
+   * Form memuat seluruh 121 setting sekaligus, jadi kalau semua nilainya
+   * dikirim apa adanya, penyimpanan akan menimpa nilai yang lebih baru di
+   * database dengan nilai basi dari snapshot saat halaman dirender — admin
+   * lain (atau tab lain) yang sudah mengubah setting lain kehilangan
+   * perubahannya ("lost update").
+   *
+   * Karena itu setiap field dibawa bersama nilai snapshot-nya (`setting-base:`),
+   * dan hanya key yang nilainya berbeda dari snapshot itu yang dikirim.
+   */
+  const submitted = new Map<string, string>();
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("setting:")) submitted.set(key.slice("setting:".length), String(value));
+  }
 
-  if (settings.length === 0) return { status: "error", message: "Tidak ada perubahan" };
+  const baselines = new Map<string, string>();
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("setting-base:")) baselines.set(key.slice("setting-base:".length), String(value));
+  }
+
+  const settings = [...submitted.entries()]
+    .filter(([key, value]) => baselines.get(key) !== value)
+    .map(([key, value]) => ({ key, value }));
+
+  if (settings.length === 0) {
+    // Tetap invalidate cache: mungkin ada perubahan yang dibuat lewat tab lain
+    // atau lewat admin lain, dan halaman ini perlu menampilkan kondisi terbaru.
+    revalidateSite();
+    return { status: "success", message: "Tidak ada perubahan untuk disimpan" };
+  }
 
   try {
     await adminFetch("/site-content/settings", { method: "PUT", body: JSON.stringify({ settings }) });
