@@ -2006,13 +2006,93 @@ model CashAdvance {
   submittedAt    DateTime?
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
+  /// Nomor pada dokumen cetak (contoh: `001/DBM/SNT-RSP-PP`).
+  ///
+  /// Berbeda dari `number` yang dipakai sistem (`DBM/001/XII/2026`), nomor ini
+  /// meniru format surat resmi yang dipakai lapangan. Keduanya ditampilkan
+  /// berdampingan pada PDF. Unik, tapi boleh kosong — kolom unik di PostgreSQL
+  /// mengizinkan banyak NULL.
+  documentNumber String?            @unique
+  /// Tanggal RM (dokumen acuan: 03 Desember 2026).
+  rmDate         DateTime?
+  /// Batas akhir tagihan invoice (dokumen acuan: 03 - 10 Desember 2026).
+  invoiceDueDate DateTime?
+  /// Nama & jabatan penanda tangan kolom kiri: pemohon & penerima dana.
+  signerName     String?
+  signerTitle    String?
+  /// Nama & jabatan penanda tangan kolom tengah: disetujui atasan.
+  approverName   String?
+  approverTitle  String?
+  /// Nama & jabatan penanda tangan kolom kanan: disetujui direksi.
+  directorName   String?
+  directorTitle  String?
+  /// Kota pada blok tanda tangan.
+  signPlace      String?
+  /// Tanggal pada blok tanda tangan.
+  signatureDate  DateTime?
   rab            Rab                @relation("CashAdvanceProject", fields: [rabId], references: [id], onDelete: Cascade, map: "CashAdvance_rabId_fkey")
   requestedBy    User               @relation("CashAdvanceRequester", fields: [requestedById], references: [id], map: "CashAdvance_requestedById_fkey")
   reviewedBy     User?              @relation("CashAdvanceReviewer", fields: [reviewedById], references: [id], map: "CashAdvance_reviewedById_fkey")
+  /// Rincian item ration yang dibiayai dari uang muka ini.
+  ///
+  /// Disimpan sebagai baris terpisah, bukan kolom JSON, supaya item bisa
+  /// difilter, diurutkan, dan ikut dilaporkan per item.
+  items          CashAdvanceItem[]  @relation("CashAdvanceItems")
 
   @@index([rabId])
   @@index([status])
   @@map("cash_advances")
+}
+
+/// Rincian item ration pada dokumen DBM.
+///
+/// Setiap baris adalah satu barang/jasa yang dibiayai dari uang muka: apa
+/// yang dibeli, berapa banyak, berapa harganya, dan nota mana yang jadi
+/// buktinya. `allocation` menentukan apakah item itu dibiayai di lapangan
+/// ("SITE") atau di kantor ("OFFICE") — dasar perhitungan "Digunakan sesuai
+/// DBM" dan sisa kas saat cetak.
+///
+/// `total` selalu dihitung server dari `quantity × unitPrice`; nilai yang
+/// masuk dari klien tidak pernah dipercaya.
+model CashAdvanceItem {
+  id             String       @id @default(cuid())
+  cashAdvanceId  String
+  /// Nomor urut baris pada dokumen (kolom NO).
+  order          Int          @default(0)
+  /// Tanggal pemakaian item (kolom `u`).
+  itemDate       DateTime?
+  /// Nama item (kolom DESKRIPSI).
+  description    String
+  /// Kode pos biaya (kolom POST).
+  post           String?
+  /// Kategori: PROJECT / INTERNAL / UP / EXTERNAL (kolom CATEGORY).
+  category       String?
+  /// Jumlah (kolom QTY) — boleh pecah, misalnya 1,5 Gln.
+  quantity       Decimal      @db.Decimal(15, 3)
+  /// Satuan (kolom SATUAN).
+  unit           String
+  /// Harga satuan (kolom NILAI).
+  unitPrice      Decimal      @db.Decimal(18, 2)
+  /// Total baris = quantity × unitPrice (kolom TOTAL).
+  total          Decimal      @db.Decimal(18, 2)
+  /// Alokasi: "SITE" atau "OFFICE" (kolom Status pada dokumen cetak).
+  allocation     String?
+  /// Catatan akomodasi (kolom AKOMODASI) — terpisah dari alokasi.
+  accommodation  String?
+  /// Nominal lain (kolom OTHER).
+  otherAmount    Decimal?     @db.Decimal(18, 2)
+  /// Status item di luar alokasi.
+  itemStatus     String?
+  /// Nomor nota bukti (kolom Evidence).
+  evidence       String?
+  /// Catatan bebas (kolom KETERANGAN).
+  note           String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  cashAdvance    CashAdvance  @relation("CashAdvanceItems", fields: [cashAdvanceId], references: [id], onDelete: Cascade)
+
+  @@index([cashAdvanceId])
+  @@map("cash_advance_items")
 }
 
 /// Buku kejadian lapangan.
