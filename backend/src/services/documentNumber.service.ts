@@ -50,6 +50,8 @@ export const DOCUMENT_SERIES = {
   MEMO_OUT: { code: "SM-OUT", withOrg: false },
   /// Deklarasi cash advance / uang muka.
   DBM: { code: "DBM", withOrg: false },
+  /// Dokumen penyesuaian uang muka (koreksi nominal DBM).
+  ADJ_DBM: { code: "ADJ-DBM", withOrg: false },
   /// Rangkaian lama yang sebelumnya dinomori sendiri-sendiri.
   SPH: { code: "SPH", withOrg: false },
   BAP: { code: "BAP", withOrg: false },
