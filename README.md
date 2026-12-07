@@ -918,10 +918,12 @@ npm run build:backend
 npm run build:web
 ```
 
-> Script `npm run prisma:migrate` memanggil `prisma migrate dev`, yang **tidak boleh** dipakai
-> di produksi: ia bisa membuat file migration baru dan mereset database. Di produksi selalu
-> `prisma migrate deploy`, dan jalankan dari direktori `backend/` supaya Prisma memuat
-> `backend/.env` secara otomatis.
+> Script `npm run prisma:migrate` memanggil `prisma migrate deploy` (lihat
+> `backend/package.json`), jadi **boleh** dipakai di produksi: ia hanya menerapkan
+> migration yang sudah ada dan tidak pernah mengubah schema atau mereset database.
+> Yang **tidak boleh** dipakai di produksi adalah `prisma migrate dev` — perintah itu
+> bisa membuat file migration baru. `prisma migrate deploy` juga tidak menerima
+> opsi `--name` (itu hanya untuk `migrate dev`).
 
 Setelah deploy pertama, segera ganti password akun seed (`admin@sanatagroup.id` /
 `admin123`) lewat panel admin atau hapus akun editor demo bila tidak dipakai.

@@ -12,7 +12,12 @@ git pull origin master
 
 echo ""
 echo "=== 2. Run Prisma migrate ==="
-npm run prisma:migrate --workspace backend -- --name add_collection_title_unique
+# CATATAN: `prisma migrate deploy` TIDAK menerima opsi `--name` (itu hanya
+# untuk `migrate dev`). Legacy command `prisma migrate deploy --name ...`
+# membuat proses keluar dengan error "Unknown argument --name", sehingga
+# script ini berhenti di langkah 2 — backend tak pernah di-build dan
+# restart, dan server produksi tertinggal dari kode terbaru.
+npm run prisma:migrate --workspace backend
 
 echo ""
 echo "=== 3. Generate Prisma client ==="
