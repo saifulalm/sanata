@@ -1,6 +1,7 @@
 import { Router } from "express";
 import * as rabController from "@/controllers/rab.controller";
 import * as projectDoc from "@/controllers/projectDoc.controller";
+import * as expenseController from "@/controllers/expense.controller";
 import * as scheduleImport from "@/controllers/scheduleImport.controller";
 import * as rabImport from "@/controllers/rabImport.controller";
 import * as multiScheduleController from "@/controllers/multiSchedule.controller";
@@ -81,6 +82,19 @@ router.delete("/logbook/:entryId", writeLimiter, projectDoc.removeLogbookEntry);
 // routernya masing-masing (/site-memos, /letters, /submissions).
 router.get("/:id/memos", projectDoc.listMemos);
 router.get("/:id/letters", projectDoc.listLetters);
+
+// Pengeluaran proyek — lembar catatan belanja lapangan.
+//
+// Rute ini diletakkan di router /rab karena seluruh aksesnya per-proyek,
+// sama seperti logbook dan pengajuan. Baris pengeluaran tidak punya alur
+// persetujuan: pengawas mencatat, dan total langsung tersimpan.
+router.get("/:id/expenses", expenseController.listExpense);
+router.post("/:id/expenses", writeLimiter, expenseController.createExpense);
+router.put("/:id/expenses/:expenseId", writeLimiter, expenseController.updateExpense);
+router.delete("/:id/expenses/:expenseId", writeLimiter, expenseController.removeExpense);
+router.post("/:id/expenses/:expenseId/items", writeLimiter, expenseController.createExpenseItem);
+router.put("/:id/expenses/:expenseId/items/:itemId", writeLimiter, expenseController.updateExpenseItem);
+router.delete("/:id/expenses/:expenseId/items/:itemId", writeLimiter, expenseController.removeExpenseItem);
 
 router.post("/", writeLimiter, rabController.create);
 router.put("/:id", writeLimiter, rabController.update);
