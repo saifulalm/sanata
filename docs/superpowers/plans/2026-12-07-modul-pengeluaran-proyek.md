@@ -52,7 +52,7 @@ Lima kondisi berikut paling mungkin menggigit pengguna nyata dan masing-masing d
   - Relasi baru di `Rab`: `expense Expense?` (satu lembar per proyek, karena `rabId` unik).
   - Relasi baru di `User`: `expensesCreated Expense[]`.
 
-- [ ] **Step 1: Tulis test skema yang gagal**
+- [x] **Step 1: Tulis test skema yang gagal**
 
 Buat `backend/tests/expense.schema.test.ts`. Pakai `PrismaClient` nyata (pola `backend/tests/cashAdvance.schema.test.ts` — bukan mock), karena yang diuji adalah skema DB sungguhan.
 
@@ -129,12 +129,12 @@ describe("skema pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd backend && npm test -- tests/expense.schema.test.ts`
 Expected: FAIL — `prisma.expense` undefined (model belum ada di skema).
 
-- [ ] **Step 3: Tambahkan model ke `backend/prisma/schema.prisma`**
+- [x] **Step 3: Tambahkan model ke `backend/prisma/schema.prisma`**
 
 Tambahkan enum ini di dekat enum lain (mis. setelah `enum CashAdvanceStatus`):
 
@@ -215,7 +215,7 @@ Tambahkan relasi di `model User` (di dekat `cashAdvancesReviewed`):
   expensesCreated Expense[]
 ```
 
-- [ ] **Step 4: Buat migration SQL idempoten**
+- [x] **Step 4: Buat migration SQL idempoten**
 
 Buat `backend/prisma/migrations/20261207200000_add_expense/migration.sql`. **Nama constraint FK harus persis** `expenses_rabId_fkey`, `expenses_createdById_fkey`, `expense_items_expenseId_fkey` — nama itu yang dihasilkan Prisma untuk tabel yang di-`@@map`, dan Prisma akan sleepless soal perbedaan nama saat memvalidasi skema.
 
@@ -352,7 +352,7 @@ EXCEPTION
 END $$;
 ```
 
-- [ ] **Step 5: Terapkan migration dan regenerate Prisma client**
+- [x] **Step 5: Terapkan migration dan regenerate Prisma client**
 
 ```bash
 cd backend
@@ -362,12 +362,12 @@ npx prisma generate
 
 Expected: `20261207200000_add_expense` tercantum sudah terpasang; `prisma generate` selesai tanpa galat.
 
-- [ ] **Step 6: Jalankan test — harus hijau**
+- [x] **Step 6: Jalankan test — harus hijau**
 
 Run: `cd backend && npm test -- tests/expense.schema.test.ts`
 Expected: PASS (4 test).
 
-- [ ] **Step 7: Pastikan tak ada drift skema**
+- [x] **Step 7: Pastikan tak ada drift skema**
 
 ```bash
 cd backend
@@ -376,7 +376,7 @@ npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schem
 
 Expected: output **tidak** memuat `expenses` atau `expense_items` (hanya drift lama yang sudah ada sebelumnya — `cash_advance_*` FK rename — yang boleh muncul; jangan ikut memperbaikinya di task ini).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/prisma/schema.prisma backend/prisma/migrations/20261207200000_add_expense backend/tests/expense.schema.test.ts
@@ -409,7 +409,7 @@ git commit -m "feat(expense): tambah skema lembar dan baris pengeluaran proyek"
 
 **Dasar keputusan:** Helper dihitung ulang dari `quantity × unitPrice`, bukan `quantity × unitPrice` lalu dijumlah. Untuk `1,5 × 3333,33` hasilnya `5000` (bukan `4999,995`), dan pembulatan dilakukan per baris — yang persis sama dengan yang dilihat pengawas di kolom "Total" pada tabel acuan. Jumlahkan per baris, bukan pembulatkan sekali di akhir.
 
-- [ ] **Step 1: Tulis test validator yang gagal**
+- [x] **Step 1: Tulis test validator yang gagal**
 
 Buat `backend/tests/expense.validator.test.ts`:
 
@@ -483,12 +483,12 @@ describe("validasi pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test validator — harus gagal**
+- [x] **Step 2: Jalankan test validator — harus gagal**
 
 Run: `cd backend && npm test -- tests/expense.validator.test.ts`
 Expected: FAIL — modul `@/validators/expense.validator` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan validator**
+- [x] **Step 3: Implementasikan validator**
 
 Buat `backend/src/validators/expense.validator.ts`:
 
@@ -562,7 +562,7 @@ export type ExpenseItemInput = z.infer<typeof expenseItemSchema>;
 export type ExpenseDocumentInput = z.infer<typeof expenseDocumentSchema>;
 ```
 
-- [ ] **Step 4: Tulis test helper perhitungan yang gagal**
+- [x] **Step 4: Tulis test helper perhitungan yang gagal**
 
 Buat `backend/tests/expense.calc.test.ts`:
 
@@ -606,12 +606,12 @@ describe("perhitungan pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 5: Jalankan test helper — harus gagal**
+- [x] **Step 5: Jalankan test helper — harus gagal**
 
 Run: `cd backend && npm test -- tests/expense.calc.test.ts`
 Expected: FAIL — modul `@/services/expense/calc` tidak ditemukan.
 
-- [ ] **Step 6: Implementasikan helper perhitungan**
+- [x] **Step 6: Implementasikan helper perhitungan**
 
 Buat `backend/src/services/expense/calc.ts`:
 
@@ -665,12 +665,12 @@ export function expenseCategoryTotals(
 }
 ```
 
-- [ ] **Step 7: Jalankan kedua test — harus hijau**
+- [x] **Step 7: Jalankan kedua test — harus hijau**
 
 Run: `cd backend && npm test -- tests/expense.validator.test.ts tests/expense.calc.test.ts`
 Expected: PASS (6 + 5 test).
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add backend/src/validators/expense.validator.ts backend/src/services/expense/calc.ts backend/tests/expense.validator.test.ts backend/tests/expense.calc.test.ts
@@ -709,7 +709,7 @@ git commit -m "feat(expense): tambah validator dan helper perhitungan baris peng
 - Setiap operasi baris **memverifikasi kepemilikan**: baris yang di-update/di-hapus harus `expenseId`-nya sama dengan lembar yang diminta. Kalau tidak, `ApiError.notFound` — bukan diam-diam_updates baris milik lembar lain.
 - Baris baru mendapat `order` = jumlah baris yang ada + 1, supaya urutan tampil stabil dan sesuai kolom "No." di tabel acuan.
 
-- [ ] **Step 1: Tulis test service yang gagal**
+- [x] **Step 1: Tulis test service yang gagal**
 
 Buat `backend/tests/expense.service.test.ts`. Prisma di-mock penuh (pola `backend/tests/cashAdvanceItem.service.test.ts`).
 
@@ -922,12 +922,12 @@ describe("service pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd backend && npm test -- tests/expense.service.test.ts`
 Expected: FAIL — modul `@/services/expense.service` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan service**
+- [x] **Step 3: Implementasikan service**
 
 Buat `backend/src/services/expense.service.ts`:
 
@@ -1172,12 +1172,12 @@ export async function deleteExpenseItem(expenseId: string, itemId: string): Prom
 }
 ```
 
-- [ ] **Step 4: Jalankan test — harus hijau**
+- [x] **Step 4: Jalankan test — harus hijau**
 
 Run: `cd backend && npm test -- tests/expense.service.test.ts`
 Expected: PASS (6 test).
 
-- [ ] **Step 5: Typecheck backend**
+- [x] **Step 5: Typecheck backend**
 
 ```bash
 npm run typecheck --workspace backend
@@ -1185,7 +1185,7 @@ npm run typecheck --workspace backend
 
 Expected: tanpa galat TypeScript.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/src/services/expense.service.ts backend/tests/expense.service.test.ts
@@ -1214,7 +1214,7 @@ git commit -m "feat(expense): tambah service lembar dan baris pengeluaran"
 
 **Dasar keputusan:** Rute diletakkan di router `/rab` yang sudah ada (bukan router baru), karena seluruh aksesnya per-proyek — sama seperti logbook dan pengajuan. Path-nya `/:id/expenses`, jadi `req.params.id` adalah `rabId` dan `req.params.expenseId` adalah lembar.
 
-- [ ] **Step 1: Tulis test rute yang gagal**
+- [x] **Step 1: Tulis test rute yang gagal**
 
 Buat `backend/tests/expense.routes.test.ts`. Pola dua lapis seperti `backend/tests/cashAdvance.routes.test.ts`: pemeriksaan tekstual berkas rute + pemeriksaan perilaku controller.
 
@@ -1388,12 +1388,12 @@ describe("perilaku controller pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd backend && npm test -- tests/expense.routes.test.ts`
 Expected: FAIL — modul `@/controllers/expense.controller` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan controller**
+- [x] **Step 3: Implementasikan controller**
 
 Buat `backend/src/controllers/expense.controller.ts`:
 
@@ -1500,7 +1500,7 @@ export const removeExpenseItem = asyncHandler(async (req: Request, res: Response
 });
 ```
 
-- [ ] **Step 4: Daftarkan rute di `backend/src/routes/rab.routes.ts`**
+- [x] **Step 4: Daftarkan rute di `backend/src/routes/rab.routes.ts`**
 
 Tambahkan import di bagian atas berkas:
 
@@ -1527,12 +1527,12 @@ router.delete("/:id/expenses/:expenseId/items/:itemId", writeLimiter, expenseCon
 
 > Catatan urutan: semua rute di sini punya segmen `expenses` sebagai segmen kedua setelah `/:id`, jadi tak akan tertangkap oleh rute ber-parameter lain. Rute `/:id/expenses` dan `/:id/expenses/:expenseId` terdaftar sebelum `/:id/items/...` sehingga tak ada tumpang tindih.
 
-- [ ] **Step 5: Jalankan test — harus hijau**
+- [x] **Step 5: Jalankan test — harus hijau**
 
 Run: `cd backend && npm test -- tests/expense.routes.test.ts`
 Expected: PASS (6 test).
 
-- [ ] **Step 6: Typecheck backend**
+- [x] **Step 6: Typecheck backend**
 
 ```bash
 npm run typecheck --workspace backend
@@ -1540,7 +1540,7 @@ npm run typecheck --workspace backend
 
 Expected: tanpa galat TypeScript.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/src/controllers/expense.controller.ts backend/src/routes/rab.routes.ts backend/tests/expense.routes.test.ts
@@ -1573,7 +1573,7 @@ git commit -m "feat(expense): tambah controller dan rute pengeluaran proyek"
 
 **Dasar keputusan:** Modul `expense.ts` sengaja terpisah dari `adminResources.ts` yang ditandai `server-only` — komponen klien butuh label & bentuk datanya untuk merender formulir, dan mengimpornya dari modul pengambil data akan menyeret token admin ke bundel peramban. Pola yang sama sudah dipakai `projectDocs.ts` dan `cashAdvance.ts`.
 
-- [ ] **Step 1: Tulis test tipe yang gagal**
+- [x] **Step 1: Tulis test tipe yang gagal**
 
 Buat `frontend-next/src/lib/expense.test.ts`:
 
@@ -1608,12 +1608,12 @@ describe("kategori pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run src/lib/expense.test.ts`
 Expected: FAIL — modul `./expense` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan modul tipe**
+- [x] **Step 3: Implementasikan modul tipe**
 
 Buat `frontend-next/src/lib/expense.ts`:
 
@@ -1702,7 +1702,7 @@ export interface ExpenseBoardData {
 }
 ```
 
-- [ ] **Step 4: Tambahkan pengambil data**
+- [x] **Step 4: Tambahkan pengambil data**
 
 Di `frontend-next/src/lib/adminResources.ts`, tambahkan import tipe di blok import yang sudah ada:
 
@@ -1722,12 +1722,12 @@ export async function getExpense(rabId: string, params: { category?: string } = 
 }
 ```
 
-- [ ] **Step 5: Jalankan test — harus hijau**
+- [x] **Step 5: Jalankan test — harus hijau**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run src/lib/expense.test.ts`
 Expected: PASS (3 test).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend-next/src/lib/expense.ts frontend-next/src/lib/adminResources.ts frontend-next/src/lib/expense.test.ts
@@ -1757,7 +1757,7 @@ git commit -m "feat(expense): tambah tipe frontend dan pengambil data pengeluara
 
 **Dasar keputusan:** Aksi mengembalikan `Result` alih-alih melempar — pemakai yang mengetik angka lalu mendapat penolakan shouldn’t kehilangan seluruh isian formulir. Pola ini sudah dipakai `documents/actions.ts` dan `cash-advances/actions.ts`.
 
-- [ ] **Step 1: Tulis test aksi yang gagal**
+- [x] **Step 1: Tulis test aksi yang gagal**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/actions.test.ts`. Pola dari `frontend-next/src/app/admin/(dashboard)/cash-advances/actions.test.ts`:
 
@@ -1870,12 +1870,12 @@ describe("server action pengeluaran", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run 'src/app/admin/(dashboard)/rab/[id]/expenses/actions.test.ts'`
 Expected: FAIL — modul `./actions` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan server action**
+- [x] **Step 3: Implementasikan server action**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/actions.ts`:
 
@@ -2027,12 +2027,12 @@ export async function deleteExpenseItemAction(
 }
 ```
 
-- [ ] **Step 4: Jalankan test — harus hijau**
+- [x] **Step 4: Jalankan test — harus hijau**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run 'src/app/admin/(dashboard)/rab/[id]/expenses/actions.test.ts'`
 Expected: PASS (6 test).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/actions.ts' 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/actions.test.ts'
@@ -2061,7 +2061,7 @@ git commit -m "feat(expense): tambah server action pengeluaran proyek"
 - Kolom **Total** di kaki tabel menjumlah seluruh baris yang tampil (setelah filter), dihitung dari `item.total` yang dikirim server — bukan dari hasil kali di peramban. Pratinjau per-baris saat menyunting hanya bantuan baca; yang tersimpan dihitung server.
 - Baris "Total" memakai `<tfoot>` agar jelas berbeda dari baris data.
 
-- [ ] **Step 1: Tulis test komponen yang gagal**
+- [x] **Step 1: Tulis test komponen yang gagal**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseItemEditor.test.tsx`:
 
@@ -2167,12 +2167,12 @@ describe("ExpenseItemEditor", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run 'src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseItemEditor.test.tsx'`
 Expected: FAIL — modul `./ExpenseItemEditor` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan editor baris**
+- [x] **Step 3: Implementasikan editor baris**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseItemEditor.tsx`:
 
@@ -2608,14 +2608,14 @@ export function ExpenseItemEditor({
 }
 ```
 
-- [ ] **Step 4: Jalankan test — harus hijau**
+- [x] **Step 4: Jalankan test — harus hijau**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run 'src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseItemEditor.test.tsx'`
 Expected: PASS (4 test).
 
 Bila test "membuka formulir baris baru" gagal karena `getByLabelText(/Volume/i)` menemukan lebih dari satu elemen, perjelas dengan label unik — `Volume/Qty`.
 
-- [ ] **Step 5: Lint**
+- [x] **Step 5: Lint**
 
 ```bash
 cd frontend-next && npm run lint
@@ -2623,7 +2623,7 @@ cd frontend-next && npm run lint
 
 Expected: tanpa galat ESLint.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseItemEditor.tsx' 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseItemEditor.test.tsx'
@@ -2658,7 +2658,7 @@ git commit -m "feat(expense): tambah editor baris pengeluaran dengan baris total
 - Baris rekap per kategori memakai tabel kecil di bawah tabel utama.
 - `ExpenseBoard` me-render editor, jadi harus `"use client"`.
 
-- [ ] **Step 1: Tulis test papan yang gagal**
+- [x] **Step 1: Tulis test papan yang gagal**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseBoard.test.tsx`:
 
@@ -2748,12 +2748,12 @@ describe("ExpenseBoard", () => {
 });
 ```
 
-- [ ] **Step 2: Jalankan test — harus gagal**
+- [x] **Step 2: Jalankan test — harus gagal**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run 'src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseBoard.test.tsx'`
 Expected: FAIL — modul `./ExpenseBoard` tidak ditemukan.
 
-- [ ] **Step 3: Implementasikan papan**
+- [x] **Step 3: Implementasikan papan**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseBoard.tsx`:
 
@@ -2948,12 +2948,12 @@ export function ExpenseBoard({
 
 > Catatan: `select` filter di atas dikendalikan dari `activeCategory` (yang dibaca dari query URL) dan `onChange`-nya memanggil `router.push` — filter dibaca dari URL (`searchParams`), bukan dari state peramban. Ini yang membuat rekap server dan isi tabel selalu sinkron: kalau filter disaring di peramban, rekap yang dihitung server untuk seluruh proyek akan tak cocok dengan isi tabel.
 
-- [ ] **Step 4: Jalankan test — harus hijau**
+- [x] **Step 4: Jalankan test — harus hijau**
 
 Run: `cd frontend-next && ../node_modules/.bin/vitest run 'src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseBoard.test.tsx'`
 Expected: PASS (3 test).
 
-- [ ] **Step 5: Buat halaman proyek**
+- [x] **Step 5: Buat halaman proyek**
 
 Buat `frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/page.tsx`:
 
@@ -3014,7 +3014,7 @@ export default async function ProjectExpensesPage({
 }
 ```
 
-- [ ] **Step 6: Tambahkan tab navigasi**
+- [x] **Step 6: Tambahkan tab navigasi**
 
 Di `frontend-next/src/components/admin/ProjectTabs.tsx`:
 
@@ -3030,7 +3030,7 @@ Tambahkan entri tab di kelompok "Pelaporan", **setelah** `logbook`:
   { segment: "expenses", label: "Pengeluaran", icon: HandCoins, group: "Pelaporan" },
 ```
 
-- [ ] **Step 7: Tulis test navigasi yang gagal lalu harus hijau**
+- [x] **Step 7: Tulis test navigasi yang gagal lalu harus hijau**
 
 Buat `frontend-next/src/components/admin/expenseNav.test.ts` (pola `cashAdvanceNav.test.ts` — membaca `ProjectTabs.tsx` sebagai teks karena larik `TABS` tak diekspor):
 
@@ -3069,7 +3069,7 @@ describe("navigasi pengeluaran", () => {
 Run: `cd frontend-next && ../node_modules/.bin/vitest run src/components/admin/expenseNav.test.ts`
 Expected: PASS (2 test).
 
-- [ ] **Step 8: Lint + typecheck frontend**
+- [x] **Step 8: Lint + typecheck frontend**
 
 ```bash
 cd frontend-next && npm run lint && npx tsc --noEmit
@@ -3077,7 +3077,7 @@ cd frontend-next && npm run lint && npx tsc --noEmit
 
 Expected: tanpa galat ESLint maupun TypeScript.
 
-- [ ] **Step 9: Build Next.js**
+- [x] **Step 9: Build Next.js**
 
 ```bash
 cd frontend-next && npx next build
@@ -3085,7 +3085,7 @@ cd frontend-next && npx next build
 
 Expected: build sukses dan `.next/BUILD_ID` berubah. **Jangan jalankan build paralel.**
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseBoard.tsx' 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/ExpenseBoard.test.tsx' 'frontend-next/src/app/admin/(dashboard)/rab/[id]/expenses/page.tsx' frontend-next/src/components/admin/ProjectTabs.tsx frontend-next/src/components/admin/expenseNav.test.ts
@@ -3103,7 +3103,7 @@ git commit -m "feat(expense): tambah papan pengeluaran, halaman proyek, dan tab 
 - Consumes: seluruh hasil Task 1–8.
 - Produces: tidak ada kode baru — plan ini menutup dengan bukti bahwa alur utuh bekerja.
 
-- [ ] **Step 1: Jalankan seluruh test backend**
+- [x] **Step 1: Jalankan seluruh test backend**
 
 ```bash
 cd backend && npm test
@@ -3111,7 +3111,7 @@ cd backend && npm test
 
 Expected: semua test hijau, tak ada test yang gagal. Bila ada test lama yang gagal, bandingkan dengan baseline (`git stash`) sebelum menyalahkan perubahan ini.
 
-- [ ] **Step 2: Jalankan test frontend modul pengeluaran**
+- [x] **Step 2: Jalankan test frontend modul pengeluaran**
 
 ```bash
 cd frontend-next
@@ -3122,7 +3122,7 @@ cd frontend-next
 
 Expected: semua hijau.
 
-- [ ] **Step 3: Lint + typecheck seluruh repo**
+- [x] **Step 3: Lint + typecheck seluruh repo**
 
 ```bash
 npm run lint
@@ -3132,7 +3132,7 @@ cd frontend-next && npx tsc --noEmit
 
 Expected: tanpa galat.
 
-- [ ] **Step 4: Pastikan tak ada drift skema baru**
+- [x] **Step 4: Pastikan tak ada drift skema baru**
 
 ```bash
 cd backend
@@ -3141,7 +3141,7 @@ npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schem
 
 Expected: output tak memuat `expenses`/`expense_items`. Drift lama `cash_advance_*` FK rename boleh tetap muncul — bukan bagian dari task ini.
 
-- [ ] **Step 5: Jalankan backend dan uji alur lewat HTTP**
+- [x] **Step 5: Jalankan backend dan uji alur lewat HTTP**
 
 ```bash
 cd backend && npm run dev
@@ -3195,7 +3195,7 @@ Expected:
 - Langkah 5 → `summary.totalAmount` = `"105000"`, `summary.totalItems` = `2`, `summary.byCategory.MATERIAL.amount` = `"105000"`.
 - Langkah 6 → `summary.totalItems` = `2` (semua baris memang MATERIAL).
 
-- [ ] **Step 6: Uji manual di peramban**
+- [x] **Step 6: Uji manual di peramban**
 
 Buka `http://localhost:5001/admin/rab/<RAB_ID>/expenses` setelah `npm run dev` di `frontend-next`.
 
@@ -3211,7 +3211,7 @@ Periksa:
 
 Bila halaman tak menampilkan apa-apa: **`document.visibilityState` harus `"visible"`** — tab admin tak pernah hidrasi saat tab browser tak terlihat. Pastikan tab aktif.
 
-- [ ] **Step 7: Pastikan alur kerja tetap utuh**
+- [x] **Step 7: Pastikan alur kerja tetap utuh**
 
 ```bash
 npm run lint
@@ -3221,7 +3221,7 @@ cd frontend-next && npx next build
 
 Expected: tanpa galat; `.next/BUILD_ID` berubah.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add -A

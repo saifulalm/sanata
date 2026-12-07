@@ -7,30 +7,35 @@ import type { ExpenseItem } from "@/lib/expense";
 // Server action di-mock: modul `actions.ts` memakai `next/cache`, yang tidak
 // tersedia di lingkungan test tanpa konteks Next.js.
 //
-// Tipe argumen dideklarasikan eksplisit supaya TypeScript tahu posisi
-// payload — tanpa itu, indeks pemanggilan baris jadi "tuple kosong" dan
-// `payload` dianggap mungkin `undefined`.
+// Tipe ditulis lewat generik `vi.fn<...>` — bukan lewat nama parameter di
+// body. Cara kedua memunculkan warning "parameter tak terpakai" untuk setiap
+// argumen yang memang tak dipakai, sementara tupletnya tetap diketahui
+// TypeScript (dibutuhkan agar `mock.calls[0][2]` tak dianggap `undefined`).
+type Payload = {
+  itemName: string;
+  usage: string | null;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  category: string;
+  note: string | null;
+};
+type Hasil = { ok: boolean; item?: ExpenseItem };
+
 const createMock = vi.hoisted(() =>
-  vi.fn(
-    async (
-      _rabId: string,
-      _expenseId: string,
-      _payload: { itemName: string; quantity: number; unit: string; unitPrice: number }
-    ): Promise<{ ok: boolean; item?: ExpenseItem }> => ({ ok: true })
+  vi.fn<(rabId: string, expenseId: string, payload: Payload) => Promise<Hasil>>(
+    async () => ({ ok: true })
   )
 );
 const updateMock = vi.hoisted(() =>
-  vi.fn(
-    async (
-      _rabId: string,
-      _expenseId: string,
-      _itemId: string,
-      _payload: { itemName: string; quantity: number; unit: string; unitPrice: number }
-    ): Promise<{ ok: boolean; item?: ExpenseItem }> => ({ ok: true })
+  vi.fn<(rabId: string, expenseId: string, itemId: string, payload: Payload) => Promise<Hasil>>(
+    async () => ({ ok: true })
   )
 );
 const deleteMock = vi.hoisted(() =>
-  vi.fn(async (_rabId: string, _expenseId: string, _itemId: string) => ({ ok: true }))
+  vi.fn<(rabId: string, expenseId: string, itemId: string) => Promise<{ ok: boolean }>>(
+    async () => ({ ok: true })
+  )
 );
 
 vi.mock("./actions", () => ({
