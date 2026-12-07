@@ -20,6 +20,7 @@ import type {
   ScheduleItemLine,
 } from "@/lib/estimation";
 import type { SiteContentItem } from "@/lib/siteContent";
+import type { ExpenseBoardData } from "@/lib/expense";
 import type {
   LetterBoardData,
   LetterDefaultsResponse,
@@ -714,6 +715,21 @@ export async function getLogbook(rabId: string, params: { category?: string; unr
     ...(params.unresolved ? { unresolved: params.unresolved } : {}),
   });
   const res = await adminFetch<{ data: LogbookBoardData }>(`/rab/${rabId}/logbook?${qs.toString()}`);
+  return res.data;
+}
+
+/**
+ * Catatan pengeluaran satu proyek.
+ *
+ * Filter kategori diteruskan ke server, bukan disaring di peramban — rekap
+ * total dan per kategori dihitung server, jadi menyaring di sisi peramban
+ * akan membuat angka rekap tak cocok dengan isi tabel.
+ */
+export async function getExpense(rabId: string, params: { category?: string } = {}) {
+  const qs = new URLSearchParams({
+    ...(params.category ? { category: params.category } : {}),
+  });
+  const res = await adminFetch<{ data: ExpenseBoardData }>(`/rab/${rabId}/expenses?${qs.toString()}`);
   return res.data;
 }
 
