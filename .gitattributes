@@ -1,10 +1,20 @@
-*.png filter=lfs diff=lfs merge=lfs -text
-*.html filter=lfs diff=lfs merge=lfs -text
-\*.html filter=lfs diff=lfs merge=lfs -text
-Tutorial[[:space:]]Aplikasi[[:space:]]SANATA[[:space:]]GROUP.html !text !filter !merge !diff
+# Binary repo ini disimpan sebagai file biasa, BUKAN Git LFS.
+#
+# Alasan: budget Git LFS repo sudah habis. `git lfs push` ditolak GitHub dengan
+# "This repository exceeded its LFS budget". Akibatnya file binary hanya
+# ter-push sebagai *pointer* LFS (teks ~130 byte), bukan isi aslinya.
+#
+# Gejalanya di server produksi:
+#   - https://sanatagroup.id/brand/sanata-logo-main.png balas
+#     "version https://git-lfs.github.com/spec/v1" — bukan PNG.
+#   - Image optimizer Next.js menolak: "The requested resource isn't a valid
+#     image for /brand/sanata-logo-main.png received null".
+#
+# Aset binary di repo ini kecil (logo brand 33-36 KB, favicon, SVG), jadi
+# LFS tak pernah dibutuhkan. Semua `.png` dan `.html` disimpan sebagai file
+# biasa supaya isinya ikut ter-push dan ter-deploy utuh.
+*.png !text !filter !merge !diff
+*.html !text !filter !merge !diff
 
-# Dokumentasi admin HTML disimpan sebagai file biasa, bukan LFS.
-# Alasannya: budget Git LFS repo sudah habis sehingga push perubahan
-# pada file LFS ditolak GitHub. Isi file tetap identik dengan versi .md
-# (dokumen yang sama, format HTML) sehingga tidak ada data yang hilang.
+# Dokumentasi admin HTML juga disimpan sebagai file biasa.
 docs/admin-panel/SANATA_ADMIN_PANEL_DOKUMENTASI.html !text !filter !merge !diff

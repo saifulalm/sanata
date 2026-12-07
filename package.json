@@ -9,7 +9,8 @@
   "scripts": {
     "setup:env": "node scripts/setup-env.js",
     "verify:env": "node scripts/verify-env-example.js",
-    "verify:boot": "node scripts/verify-env-boot.js && node scripts/verify-frontend-boot.js",
+    "verify:assets": "node scripts/verify-assets-binary.js",
+    "verify:boot": "node scripts/verify-env-boot.js && node scripts/verify-frontend-boot.js && node scripts/verify-assets-binary.js",
     "dev:backend": "npm run dev --workspace backend",
     "dev:web": "npm run dev --workspace frontend-next",
     "lint": "npm run lint --workspace frontend-next",
