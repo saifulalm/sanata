@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   FileSignature,
   FileStack,
+  HandCoins,
   Inbox,
   LayoutDashboard,
   NotebookPen,
@@ -47,6 +48,7 @@ const TABS: Tab[] = [
   { segment: "daily-reports", label: "Laporan Harian", icon: ClipboardCheck, group: "Pelaporan" },
   { segment: "reports", label: "Mingguan & Bulanan", icon: FileStack, group: "Pelaporan" },
   { segment: "logbook", label: "Logbook", icon: NotebookPen, group: "Pelaporan" },
+  { segment: "expenses", label: "Pengeluaran", icon: HandCoins, group: "Pelaporan" },
 
   { segment: "memos", label: "Site Memo", icon: Inbox, group: "Site Memo" },
 

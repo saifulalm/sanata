@@ -6,13 +6,32 @@ import type { ExpenseItem } from "@/lib/expense";
 
 // Server action di-mock: modul `actions.ts` memakai `next/cache`, yang tidak
 // tersedia di lingkungan test tanpa konteks Next.js.
+//
+// Tipe argumen dideklarasikan eksplisit supaya TypeScript tahu posisi
+// payload — tanpa itu, indeks pemanggilan baris jadi "tuple kosong" dan
+// `payload` dianggap mungkin `undefined`.
 const createMock = vi.hoisted(() =>
-  vi.fn(async (): Promise<{ ok: boolean; item?: ExpenseItem }> => ({ ok: true }))
+  vi.fn(
+    async (
+      _rabId: string,
+      _expenseId: string,
+      _payload: { itemName: string; quantity: number; unit: string; unitPrice: number }
+    ): Promise<{ ok: boolean; item?: ExpenseItem }> => ({ ok: true })
+  )
 );
 const updateMock = vi.hoisted(() =>
-  vi.fn(async (): Promise<{ ok: boolean; item?: ExpenseItem }> => ({ ok: true }))
+  vi.fn(
+    async (
+      _rabId: string,
+      _expenseId: string,
+      _itemId: string,
+      _payload: { itemName: string; quantity: number; unit: string; unitPrice: number }
+    ): Promise<{ ok: boolean; item?: ExpenseItem }> => ({ ok: true })
+  )
 );
-const deleteMock = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
+const deleteMock = vi.hoisted(() =>
+  vi.fn(async (_rabId: string, _expenseId: string, _itemId: string) => ({ ok: true }))
+);
 
 vi.mock("./actions", () => ({
   createExpenseItemAction: createMock,
@@ -92,7 +111,7 @@ describe("ExpenseItemEditor", () => {
 
     expect(createMock).toHaveBeenCalledTimes(1);
     // createExpenseItemAction(rabId, expenseId, payload) — payload di indeks 2.
-    const [, , payload] = createMock.mock.calls[0];
+    const payload = createMock.mock.calls[0][2]!;
     expect(payload.itemName).toBe("Konsumsi pekerja");
     expect(payload.quantity).toBe(5);
     expect(payload.unit).toBe("Orang");
