@@ -67,6 +67,8 @@ model User {
   /// Penyesuaian uang muka yang diperiksa user ini.
   cashAdvanceAdjustmentsReviewed  CashAdvanceAdjustment[] @relation("CashAdvanceAdjustmentReviewer")
   cashAdvancesReviewed  CashAdvance[]         @relation("CashAdvanceReviewer")
+  /// Lembar pengeluaran yang dibuat user ini.
+  expensesCreated Expense[]
   quotations           Quotation[]
   rabs                 Rab[]
   approvedProgress     RabProgress[]         @relation("ProgressApprover")
@@ -1515,6 +1517,8 @@ model Rab {
   cashAdvances   CashAdvance[]       @relation("CashAdvanceProject")
   /// Dokumen penyesuaian uang muka pada proyek ini.
   cashAdvanceAdjustments CashAdvanceAdjustment[] @relation("CashAdvanceAdjustmentProject")
+  /// Lembar catatan pengeluaran proyek ini.
+  expense    Expense?
   quotations     Quotation[]
   createdBy      User                  @relation(fields: [createdById], references: [id])
   region         Region?               @relation(fields: [regionId], references: [id], onDelete: SetNull)
@@ -2175,6 +2179,51 @@ model CashAdvanceAdjustment {
   @@index([rabId])
   @@index([status])
   @@map("cash_advance_adjustments")
+}
+
+/// Lembar catatan pengeluaran satu proyek.
+///
+/// Satu proyek punya paling banyak satu lembar (`rabId` unik). Baris
+/// pengeluarannya disimpan terpisah supaya bisa difilter per kategori dan
+/// ikut dihitung dalam rekap.
+model Expense {
+  id          String   @id @default(cuid())
+  rabId       String   @unique
+  title       String
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String?
+  rab         Rab      @relation(fields: [rabId], references: [id], onDelete: Cascade)
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  items       ExpenseItem[]
+
+  @@index([createdById])
+  @@map("expenses")
+}
+
+/// Satu baris tabel pengeluaran — mengikuti kolom dokumen acuan lapangan.
+model ExpenseItem {
+  id        String          @id @default(cuid())
+  expenseId String
+  order     Int             @default(0)
+  /// Nama kebutuhan — mis. "Pembelian material".
+  itemName  String
+  /// Uraian penggunaan — penjelasan fungsi atau tujuan pengeluaran.
+  usage     String?
+  quantity  Decimal         @db.Decimal(15, 3)
+  unit      String
+  unitPrice Decimal         @db.Decimal(18, 2)
+  /// Total biaya. Selalu dihitung server dari jumlah × harga satuan.
+  total     Decimal         @db.Decimal(18, 2)
+  category  ExpenseCategory
+  note      String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  expense   Expense         @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  @@index([expenseId])
+  @@map("expense_items")
 }
 
 /// Buku kejadian lapangan.
@@ -3485,6 +3534,18 @@ enum CashAdvanceStatus {
   REJECTED
   CANCELLED
   CAIR
+}
+
+/// Kategori pengeluaran lapangan.
+///
+/// Pengelompokan tetap (bukan teks bebas) supaya rekap per kategori bisa
+/// dijawab tanpa menebak apa yang diketik pengawas di kolom keterangan.
+enum ExpenseCategory {
+  MATERIAL
+  TENAGA
+  TRANSPORTASI
+  PERALATAN
+  LAINNYA
 }
 
 enum LogbookCategory {
