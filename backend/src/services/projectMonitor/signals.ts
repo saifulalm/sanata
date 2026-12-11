@@ -291,7 +291,11 @@ const KATEGORI_EVIDENCE: KategoriEvidence[] = [
   { nama: "SEDANG_DIKERJAKAN", bobot: 40, frasa: SEDANG_DIKERJAKAN, gerbang: true },
   {
     nama: "RENCANA_KONKRET",
-    bobot: 25,
+    // 35 (bukan 25): "minat renovasi dapur" hanya cocok satu kategori
+    // evidence → 25 < ambang 30 → GENERAL_DISCUSSION → isProjectSignal
+    // false → signal tak pernah tersimpan. Dengan 35, "renovasi" +
+    // pertanyaan biaya mencapai ASKING_INFO (≥30).
+    bobot: 35,
     frasa: RENCANA_KONKRET,
     // "budget" hanya menaikkan skor, bukan penanda gerbang.
     frasaSkorSaja: ["budget"],
@@ -317,16 +321,68 @@ const KATEGORI_EVIDENCE: KategoriEvidence[] = [
   { nama: "PENANDA_NEGATIF", bobot: -20, frasa: PENANDA_NEGATIF, gerbang: false },
 ];
 
-/** Penanda orang yang memiliki proyek (bukan kontraktor). */
+/**
+ * Penanda orang yang memiliki proyek (bukan kontraktor).
+ *
+ * "punya rumah" wajib ada: kalimat "Punya rumah di Bekasi, minat renovasi
+ * dapur" adalah pemilik proyek yang jelas, tapi frasa "rumah saya" tak cocok
+ * sehingga sebelumnya jatuh ke KOMENTATOR.
+ *
+ * Frasa permintaan ("butuh mandor", "cari tukang") juga masuk daftar ini —
+ * orang yang MENCARI tukang adalah pemilik proyek, bukan kontraktor.
+ */
 const PEMILIK_PROYEK = [
   "rumah saya", "tanah saya", "bangun rumah saya", "renovasi rumah saya",
   "rumah orang tua", "rumah nenek", "rumah ibu",
+  "punya rumah", "rumah ku", "rumah ane", "rumah kami",
+  "tanah ku", "tanah ane", "tanah kami",
+  "butuh mandor", "cari mandor", "butuh borongan", "cari borongan",
+  "butuh tukang", "cari tukang",
 ];
 
-/** Penanda orang yang menawarkan jasa konstruksi. */
-const KONTRAKTOR = [
-  "jasa bangun", "jasa renovasi", "borongan", "mandor", "kami terima bangun",
-  "menerima bangun", "portofolio", "proyek kami", "saya kontraktor",
+/**
+ * Penanda orang yang MENAWARKAN jasa konstruksi.
+ *
+ * Frasa di sini tak ambigu — "jasa bangun", "kami terima bangun", "saya
+ * kontraktor" semuanya menyatakan ACIK SEDANG MENYEDIAKAN jasa.
+ */
+const KONTRAKTOR_PENAWAR = [
+  "jasa bangun", "jasa renovasi", "kami terima bangun", "menerima bangun",
+  "portofolio", "proyek kami", "saya kontraktor",
+];
+
+/**
+ * Frasa AMBIGU — bisa berarti "saya menyediakan" ATAU "saya mencari".
+ *
+ * "mandor" dan "borongan" masuk sini, bukan ke daftar penawar: "Butuh
+ * mandor untuk bangun rumah 2 lantai" adalah pemilik proyek yang sedang
+ * MENCARI mandor — justru target utama Sanata — bukan kontraktor.
+ */
+const KONTRAKTOR_AMBIGU = ["mandor", "borongan"];
+
+/**
+ * Konteks penawaran — syarat agar frasa ambigu dibaca sebagai tawaran.
+ *
+ * Tanpa salah satu frasa ini, kemunculan "mandor"/"borongan" dibaca sebagai
+ * permintaan, bukan tawaran.
+ */
+const KONTRAKTOR_KONTEKS = [
+  "saya mandor", "mandor berpengalaman", "mandor profesional", "saya borongan",
+  "borongan mulai", "kami borongan", "kami terima", "menerima bangun",
+  "saya terima", "saya kontraktor", "jasa ", "portofolio", "proyek kami",
+  "layanan kami",
+];
+
+/**
+ * Permintaan jasa — menang atas frasa ambigu.
+ *
+ * "Butuh mandor berpengalaman" adalah pemilik yang mencari, bukan
+ * kontraktor yang menawarkan. Permintaan harus diperiksa SEBELUM konteks
+ * penawaran.
+ */
+const PERMINTAAN_JASA = [
+  "butuh mandor", "cari mandor", "butuh borongan", "cari borongan",
+  "butuh tukang", "cari tukang", "mencari mandor", "mencari tukang",
 ];
 
 /** Penaka orang yang menjual material. */
@@ -443,7 +499,12 @@ export function analyzeSignal(text: string): ProjectSignalAnalysis {
 
   // Peran: whoever pertama cocok, berdasarkan prioritas.
   let role: ProjectRole = "KOMENTATOR";
-  if (KONTRAKTOR.some((p) => haystack.includes(p))) {
+  const adaPenawar = KONTRAKTOR_PENAWAR.some((p) => haystack.includes(p));
+  const adaAmbig = KONTRAKTOR_AMBIGU.some((p) => haystack.includes(p));
+  const adaKonteks = KONTRAKTOR_KONTEKS.some((p) => haystack.includes(p));
+  const adaPermintaan = PERMINTAAN_JASA.some((p) => haystack.includes(p));
+  // Permintaan menang atas frasa ambigu.
+  if (adaPenawar || (adaAmbig && adaKonteks && !adaPermintaan)) {
     role = "KONTRAKTOR";
   } else if (MATERIAL.some((p) => haystack.includes(p))) {
     role = "MATERIAL";

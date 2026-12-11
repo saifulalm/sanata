@@ -133,19 +133,19 @@ describe("analyzeSignal — skor per-grup kategori", () => {
     expect(hasil.intentScore).toBe(40);
   });
 
-  it("memberi 65 untuk contoh progres renovasi (dua kategori)", () => {
+  it("memberi 75 untuk contoh progres renovasi (dua kategori)", () => {
     // "progress" (SEDANG_DIKERJAKAN) 40 + "renovasi kamar" (RENCANA_KONKRET)
-    // 25 = 65. Tidak ada MENYEBUT_ANGKA karena teksnya tak menyebut angka,
+    // 35 = 75. Tidak ada MENYEBUT_ANGKA karena teksnya tak menyebut angka,
     // dan "sudah jadi"/"ganti atap" tetap satu kategori SEDANG_DIKERJAKAN.
     const hasil = analyzeSignal("Progress renovasi kamar sudah jadi, sekarang ganti atap");
-    expect(hasil.intentScore).toBe(65);
+    expect(hasil.intentScore).toBe(75);
   });
 
-  it("memberi 80 untuk tiga kategori yang cocok sekali masing-masing", () => {
-    // SEDANG_DIKERJAKAN 40 ("progres") + RENCANA_KONKRET 25 ("renovasi kamar",
-    // "budget") + MENYEBUT_ANGKA 15 ("juta") = 80.
+  it("memberi 90 untuk tiga kategori yang cocok sekali masing-masing", () => {
+    // SEDANG_DIKERJAKAN 40 ("progres") + RENCANA_KONKRET 35 ("renovasi kamar",
+    // "budget") + MENYEBUT_ANGKA 15 ("juta") = 90.
     const hasil = analyzeSignal("Renovasi kamar budget 50 juta, progres renovasi sudah jadi");
-    expect(hasil.intentScore).toBe(80);
+    expect(hasil.intentScore).toBe(90);
   });
 
   it("tidak menambah 2x bobot untuk frasa ganda dari kategori yang sama", () => {
