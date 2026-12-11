@@ -28,6 +28,7 @@ import {
   fetchPublicPostLinks,
   fetchThreadsPublicProfile,
 } from "@/services/socialPublicFallback.service";
+import { isOwnedBySanata } from "@/services/socialMetrics.service";
 import {
   browserLogin,
   type BrowserLoginPlatform,
@@ -1624,6 +1625,15 @@ export async function listPosts(query: {
     viewCount: number | null;
     postedAt: string | null;
     publishedAt: string;
+    /**
+     * True bila post ini dipublikasikan lewat panel Sanata sendiri.
+     *
+     * Penanda diambil dari kolom `raw` (`publishedBy === "sanata-panel"`).
+     * Post hasil scraping pihak lain bernilai false — panel admin memakai
+     * penanda ini untuk membatasi pengukuran metrik internal hanya ke post
+     * milik Sanata.
+     */
+    isOwnedBySanata: boolean;
   }>;
   meta: { total: number; page: number; limit: number; totalPages: number };
 }> {
@@ -1664,6 +1674,7 @@ export async function listPosts(query: {
       viewCount: row.viewCount,
       postedAt: row.postedAt?.toISOString() ?? null,
       publishedAt: row.publishedAt.toISOString(),
+      isOwnedBySanata: isOwnedBySanata(row.raw),
     })),
     meta: {
       total,
