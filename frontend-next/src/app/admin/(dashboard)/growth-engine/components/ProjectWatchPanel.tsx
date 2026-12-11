@@ -33,6 +33,7 @@ import {
   type ProjectWatchRecord,
 } from "@/lib/projectMonitorResources";
 import { deleteWatch, fetchSignals, fetchSourceStatus, promoteSignal, runWatch } from "@/lib/projectMonitorClient";
+import { WatchForm } from "./WatchForm";
 import { useGrowthEngineSocket, type GrowthEngineProgress } from "@/lib/growthEngineSocket";
 
 /** Props panel. */
@@ -171,10 +172,19 @@ export function ProjectWatchPanel({
         title="Pantauan"
         description="Jalankan pantauan untuk mencari orang yang sedang membangun di media sosial."
       >
+        {/* Form create — sebelumnya tak ada, sehingga alur create → run
+            tak bisa dijalankan dari dashboard. */}
+        <WatchForm
+          onCreated={(watch) => {
+            setWatches((prev) => [watch, ...prev]);
+            setError(null);
+          }}
+        />
+
         {watches.length === 0 ? (
           <EmptyState
             title="Belum ada pantauan"
-            description="Buat pantauan lebih dulu, lalu jalankan untuk menemukan orang yang sedang membangun."
+            description="Buat pantauan lebih dulu di atas, lalu jalankan untuk menemukan orang yang sedang membangun."
           />
         ) : (
           <ul className="space-y-3">

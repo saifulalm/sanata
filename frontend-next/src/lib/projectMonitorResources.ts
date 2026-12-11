@@ -191,15 +191,74 @@ export interface ProjectWatchInput {
   timezone?: string;
 }
 
-/** Membangun payload pembuatan pantauan. */
+/**
+ * Normalisasi daftar handle Instagram.
+ *
+ * Meniru `normalizeHandle()` backend
+ * (`backend/src/services/projectMonitor/signals.ts`): buang "@" di
+ * depan, lowercase, lalu hanya simpan handle yang valid
+ * (`/^[a-z0-9._]{2,40}$/`). Handle tak valid dibuang supaya tak ada
+ * request sia-sia ke Instagram.
+ *
+ * Input boleh berupa array handle SUDAH dipisah, maupun satu string
+ * BERKOMA ("@sanata, @sudutsipil") — keduanya menghasilkan array
+ * handle bersih. Dipakai bersama oleh `buildWatchPayload` (server
+ * payload) dan `WatchForm` (pratinjau di form).
+ */
+export function normalizeWatchHandles(handles: string[]): string[] {
+  return handles
+    .flatMap((handle) => handle.split(","))
+    .map((handle) => handle.trim().replace(/^@+/, "").toLowerCase())
+    .filter((handle) => /^[a-z0-9._]{2,40}$/.test(handle));
+}
+
+/**
+ * Membangun payload pembuatan pantauan.
+ *
+ * Normalisasi handle memakai `normalizeWatchHandles()` — aturan yang
+ * sama dengan `normalizeHandle()` backend.
+ */
 export function buildWatchPayload(input: ProjectWatchInput) {
   return {
     name: input.name,
     keyword: input.keyword,
-    instagramHandles: input.instagramHandles
-      .map((handle) => handle.trim().replace(/^@+/, ""))
-      .filter(Boolean),
+    instagramHandles: normalizeWatchHandles(input.instagramHandles),
     cronExpression: input.cronExpression,
     timezone: input.timezone,
   };
+}
+
+/**
+ * Pratinjau tag dari kata kunci.
+ *
+ * Meniru `deriveTags()` backend (`backend/src/services/projectMonitor/signals.ts`)
+ * persis: lowercase, buang "#" di depan, hapus semua karakter non
+ * `[a-z0-9]` dari basis, lalu tiap kata lebih dari 2 huruf jadi tag
+ * tambahan. Basis tag selalu elemen pertama.
+ *
+ * Contoh: `"bangun rumah"` → `["bangunrumah", "rumah"]`.
+ */
+export function deriveWatchTags(keyword: string): string[] {
+  const base = keyword
+    .trim()
+    .toLowerCase()
+    .replace(/^#+/, "")
+    .replace(/[^a-z0-9]+/g, "");
+
+  if (!base) return [];
+
+  const words = keyword
+    .trim()
+    .toLowerCase()
+    .replace(/^#+/, "")
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length > 2);
+
+  const tags = new Set<string>();
+  tags.add(base);
+  for (const word of words) {
+    if (word !== base) tags.add(word);
+  }
+
+  return Array.from(tags);
 }
