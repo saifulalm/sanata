@@ -7,6 +7,7 @@
 
 import { Router } from "express";
 import * as socialController from "@/controllers/social.controller";
+import * as socialMetricsController from "@/controllers/socialMetrics.controller";
 import * as socialCallbackController from "@/controllers/socialCallback.controller";
 import { requireAuth, requireRole } from "@/middleware/auth";
 
@@ -30,6 +31,14 @@ router.post("/accounts/:id/publish", socialController.publishPost);
 
 /** Post yang tersimpan dari semua platform. */
 router.get("/posts", socialController.listPosts);
+
+/**
+ * Metrik traffic pencarian untuk satu post milik Sanata sendiri.
+ *
+ * Angka berasal dari analytics native platform yang diisi manual admin.
+ * `searchShare` selalu dihitung server — tidak bisa dipalsukan dari payload.
+ */
+router.patch("/posts/:id/metrics", socialMetricsController.updatePostMetrics);
 
 /** Scraping halaman publik on-the-fly. */
 router.post("/scrape", socialController.scrapeUrl);

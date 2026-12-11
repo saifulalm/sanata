@@ -472,6 +472,12 @@ model SocialPost {
   commentCount Int?
   repostCount  Int?
   viewCount    Int?
+  /// Views yang berasal dari sumber Search menurut analytics native.
+  searchViews   Int?
+  /// Daftar kueri yang membawa traffic Search.
+  searchQueries Json?
+  /// Persentase searchViews terhadap viewCount, 0–100. Selalu dihitung server.
+  searchShare   Float?
   /// Tanggal unggah menurut sumber.
   postedAt     DateTime?
   /// Payload mentah dari API — berguna saat-debug atau re-parse.
