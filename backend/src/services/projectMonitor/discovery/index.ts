@@ -22,6 +22,43 @@ import type {
 } from "@/services/projectMonitor/types";
 
 /**
+ * Batas waktu run discovery secara keseluruhan (milidetik).
+ *
+ * SATU sumber kebenaran untuk nilai ini — `scheduler.ts` mengimpor
+ * konstanta ini, bukan menyalin angkanya. Kalau pemilik produk memilih
+ * angka lain, ubah hanya baris ini.
+ */
+export const DEFAULT_RUN_DEADLINE_MS = 180_000;
+
+/**
+ * Membungkus promise dengan batas waktu.
+ *
+ * Menyalin pola `socialResearch/research.service.ts` — sumber yang tak
+ * selesai saat deadline tiba diperlakukan sebagai ERROR, bukan menggagalkan
+ * seluruh pencarian. Item dari sumber yang belum selesai otomatis tak ikut
+ * ke hasil, karena penolakan terjadi sebelum `items.push(...)`.
+ */
+function withDeadline<T>(
+  promise: Promise<T>,
+  deadlineMs: number,
+  message: string
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), deadlineMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+/**
  * Menjalankan seluruh sumber dan mengembalikan item + outcome.
  *
  * `includeOpenSources` dimatikan saat pengujian supaya test tidak
@@ -34,20 +71,35 @@ export async function collectSourceOutcomes(input: {
   limit: number;
   maxComments: number;
   includeOpenSources: boolean;
+  /**
+   * Batas waktu keseluruhan run (ms). Opsional — bila tak diisi dipakai
+   * `DEFAULT_RUN_DEADLINE_MS`.
+   */
+  deadlineMs?: number;
 }): Promise<{ items: RawDiscoveryItem[]; outcomes: ProjectSourceOutcome[] }> {
   const items: RawDiscoveryItem[] = [];
   const outcomes: ProjectSourceOutcome[] = [];
+
+  // Batas waktu run dihitung sekali di awal — tiap sumber memakai sisa
+  // waktu yang ada, sehingga total run tak bisa melebihi deadline.
+  const deadlineMs = input.deadlineMs ?? DEFAULT_RUN_DEADLINE_MS;
+  const mulai = Date.now();
+  const sisaWaktu = (): number => Math.max(0, deadlineMs - (Date.now() - mulai));
 
   // Sumber yang diblokir — selalu ditampilkan, apa pun kondisinya.
   outcomes.push(...blockedOutcomes());
 
   // Threads
   try {
-    const threads = await discoverThreads({
-      tags: input.tags,
-      limit: input.limit,
-      maxComments: input.maxComments,
-    });
+    const threads = await withDeadline(
+      discoverThreads({
+        tags: input.tags,
+        limit: input.limit,
+        maxComments: input.maxComments,
+      }),
+      sisaWaktu(),
+      "Sumber Threads melewati batas waktu pencarian."
+    );
     items.push(...threads.items);
     const relevant = threads.items.filter((item) => isProjectSignal(item.evidenceText));
     outcomes.push(
@@ -77,11 +129,15 @@ export async function collectSourceOutcomes(input: {
 
   // Instagram
   try {
-    const instagram = await discoverInstagram({
-      handles: input.instagramHandles,
-      limit: input.limit,
-      maxComments: input.maxComments,
-    });
+    const instagram = await withDeadline(
+      discoverInstagram({
+        handles: input.instagramHandles,
+        limit: input.limit,
+        maxComments: input.maxComments,
+      }),
+      sisaWaktu(),
+      "Sumber Instagram melewati batas waktu pencarian."
+    );
     items.push(...instagram.items);
     const relevant = instagram.items.filter((item) => isProjectSignal(item.evidenceText));
     outcomes.push(

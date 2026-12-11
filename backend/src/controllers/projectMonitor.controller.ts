@@ -180,6 +180,7 @@ export const runWatch = asyncHandler(async (req: Request, res: Response) => {
     limit: input.limit,
     maxComments: input.maxComments,
     includeOpenSources: input.includeOpenSources,
+    deadlineMs: input.deadlineMs,
   });
 
   await recordAudit({

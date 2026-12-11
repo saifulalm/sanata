@@ -13,7 +13,10 @@
 import * as cron from "node-cron";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
-import { collectSourceOutcomes } from "@/services/projectMonitor/discovery";
+import {
+  DEFAULT_RUN_DEADLINE_MS,
+  collectSourceOutcomes,
+} from "@/services/projectMonitor/discovery";
 import { persistDiscoveredItems, type PersistResult } from "@/services/projectMonitor/service";
 import { purgeStaleSignals } from "@/services/projectMonitor/retention.service";
 import { deriveTags } from "@/services/projectMonitor/signals";
@@ -23,8 +26,14 @@ import type { ProjectSourceOutcome } from "@/services/projectMonitor/types";
 /** Task cron yang sedang aktif, kunci = watchId. */
 const activeTasks = new Map<string, cron.ScheduledTask>();
 
-/** Jumlah item per sumber per eksekusi. */
-const DEFAULT_LIMIT = 10;
+/**
+ * Jumlah item per sumber per eksekusi.
+ *
+ * Default 4 (sebelumnya 10). Dengan gerbang jeda 20 detik per request
+ * Meta, limit 10 menjanjikan run belasan menit — admin tak perlu
+ * menunggu itu. Admin tetap bisa menaikkan limit manual bila punya waktu.
+ */
+const DEFAULT_LIMIT = 4;
 
 /** Jumlah komentar per post. */
 const DEFAULT_MAX_COMMENTS = 8;
@@ -68,6 +77,8 @@ export async function runProjectWatch(
     limit?: number;
     maxComments?: number;
     includeOpenSources?: boolean;
+    /** Batas waktu keseluruhan run (ms). */
+    deadlineMs?: number;
   }
 ): Promise<ProjectWatchRunResult> {
   const watch = await prisma.projectWatch.findUnique({ where: { id: watchId } });
@@ -98,6 +109,9 @@ export async function runProjectWatch(
     // Sumber open sengaja tidak dijalankan otomatis — ia lambat
     // (6 sumber × beberapa detik) dan hasilnya jarang jadi signal.
     includeOpenSources: options?.includeOpenSources ?? false,
+    // Batas waktu keseluruhan run — sumber yang belum selesai saat
+    // deadline tiba berstatus ERROR, hasil parsial tetap disimpan.
+    deadlineMs: options?.deadlineMs ?? DEFAULT_RUN_DEADLINE_MS,
   });
 
   const persist = await persistDiscoveredItems({ watchId: watch.id, items });

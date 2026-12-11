@@ -32,8 +32,13 @@ export const projectWatchUpdateSchema = projectWatchCreateSchema.partial();
 
 /** Body menjalankan pantauan. */
 export const projectWatchRunSchema = z.object({
-  /** Batasi jumlah item per sumber — berguna untuk uji cepat. */
-  limit: z.coerce.number().int().min(1).max(50).optional().default(10),
+  /**
+   * Batasi jumlah item per sumber — berguna untuk uji cepat.
+   *
+   * Default 4 (bukan 10): dengan gerbang jeda 20 detik per request Meta,
+   * limit lama menjanjikan run belasan menit.
+   */
+  limit: z.coerce.number().int().min(1).max(50).optional().default(4),
   /** Jumlah komentar yang dibaca per post (0 = lewati). */
   maxComments: z.coerce.number().int().min(0).max(50).optional().default(8),
   /** Jalankan sumber open (jaring pengaman) — lambat, nonaktif secara default. */
@@ -42,4 +47,18 @@ export const projectWatchRunSchema = z.object({
     .transform((value) => value === true || value === "true")
     .optional()
     .default(false),
+  /**
+   * Batas waktu keseluruhan run (ms).
+   *
+   * Run yang lewat deadline dihentikan dan hasilnya disimpan sebagian —
+   * sumber yang belum selesai berstatus ERROR, bukan menggagalkan run.
+   * Batas atas 900 detik (15 menit) mencegah admin mengunci worker.
+   */
+  deadlineMs: z.coerce
+    .number()
+    .int()
+    .min(10_000)
+    .max(900_000)
+    .optional()
+    .default(180_000),
 });
