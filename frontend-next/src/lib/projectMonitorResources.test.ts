@@ -21,6 +21,30 @@ describe("deriveWatchTags", () => {
   it("mengembalikan daftar kosong untuk kata kunci kosong", () => {
     expect(deriveWatchTags("   ")).toEqual([]);
   });
+
+  /**
+   * PARITAS DENGAN BACKEND.
+   *
+   * `deriveWatchTags()` di frontend harus mengulang persis
+   * `deriveTags()` backend (`backend/src/services/projectMonitor/signals.ts`).
+   * Nilai di bawah diambil dari keluaran backend — kalau backend berubah,
+   * tabel ini harus ikut diperbarui (dan failing test ini yang
+   * memberi tahu).
+   */
+  const PARITAS: Array<[string, string[]]> = [
+    ["bangun rumah", ["bangunrumah", "bangun", "rumah"]],
+    ["renovasi kamar", ["renovasikamar", "renovasi", "kamar"]],
+    ["Renovasi & Gambar!", ["renovasigambar", "renovasi", "gambar"]],
+    ["di rumah", ["dirumah", "rumah"]],
+    ["#bangunrumah", ["bangunrumah"]],
+    ["bangun rumah 2 lantai", ["bangunrumah2lantai", "bangun", "rumah", "lantai"]],
+  ];
+
+  for (const [keyword, diharapkan] of PARITAS) {
+    it(`mengulang keluaran backend untuk "${keyword}"`, () => {
+      expect(deriveWatchTags(keyword)).toEqual(diharapkan);
+    });
+  }
 });
 
 describe("buildWatchPayload", () => {
