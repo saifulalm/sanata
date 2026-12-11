@@ -36,39 +36,16 @@
  */
 
 import {
-  fetchPublicPostDetail,
   fetchPublicPostLinks,
   fetchPublicProfile,
 } from "@/services/socialPublicFallback.service";
 import { normalizeHandle } from "@/services/projectMonitor/signals";
 import { awaitHostGate } from "@/services/projectMonitor/discovery/hostThrottle";
+import {
+  getMetaSessionFactory,
+  type MetaSession,
+} from "@/services/projectMonitor/discovery/metaSession";
 import type { RawDiscoveryItem } from "@/services/projectMonitor/types";
-import { assertSafeUrl } from "@/utils/ssrf";
-import { logger } from "@/lib/logger";
-
-/** User-Agent browser yang dipakai Puppeteer. */
-const BROWSER_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
-
-/** Batas waktu render halaman post. */
-const RENDER_TIMEOUT_MS = 45000;
-
-/** Jeda sebelum halaman dibaca (memallows meta tag & konten ter-render). */
-const RENDER_DELAY_MS = 6000;
-
-/** Tipe browser minimal yang dipakai modul ini. */
-type PuppeteerPage = {
-  setUserAgent: (ua: string) => Promise<void>;
-  setViewport: (opts: { width: number; height: number }) => Promise<void>;
-  goto: (url: string, opts: { waitUntil: string; timeout: number }) => Promise<unknown>;
-  evaluate: <T>(fn: ((arg: never) => T) | string, arg?: unknown) => Promise<T>;
-  close: () => Promise<void>;
-};
-
-type PuppeteerBrowser = {
-  newPage: () => Promise<PuppeteerPage>;
-  close: () => Promise<void>;
-};
 
 /**
  * Handle yang sah: diawali huruf, lalu huruf/angka/titik/garis bawah.
@@ -363,91 +340,16 @@ export function parseInstagramCommentBlocks(
 }
 
 /**
- * Pembaca teks halaman post Instagram.
- *
- * Dipisah dari fungsi utama supaya bisa diganti di test (tanpa
- * menyentuh jaringan).
- */
-type PageTextReader = (url: string) => Promise<string | null>;
-
-let pageTextReader: PageTextReader = readInstagramPageText;
-
-/**
- * Mengganti pembaca teks halaman (dipakai test).
- *
- * Hanya untuk keperluan test — production memakai pembaca sungguhan
- * yang berbasis Puppeteer.
- */
-export function setInstagramPageTextReader(reader: PageTextReader): void {
-  pageTextReader = reader;
-}
-
-/**
- * Memuat `puppeteer` secara lazy (tidak di-load saat boot API).
- *
- * Pola ini sama dengan `loadPuppeteer` di
- * `socialPublicFallback.service.ts` — jangan `require("puppeteer")` di
- * level modul supaya proses API tak perlu Chromium saat start.
- */
-function loadPuppeteer(): { launch: (opts: Record<string, unknown>) => Promise<PuppeteerBrowser> } {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const mod = require("puppeteer");
-  return mod as { launch: (opts: Record<string, unknown>) => Promise<PuppeteerBrowser> };
-}
-
-/**
- * Membaca `innerText` halaman post Instagram (memuat komentar).
- *
- * Komentar IG tidak ada di `PublicPostDetail` dan selector `li` kosong.
- */
-async function readInstagramPageText(url: string): Promise<string | null> {
-  await assertSafeUrl(url);
-
-  // Gerbang jeda per host Meta (≥20 detik).
-  await awaitHostGate(url);
-
-  const { launch } = loadPuppeteer();
-  const browser = await launch({
-    headless: "shell",
-    args: ["--no-sandbox", "--disable-dev-shm-usage"],
-  });
-
-  try {
-    const page = await browser.newPage();
-    await page.setUserAgent(BROWSER_USER_AGENT);
-    await page.setViewport({ width: 1280, height: 1200 });
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: RENDER_TIMEOUT_MS });
-    await new Promise((resolve) => setTimeout(resolve, RENDER_DELAY_MS));
-
-    // Scroll agar komentar di bawah fold ikut termuat.
-    //
-    // Skrip browser ditulis sebagai STRING murni, bukan arrow function:
-    // tsx/esbuild menyisipkan helper `__name` ke arrow function yang
-    // tidak tersedia di konteks browser (ReferenceError).
-    await page.evaluate(
-      `(async () => { for (var i = 0; i < 5; i++) { globalThis.scrollBy(0, globalThis.innerHeight*0.9); await new Promise(function(r){setTimeout(r,1300);}); } })()`
-    );
-
-    return (await page.evaluate(
-      `(() => { var b = globalThis.document.body; return b && b.innerText ? b.innerText : ''; })()`
-    )) as string;
-  } catch (error) {
-    logger.warn(
-      `Gagal membaca teks halaman post ${url}: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
-    return null;
-  } finally {
-    await browser.close().catch(() => undefined);
-  }
-}
-
-/**
  * Menemukan orang yang sedang membangun lewat Instagram.
  *
  * Hanya handle yang diketahui — IG tak punya discovery tag yang berguna.
  * Bio profil adalah sumber kontak utama (bukan caption).
+ *
+ * Sesi browser dipakai satu kali per batch: satu browser untuk seluruh
+ * post yang dibaca, dan satu pemuatan halaman per post (caption + komentar
+ * diambil sekaligus). `fetchPublicProfile` & `fetchPublicPostLinks` tetap
+ * memakai `socialPublicFallback.service` — keduanya dibaca sekali per
+ * handle, bukan per post.
  */
 export async function discoverInstagram(input: {
   handles: string[];
@@ -464,100 +366,126 @@ export async function discoverInstagram(input: {
   const seenUrls = new Set<string>();
   const seenPostIds = new Set<string>();
 
-  for (const rawHandle of input.handles) {
-    const handle = normalizeHandle(rawHandle);
-    if (!handle) continue;
+  // Satu browser per batch — bukan satu browser per post.
+  //
+  // Disimpan dalam objek supaya TypeScript tak menyimpulkan nilainya tetap
+  // `null` di blok `finally` (penyempitan dari closure tak dilacak).
+  const state: { session: MetaSession | null } = { session: null };
 
-    const profileUrl = `https://www.instagram.com/${handle}/`;
+  /** Membuka sesi browser bila belum ada (hanya sekali per batch). */
+  const ambilSesi = async (): Promise<MetaSession> => {
+    if (!state.session) state.session = await getMetaSessionFactory()();
+    return state.session;
+  };
 
-    let profile: Awaited<ReturnType<typeof fetchPublicProfile>> | null = null;
-    try {
-      // Gerbang jeda per host Meta (≥20 detik).
-      await awaitHostGate(profileUrl);
-      profile = await fetchPublicProfile(profileUrl, handle);
-    } catch (error) {
-      errors.push(
-        `${handle}: ${error instanceof Error ? error.message : "gagal mengambil profil"}`
-      );
-      continue;
-    }
-    if (!profile || profile.notFound) continue;
+  try {
+    for (const rawHandle of input.handles) {
+      const handle = normalizeHandle(rawHandle);
+      if (!handle) continue;
 
-    // Bio — sumber kontak utama.
-    //
-    // `fetchPublicProfile` mengembalikan `meta[name="description"]` apa
-    // adanya (statistik + bio dalam tanda kutip). `parseInstagramBio`
-    // mengambil bagian dalam tanda kutip — bio asli tanpa statistik.
-    const bio = parseInstagramBio(profile.bio) ?? profile.bio;
+      const profileUrl = `https://www.instagram.com/${handle}/`;
 
-    if (bio) {
-      bios.push({ handle, bio, profileUrl });
-
-      // Bio juga bisa jadi bukti "sedang membangun" (mis. "Kontraktor
-      // bangun rumah Klaten").
-      items.push({
-        platform: "INSTAGRAM",
-        username: handle,
-        displayName: profile.displayName ?? null,
-        profileUrl,
-        evidenceText: bio,
-        evidenceChannel: "BIO",
-        evidenceUrl: profileUrl,
-        publishedAt: null,
-        bioText: bio,
-        externalUrl: null,
-      });
-    }
-
-    // Komentar pada post — sumber lead terkaya.
-    if (input.maxComments > 0) {
-      let links: Array<{ externalId: string; url: string }> = [];
+      let profile: Awaited<ReturnType<typeof fetchPublicProfile>> | null = null;
       try {
-        links = await fetchPublicPostLinks(profileUrl);
+        // Gerbang jeda per host Meta (≥20 detik).
+        await awaitHostGate(profileUrl);
+        profile = await fetchPublicProfile(profileUrl, handle);
       } catch (error) {
         errors.push(
-          `${handle}: ${error instanceof Error ? error.message : "gagal mengambil tautan post"}`
+          `${handle}: ${error instanceof Error ? error.message : "gagal mengambil profil"}`
         );
+        continue;
+      }
+      if (!profile || profile.notFound) continue;
+
+      // Bio — sumber kontak utama.
+      //
+      // `fetchPublicProfile` mengembalikan `meta[name="description"]` apa
+      // adanya (statistik + bio dalam tanda kutip). `parseInstagramBio`
+      // mengambil bagian dalam tanda kutip — bio asli tanpa statistik.
+      const bio = parseInstagramBio(profile.bio) ?? profile.bio;
+
+      if (bio) {
+        bios.push({ handle, bio, profileUrl });
+
+        // Bio juga bisa jadi bukti "sedang membangun" (mis. "Kontraktor
+        // bangun rumah Klaten").
+        items.push({
+          platform: "INSTAGRAM",
+          username: handle,
+          displayName: profile.displayName ?? null,
+          profileUrl,
+          evidenceText: bio,
+          evidenceChannel: "BIO",
+          evidenceUrl: profileUrl,
+          publishedAt: null,
+          bioText: bio,
+          externalUrl: null,
+        });
       }
 
-      for (const link of links.slice(0, input.limit)) {
-        if (seenUrls.has(link.url)) continue;
-        seenUrls.add(link.url);
-        // Shortcode sama untuk semua bentuk URL post — dedupe agar
-        // evidence tak dobel.
-        if (seenPostIds.has(link.externalId)) continue;
-        seenPostIds.add(link.externalId);
-
-        let detail: Awaited<ReturnType<typeof fetchPublicPostDetail>> | null = null;
+      // Komentar pada post — sumber lead terkaya.
+      if (input.maxComments > 0) {
+        let links: Array<{ externalId: string; url: string }> = [];
         try {
-          detail = await fetchPublicPostDetail(link.url);
-        } catch {
-          continue;
+          links = await fetchPublicPostLinks(profileUrl);
+        } catch (error) {
+          errors.push(
+            `${handle}: ${error instanceof Error ? error.message : "gagal mengambil tautan post"}`
+          );
         }
-        if (!detail || detail.notFound) continue;
 
-        const pageText = await pageTextReader(link.url);
-        if (!pageText) continue;
+        for (const link of links.slice(0, input.limit)) {
+          if (seenUrls.has(link.url)) continue;
+          seenUrls.add(link.url);
+          // Shortcode sama untuk semua bentuk URL post — dedupe agar
+          // evidence tak dobel.
+          if (seenPostIds.has(link.externalId)) continue;
+          seenPostIds.add(link.externalId);
 
-        for (const block of parseInstagramCommentBlocks(pageText, {
-          captionText: detail.caption,
-        }).slice(0, input.maxComments)) {
-          const commentHandle = normalizeHandle(block.username);
-          if (!commentHandle || commentHandle === handle) continue;
+          // SATU pemuatan halaman: caption (meta tag) + komentar (teks
+          // halaman) diambil bersamaan.
+          let read: Awaited<ReturnType<MetaSession["readPost"]>> = null;
+          try {
+            read = await (await ambilSesi()).readPost(link.url);
+          } catch (error) {
+            errors.push(
+              `${link.url}: ${
+                error instanceof Error ? error.message : "gagal membaca halaman post"
+              }`
+            );
+            continue;
+          }
+          if (!read || read.notFound) continue;
 
-          items.push({
-            platform: "INSTAGRAM",
-            username: commentHandle,
-            displayName: null,
-            profileUrl: `https://www.instagram.com/${commentHandle}/`,
-            evidenceText: block.text,
-            evidenceChannel: "COMMENT",
-            evidenceUrl: link.url,
-            publishedAt: detail.postedAt,
-          });
+          // Caption dipakai sebagai konteks parsing komentar — di IG,
+          // caption & komentar punya bentuk identik (handle + waktu +
+          // teks), jadi tanpa caption penulis post ikut jadi "pengomentator".
+          for (const block of parseInstagramCommentBlocks(read.pageText, {
+            captionText: read.caption,
+          }).slice(0, input.maxComments)) {
+            const commentHandle = normalizeHandle(block.username);
+            if (!commentHandle || commentHandle === handle) continue;
+
+            items.push({
+              platform: "INSTAGRAM",
+              username: commentHandle,
+              displayName: null,
+              profileUrl: `https://www.instagram.com/${commentHandle}/`,
+              evidenceText: block.text,
+              evidenceChannel: "COMMENT",
+              evidenceUrl: link.url,
+              publishedAt: read.postedAt,
+            });
+          }
         }
       }
     }
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : "Gagal menjalankan discovery Instagram.");
+  } finally {
+    // Browser WAJIB ditutup — kalau tidak, proses Chromium menumpuk.
+    await state.session?.close().catch(() => undefined);
   }
 
   return {

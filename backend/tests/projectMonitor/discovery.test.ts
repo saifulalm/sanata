@@ -22,21 +22,46 @@ vi.mock("@/services/socialPublicFallback.service", () => ({
 }));
 
 import {
-  fetchPublicPostDetail,
   fetchPublicPostLinks,
   fetchPublicProfile,
 } from "@/services/socialPublicFallback.service";
 import {
   discoverThreads,
   parseThreadsCommentBlocks,
-  setThreadsPageTextReader,
 } from "@/services/projectMonitor/discovery/threads";
 import {
   discoverInstagram,
   parseInstagramBio,
   parseInstagramCommentBlocks,
-  setInstagramPageTextReader,
 } from "@/services/projectMonitor/discovery/instagram";
+import {
+  setMetaSessionFactory,
+  type MetaSession,
+} from "@/services/projectMonitor/discovery/metaSession";
+
+/**
+ * Sesi palsu untuk test — meniru `MetaSession` tanpa menyentuh jaringan.
+ *
+ * Ini adalah SEAM BARU (pengganti `setThreadsPageTextReader` /
+ * `setInstagramPageTextReader`): caption DAN komentar datang dari satu
+ * pemuatan halaman, jadi test menyuntik satu objek baca-post.
+ */
+function buatSesiPalsu(
+  baca: (url: string) => Promise<{
+    caption: string | null;
+    authorName: string | null;
+    authorHandle: string | null;
+    postedAt: Date | null;
+    mediaUrl: string | null;
+    pageText: string;
+    notFound: boolean;
+  } | null>
+): () => Promise<MetaSession> {
+  return async () => ({
+    readPost: baca,
+    close: async () => undefined,
+  });
+}
 
 /**
  * Fixture diambil dari probe nyata terhadap
@@ -703,24 +728,24 @@ describe("parseThreadsCommentBlocks", () => {
 describe("discoverThreads", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Default: sesi palsu yang membaca caption & komentar sekaligus.
+    setMetaSessionFactory(
+      buatSesiPalsu(async () => ({
+        caption: "Budget bangun rumah sekitar 350 juta",
+        authorName: "Sarif Hidayat",
+        authorHandle: "@sarhid17",
+        postedAt: new Date("2026-11-26T03:50:29.000Z"),
+        mediaUrl: null,
+        pageText: "",
+        notFound: false,
+      }))
+    );
   });
 
   it(" mengubah post menjadi RawDiscoveryItem dengan author ternormalisasi", async () => {
     vi.mocked(fetchPublicPostLinks).mockResolvedValue([
       { externalId: "DgMLempEiaq", url: "https://www.threads.net/@sarhid17/post/DgMLempEiaq" },
     ]);
-    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
-      caption: "Budget bangun rumah sekitar 350 juta",
-      authorHandle: "@sarhid17",
-      authorName: "Sarif Hidayat",
-      postedAt: new Date("2026-11-26T03:50:29.000Z"),
-      likeCount: 29,
-      commentCount: 2,
-      mediaUrl: null,
-      thumbnailUrl: null,
-      title: null,
-      notFound: false,
-    });
 
     const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 0 });
     expect(hasil.items.length).toBeGreaterThan(0);
@@ -732,18 +757,17 @@ describe("discoverThreads", () => {
     vi.mocked(fetchPublicPostLinks).mockResolvedValue([
       { externalId: "x", url: "https://www.threads.net/@a/post/x" },
     ]);
-    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
-      caption: null,
-      authorHandle: null,
-      authorName: null,
-      postedAt: null,
-      likeCount: null,
-      commentCount: null,
-      mediaUrl: null,
-      thumbnailUrl: null,
-      title: null,
-      notFound: true,
-    });
+    setMetaSessionFactory(
+      buatSesiPalsu(async () => ({
+        caption: null,
+        authorName: null,
+        authorHandle: null,
+        postedAt: null,
+        mediaUrl: null,
+        pageText: "",
+        notFound: true,
+      }))
+    );
 
     const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 0 });
     expect(hasil.items).toHaveLength(0);
@@ -760,22 +784,20 @@ describe("discoverThreads", () => {
   // — kanal bukti paling bernilai — tak pernah dijalankan sama sekali.
 
   it(" menghasilkan item COMMENT dari komentar post", async () => {
-    setThreadsPageTextReader(async () => BLOCK_TENGAH);
+    setMetaSessionFactory(
+      buatSesiPalsu(async () => ({
+        caption: "Budget bangun rumah sekitar 350 juta",
+        authorName: "Sarif Hidayat",
+        authorHandle: "@sarhid17",
+        postedAt: new Date("2026-11-26T03:50:29.000Z"),
+        mediaUrl: null,
+        pageText: BLOCK_TENGAH,
+        notFound: false,
+      }))
+    );
     vi.mocked(fetchPublicPostLinks).mockResolvedValue([
       { externalId: "DgMLempEiaq", url: "https://www.threads.net/@sarhid17/post/DgMLempEiaq" },
     ]);
-    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
-      caption: "Budget bangun rumah sekitar 350 juta",
-      authorHandle: "@sarhid17",
-      authorName: "Sarif Hidayat",
-      postedAt: new Date("2026-11-26T03:50:29.000Z"),
-      likeCount: 29,
-      commentCount: 2,
-      mediaUrl: null,
-      thumbnailUrl: null,
-      title: null,
-      notFound: false,
-    });
 
     const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 10 });
 
@@ -792,34 +814,66 @@ describe("discoverThreads", () => {
     // Halaman pertama gagal (DNS blip / host tak diizinkan), halaman
     // kedua sehat. Run TIDAK boleh gagal total — item POST tetap terpakai.
     let panggilan = 0;
-    setThreadsPageTextReader(async () => {
-      panggilan += 1;
-      if (panggilan === 1) throw new Error("gagal baca halaman");
-      return BLOCK_TENGAH;
-    });
+    setMetaSessionFactory(
+      buatSesiPalsu(async () => {
+        panggilan += 1;
+        if (panggilan === 1) throw new Error("gagal baca halaman");
+        return {
+          caption: "Budget bangun rumah sekitar 350 juta",
+          authorName: "Sarif Hidayat",
+          authorHandle: "@sarhid17",
+          postedAt: new Date("2026-11-26T03:50:29.000Z"),
+          mediaUrl: null,
+          pageText: BLOCK_TENGAH,
+          notFound: false,
+        };
+      })
+    );
 
     vi.mocked(fetchPublicPostLinks).mockResolvedValue([
       { externalId: "post1", url: "https://www.threads.net/@a/post/post1" },
       { externalId: "post2", url: "https://www.threads.net/@b/post/post2" },
     ]);
-    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
-      caption: "Budget bangun rumah sekitar 350 juta",
-      authorHandle: "@sarhid17",
-      authorName: "Sarif Hidayat",
-      postedAt: new Date("2026-11-26T03:50:29.000Z"),
-      likeCount: 29,
-      commentCount: 2,
-      mediaUrl: null,
-      thumbnailUrl: null,
-      title: null,
-      notFound: false,
-    });
 
     const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 10 });
 
     // Gagal baca tak boleh melempar — hasil tetap dikembalikan.
     expect(hasil.items.length).toBeGreaterThan(0);
     expect(hasil.error).toContain("gagal baca halaman");
+  });
+
+  it(" memakai SATU sesi browser untuk banyak post", async () => {
+    // Ini regresi inti Task 4: sebelumnya tiap post dibaca DUA kali dan
+    // tiap pembacaan me-launch browser BARU. Sekarang satu browser per
+    // batch dan satu pemuatan halaman per post.
+    let jumlahSesi = 0;
+    setMetaSessionFactory(async () => {
+      jumlahSesi += 1;
+      return {
+        readPost: async () => ({
+          caption: "Budget bangun rumah sekitar 350 juta",
+          authorName: "Sarif Hidayat",
+          authorHandle: "@sarhid17",
+          postedAt: new Date("2026-11-26T03:50:29.000Z"),
+          mediaUrl: null,
+          pageText: BLOCK_TENGAH,
+          notFound: false,
+        }),
+        close: async () => undefined,
+      };
+    });
+
+    vi.mocked(fetchPublicPostLinks).mockResolvedValue([
+      { externalId: "post1", url: "https://www.threads.net/@a/post/post1" },
+      { externalId: "post2", url: "https://www.threads.net/@b/post/post2" },
+      { externalId: "post3", url: "https://www.threads.net/@c/post/post3" },
+    ]);
+
+    const hasil = await discoverThreads({ tags: ["bangunrumah"], limit: 5, maxComments: 10 });
+
+    expect(jumlahSesi).toBe(1);
+    // Satu item POST per post yang dibaca (3 shortcode berbeda).
+    expect(hasil.items.filter((item) => item.evidenceChannel === "POST")).toHaveLength(3);
   });
 });
 
@@ -1065,7 +1119,18 @@ describe("parseInstagramCommentBlocks", () => {
 describe("discoverInstagram", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    setInstagramPageTextReader(async () => IG_TEXT);
+    // Default: sesi palsu yang membaca caption & komentar sekaligus.
+    setMetaSessionFactory(
+      buatSesiPalsu(async () => ({
+        caption: "Nih udah di spill budget pembangunan",
+        authorName: null,
+        authorHandle: null,
+        postedAt: new Date("2025-10-10T00:00:00.000Z"),
+        mediaUrl: null,
+        pageText: IG_TEXT,
+        notFound: false,
+      }))
+    );
   });
 
   it(" menghasilkan item BIO dari bio profil", async () => {
@@ -1112,18 +1177,6 @@ describe("discoverInstagram", () => {
     vi.mocked(fetchPublicPostLinks).mockResolvedValue([
       { externalId: "DPn9HnzCTRq", url: "https://www.instagram.com/reel/DPn9HnzCTRq/" },
     ]);
-    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
-      caption: "Nih udah di spill budget pembangunan",
-      mediaUrl: null,
-      thumbnailUrl: null,
-      likeCount: 19000,
-      commentCount: 169,
-      postedAt: new Date("2025-10-10T00:00:00.000Z"),
-      authorHandle: null,
-      authorName: null,
-      title: "Instagram",
-      notFound: false,
-    });
 
     const hasil = await discoverInstagram({
       handles: ["abadirizki"],
@@ -1156,19 +1209,17 @@ describe("discoverInstagram", () => {
         url: "https://www.instagram.com/tetanggaonlinekamu/p/DgXI_SYknyz/",
       },
     ]);
-    vi.mocked(fetchPublicPostDetail).mockResolvedValue({
-      caption: CAPTION_LAYOUT_NYATA,
-      mediaUrl: null,
-      thumbnailUrl: null,
-      likeCount: null,
-      commentCount: null,
-      postedAt: new Date("2026-11-30T00:00:00.000Z"),
-      authorHandle: null,
-      authorName: null,
-      title: "Instagram",
-      notFound: false,
-    });
-    setInstagramPageTextReader(async () => IG_TEKS_LAYOUT_NYATA);
+    setMetaSessionFactory(
+      buatSesiPalsu(async () => ({
+        caption: CAPTION_LAYOUT_NYATA,
+        authorName: null,
+        authorHandle: null,
+        postedAt: new Date("2026-11-30T00:00:00.000Z"),
+        mediaUrl: null,
+        pageText: IG_TEKS_LAYOUT_NYATA,
+        notFound: false,
+      }))
+    );
 
     const hasil = await discoverInstagram({
       handles: ["tetanggaonlinekamu"],
@@ -1221,5 +1272,52 @@ describe("discoverInstagram", () => {
 
     expect(hasil.error).toContain("timeout profil");
     expect(hasil.items).toHaveLength(0);
+  });
+
+  it(" memakai SATU sesi browser untuk banyak post", async () => {
+    // Regresi inti Task 4: satu browser per batch, bukan satu browser
+    // per pembacaan post.
+    let jumlahSesi = 0;
+    setMetaSessionFactory(async () => {
+      jumlahSesi += 1;
+      return {
+        readPost: async () => ({
+          caption: "Nih udah di spill budget pembangunan",
+          authorName: null,
+          authorHandle: null,
+          postedAt: new Date("2025-10-10T00:00:00.000Z"),
+          mediaUrl: null,
+          pageText: IG_TEXT,
+          notFound: false,
+        }),
+        close: async () => undefined,
+      };
+    });
+
+    vi.mocked(fetchPublicProfile).mockResolvedValue({
+      username: "abadirizki",
+      displayName: "Rizki Abadi",
+      avatarUrl: null,
+      followers: 163000,
+      following: 2011,
+      postCount: 1110,
+      bio: META_DESCRIPTION,
+      url: "https://www.instagram.com/abadirizki/",
+      notFound: false,
+    });
+    vi.mocked(fetchPublicPostLinks).mockResolvedValue([
+      { externalId: "DPn9HnzCTRq", url: "https://www.instagram.com/reel/DPn9HnzCTRq/" },
+      { externalId: "DPn9HnzCTRr", url: "https://www.instagram.com/reel/DPn9HnzCTRr/" },
+    ]);
+
+    const hasil = await discoverInstagram({
+      handles: ["abadirizki"],
+      limit: 3,
+      maxComments: 5,
+    });
+
+    expect(jumlahSesi).toBe(1);
+    // Dua post terbaca → dua blok komentar dari handle yang berbeda.
+    expect(hasil.items.filter((item) => item.evidenceChannel === "COMMENT").length).toBeGreaterThan(0);
   });
 });

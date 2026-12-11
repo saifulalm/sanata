@@ -13,19 +13,14 @@
  * bukan endpoint internal Meta. Lihat spec §1 "Kendala hukum".
  */
 
-import { fetchPublicPostDetail, fetchPublicPostLinks } from "@/services/socialPublicFallback.service";
+import { fetchPublicPostLinks } from "@/services/socialPublicFallback.service";
 import { normalizeHandle } from "@/services/projectMonitor/signals";
 import { awaitHostGate } from "@/services/projectMonitor/discovery/hostThrottle";
+import {
+  getMetaSessionFactory,
+  type MetaSession,
+} from "@/services/projectMonitor/discovery/metaSession";
 import type { RawDiscoveryItem } from "@/services/projectMonitor/types";
-import { assertSafeUrl } from "@/utils/ssrf";
-import { logger } from "@/lib/logger";
-
-/** User-Agent browser yang dipakai Puppeteer. */
-const BROWSER_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
-
-/** Batas waktu render halaman post. */
-const RENDER_TIMEOUT_MS = 45000;
 
 /** Satu blok komentar hasil parse `innerText`. */
 export interface ThreadsCommentBlock {
@@ -218,33 +213,6 @@ const POLA_PENGHITUNG = /^\d{1,5}(?:[.,]\d+)?\s*[KMB]?$/i;
 /** Baris jumlah tayangan post ("1.8K views"). */
 const POLA_VIEWS = /^\d+(?:[.,]\d+)?\s*[KMB]?\s+views$/i;
 
-/** Tipe browser minimal yang dipakai modul ini. */
-type PuppeteerPage = {
-  setUserAgent: (ua: string) => Promise<void>;
-  setViewport: (opts: { width: number; height: number }) => Promise<void>;
-  goto: (url: string, opts: { waitUntil: string; timeout: number }) => Promise<unknown>;
-  evaluate: <T>(fn: ((arg: never) => T) | string, arg?: unknown) => Promise<T>;
-  close: () => Promise<void>;
-};
-
-type PuppeteerBrowser = {
-  newPage: () => Promise<PuppeteerPage>;
-  close: () => Promise<void>;
-};
-
-/**
- * Memuat `puppeteer` secara lazy (tidak di-load saat boot API).
- *
- * Pola ini sama dengan `loadPuppeteer` di
- * `socialPublicFallback.service.ts` — jangan `require("puppeteer")` di
- * level modul supaya proses API tak perlu Chromium saat start.
- */
-function loadPuppeteer(): { launch: (opts: Record<string, unknown>) => Promise<PuppeteerBrowser> } {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const mod = require("puppeteer");
-  return mod as { launch: (opts: Record<string, unknown>) => Promise<PuppeteerBrowser> };
-}
-
 /**
  * Parse blok komentar dari `innerText` halaman post Threads.
  *
@@ -287,7 +255,7 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
 
   // Post BLOKIRAN (bukan komentar) ditandai baris "<X> views" — handle
   // sesudahnya adalah penulis post, yang caption-nya sudah diambil
-  // lewat `fetchPublicPostDetail`. Blok itu harus dilewati, kalau tidak
+  // lewat `session.readPost`. Blok itu harus dilewati, kalau tidak
   // caption akan terduplikasi sebagai komentar "@penulis".
   //
   // Halaman Threads memuat LEBIH dari satu blok post (mis. "Related
@@ -389,86 +357,13 @@ export function parseThreadsCommentBlocks(text: string): ThreadsCommentBlock[] {
 }
 
 /**
- * Membaca teks mentah halaman post Threads (termasuk komentar).
+ * Sesi browser dipakai BERTAHUN-batch: satu browser untuk seluruh post
+ * yang dibaca, dan satu pemuatan halaman per post (caption + komentar
+ * diambil sekaligus). Sebelumnya tiap post dibaca dua kali dan tiap
+ * pembacaan me-launch browser baru.
  *
- * `fetchPublicPostDetail` hanya mengembalikan caption — komentar tak
- * ada di sana. Komentator adalah sumber lead terkaya, jadi teks halaman
- * penuh harus dibaca terpisah.
- */
-async function readThreadsPageText(url: string): Promise<string | null> {
-  const { launch } = loadPuppeteer();
-  let browser: PuppeteerBrowser | null = null;
-
-  try {
-    // Guard SSRF DI DALAM try — kalau guard melempar, error-nya
-    // tertangani di catch dan tidak naik ke caller.
-    await assertSafeUrl(url);
-
-    // Gerbang jeda per host Meta (≥20 detik).
-    await awaitHostGate(url);
-
-    browser = await launch({
-      headless: "shell",
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
-    });
-
-    const page = await browser.newPage();
-    await page.setUserAgent(BROWSER_USER_AGENT);
-    await page.setViewport({ width: 1280, height: 1100 });
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: RENDER_TIMEOUT_MS });
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-
-    // Scroll agar komentar di bawah fold ikut termuat.
-    //
-    // Skrip browser ditulis sebagai STRING murni, bukan arrow function:
-    // tsx/esbuild menyisipkan helper `__name` ke arrow function yang
-    // tidak tersedia di konteks browser (ReferenceError).
-    await page.evaluate(
-      `(async () => { for (var i = 0; i < 4; i++) { globalThis.scrollBy(0, globalThis.innerHeight); await new Promise(function(r){setTimeout(r,1200);}); } })()`
-    );
-
-    return (await page.evaluate(
-      `(() => { var b = globalThis.document.body; return b && b.innerText ? b.innerText : ''; })()`
-    )) as string;
-  } catch (error) {
-    logger.warn(
-      `Gagal membaca teks halaman post ${url}: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
-    return null;
-  } finally {
-    // Browser bisa null kalau `launch` sendiri yang gagal.
-    await browser?.close().catch(() => undefined);
-  }
-}
-
-/**
- * Pembaca teks halaman post.
- *
- * Dipisah dari fungsi utama supaya bisa diganti di test (tanpa
- * menyentuh jaringan) — pola yang sama dipakai modul Instagram.
- */
-type PageTextReader = (url: string) => Promise<string | null>;
-
-let pageTextReader: PageTextReader = readThreadsPageText;
-
-/**
- * Mengganti pembaca teks halaman (dipakai test).
- *
- * Hanya untuk keperluan test — production memakai pembaca sungguhan
- * yang berbasis Puppeteer.
- */
-export function setThreadsPageTextReader(reader: PageTextReader): void {
-  pageTextReader = reader;
-}
-
-/**
- * Menemukan orang yang sedang membangun lewat Threads.
- *
- * Dua jalur: tag (`/tag/<tag>`) dan pencarian (`/search?q=<tag>`).
- * Keduanya halaman publik. Kegagalan satu jalur **tidak** menggagalkan
- * yang lain — hasilnya digabung, dan error dicatat di `error`.
+ * Sesi dibuat SAAT PERLU (lazily) — kalau tidak ada post yang perlu
+ * dibaca, tak ada Chromium yang dinyalakan sama sekali.
  */
 export async function discoverThreads(input: {
   tags: string[];
@@ -480,79 +375,86 @@ export async function discoverThreads(input: {
   const seenPostIds = new Set<string>();
   const errors: string[] = [];
 
-  for (const tag of input.tags) {
-    const urls = [
-      `https://www.threads.net/tag/${encodeURIComponent(tag)}`,
-      `https://www.threads.net/search?q=${encodeURIComponent(tag)}`,
-    ];
+  // Satu browser per batch — bukan satu browser per post.
+  //
+  // Disimpan dalam objek supaya TypeScript tak menyimpulkan nilainya tetap
+  // `null` di blok `finally` (penyempitan dari closure tak dilacak).
+  const state: { session: MetaSession | null } = { session: null };
 
-    for (const listUrl of urls) {
-      let links: Array<{ externalId: string; url: string }> = [];
-      try {
-        // Gerbang jeda per host Meta (≥20 detik) — berlaku juga untuk
-        // pemanggilan manual dari panel.
-        await awaitHostGate(listUrl);
-        links = await fetchPublicPostLinks(listUrl);
-      } catch (error) {
-        errors.push(
-          `${listUrl}: ${error instanceof Error ? error.message : "gagal mengambil daftar post"}`
-        );
-        continue;
-      }
+  /** Membuka sesi browser bila belum ada (hanya sekali per batch). */
+  const ambilSesi = async (): Promise<MetaSession> => {
+    if (!state.session) state.session = await getMetaSessionFactory()();
+    return state.session;
+  };
 
-      for (const link of links.slice(0, input.limit)) {
-        if (seenUrls.has(link.url)) continue;
-        seenUrls.add(link.url);
+  try {
+    for (const tag of input.tags) {
+      const urls = [
+        `https://www.threads.net/tag/${encodeURIComponent(tag)}`,
+        `https://www.threads.net/search?q=${encodeURIComponent(tag)}`,
+      ];
 
-        // Satu post bisa muncul berkali-kali: lewat `/post/<id>` DAN
-        // `/post/<id>/media`, dan lewat beberapa tag yang tumpang tindih.
-        // `externalId` (shortcode) sama untuk semua bentuk itu, jadi
-        // cukup dedupe berdasarkan shortcode agar evidence tak dobel.
-        if (seenPostIds.has(link.externalId)) continue;
-        seenPostIds.add(link.externalId);
-
-        let detail: Awaited<ReturnType<typeof fetchPublicPostDetail>> | null = null;
+      for (const listUrl of urls) {
+        let links: Array<{ externalId: string; url: string }> = [];
         try {
-          detail = await fetchPublicPostDetail(link.url);
-        } catch {
+          // Gerbang jeda per host Meta (≥20 detik) — berlaku juga untuk
+          // pemanggilan manual dari panel.
+          await awaitHostGate(listUrl);
+          links = await fetchPublicPostLinks(listUrl);
+        } catch (error) {
+          errors.push(
+            `${listUrl}: ${error instanceof Error ? error.message : "gagal mengambil daftar post"}`
+          );
           continue;
         }
-        if (!detail || detail.notFound || !detail.caption) continue;
 
-        const author = normalizeHandle(detail.authorHandle);
-        if (!author) continue;
+        for (const link of links.slice(0, input.limit)) {
+          if (seenUrls.has(link.url)) continue;
+          seenUrls.add(link.url);
 
-        // Penulis post — kanal bukti "POST".
-        items.push({
-          platform: "THREADS",
-          username: author,
-          displayName: detail.authorName ?? null,
-          profileUrl: `https://www.threads.net/@${author}`,
-          evidenceText: detail.caption,
-          evidenceChannel: "POST",
-          evidenceUrl: link.url,
-          publishedAt: detail.postedAt,
-        });
+          // Satu post bisa muncul berkali-kali: lewat `/post/<id>` DAN
+          // `/post/<id>/media`, dan lewat beberapa tag yang tumpang tindih.
+          // `externalId` (shortcode) sama untuk semua bentuk itu, jadi
+          // cukup dedupe berdasarkan shortcode agar evidence tak dobel.
+          if (seenPostIds.has(link.externalId)) continue;
+          seenPostIds.add(link.externalId);
 
-        // Komentar — kanal bukti "COMMENT". Komentar adalah sumber lead
-        // terkaya (orang yang nanya di kolom komentar).
-        if (input.maxComments > 0) {
-          // Fail-soft per post: satu halaman yang gagal dibaca (DNS
-          // blip, host tak diizinkan) TIDAK boleh membuang seluruh
-          // hasil run — item dari post lain tetap terpakai.
-          let commentText: string | null = null;
+          // SATU pemuatan halaman: caption (meta tag) + komentar (teks
+          // halaman) diambil bersamaan. Sebelumnya dua pemuatan per post —
+          // ini memotong jumlah request ke Meta 50%.
+          let read: Awaited<ReturnType<MetaSession["readPost"]>> = null;
           try {
-            commentText = await pageTextReader(link.url);
+            read = await (await ambilSesi()).readPost(link.url);
           } catch (error) {
             errors.push(
               `${link.url}: ${
                 error instanceof Error ? error.message : "gagal membaca halaman post"
               }`
             );
+            continue;
           }
 
-          if (commentText) {
-            for (const block of parseThreadsCommentBlocks(commentText).slice(
+          if (!read || read.notFound || !read.caption) continue;
+
+          const author = normalizeHandle(read.authorHandle);
+          if (!author) continue;
+
+          // Penulis post — kanal bukti "POST".
+          items.push({
+            platform: "THREADS",
+            username: author,
+            displayName: read.authorName ?? null,
+            profileUrl: `https://www.threads.net/@${author}`,
+            evidenceText: read.caption,
+            evidenceChannel: "POST",
+            evidenceUrl: link.url,
+            publishedAt: read.postedAt,
+          });
+
+          // Komentar — kanal bukti "COMMENT". Komentar adalah sumber lead
+          // terkaya (orang yang nanya di kolom komentar).
+          if (input.maxComments > 0 && read.pageText) {
+            for (const block of parseThreadsCommentBlocks(read.pageText).slice(
               0,
               input.maxComments,
             )) {
@@ -566,13 +468,18 @@ export async function discoverThreads(input: {
                 evidenceText: block.text,
                 evidenceChannel: "COMMENT",
                 evidenceUrl: link.url,
-                publishedAt: detail.postedAt,
+                publishedAt: read.postedAt,
               });
             }
           }
         }
       }
     }
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : "Gagal menjalankan discovery Threads.");
+  } finally {
+    // Browser WAJIB ditutup — kalau tidak, proses Chromium menumpuk.
+    await state.session?.close().catch(() => undefined);
   }
 
   return {
