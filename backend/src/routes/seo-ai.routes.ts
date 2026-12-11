@@ -10,6 +10,7 @@ import { seoAIService } from "@/services/seo-ai.service";
 import { ApiError } from "@/utils/ApiError";
 import { asyncHandler } from "@/utils/asyncHandler";
 import { requireAuth, requireRole } from "@/middleware/auth";
+import * as socialSeoController from "@/controllers/socialSeo.controller";
 
 const router = Router();
 
@@ -226,5 +227,22 @@ router.get("/hashtags", (_req: Request, res: Response) => {
     data: hashtags,
   });
 });
+
+/**
+ * POST /api/ai/seo/social/analyze
+ * Analisis Social SEO caption untuk satu platform.
+ *
+ * Analyzer deterministik — tidak memakai API AI berbayar, jadi tidak
+ * menambah tagihan kuota. Endpoint ini memakai daftar platform sendiri
+ * (enam platform checker) dan sengaja TIDAK digabung dengan
+ * `generatePostSchema` milik endpoint generate-post di atas.
+ */
+router.post("/social/analyze", socialSeoController.analyze);
+
+/**
+ * GET /api/ai/seo/social/platforms
+ * Metadata field yang wajib diperiksa per platform.
+ */
+router.get("/social/platforms", socialSeoController.platforms);
 
 export default router;
