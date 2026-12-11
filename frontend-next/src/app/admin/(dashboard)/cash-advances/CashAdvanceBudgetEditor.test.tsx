@@ -150,9 +150,14 @@ describe("CashAdvanceBudgetEditor", () => {
     await pengguna.click(screen.getByRole("button", { name: /simpan tabel anggaran/i }));
 
     expect(updateBudgetMock).toHaveBeenCalledTimes(1);
-    const [, entries] = updateBudgetMock.mock.calls[0];
-    expect(entries.SITE.sbmNumber).toBe("001/SBM/A");
-    expect(entries.SITE.nilai).toBe(754000);
+    // Signature server action: (cashAdvanceId, budgetEntries).
+    const panggilan = updateBudgetMock.mock.calls[0] as unknown as [
+      string,
+      { SITE: { sbmNumber?: string | null; nilai?: number | null } | null; OFFICE: unknown },
+    ];
+    const entries = panggilan[1];
+    expect(entries.SITE?.sbmNumber).toBe("001/SBM/A");
+    expect(entries.SITE?.nilai).toBe(754000);
     // Baris OFFICE kosong seluruhnya → dikirim sebagai null, bukan objek
     // dengan semua field null.
     expect(entries.OFFICE).toBeNull();

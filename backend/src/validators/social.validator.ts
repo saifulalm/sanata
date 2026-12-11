@@ -51,6 +51,17 @@ export const socialPostListSchema = z.object({
   search: z.string().max(120).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
+  /**
+   * Filter post milik Sanata sendiri saja.
+   *
+   * Tanpa filter ini, panel admin harus memfilter di sisi klien — padahal
+   * daftar post diurutkan dari yang terbaru, sehingga post milik Sanata
+   * yang sudah lama bisa ada di halaman berikutnya dan tak pernah muncul.
+   */
+  ownedBySanata: z
+    .union([z.boolean(), z.enum(["true", "false"])])
+    .transform((value) => value === true || value === "true")
+    .optional(),
 });
 
 export const socialSyncSchema = z.object({

@@ -85,4 +85,25 @@ describe("daftar post — penanda kepemilikan Sanata", () => {
 
     expect(hasil.data[0].isOwnedBySanata).toBe(false);
   });
+
+  it("memfilter post milik Sanata di level query saat ownedBySanata diminta", async () => {
+    mocks.postFindMany.mockResolvedValue([]);
+
+    await socialService.listPosts({ page: 1, limit: 20, ownedBySanata: true });
+
+    const args = mocks.postFindMany.mock.calls[0][0];
+    expect(args.where.raw).toEqual({
+      path: ["publishedBy"],
+      equals: "sanata-panel",
+    });
+  });
+
+  it("tidak memfilter kepemilikan bila ownedBySanata tidak diminta", async () => {
+    mocks.postFindMany.mockResolvedValue([]);
+
+    await socialService.listPosts({ page: 1, limit: 20 });
+
+    const args = mocks.postFindMany.mock.calls[0][0];
+    expect(args.where.raw).toBeUndefined();
+  });
 });

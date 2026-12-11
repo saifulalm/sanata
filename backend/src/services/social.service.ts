@@ -28,7 +28,7 @@ import {
   fetchPublicPostLinks,
   fetchThreadsPublicProfile,
 } from "@/services/socialPublicFallback.service";
-import { isOwnedBySanata } from "@/services/socialMetrics.service";
+import { isOwnedBySanata, SANATA_PUBLISHER_MARKER } from "@/services/socialMetrics.service";
 import {
   browserLogin,
   type BrowserLoginPlatform,
@@ -1608,6 +1608,7 @@ export async function listPosts(query: {
   search?: string;
   page: number;
   limit: number;
+  ownedBySanata?: boolean;
 }): Promise<{
   data: Array<{
     id: string;
@@ -1645,6 +1646,13 @@ export async function listPosts(query: {
       { caption: { contains: query.search, mode: "insensitive" } },
       { authorHandle: { contains: query.search, mode: "insensitive" } },
     ];
+  }
+  // Filter kepemilikan di level query, bukan di sisi klien — daftar post
+  // diurutkan dari yang terbaru, jadi post milik Sanata yang lama bisa
+  // ada di halaman berikutnya dan tak pernah terlihat kalau difilter
+  // setelah pemagination.
+  if (query.ownedBySanata) {
+    where.raw = { path: ["publishedBy"], equals: SANATA_PUBLISHER_MARKER };
   }
 
   const [rows, total] = await Promise.all([
