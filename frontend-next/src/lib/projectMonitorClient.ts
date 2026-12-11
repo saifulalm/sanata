@@ -38,6 +38,16 @@ export async function deleteWatch(id: string) {
   return res.data;
 }
 
+/**
+ * Default jumlah post yang diproses per siklus.
+ *
+ * WAJIB sama dengan default backend (`projectMonitor.validator.ts`, `limit`
+ * default 4). Kalau frontend mengirim angka sendiri yang berbeda, default
+ * backend tak pernah berlaku — dan run tetap memproses 10 post, cukup untuk
+ * melewati deadline 180 detik.
+ */
+const DEFAULT_LIMIT = 4;
+
 /** Jalankan satu siklus pantauan. */
 export async function runWatch(
   id: string,
@@ -46,7 +56,7 @@ export async function runWatch(
   const res = await adminFetch<{ data: unknown }>(`/project-monitor/watches/${id}/run`, {
     method: "POST",
     body: JSON.stringify({
-      limit: options?.limit ?? 10,
+      limit: options?.limit ?? DEFAULT_LIMIT,
       maxComments: options?.maxComments ?? 8,
       includeOpenSources: options?.includeOpenSources ?? false,
     }),
