@@ -1,22 +1,9 @@
 "use client";
 
 /**
- * Halaman "Perangkat Tertaut" — orkestrator tab per kategori.
- *
- * Halaman ini menyatukan tiga kategori entitas yang sifatnya berbeda jauh:
- *
- * 1. **Perangkat WhatsApp** — nomor bisnis yang ditautkan lewat QR / pairing.
- * 2. **Akun media sosial** — profil Instagram / Threads / Facebook.
- * 3. **Kredensial API** — rahasia layanan pihak ketiga (AES-256-GCM).
- *
- * Semuanya dulu ditumpuk dalam satu deretan panel, sehingga admin tidak
- * bisa tahu "entri ini kategori apa" hanya dari tampilan. Sekarang tiap
- * kategori punya tab sendiri, lengkap dengan ringkasan jumlah dan statusnya
- * di baris tab — jadi konteks kategori terbaca tanpa perlu menggulir.
- *
- * Arsitektur: `page.tsx` (Server Component) mengambil data, lalu file ini
- * (Client Component) mengatur tab dan notifikasi. Masing-masing kategori
- * punya berkas panel sendiri supaya logika form tidak menumpuk di satu file.
+ * Satu orkestrator Konektivitas. Form dan payload mutasi tetap dimiliki
+ * komponen kanal masing-masing; file ini hanya mengatur kategori, dialog
+ * konfirmasi, dan pembaruan data setelah aksi.
  */
 
 import { useState, useTransition } from "react";
@@ -24,13 +11,28 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
+import { AccountManager } from "@/app/admin/(dashboard)/growth-engine/components/AccountManager";
+import { ChannelAccountPanel } from "@/app/admin/(dashboard)/growth-engine/components/ChannelAccountPanel";
+import {
+  AddConnectionPanel,
+  SenderAccountsPanel,
+} from "@/app/admin/(dashboard)/broadcasts/SenderAccountsPanel";
+import {
+  WhatsAppQrDialog,
+  type WhatsAppDialogTarget,
+} from "@/app/admin/(dashboard)/broadcasts/WhatsAppQrDialog";
 import { CATEGORY_META, type DeviceCategory } from "./deviceMeta";
 import { CredentialsPanel } from "./CredentialsPanel";
 import { SocialAccountsPanel } from "./SocialAccountsPanel";
 import { WhatsAppPanel } from "./WhatsAppPanel";
 import { deleteSocialAccountAction, deleteWhatsappDeviceAction } from "./actions";
 import type { ApiCredential, CredentialSlotStatus } from "@/lib/devicesApi";
-import type { BroadcastConnection } from "@/lib/adminResources";
+import type {
+  BroadcastConnection,
+  BroadcastSocialAccount,
+} from "@/lib/adminResources";
+import type { AutomationAccount } from "@/lib/growthEngineResources";
+import type { ChannelAccount } from "@/lib/accountRegistryResources";
 import type { SocialAccount } from "@/lib/socialResources";
 
 export function DevicesCenter({
@@ -38,14 +40,24 @@ export function DevicesCenter({
   slotStatus,
   whatsappConnections,
   socialAccounts,
+  broadcastSocialAccounts,
+  automationAccounts,
+  channelAccounts,
+  connections,
 }: {
   credentials: ApiCredential[];
   slotStatus: CredentialSlotStatus[];
   whatsappConnections: BroadcastConnection[];
   socialAccounts: SocialAccount[];
+  broadcastSocialAccounts: BroadcastSocialAccount[];
+  automationAccounts: AutomationAccount[];
+  channelAccounts: ChannelAccount[];
+  connections: BroadcastConnection[];
 }) {
   const router = useRouter();
   const [category, setCategory] = useState<DeviceCategory>("whatsapp");
+  const [showAddAccount, setShowAddAccount] = useState(false);
+  const [qrTarget, setQrTarget] = useState<WhatsAppDialogTarget | null>(null);
   const [actionNotice, setActionNotice] = useState<{
     tone: "success" | "error";
     message: string;
@@ -53,28 +65,30 @@ export function DevicesCenter({
   const [isDeletePending, startDelete] = useTransition();
   const { ask, dialogProps } = useConfirm(isDeletePending);
 
-  /**
-   * Ringkasan per kategori — dipakai sebagai label pada baris tab.
-   *
-   * Dihitung langsung dari data, bukan dari API terpisah, supaya angka di
-   * tab tidak pernah meleset dari isi panelnya.
-   */
   const summaries: Record<DeviceCategory, { count: number; detail: string }> = {
     whatsapp: {
-      count: whatsappConnections.length,
-      detail: `${whatsappConnections.filter((c) => c.status === "CONNECTED").length} terhubung`,
+      count: connections.length,
+      detail: `${connections.filter((item) => item.status === "CONNECTED").length} terhubung`,
     },
     social: {
       count: socialAccounts.length,
-      detail: `${socialAccounts.filter((a) => a.sessionStatus === "CONNECTED").length} tersambung`,
+      detail: `${socialAccounts.filter((account) => account.sessionStatus === "CONNECTED").length} tersambung`,
+    },
+    automation: {
+      count: automationAccounts.length,
+      detail: `${automationAccounts.filter((account) => account.status === "ACTIVE").length} aktif`,
+    },
+    registry: {
+      count: channelAccounts.length,
+      detail: `${channelAccounts.filter((account) => account.status === "ACTIVE").length} aktif`,
     },
     credentials: {
       count: credentials.length,
-      detail: `${credentials.filter((c) => c.isEnabled).length} aktif`,
+      detail: `${credentials.filter((credential) => credential.isEnabled).length} aktif`,
     },
   };
 
-  /** Hapus perangkat WhatsApp — dengan konfirmasi karena memutus nomor di ponsel. */
+  /** Hapus perangkat WhatsApp setelah konfirmasi eksplisit. */
   const handleDeleteDevice = (connection: BroadcastConnection) => {
     ask({
       title: `Hapus perangkat ${connection.label}?`,
@@ -94,7 +108,7 @@ export function DevicesCenter({
     });
   };
 
-  /** Hapus akun media sosial beserta post yang tersimpan. */
+  /** Hapus akun publikasi sosial setelah konfirmasi eksplisit. */
   const handleDeleteSocial = (account: SocialAccount) => {
     ask({
       title: `Hapus akun @${account.username}?`,
@@ -115,13 +129,26 @@ export function DevicesCenter({
   };
 
   const activeMeta = CATEGORY_META.find((item) => item.key === category);
+  const nonWhatsappConnections = connections.filter(
+    (connection) => connection.channel !== "WHATSAPP",
+  );
 
   return (
     <div className="space-y-6">
+      {qrTarget && (
+        <WhatsAppQrDialog
+          target={qrTarget}
+          onClose={() => {
+            setQrTarget(null);
+            router.refresh();
+          }}
+        />
+      )}
+
       <PageHeader
         eyebrow="Pengaturan"
-        title="Perangkat Tertaut"
-        description="Kelola perangkat WhatsApp, akun media sosial, dan kredensial API dari satu tempat"
+        title="Konektivitas"
+        description="Kelola semua kanal pengirim, akun media sosial, radar, registry, dan kredensial dari satu menu"
       />
 
       {actionNotice && (
@@ -141,10 +168,9 @@ export function DevicesCenter({
         </p>
       )}
 
-      {/* Baris kategori — semua entri punya label kategori yang jelas. */}
       <nav
-        aria-label="Kategori perangkat tertaut"
-        className="grid gap-3 sm:grid-cols-3"
+        aria-label="Kategori konektivitas"
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
       >
         {CATEGORY_META.map((item) => {
           const Icon = item.icon;
@@ -196,16 +222,64 @@ export function DevicesCenter({
       )}
 
       {category === "whatsapp" && (
-        <WhatsAppPanel
-          connections={whatsappConnections}
-          onDelete={handleDeleteDevice}
-        />
+        <div className="space-y-5">
+          <WhatsAppPanel
+            connections={whatsappConnections}
+            onDelete={handleDeleteDevice}
+          />
+
+          <section>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-charcoal-50">
+                Pengirim Email, Telegram, dan media sosial
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddAccount((current) => !current)}
+                className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-charcoal-300 transition hover:text-white"
+              >
+                {showAddAccount ? "Tutup" : "+ Tambah akun manual"}
+              </button>
+            </div>
+
+            {showAddAccount && (
+              <div className="mb-4 rounded-2xl border border-dashed border-white/12 bg-white/[0.02] p-4">
+                <AddConnectionPanel socialAccounts={broadcastSocialAccounts} />
+              </div>
+            )}
+
+            <SenderAccountsPanel
+              connections={nonWhatsappConnections}
+              socialAccounts={broadcastSocialAccounts}
+              onLinkDevice={(connection) =>
+                setQrTarget({ mode: "existing", connection })
+              }
+              onNotice={(message) =>
+                setActionNotice({ tone: "success", message })
+              }
+            />
+          </section>
+        </div>
       )}
 
       {category === "social" && (
         <SocialAccountsPanel
           accounts={socialAccounts}
           onDelete={handleDeleteSocial}
+        />
+      )}
+
+      {category === "automation" && (
+        <AccountManager
+          initialAccounts={automationAccounts}
+          onChanged={() => router.refresh()}
+        />
+      )}
+
+      {category === "registry" && (
+        <ChannelAccountPanel
+          initialAccounts={channelAccounts}
+          onChanged={() => router.refresh()}
         />
       )}
 

@@ -63,6 +63,7 @@ export async function createBroadcastConnectionAction(
       body: JSON.stringify(readConnectionForm(formData)),
     });
     revalidatePath("/admin/broadcasts");
+    revalidatePath("/admin/devices");
     return { status: "success", message: "Akun broadcast ditambahkan" };
   } catch (error) {
     if (error instanceof SyntaxError) {
@@ -143,6 +144,7 @@ export async function deleteBroadcastConnectionAction(
   try {
     await adminFetch(`/broadcasts/connections/${id}`, { method: "DELETE" });
     revalidatePath("/admin/broadcasts");
+    revalidatePath("/admin/devices");
     return { ok: true, message: "Akun pengirim dihapus" };
   } catch (error) {
     return {
@@ -177,6 +179,7 @@ export async function saveBroadcastConnectionAction(
       }),
     });
     revalidatePath("/admin/broadcasts");
+    revalidatePath("/admin/devices");
     return { status: "success", message: "Akun broadcast diperbarui" };
   } catch (error) {
     if (error instanceof SyntaxError) {
@@ -198,6 +201,7 @@ export async function testBroadcastConnectionAction(
       body: JSON.stringify({}),
     });
     revalidatePath("/admin/broadcasts");
+    revalidatePath("/admin/devices");
     return { ok: true, message: "Tes koneksi selesai" };
   } catch (error) {
     return {

@@ -220,7 +220,8 @@ function ConnectionForm({
             defaultValue={connection.socialAccountId}
           />
           <p className="mt-1.5 text-[11px] text-charcoal-500">
-            Akun ini yang mempublikasikan post. Login dulu lewat menu Media Sosial.
+            Akun ini yang mempublikasikan post. Hubungkan atau perbarui akunnya
+            lewat menu Konektivitas.
           </p>
         </label>
       )}

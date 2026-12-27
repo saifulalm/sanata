@@ -2,37 +2,45 @@ import type { Metadata } from "next";
 import { requireAdminRole } from "@/lib/adminApi";
 import { getApiCredentials, getCredentialSlotStatus } from "@/lib/devicesApi";
 import { getSocialAccounts } from "@/lib/socialApi";
-import { getBroadcastOverview } from "@/lib/adminResources";
+import {
+  getBroadcastOverview,
+  getBroadcastSocialAccounts,
+} from "@/lib/adminResources";
+import { getAutomationAccounts } from "@/lib/growthEngineApi";
+import { getChannelAccounts } from "@/lib/accountRegistryApi";
 import { DevicesCenter } from "./DevicesCenter";
 
-export const metadata: Metadata = { title: "Perangkat Tertaut" };
+export const metadata: Metadata = { title: "Konektivitas" };
 
 /**
- * Halaman "Perangkat Tertaut".
- *
- * Menyatukan tiga sumber data yang tersebar di modul berbeda:
- * kredensial API (terenkripsi), koneksi WhatsApp (OpenWA), dan akun
- * media sosial (Instagram/Threads/Facebook).
- *
- * Kegagalan salah satu sumber tidak boleh membuat halaman kosong total —
- * setiap sumber diambil dengan `.catch()` dan tampil sebagai daftar kosong
- * beserta pesan error di panelnya.
+ * Satu pusat pengelolaan kanal pengirim, publikasi, radar, registry, dan
+ * kredensial. Setiap sumber gagal secara terpisah agar satu gangguan API
+ * tidak mengosongkan seluruh halaman.
  */
 export default async function DevicesPage() {
   await requireAdminRole("ADMIN", "EDITOR");
 
-  const [credentials, slotStatus, overview, socialAccounts] = await Promise.all([
+  const [
+    credentials,
+    slotStatus,
+    overview,
+    socialAccounts,
+    broadcastSocialAccounts,
+    automationAccounts,
+    channelAccounts,
+  ] = await Promise.all([
     getApiCredentials().catch(() => []),
-    // Status slot memberi tahu admin nilai aktif tiap rahasia datang dari
-    // panel atau dari environment. Kalau gagal, panel status diabaikan —
-    // daftar kredensial tetap tampil.
     getCredentialSlotStatus().catch(() => []),
     getBroadcastOverview().catch(() => null),
     getSocialAccounts({ limit: 50 }).catch(() => ({ data: [] })),
+    getBroadcastSocialAccounts().catch(() => []),
+    getAutomationAccounts().catch(() => []),
+    getChannelAccounts().catch(() => []),
   ]);
 
-  const whatsappConnections = (overview?.connections ?? []).filter(
-    (connection) => connection.channel === "WHATSAPP"
+  const connections = overview?.connections ?? [];
+  const whatsappConnections = connections.filter(
+    (connection) => connection.channel === "WHATSAPP",
   );
 
   return (
@@ -41,6 +49,10 @@ export default async function DevicesPage() {
       slotStatus={slotStatus}
       whatsappConnections={whatsappConnections}
       socialAccounts={socialAccounts.data}
+      broadcastSocialAccounts={broadcastSocialAccounts}
+      automationAccounts={automationAccounts}
+      channelAccounts={channelAccounts}
+      connections={connections}
     />
   );
 }

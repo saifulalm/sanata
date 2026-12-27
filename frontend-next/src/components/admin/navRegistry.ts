@@ -15,6 +15,7 @@ import {
   Layers,
   Coins,
   LayoutList,
+  Palette,
   FileSignature,
   Search,
   Image as ImageIcon,
@@ -233,12 +234,12 @@ export const navGroups: NavGroup[] = [
         icon: ShieldCheck,
         keywords: "security password keamanan login",
       },
-      // Satu pintu untuk API key, WhatsApp, dan akun media sosial.
+      // Satu pintu untuk semua kanal, akun sosial, radar, dan kredensial.
       {
         href: "/admin/devices",
-        label: "Perangkat Tertaut",
+        label: "Konektivitas",
         icon: Smartphone,
-        keywords: "device qr qrcode whatsapp media sosial kredensial api key",
+        keywords: "konektivitas koneksi device qr qrcode whatsapp media sosial radar scraping registry kredensial api key",
       },
     ],
   },
@@ -273,6 +274,12 @@ export const navGroups: NavGroup[] = [
         label: "Konten Situs",
         icon: LayoutList,
         keywords: "site content landing homepage situs",
+      },
+      {
+        href: "/admin/site-content/appearance",
+        label: "Tampilan & Latar",
+        icon: Palette,
+        keywords: "tampilan latar background warna pattern navigasi menu tema",
       },
       {
         href: "/admin/contents",
@@ -376,9 +383,9 @@ export const navGroups: NavGroup[] = [
       },
       {
         href: "/admin/social-media",
-        label: "Media Sosial",
+        label: "Publikasi Sosial",
         icon: Share2,
-        keywords: "instagram threads facebook medsos publish media sosial",
+        keywords: "instagram threads facebook medsos media sosial publish publikasi sosial konten post",
       },
       {
         href: "/admin/growth-engine",

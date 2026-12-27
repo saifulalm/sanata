@@ -253,11 +253,10 @@ export function SocialScrapePanel() {
             cukup handle.
           </p>
           <p className="text-xs text-charcoal-400">
-            Publikasi post dilakukan lewat tab <strong>Akun Terdaftar</strong>
-            di atas: tekan <strong>Masuk</strong> untuk mengambil cookie sesi
-            lewat Chromium headless, lalu <strong>Publish</strong> untuk
-            mengirim post memakai endpoint GraphQL web Meta — tanpa API key
-            berbayar. Facebook belum didukung publish di modul opensource ini.
+            Publikasi post memakai akun yang dihubungkan melalui menu
+            <strong> Konektivitas</strong>. Pilih akun pada panel Publikasi Konten
+            di halaman ini; cookie sesi dikelola terpusat. Facebook belum
+            didukung publish di modul opensource ini.
           </p>
         </div>
       </Panel>

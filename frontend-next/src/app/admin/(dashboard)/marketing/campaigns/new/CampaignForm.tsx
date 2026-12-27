@@ -234,7 +234,7 @@ export function NewCampaignForm({
               {usableConnections.length === 0 && (
                 <p className="mt-2 text-[11px] text-amber-300/90">
                   Belum ada akun pengirim yang tersambung. Hubungkan akun lewat
-                  menu Broadcast atau Perangkat Tertaut sebelum mengirim kampanye.
+                  menu Konektivitas sebelum mengirim kampanye.
                 </p>
               )}
               {unusableConnections.length > 0 && (

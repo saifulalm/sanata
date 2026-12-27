@@ -43,7 +43,7 @@ describe("navRegistry", () => {
   test("findNavHref mengembalikan item yang cocok", () => {
     const item = findNavHref("/admin/social-media");
     expect(item).toBeDefined();
-    expect(item?.label).toBe("Media Sosial");
+    expect(item?.label).toBe("Publikasi Sosial");
   });
 
   test("findNavHref mengembalikan undefined untuk href asing", () => {
@@ -51,8 +51,14 @@ describe("navRegistry", () => {
   });
 
   test("searchNav mencocokkan label dan keywords", () => {
-    const byLabel = searchNav("media sosial");
+    const byLabel = searchNav("publikasi sosial");
     expect(byLabel.some((item) => item.href === "/admin/social-media")).toBe(true);
+
+    // Alias lama harus tetap menemukan halaman publikasi, bukan hanya
+    // Konektivitas, supaya admin lama tidak tersesat.
+    const byAlias = searchNav("media sosial");
+    expect(byAlias.some((item) => item.href === "/admin/social-media")).toBe(true);
+    expect(byAlias.some((item) => item.href === "/admin/devices")).toBe(true);
 
     const byKeyword = searchNav("qrcode");
     expect(byKeyword.length).toBeGreaterThan(0);
@@ -79,5 +85,11 @@ describe("navRegistry", () => {
 
   test("halaman QC punya tautan ke detail QC", () => {
     expect(qcPageContainsDetailLink).toBe(true);
+  });
+
+  test("konektivitas hanya memakai satu tujuan pengelolaan", () => {
+    const devices = findNavHref("/admin/devices");
+    expect(devices?.label).toBe("Konektivitas");
+    expect(searchNav("konektivitas").some((item) => item.href === "/admin/devices")).toBe(true);
   });
 });

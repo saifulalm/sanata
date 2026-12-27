@@ -23,7 +23,7 @@ describe("MobileNavDrawer", () => {
       <MobileNavDrawer groups={groups} pathname="/admin" onClose={() => {}} />
     );
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Media Sosial" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Publikasi Sosial" })).toBeInTheDocument();
   });
 
   test("pencarian menyaring menu", async () => {

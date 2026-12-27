@@ -1,27 +1,11 @@
 "use client";
 
 /**
- * Halaman "Broadcast Center" — orkestrator tab.
- *
- * Halaman ini sebelumnya berisi seluruh alur broadcast dalam satu file
- * 1.500 baris: kartu akun, form kampanye, antrean, template, dan daftar
- * kontak saling berdesakan dalam satu halaman panjang. Sulit dipindai, dan
- * satu perubahan menyentuh semuanya.
- *
- * Sekarang halaman ini hanya jadi **kerangka tab**:
- *
- * - **Perangkat** — akun pengirim + gerbang QR WhatsApp.
- * - **Kampanye** — composer bertahap (kanal → pengirim → audiens → pesan).
- * - **Antrean** — daftar kampanye + detail pengiriman per penerima.
- * - **Audiens** — kontak broadcast + pencarian + filter consent.
- * - **Template** — template pesan WhatsApp yang dipakai bersama.
- * - **Stack OSS** — rekomendasi pustaka open source per kanal & lapisan.
- *
- * Semua isi tiap tab hidup di berkas panel sendiri sehingga bisa diubah
- * tanpa menyentuh kerangka ini.
+ * Orkestrator operasional Broadcast. Pengelolaan akun pengirim dipusatkan
+ * di menu Konektivitas; halaman ini hanya menjalankan kampanye dan audiens.
  */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -30,32 +14,20 @@ import {
   Megaphone,
   MessageSquareText,
   Send,
-  Smartphone,
   TriangleAlert,
 } from "lucide-react";
 import { PageHeader } from "@/components/admin/ui";
-import { WhatsAppQrDialog, type WhatsAppDialogTarget } from "./WhatsAppQrDialog";
 import { WhatsAppTemplatePanel } from "./WhatsAppTemplatePanel";
 import { AudiencePanel } from "./AudiencePanel";
 import { CampaignComposerPanel } from "./CampaignComposerPanel";
 import { CampaignQueuePanel } from "./CampaignQueuePanel";
 import { BroadcastOssStackPanel } from "./BroadcastOssStackPanel";
-import { AddConnectionPanel, SenderAccountsPanel } from "./SenderAccountsPanel";
 import type {
-  BroadcastConnection,
   BroadcastOverview,
-  BroadcastSocialAccount,
   WhatsappTemplate,
 } from "@/lib/adminResources";
 
-/** Tab yang tersedia di halaman broadcast. */
-type BroadcastTab =
-  | "devices"
-  | "compose"
-  | "queue"
-  | "audience"
-  | "templates"
-  | "oss";
+type BroadcastTab = "compose" | "queue" | "audience" | "templates" | "oss";
 
 const TABS: Array<{
   key: BroadcastTab;
@@ -63,13 +35,6 @@ const TABS: Array<{
   description: string;
   icon: typeof Send;
 }> = [
-  {
-    key: "devices",
-    label: "Perangkat",
-    description:
-      "Akun pengirim per kanal. WhatsApp ditautkan lewat pemindaian QR — tanpa konfigurasi JSON.",
-    icon: Smartphone,
-  },
   {
     key: "compose",
     label: "Kampanye",
@@ -110,49 +75,24 @@ const TABS: Array<{
 export function BroadcastCenter({
   overview,
   templates,
-  socialAccounts,
 }: {
   overview: BroadcastOverview;
   templates: WhatsappTemplate[];
-  socialAccounts: BroadcastSocialAccount[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<BroadcastTab>("devices");
-  const [qrTarget, setQrTarget] = useState<WhatsAppDialogTarget | null>(null);
+  const [tab, setTab] = useState<BroadcastTab>("compose");
   const [notice, setNotice] = useState<{
     tone: "success" | "error";
     message: string;
   } | null>(null);
-  const [showAddAccount, setShowAddAccount] = useState(false);
 
-  /**
-   * Notifikasi tingkat halaman.
-   *
-   * Disimpan di level halaman, bukan di dalam dialog — kalau disimpan di
-   * dialog, notifikasi lenyap begitu dialog ditutup dan admin tak pernah
-   * melihat hasil aksinya.
-   */
+  /** Notifikasi tetap di level halaman setelah dialog/form ditutup. */
   const showNotice = (message: string) => {
     setNotice({ tone: "success", message });
   };
 
-  const whatsappConnections = useMemo(
-    () =>
-      overview.connections.filter(
-        (connection) => connection.provider === "WHATSAPP_OPENWA",
-      ),
-    [overview.connections],
-  );
-
-  const connectedWhatsapp = whatsappConnections.filter(
-    (connection) => connection.status === "CONNECTED",
-  ).length;
-
   const activeMeta = TABS.find((item) => item.key === tab);
-
-  /** Ringkasan jumlah per tab — supaya admin tahu isi tiap tab. */
   const tabCounts: Record<BroadcastTab, number> = {
-    devices: overview.connections.length,
     compose: 0,
     queue: overview.campaigns.length,
     audience: overview.contacts.length,
@@ -162,16 +102,6 @@ export function BroadcastCenter({
 
   return (
     <div className="space-y-6">
-      {qrTarget && (
-        <WhatsAppQrDialog
-          target={qrTarget}
-          onClose={() => {
-            setQrTarget(null);
-            router.refresh();
-          }}
-        />
-      )}
-
       <PageHeader
         eyebrow="Marketing"
         title="Broadcast Center"
@@ -208,8 +138,10 @@ export function BroadcastCenter({
         </p>
       )}
 
-      {/* Baris tab — ringkasan jumlah di dalam label supaya konteks terbaca. */}
-      <nav aria-label="Tab broadcast" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <nav
+        aria-label="Tab broadcast"
+        className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      >
         {TABS.map((item) => {
           const Icon = item.icon;
           const isActive = item.key === tab;
@@ -256,72 +188,6 @@ export function BroadcastCenter({
 
       {activeMeta && (
         <p className="-mt-2 text-xs text-charcoal-400">{activeMeta.description}</p>
-      )}
-
-      {tab === "devices" && (
-        <div className="space-y-5">
-          {/* Gerbang WhatsApp — posisi pertama karena itu kanal utama. */}
-          <section className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.05] p-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/12 text-emerald-200">
-                  <Smartphone size={18} />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-charcoal-50">
-                    Perangkat WhatsApp
-                  </p>
-                  <p className="mt-0.5 text-xs text-charcoal-400">
-                    {whatsappConnections.length > 0
-                      ? `${connectedWhatsapp} dari ${whatsappConnections.length} perangkat tertaut.`
-                      : "Belum ada perangkat. Tautkan nomor WhatsApp dengan memindai QR."}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQrTarget({ mode: "new" })}
-                className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/12 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-100 transition hover:bg-emerald-400/20"
-              >
-                <Smartphone size={14} />
-                Hubungkan WhatsApp
-              </button>
-            </div>
-          </section>
-
-          <section>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-charcoal-50">
-                Akun pengirim per kanal
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowAddAccount((prev) => !prev)}
-                className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-charcoal-300 transition hover:text-white"
-              >
-                {showAddAccount ? "Tutup" : "+ Tambah akun manual"}
-              </button>
-            </div>
-
-            {showAddAccount && (
-              <div className="mb-4 rounded-2xl border border-dashed border-white/12 bg-white/[0.02] p-4">
-                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-charcoal-500">
-                  Akun Email, Telegram, atau media sosial
-                </p>
-                <AddConnectionPanel socialAccounts={socialAccounts} />
-              </div>
-            )}
-
-            <SenderAccountsPanel
-              connections={overview.connections}
-              socialAccounts={socialAccounts}
-              onLinkDevice={(connection) =>
-                setQrTarget({ mode: "existing", connection })
-              }
-              onNotice={showNotice}
-            />
-          </section>
-        </div>
       )}
 
       {tab === "compose" && (

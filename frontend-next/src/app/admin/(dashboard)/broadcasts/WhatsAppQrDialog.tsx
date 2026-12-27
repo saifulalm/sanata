@@ -482,7 +482,7 @@ export function WhatsAppQrDialog({
               {tab === "qr" ? (
                 <>
                   {session?.qrCodeDataUrl ? (
-                    <div className="rounded-[1.5rem] border border-white/10 bg-white p-3">
+                    <div className="rounded-[1.5rem] border border-white/10 bg-paper p-3">
                       {/* QR wajib berlatar putih agar modul pemindai bisa membacanya.
                           Sumbernya data URL dari server, jadi <img> biasa dipakai
                           (next/image tidak memoptimasi data URL). */}

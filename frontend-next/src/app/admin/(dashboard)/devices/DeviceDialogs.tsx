@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Dialog pengaturan perangkat di halaman "Perangkat Tertaut".
+ * Dialog pengaturan perangkat di halaman "Konektivitas".
  *
  * Dua dialog terpisah dibuat sebagai komponen mandiri supaya file utama
  * `DevicesCenter.tsx` tidak menumpuk logika form:

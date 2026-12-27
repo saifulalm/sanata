@@ -3,10 +3,11 @@
 /**
  * Pusat Growth Engine.
  *
- * Menggabungkan tiga Workflow Engine menjadi satu panel:
+ * Menggabungkan dua Workflow Engine menjadi satu panel:
  * 1. **Social Radar** — temukan tren viral & prospek dari media sosial.
  * 2. **Omnichannel Broadcast** — kirim pesan ke prospek & kanal sosial.
- * 3. **Akun** — kredensial scraping/publish yang dipakai keduanya.
+ *
+ * Akun scraping/publish dikelola terpusat di menu Konektivitas.
  *
  * Notifikasi aksi diletakkan di level halaman (bukan di dalam dialog) supaya
  * pesan sukses tak hilang saat formulir ditutup.
@@ -20,17 +21,14 @@ import {
   Radar,
   RefreshCw,
   Target,
-  Users,
   Wifi,
   WifiOff,
   X,
 } from "lucide-react";
 import { PageHeader, Panel, btn } from "@/components/admin/ui";
 import { StatCard } from "@/components/admin/StatCard";
-import { AccountManager } from "./components/AccountManager";
 import { CampaignCenter } from "./components/CampaignCenter";
 import { CampaignForm } from "./components/CampaignForm";
-import { ChannelAccountPanel } from "./components/ChannelAccountPanel";
 import { ProjectWatchPanel } from "./components/ProjectWatchPanel";
 import { RadarScrapeForm } from "./components/RadarScrapeForm";
 import { LeadsTable, TrendsTable } from "./components/RadarTables";
@@ -53,19 +51,17 @@ import type {
   ScrapedLead,
   ScrapedTrend,
 } from "@/lib/growthEngineResources";
-import type { ChannelAccount } from "@/lib/accountRegistryResources";
 import type {
   ProjectSignalView,
   ProjectSourceOutcome,
   ProjectWatchRecord,
 } from "@/lib/projectMonitorResources";
 
-/** Tab utama Growth Engine. */
-type TabKey = "radar" | "proyek" | "broadcast" | "accounts" | "akun-terpadu";
+/** Tab utama Growth Engine; koneksi dikelola di menu Konektivitas. */
+type TabKey = "radar" | "proyek" | "broadcast";
 
 export function GrowthEngineCenter({
   initialAccounts,
-  initialChannelAccounts,
   initialTrends,
   initialLeads,
   initialCampaigns,
@@ -76,12 +72,6 @@ export function GrowthEngineCenter({
   projectStatuses,
 }: {
   initialAccounts: AutomationAccount[];
-  /**
-   * Registry akun terpadu — dimuat di Server Component lalu diteruskan
-   * sebagai prop. `accountRegistryApi` bersifat `server-only`, jadi
-   * Client Component tak bisa memanggilnya sendiri.
-   */
-  initialChannelAccounts: ChannelAccount[];
   initialTrends: ScrapedTrend[];
   initialLeads: ScrapedLead[];
   initialCampaigns: OmnichannelCampaign[];
@@ -108,9 +98,6 @@ export function GrowthEngineCenter({
 }) {
   const [tab, setTab] = useState<TabKey>("radar");
   const [accounts, setAccounts] = useState<AutomationAccount[]>(initialAccounts);
-  const [channelAccounts, setChannelAccounts] = useState<ChannelAccount[]>(
-    initialChannelAccounts,
-  );
   const [trends, setTrends] = useState<ScrapedTrend[]>(initialTrends);
   const [leads, setLeads] = useState<ScrapedLead[]>(initialLeads);
   const [campaigns, setCampaigns] = useState<OmnichannelCampaign[]>(initialCampaigns);
@@ -119,18 +106,6 @@ export function GrowthEngineCenter({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
-
-  // Registry dimuat di server lalu diteruskan lewat prop. Kalau prop-nya
-  // berubah (mis. navigasi ulang), state lokal ikut menyesuaikan —
-  // pola "adjust state saat prop berubah" dari dokumentasi React, bukan
-  // menulis state di dalam efek.
-  const [lastChannelAccounts, setLastChannelAccounts] = useState<ChannelAccount[]>(
-    initialChannelAccounts,
-  );
-  if (lastChannelAccounts !== initialChannelAccounts) {
-    setLastChannelAccounts(initialChannelAccounts);
-    setChannelAccounts(initialChannelAccounts);
-  }
 
   /** Notifikasi sukses di level halaman. */
   const notify = useCallback((text: string) => {
@@ -223,8 +198,6 @@ export function GrowthEngineCenter({
     { key: "radar", label: "Social Radar", icon: Radar },
     { key: "proyek", label: "Pantau Proyek", icon: HardHat },
     { key: "broadcast", label: "Broadcast", icon: Megaphone },
-    { key: "accounts", label: "Akun", icon: Target },
-    { key: "akun-terpadu", label: "Akun Terpadu", icon: Users },
   ];
 
   return (
@@ -390,17 +363,6 @@ export function GrowthEngineCenter({
             onChanged={reload}
           />
         </div>
-      )}
-
-      {tab === "accounts" && (
-        <AccountManager initialAccounts={accounts} onChanged={reload} />
-      )}
-
-      {tab === "akun-terpadu" && (
-        <ChannelAccountPanel
-          initialAccounts={channelAccounts}
-          onChanged={reload}
-        />
       )}
     </div>
   );

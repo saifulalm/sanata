@@ -1,19 +1,9 @@
 /**
- * Metadata bersama untuk halaman "Perangkat Tertaut".
+ * Metadata bersama untuk halaman "Konektivitas".
  *
- * Halaman ini sudah menyatukan tiga jenis entitas yang sifatnya berbeda jauh:
- * perangkat WhatsApp (nomor bisnis yang ditautkan lewat QR), akun media
- * sosial (profil Instagram/Threads/Facebook), dan kredensial API (rahasia
- * layanan pihak ketiga). Semuanya dulu ditumpuk dalam satu deretan panel
- * sehingga admin sulit tahu "ini kategori apa".
- *
- * Berkas ini menjadi sumber tunggal untuk:
- * - definisi kategori besar (tab),
- * - label + ikon per platform media sosial,
- * - label + ikon per penyedia kredensial.
- *
- * Tidak ada akses jaringan di sini — berkas aman dipakai di server maupun
- * komponen sisi klien.
+ * Berkas ini menjadi sumber tunggal untuk kategori kanal pengirim, akun
+ * media sosial, akun radar, registry lintas kanal, dan kredensial API.
+ * Tidak ada akses jaringan di sini — aman dipakai server maupun klien.
  */
 
 import {
@@ -23,6 +13,8 @@ import {
   KeyRound,
   Mail,
   MessageCircle,
+  Network,
+  Radar,
   Rss,
   Send,
   ShieldCheck,
@@ -32,8 +24,13 @@ import {
 import type { ApiCredentialProvider } from "@/lib/devicesApi";
 import type { SocialPlatform } from "@/lib/socialResources";
 
-/** Tiga kategori utama halaman perangkat tertaut. */
-export type DeviceCategory = "whatsapp" | "social" | "credentials";
+/** Kategori pengelolaan dalam satu menu Konektivitas. */
+export type DeviceCategory =
+  | "whatsapp"
+  | "social"
+  | "automation"
+  | "registry"
+  | "credentials";
 
 export interface CategoryMeta {
   key: DeviceCategory;
@@ -53,17 +50,31 @@ export interface CategoryMeta {
 export const CATEGORY_META: CategoryMeta[] = [
   {
     key: "whatsapp",
-    label: "WhatsApp",
+    label: "Kanal & Pengirim",
     description:
-      "Nomor WhatsApp bisnis yang ditautkan lewat pemindaian QR atau kode pairing.",
+      "Kelola WhatsApp, Email, Telegram, dan pengirim media sosial. Otorisasi WhatsApp dilakukan melalui dialog di halaman ini.",
     icon: Smartphone,
   },
   {
     key: "social",
     label: "Media Sosial",
     description:
-      "Akun Instagram, Threads, dan Facebook yang terhubung lewat login sesi.",
+      "Akun Instagram, Threads, dan Facebook yang dipakai untuk publikasi dan sinkronisasi konten.",
     icon: ShieldCheck,
+  },
+  {
+    key: "automation",
+    label: "Radar & Scraping",
+    description:
+      "Akun yang dipakai Social Radar. Sesi kedaluwarsa atau checkpoint harus diperbarui di sini.",
+    icon: Radar,
+  },
+  {
+    key: "registry",
+    label: "Registry Kanal",
+    description:
+      "Satu identitas per platform untuk memeriksa keterkaitan scraping, publikasi, dan broadcast.",
+    icon: Network,
   },
   {
     key: "credentials",
