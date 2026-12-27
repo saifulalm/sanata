@@ -66,3 +66,14 @@ restore-tmp.js
 # Workspace superpowers (ledger & brief eksekusi plan).
 .superpowers/
 
+# Skrip probe sekali pakai yang memuat kredensial login hardcoded.
+# Nilainya tidak boleh masuk repo — jalankan dari env, bukan dari berkas.
+backend/scripts/_diag_sources_tmp.ts
+backend/scripts/_excel_import_tmp.ts
+frontend-next/scripts/audit-client-contrast.mjs
+frontend-next/scripts/probe-avatar.mjs
+
+# Artefak kerja lokal (bukan deliverable).
+frontend-next/audit-out/
+scratchpad/
+
