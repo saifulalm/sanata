@@ -1,47 +1,37 @@
--- DropIndex
-DROP INDEX "scraped_lead_profiles_sourcePostId_idx";
+/*
+  Meta OAuth (Facebook Login) — tabel state sekali-pakai.
 
--- DropIndex
-DROP INDEX "social_automation_accounts_socialAccountId_idx";
+  CATATAN PENTING — kenapa migrasi ini cleaned-up, bukan hasil `migrate dev`
+  mentah:
 
--- AlterTable
-ALTER TABLE "MarketingChatThread" ALTER COLUMN "updatedAt" DROP DEFAULT;
+  `prisma migrate dev` membandingkan DB dev dengan riwayat migrasi, lalu
+  menulis SELURUH perbedaan yang ditemukan — termasuk drift historis yang
+  sama sekali tak ada hubungannya dengan tabel ini. Pada saat file aslinya
+  dibuat, drift itu menghasilkan:
 
--- AlterTable
-ALTER TABLE "ResearchSource" ALTER COLUMN "updatedAt" DROP DEFAULT;
+    - DROP INDEX untuk dua index yang tak pernah ada di DB ini maupun di DB
+      produksi (`scraped_lead_profiles_sourcePostId_idx` dan
+      `social_automation_accounts_socialAccountId_idx`) sehingga produksi gagal dengan
+      `ERROR: index ... does not exist` (SQLSTATE 42704);
+    - ALTER COLUMN "updatedAt" DROP DEFAULT untuk sebelas tabel;
+    - RENAME CONSTRAINT untuk tiga foreign key yang sudah bernama
+      lowercase.
 
--- AlterTable
-ALTER TABLE "ScrapeSchedule" ALTER COLUMN "updatedAt" DROP DEFAULT;
+  Semua itu bukan bagian dari fitur ini. Kalau dibiarkan, migrasi ini
+  menjadi bom waktu:ia hanya berhasil di mesin yang kebetulan punya drift
+  yang sama.
 
--- AlterTable
-ALTER TABLE "SocialTopicSchedule" ALTER COLUMN "updatedAt" DROP DEFAULT;
+  Isi file ini sekarang HANYA perubahan yang benar-benar dibutuhkan fitur
+  Meta OAuth, dan setiap statement ditulis idempotent (`IF NOT EXISTS` /
+  `IF EXISTS`) supaya aman dijalankan ulang di database yang sebagian
+  terpasang.
 
--- AlterTable
-ALTER TABLE "WhatsAppInboundEvent" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "omnichannel_broadcast_logs" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "omnichannel_campaigns" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "project_signals" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "project_watches" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "scraped_lead_profiles" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "scraped_social_trends" ALTER COLUMN "updatedAt" DROP DEFAULT;
-
--- AlterTable
-ALTER TABLE "social_automation_accounts" ALTER COLUMN "updatedAt" DROP DEFAULT;
+  Kolom `attachedAt`, `connectionId`, dan `payload` ditambahkan di migrasi
+  berikutnya (`20261229134219_add_meta_oauth_connection`).
+*/
 
 -- CreateTable
-CREATE TABLE "SocialOauthState" (
+CREATE TABLE IF NOT EXISTS "SocialOauthState" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "provider" TEXT NOT NULL,
@@ -53,25 +43,7 @@ CREATE TABLE "SocialOauthState" (
 );
 
 -- CreateIndex
-CREATE INDEX "SocialOauthState_provider_createdAt_idx" ON "SocialOauthState"("provider", "createdAt");
+CREATE INDEX IF NOT EXISTS "SocialOauthState_provider_createdAt_idx" ON "SocialOauthState"("provider", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "SocialOauthState_userId_idx" ON "SocialOauthState"("userId");
-
--- CreateIndex
-CREATE INDEX "WhatsAppInboundEvent_status_idx" ON "WhatsAppInboundEvent"("status");
-
--- RenameForeignKey
-ALTER TABLE "cash_advance_adjustments" RENAME CONSTRAINT "CashAdvanceAdjustment_cashAdvanceId_fkey" TO "cash_advance_adjustments_cashAdvanceId_fkey";
-
--- RenameForeignKey
-ALTER TABLE "cash_advance_adjustments" RENAME CONSTRAINT "CashAdvanceAdjustment_rabId_fkey" TO "cash_advance_adjustments_rabId_fkey";
-
--- RenameForeignKey
-ALTER TABLE "cash_advance_adjustments" RENAME CONSTRAINT "CashAdvanceAdjustment_requestedById_fkey" TO "cash_advance_adjustments_requestedById_fkey";
-
--- RenameForeignKey
-ALTER TABLE "cash_advance_adjustments" RENAME CONSTRAINT "CashAdvanceAdjustment_reviewedById_fkey" TO "cash_advance_adjustments_reviewedById_fkey";
-
--- RenameForeignKey
-ALTER TABLE "cash_advance_items" RENAME CONSTRAINT "CashAdvanceItem_cashAdvanceId_fkey" TO "cash_advance_items_cashAdvanceId_fkey";
+CREATE INDEX IF NOT EXISTS "SocialOauthState_userId_idx" ON "SocialOauthState"("userId");
