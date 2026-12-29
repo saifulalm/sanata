@@ -73,6 +73,16 @@ backend/scripts/_excel_import_tmp.ts
 frontend-next/scripts/audit-client-contrast.mjs
 frontend-next/scripts/probe-avatar.mjs
 
+# Skrip probe admin/brand — memuat kredensial login admin hardcoded.
+scripts/probe-admin-action-save.mjs
+scripts/probe-admin-brand-roundtrip.mjs
+scripts/probe-admin-brand-save.mjs
+
+# Skrip probe proteksi media — memuat kredensial login admin hardcoded.
+scripts/probe-media-frontend.mjs
+scripts/probe-media-protection.mjs
+scripts/probe-media-settings.mjs
+
 # Artefak kerja lokal (bukan deliverable).
 frontend-next/audit-out/
 scratchpad/
