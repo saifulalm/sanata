@@ -8,6 +8,9 @@
   ],
   "scripts": {
     "setup:env": "node scripts/setup-env.js",
+    "dev:up": "bash scripts/dev-up.sh",
+    "dev:up:seed": "bash scripts/dev-up.sh --seed",
+    "smoke": "bash scripts/smoke.sh",
     "verify:env": "node scripts/verify-env-example.js",
     "verify:assets": "node scripts/verify-assets-binary.js",
     "verify:boot": "node scripts/verify-env-boot.js && node scripts/verify-frontend-boot.js && node scripts/verify-assets-binary.js",
