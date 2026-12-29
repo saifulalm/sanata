@@ -9,6 +9,7 @@ import type {
   BroadcastConnectionMode,
   BroadcastDeliveryStatus,
   BroadcastProvider,
+  MetaPage,
 } from "@/lib/adminResources";
 
 export type BroadcastActionState = {
@@ -150,6 +151,83 @@ export async function deleteBroadcastConnectionAction(
     return {
       ok: false,
       message: error instanceof AdminApiError ? error.message : "Gagal menghapus akun pengirim",
+    };
+  }
+}
+
+/**
+ * Mulai login Meta (Facebook Login) untuk satu koneksi pengirim.
+ *
+ * Mengembalikan URL Meta yang harus dibuka browser admin. Setelah admin
+ * selesai masuk, Meta mengarahkan balik ke callback backend yang menyimpan
+ * Page ID + Page Access Token — jadi admin tak perlu lagi menyalin token
+ * dari Graph API Explorer secara manual.
+ */
+export async function startMetaOAuthAction(
+  connectionId: string
+): Promise<{ ok: boolean; url?: string; message?: string }> {
+  try {
+    const result = await adminFetch<{ data: { url: string } }>(
+      `/social/meta/oauth/start?connectionId=${encodeURIComponent(connectionId)}`,
+      { method: "GET" }
+    );
+    return { ok: true, url: result.data.url };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError
+          ? error.message
+          : "Gagal membuka login Meta. Periksa App ID / App Secret di panel Kredensial.",
+    };
+  }
+}
+
+/**
+ * Ambil daftar halaman hasil login Meta.
+ *
+ * Token TIDAK ikut dikembalikan — frontend hanya butuh id + nama halaman
+ * supaya admin bisa memilih.
+ */
+export async function readMetaOAuthResultAction(
+  resultId: string
+): Promise<{ ok: boolean; pages?: MetaPage[]; message?: string }> {
+  try {
+    const result = await adminFetch<{ data: { pages: MetaPage[] } }>(
+      `/social/meta/oauth/result/${encodeURIComponent(resultId)}`,
+      { method: "GET" }
+    );
+    return { ok: true, pages: result.data.pages };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError ? error.message : "Gagal membaca hasil login Meta.",
+    };
+  }
+}
+
+/**
+ * Tempelkan token hasil login Meta ke koneksi pengirim.
+ */
+export async function attachMetaOAuthAction(
+  connectionId: string,
+  resultId: string,
+  pageId: string
+): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await adminFetch("/social/meta/oauth/attach", {
+      method: "POST",
+      body: JSON.stringify({ connectionId, resultId, pageId }),
+    });
+    revalidatePath("/admin/broadcasts");
+    revalidatePath("/admin/devices");
+    return { ok: true, message: "Token Meta tersimpan. Uji koneksi untuk memastikan." };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof AdminApiError ? error.message : "Gagal menyimpan token Meta.",
     };
   }
 }

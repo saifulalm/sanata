@@ -304,6 +304,19 @@ export interface BroadcastSocialAccount {
   isEnabled: boolean;
 }
 
+/**
+ * Halaman Meta hasil Facebook Login.
+ *
+ * Token TIDAK pernah masuk tipe ini — frontend hanya butuh id + nama untuk
+ * menampilkan pilihan halaman.
+ */
+export interface MetaPage {
+  id: string;
+  name: string;
+  instagramUsername: string | null;
+  ownerUserId: string | null;
+}
+
 export interface BroadcastCampaignRow {
   id: string;
   title: string;

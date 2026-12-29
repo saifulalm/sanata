@@ -65,6 +65,14 @@ export const CREDENTIAL_SLOTS = {
   SMTP_PASSWORD: "smtp.password",
   /** App secret Meta untuk verifikasi tanda tangan callback. */
   META_APP_SECRET: "meta.app_secret",
+  /**
+   * App ID Meta (Facebook Login).
+   *
+   * Dipakai untuk membangun URL OAuth — tanpa ini admin tak bisa masuk
+   * lewat Facebook Login, dan satu-satunya jalan adalah menempel token
+   * Page Access Token secara manual.
+   */
+  META_APP_ID: "meta.app_id",
   /** Verify token Meta saat pendaftaran callback. */
   META_VERIFY_TOKEN: "meta.verify_token",
   /** Secret token webhook bot Telegram. */
@@ -122,6 +130,12 @@ export const CREDENTIAL_SLOT_META: Record<
     envVars: ["META_APP_SECRET"],
     label: "Meta App Secret",
     hint: "App secret Meta untuk memverifikasi tanda tangan X-Hub-Signature-256.",
+  },
+  [CREDENTIAL_SLOTS.META_APP_ID]: {
+    provider: ApiCredentialProvider.META_WEBHOOK,
+    envVars: ["META_APP_ID", "FACEBOOK_APP_ID"],
+    label: "Meta App ID",
+    hint: "App ID dari Meta for Developers — dipakai untuk Facebook Login.",
   },
   [CREDENTIAL_SLOTS.META_VERIFY_TOKEN]: {
     provider: ApiCredentialProvider.META_WEBHOOK,

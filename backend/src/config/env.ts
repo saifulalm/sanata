@@ -46,6 +46,15 @@ export const env = {
     .map((value) => value.trim())
     .filter((value) => value.length > 0),
   databaseUrl: required("DATABASE_URL"),
+  /**
+   * Redirect URI untuk OAuth Meta (Facebook Login).
+   *
+   * Harus SAMA PERSIS dengan yang terdaftar di Meta for Developers, kalau
+   * tidak Meta menolak dengan `redirect_uri_mismatch`. Kosongkan untuk
+   * memakai origin request (cocok untuk dev lokal); di produksi sebaiknya
+   * diisi eksplisit.
+   */
+  META_OAUTH_REDIRECT_URI: process.env.META_OAUTH_REDIRECT_URI ?? "",
   jwt: {
     accessSecret: required("JWT_ACCESS_SECRET"),
     refreshSecret: required("JWT_REFRESH_SECRET"),

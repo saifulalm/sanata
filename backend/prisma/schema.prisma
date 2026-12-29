@@ -411,6 +411,33 @@ model SocialAccount {
   @@index([isEnabled])
 }
 
+/// State OAuth sekali-pakai untuk menghubungkan akun Meta (Facebook Login).
+///
+/// Token state disimpan sebagai BARIS di database, bukan cookie, supaya
+/// callback dari browser lain tidak bisa dipakai untuk mencuri token milik
+/// orang lain. Baris ditandai `consumedAt` saat dipakai sehingga code yang
+/// sama tak bisa ditukar dua kali.
+model SocialOauthState {
+  id           String    @id
+  userId       String
+  provider     String
+  /// Redirect URI yang dipakai saat membuat URL OAuth — callback wajib cocok.
+  redirectUri  String
+  /// Koneksi pengirim yang jadi tujuan token — bikin alur satu klik.
+  connectionId String?
+  createdAt    DateTime  @default(now())
+  /// Diisi saat authorization code ditukar jadi token.
+  consumedAt   DateTime?
+  /// Hasil OAuth (token + daftar halaman) — disimpan terenkripsi-ish di DB,
+  /// bukan di URL browser, supaya token tak bocor lewat history & referer.
+  payload      Json?
+  /// Diisi saat token sudah ditempel ke koneksi pengirim.
+  attachedAt   DateTime?
+
+  @@index([provider, createdAt])
+  @@index([userId])
+}
+
 /// Event inbound dari seluruh kanal media sosial.
 ///
 /// WhatsApp punya tabel sendiri (`WhatsAppInboundEvent`) karena eventnya

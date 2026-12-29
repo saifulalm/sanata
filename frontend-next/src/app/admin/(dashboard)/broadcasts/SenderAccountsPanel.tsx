@@ -15,8 +15,10 @@
  */
 
 import { useMemo, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronUp,
+  Facebook,
   Plug,
   Power,
   Settings2,
@@ -38,12 +40,16 @@ import {
   testBroadcastConnectionAction,
   type BroadcastActionState,
 } from "./actions";
+import { MetaConnectDialog } from "./MetaConnectDialog";
 import type {
   BroadcastConnection,
   BroadcastConnectionMode,
   BroadcastProvider,
   BroadcastSocialAccount,
 } from "@/lib/adminResources";
+
+/** Provider yang memakai Meta Graph API (butuh Page ID + Page Access Token). */
+const META_PROVIDERS: BroadcastProvider[] = ["INSTAGRAM_META", "FACEBOOK_META"];
 
 const initialState: BroadcastActionState = { status: "idle" };
 
@@ -333,9 +339,12 @@ function ConnectionCard({
   const [state, setState] = useState<BroadcastActionState>(initialState);
   const [isPending, startTransition] = useTransition();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showMetaConnect, setShowMetaConnect] = useState(false);
+  const router = useRouter();
   const { dialogProps } = useConfirm(isPending);
   const tone = CONNECTION_STATUS_TONES[connection.status];
   const isOpenwaProvider = connection.provider === "WHATSAPP_OPENWA";
+  const isMetaProvider = META_PROVIDERS.includes(connection.provider);
 
   return (
     <div className="rounded-2xl border border-white/10 bg-charcoal-900/50 p-4">
@@ -386,6 +395,17 @@ function ConnectionCard({
             >
               <Plug size={13} />
               QR
+            </button>
+          )}
+          {isMetaProvider && (
+            <button
+              type="button"
+              onClick={() => setShowMetaConnect(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/25 bg-sky-500/10 px-2.5 py-1.5 text-xs text-sky-200 transition hover:bg-sky-500/20"
+              title="Hubungkan dengan Meta (Facebook Login)"
+            >
+              <Facebook size={13} />
+              Hubungkan Meta
             </button>
           )}
           <button
@@ -473,6 +493,15 @@ function ConnectionCard({
         }
       />
       <ConfirmDialog {...dialogProps} />
+      {showMetaConnect && (
+        <MetaConnectDialog
+          connectionId={connection.id}
+          onClose={() => {
+            setShowMetaConnect(false);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -503,6 +532,56 @@ export function SenderAccountsPanel({
     }
     return [...map.entries()];
   }, [connections]);
+
+  /*
+   * Auto-buka dialog Meta setelah callback dari Meta.
+   *
+   * Callback Meta adalah navigasi penuh (redirect 303 dari domain Meta), jadi
+   * state React di browser hilang. Tanpa ini admin harus klik lagi tombol
+   * "Hubungkan Meta" padahal login-nya sudah berhasil.
+   *
+   * `connectionId` di query menentukan koneksi mana yang jadi tujuan —
+   * backend memang mengirimkannya di redirect.
+   */
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const metaResultId = searchParams.get("metaResult");
+  const metaConnected = searchParams.get("metaConnected");
+  const metaError = searchParams.get("metaError");
+  const metaConnectionId = searchParams.get("connectionId");
+
+  const metaTarget = useMemo(() => {
+    const metaConnections = connections.filter((connection) =>
+      META_PROVIDERS.includes(connection.provider),
+    );
+    if (metaConnections.length === 0) return null;
+    if (metaConnectionId) {
+      return (
+        metaConnections.find((connection) => connection.id === metaConnectionId) ??
+        null
+      );
+    }
+    // Tanpa `connectionId`, pakai koneksi Meta pertama — ini kasus admin
+    // yang memulai login dari tombol global.
+    return metaConnections[0];
+  }, [connections, metaConnectionId]);
+
+  const shouldOpenMetaDialog =
+    (metaResultId !== null || metaConnected !== null || metaError !== null) &&
+    metaTarget !== null;
+
+  // Bersihkan query param setelah dibaca supaya refresh tak memunculkan
+  // dialog yang sama berulang-ulang.
+  const clearMetaParams = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("metaResult");
+    params.delete("metaConnected");
+    params.delete("metaError");
+    params.delete("connectionId");
+    const query = params.toString();
+    router.replace(query ? `/admin/devices?${query}` : "/admin/devices");
+    router.refresh();
+  };
 
   if (grouped.length === 0) {
     return (
@@ -543,6 +622,13 @@ export function SenderAccountsPanel({
           </div>
         </section>
       ))}
+
+      {shouldOpenMetaDialog && metaTarget && (
+        <MetaConnectDialog
+          connectionId={metaTarget.id}
+          onClose={clearMetaParams}
+        />
+      )}
     </div>
   );
 }

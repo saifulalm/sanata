@@ -1032,6 +1032,20 @@ export async function listConnections() {
   return rows.map(mapConnectionMetrics);
 }
 
+/**
+ * Ambil satu koneksi pengirim beserta provider-nya.
+ *
+ * Dipakai oleh OAuth Meta untuk memastikan token hanya bisa ditempel ke
+ * koneksi yang memang memakai provider Meta.
+ */
+export async function getConnection(id: string) {
+  const row = await prisma.broadcastChannelConnection.findUnique({
+    where: { id },
+  });
+  if (!row) throw ApiError.notFound("Koneksi pengirim tidak ditemukan.");
+  return row;
+}
+
 export async function createConnection(input: BroadcastConnectionCreateInput) {
   assertProviderMatchesChannel(input.channel, input.provider);
 

@@ -21,6 +21,7 @@ import {
   createSocialEventsRouter,
   createSocialWebhookRouter,
 } from "@/routes/socialWebhook.routes";
+import metaOAuthRoutes from "@/routes/metaOAuth.routes";
 
 export function createApp() {
   const app = express();
@@ -43,6 +44,12 @@ export function createApp() {
   // Sama seperti webhook OpenWA, route ini memakai `express.raw()` sehingga
   // body mentah tersedia untuk verifikasi tanda tangan HMAC.
   app.use("/api/webhooks/social", createSocialWebhookRouter());
+
+  // OAuth Meta (Facebook Login). Callback-nya datang dari Meta, bukan dari
+  // browser admin yang membawa JWT, jadi route ini dipasang sebelum router
+  // API utama. Endpoint `start` / `attach` tetap dijaga JWT + role di dalam
+  // router itu sendiri.
+  app.use("/api/social/meta/oauth", metaOAuthRoutes);
 
   app.use(express.json({ limit: "10mb" }));
   app.use(express.urlencoded({ extended: true, limit: "10mb" }));
