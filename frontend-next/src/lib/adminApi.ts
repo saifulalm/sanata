@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACCESS_COOKIE, REFRESH_COOKIE, SESSION_REFRESHED_HEADER, decodeAccessToken, isAccessTokenValid, refreshWithExpress } from "@/lib/adminAuth";
 import { fetchWithTimeout, isHttpRequestError, readJsonSafely } from "@/lib/http";
+import { SERVER_API_URL } from "@/lib/serverApiBase";
 
 // Re-export konstanta guard role supaya kode lama yang mengimpor dari
 // `@/lib/adminApi` tetap jalan. Definisi aslinya ada di file terpisah
@@ -10,7 +11,11 @@ import { fetchWithTimeout, isHttpRequestError, readJsonSafely } from "@/lib/http
 // dan dipakai bersama oleh halaman server maupun client.
 export { ADMIN_ROLE_GUARDS, allowedRolesForPath } from "@/lib/adminRoleGuards";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+// Panggilan dari sisi SERVER memakai basis URL internal (127.0.0.1:5000), bukan
+// NEXT_PUBLIC_API_URL — supaya request tak kembali ke Route Handler Next.js
+// yang sama (rekursi tak berujung) dan tak bergantung pada nginx.
+// Lihat `lib/serverApiBase.ts`.
+const API_URL = SERVER_API_URL;
 
 export interface AdminSession {
   sub: string;

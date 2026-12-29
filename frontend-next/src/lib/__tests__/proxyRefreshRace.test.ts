@@ -19,7 +19,10 @@ import { clearRotationCache } from "@/lib/refreshRotationCache";
  * dan seluruh request paralel berakhir dengan cookie sesi yang valid.
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+// Panggilan refresh dari sisi server memakai basis URL internal backend
+// (bukan NEXT_PUBLIC_API_URL) supaya request tak kembali ke Route Handler
+// Next.js yang sama. Lihat `lib/serverApiBase.ts`.
+import { SERVER_API_URL as API_URL } from "@/lib/serverApiBase";
 
 /** Token JWT access yang sudah kedaluwarsa. */
 function makeToken(exp: number): string {

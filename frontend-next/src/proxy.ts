@@ -8,6 +8,7 @@ import {
   writeSessionCookies,
 } from "@/lib/adminAuth";
 import { lookupRotation, singleFlightRotation } from "@/lib/refreshRotationCache";
+import { SERVER_API_URL } from "@/lib/serverApiBase";
 
 /**
  * Proxy panel admin.
@@ -18,7 +19,11 @@ import { lookupRotation, singleFlightRotation } from "@/lib/refreshRotationCache
  * di sini benar-benar sampai ke browser.
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+// Panggilan dari sisi SERVER memakai basis URL internal (127.0.0.1:5000), bukan
+// NEXT_PUBLIC_API_URL — supaya request tak kembali ke Route Handler Next.js
+// yang sama (rekursi tak berujung) dan tak bergantung pada nginx.
+// Lihat `lib/serverApiBase.ts`.
+const API_URL = SERVER_API_URL;
 
 // Public routes that don't need auth
 const PUBLIC_ADMIN_ROUTES = [

@@ -21,7 +21,12 @@ import { lookupRotation, singleFlightRotation } from "@/lib/refreshRotationCache
  *    - `sanata_refresh` httpOnly:true → refresh token tak boleh bocor ke JS.
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+import { SERVER_API_URL } from "@/lib/serverApiBase";
+
+// Route Handler meneruskan refresh ke BACKEND, bukan ke dirinya sendiri.
+// Basis URL server (127.0.0.1:5000) dipakai supaya request tak kembali ke
+// Route Handler `/api/auth/refresh` yang sama → rekursi tak berujung.
+const API_URL = SERVER_API_URL;
 
 /** Ambil nilai satu cookie dari header `Cookie` mentah. */
 function readCookieFromHeader(header: string | null, name: string): string | null {

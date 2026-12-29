@@ -2,7 +2,13 @@
 // karena `adminAuth.ts` juga dipakai komponen client.
 import type { NextResponse } from "next/server";
 import { fetchWithTimeout, isHttpRequestError, readJsonSafely } from "@/lib/http";
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
+import { SERVER_API_URL } from "@/lib/serverApiBase";
+
+// Panggilan dari sisi SERVER memakai basis URL internal (127.0.0.1:5000),
+// bukan NEXT_PUBLIC_API_URL. Kalau yang dipakai origin preview, request
+// `POST /api/auth/refresh` akan kembali ke Route Handler Next.js yang sama
+// → rekursi tak berujung. Lihat `lib/serverApiBase.ts`.
+const API_URL = SERVER_API_URL;
 
 export const ACCESS_COOKIE = "admin_access";
 export const REFRESH_COOKIE = "sanata_refresh";
