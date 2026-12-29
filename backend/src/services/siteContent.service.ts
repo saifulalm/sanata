@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/utils/ApiError";
 import { withCache, bumpCacheVersion } from "@/lib/cache";
+import { resetMediaProtectionSettingsCache } from "@/lib/mediaProtection";
 import { COLLECTION_KEYS, SITE_SETTING_DEFAULTS, isCollectionKey } from "@/config/siteContent";
 import type {
   CollectionItemInput,
@@ -177,6 +178,8 @@ export async function listSettings() {
   if (missing.length > 0) {
     await prisma.siteSetting.createMany({ data: missing });
     await bumpCacheVersion(CACHE_NS);
+    // Baris setting proteksi media baru dibuat → cache lokalnya dibuang.
+    resetMediaProtectionSettingsCache();
   }
 
   // Kolom group/label/type/order adalah metadata tampilan yang selalu mengikuti
@@ -229,5 +232,9 @@ export async function updateSettings(input: SettingsUpdateInput) {
     settings.map((s) => prisma.siteSetting.update({ where: { key: s.key }, data: { value: s.value } }))
   );
   await bumpCacheVersion(CACHE_NS);
+  // Setting proteksi media ikut berubah → cache lokal modul proteksi harus
+  // dibuang, supaya watermark/hotlink baru berlaku pada unggahan berikutnya
+  // tanpa perlu restart.
+  resetMediaProtectionSettingsCache();
   return listSettings();
 }

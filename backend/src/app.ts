@@ -7,12 +7,12 @@ import morgan from "morgan";
 import swaggerUi from "swagger-ui-express";
 import { env } from "@/config/env";
 import { createCorsOriginDelegate } from "@/config/cors";
-import { localUploadDir } from "@/lib/storage";
 import apiRoutes from "@/routes";
 import { errorHandler, notFoundHandler } from "@/middleware/errorHandler";
 import { globalApiLimiter } from "@/middleware/rateLimiters";
 import { openapiSpec } from "@/config/openapi";
 import { createGatewayRouter } from "@/gateway";
+import { createMediaServeRouter } from "@/routes/mediaServe.routes";
 import {
   createOpenwaEventsRouter,
   createOpenwaWebhookRouter,
@@ -50,8 +50,13 @@ export function createApp() {
 
   app.use("/api", globalApiLimiter);
 
+  // Penyajian berkas unggahan memakai handlerproteksi sendiri, bukan
+  // `express.static` polos: anti-hotlink (permintaan lintas situs ditolak),
+  // header `Cross-Origin-Resource-Policy`, dan `X-Robots-Tag` supaya berkas
+  // tidak bisa diambil bebas maupun diindeks mesin pencari.
+  //
   // Hanya relevan untuk driver lokal; pada S3/R2 berkas dilayani dari CDN.
-  app.use("/uploads", express.static(localUploadDir));
+  app.use("/uploads", createMediaServeRouter());
 
   app.get("/health", (_req, res) => res.json({ success: true, data: { status: "ok", brand: "Sanata" } }));
 

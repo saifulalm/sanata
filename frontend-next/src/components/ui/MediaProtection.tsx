@@ -21,7 +21,19 @@ import { ShieldAlert } from "lucide-react";
  *
  * CATATAN: proteksi client-side TIDAK bisa 100% mencegah screenshot,
  * DevTools, atau unduhan via curl. Ini penghalang + peringatan, bukan
- * enkripsi. Watermark / server-side hardening adalah langkah lanjutan.
+ * enkripsi.
+ *
+ * Lapisan yang MENJAGA benar-benar ada di server (lihat
+ * `backend/src/lib/mediaProtection.ts`):
+ * - watermark dicap ke piksel saat unggah,
+ * - gambar diperkecil ke lebar maksimum,
+ * - metadata EXIF/GPS dibuang,
+ * - permintaan lintas situs ditolak (anti-hotlink),
+ * - header anti-indeks mesin pencari.
+ *
+ * Komponen ini tetap dipertahankan sebagai lapis pertama: ia mencegah
+ * pengunduhan yang tidak sengaja (klik-kanan, seret, simpan) dengan biaya
+ * yang jauh lebih rendah daripada mengunduh lewat DevTools.
  */
 
 const WARNING =

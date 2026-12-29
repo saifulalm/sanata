@@ -391,9 +391,48 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "brand.primary_color", value: "#C9AD82", group: "Brand", label: "Primary Color (Desert)", type: "text", order: 4 },
   { key: "brand.secondary_color", value: "#20282C", group: "Brand", label: "Secondary Color (Charcoal)", type: "text", order: 5 },
   { key: "brand.font_display", value: "Avenir", group: "Brand", label: "Display Font Family", type: "text", order: 6 },
-  { key: "brand.font_weight_headline", value: "800", group: "Brand", label: "Headline Font Weight", type: "text", order: 7 },
-  { key: "brand.font_weight_subheadline", value: "600", group: "Brand", label: "Sub-headline Font Weight", type: "text", order: 8 },
-  { key: "brand.font_weight_body", value: "400", group: "Brand", label: "Body Font Weight", type: "text", order: 9 },
+  // Bobot mengikuti pairing guideline (SANATA "PAIRING OPTIONS" / RUMAMESRA
+  // "Styles"): Headline = Avenir Black (900), Sub-headline = Avenir Heavy (800),
+  // Body = Avenir Roman (400).
+  { key: "brand.font_weight_headline", value: "900", group: "Brand", label: "Headline Font Weight (Avenir Black = 900)", type: "text", order: 7 },
+  { key: "brand.font_weight_subheadline", value: "800", group: "Brand", label: "Sub-headline Font Weight (Avenir Heavy = 800)", type: "text", order: 8 },
+  { key: "brand.font_weight_body", value: "400", group: "Brand", label: "Body Font Weight (Avenir Roman = 400)", type: "text", order: 9 },
+  // --- Brand RUMAMESRA ---
+  // Dua brand dalam satu grup (SANATA = konstruksi struktural & sipil,
+  // RUMAMESRA = interior fit out & finishing), jadi palet, logo, dan tipografi
+  // RUMAMESRA punya set setting sendiri — dapat diubah admin tanpa deploy.
+  //
+  // Nilai warna diambil dari Brand Guideline RUMAMESRA hal. 18 "Color Palette":
+  //   Sage     #4E524C  (CMYK 66/53/62/36)  — warna aksen
+  //   Charcoal #22282C  (CMYK 78/66/60/66)  — warna dasar
+  //   White    #FFFFFF                     — warna netral
+  //
+  // Logo diekstrak dari guideline (hal. 3 "Rumamesra Logo") dan disimpan di
+  // `frontend-next/public/brand/`.
+  { key: "rumamesra.logo_url", value: "/brand/rumamesra-logo-lockup.png", group: "Brand RUMAMESRA", label: "Logo Utama RUMAMESRA (Lockup)", type: "image", order: 1 },
+  { key: "rumamesra.logo_icon_url", value: "/brand/rumamesra-logo-mark.png", group: "Brand RUMAMESRA", label: "Logo Ikon RUMAMESRA (Mark)", type: "image", order: 2 },
+  { key: "rumamesra.logo_icon_white_url", value: "/brand/rumamesra-logo-mark-white.png", group: "Brand RUMAMESRA", label: "Logo Ikon RUMAMESRA (Putih — untuk latar gelap)", type: "image", order: 3 },
+  { key: "rumamesra.primary_color", value: "#4E524C", group: "Brand RUMAMESRA", label: "Primary Color RUMAMESRA (Sage)", type: "text", order: 4 },
+  { key: "rumamesra.secondary_color", value: "#22282C", group: "Brand RUMAMESRA", label: "Secondary Color RUMAMESRA (Charcoal)", type: "text", order: 5 },
+  { key: "rumamesra.font_display", value: "Avenir", group: "Brand RUMAMESRA", label: "Display Font Family RUMAMESRA", type: "text", order: 6 },
+  { key: "rumamesra.font_weight_headline", value: "900", group: "Brand RUMAMESRA", label: "Headline Font Weight RUMAMESRA (Avenir Black = 900)", type: "text", order: 7 },
+  { key: "rumamesra.font_weight_subheadline", value: "800", group: "Brand RUMAMESRA", label: "Sub-headline Font Weight RUMAMESRA (Avenir Heavy = 800)", type: "text", order: 8 },
+  { key: "rumamesra.font_weight_body", value: "400", group: "Brand RUMAMESRA", label: "Body Font Weight RUMAMESRA (Avenir Roman = 400)", type: "text", order: 9 },
+  { key: "rumamesra.tagline", value: "Your Building Partner", group: "Brand RUMAMESRA", label: "Tagline RUMAMESRA (Avenir Black)", type: "text", order: 10 },
+  { key: "rumamesra.parent_brand", value: "by Santara Bina Cipta Group", group: "Brand RUMAMESRA", label: "Teks Parent Brand RUMAMESRA", type: "text", order: 11 },
+  // --- Proteksi media (gambar & galeri) ---
+  // Saklar ini mengatur lapisan server-side: watermark dicap ke piksel saat
+  // unggah, gambar diperkecil, metadata dibuang, dan permintaan lintas situs
+  // ditolak. Admin bisa mengubahnya tanpa deploy.
+  //
+  // CATATAN: proteksi client-side (klik-kanan/drag) TIDAK mencegah pengambilan
+  // berkas — hanya lapisan di bawah ini yang bicara dengan server.
+  { key: "media.protect_images", value: "true", group: "Proteksi Media", label: "Aktifkan Proteksi Gambar (true/false)", type: "text", order: 1 },
+  { key: "media.watermark_enabled", value: "true", group: "Proteksi Media", label: "Beri Watermark pada Gambar (true/false)", type: "text", order: 2 },
+  { key: "media.watermark_text", value: "SANATA", group: "Proteksi Media", label: "Teks Watermark", type: "text", order: 3 },
+  { key: "media.watermark_opacity", value: "0.2", group: "Proteksi Media", label: "Kepekatan Watermark (0.02–0.9)", type: "text", order: 4 },
+  { key: "media.hotlink_protection", value: "true", group: "Proteksi Media", label: "Tolak Gambar yang Disematkan dari Situs Lain (true/false)", type: "text", order: 5 },
+  { key: "media.max_width", value: "2560", group: "Proteksi Media", label: "Lebar Maksimum Gambar (px, 320–6000)", type: "text", order: 6 },
   // --- SEO global: dipakai root layout, sitemap, robots, dan JSON-LD ---
   { key: "seo.site_url", value: "https://sanatagroup.id", group: "SEO", label: "URL Kanonik Situs (tanpa slash akhir)", type: "text", order: 1 },
   { key: "seo.default_title", value: "SANATA GROUP — Your Building Partner. Konstruksi Terstruktur & Interior.", group: "SEO", label: "Judul Beranda / Default", type: "text", order: 2 },

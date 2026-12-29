@@ -63,6 +63,11 @@ const s3Driver: StorageDriver = {
   async put(buffer, key, mimeType) {
     const objectKey = env.storage.keyPrefix ? `${env.storage.keyPrefix}/${key}` : key;
 
+    // Proteksi media pada driver S3/R2: berkas dilayani langsung dari CDN,
+    // jadi header anti-hotlink dan anti-indeks harus dipasang saat object
+    // diunggah — bukan saat presentation, karena CDN bypassing backend.
+    const isImage = mimeType.startsWith("image/");
+
     await getS3().send(
       new PutObjectCommand({
         Bucket: env.storage.bucket,
@@ -70,6 +75,12 @@ const s3Driver: StorageDriver = {
         Body: buffer,
         ContentType: mimeType,
         CacheControl: "public, max-age=31536000, immutable",
+        ...(isImage
+          ? {
+              ContentDisposition: `inline; filename="media.${extensionFor(mimeType)}"`,
+              Metadata: { "x-robots-tag": "noindex, noimageindex, noarchive" },
+            }
+          : {}),
       })
     );
 
@@ -79,6 +90,21 @@ const s3Driver: StorageDriver = {
     await getS3().send(new DeleteObjectCommand({ Bucket: env.storage.bucket, Key: key }));
   },
 };
+
+function extensionFor(mimeType: string): string {
+  switch (mimeType) {
+    case "image/png":
+      return "png";
+    case "image/webp":
+      return "webp";
+    case "image/gif":
+      return "gif";
+    case "image/avif":
+      return "avif";
+    default:
+      return "jpg";
+  }
+}
 
 // --- Pemilihan driver --------------------------------------------------------
 
