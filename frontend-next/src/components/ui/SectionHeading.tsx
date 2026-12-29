@@ -33,7 +33,7 @@ export function SectionHeading({
   const alignClass = align === "center" ? "text-center items-center" : "text-left";
 
   const headingClass = clsx(
-    "font-display font-semibold text-charcoal-50 tracking-tight leading-tight",
+    "font-display-heading text-charcoal-50 tracking-tight leading-tight",
     headingAs === "h2"
       ? "text-3xl md:text-4xl lg:text-5xl"
       : "text-2xl md:text-3xl"

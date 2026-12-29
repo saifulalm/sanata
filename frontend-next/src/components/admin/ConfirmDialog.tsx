@@ -64,7 +64,7 @@ export function ConfirmDialog({
           <AlertTriangle size={20} />
         </div>
 
-              <h2 id="confirm-title" className="mt-4 font-display text-base font-semibold text-white">
+              <h2 id="confirm-title" className="mt-4 font-display-heading text-base text-white">
           {title}
         </h2>
               {description && <p className="mt-1.5 text-sm leading-relaxed text-charcoal-400">{description}</p>}

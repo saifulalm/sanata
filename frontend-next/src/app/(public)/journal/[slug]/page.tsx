@@ -129,7 +129,7 @@ export default async function JournalDetailPage({ params }: { params: Promise<{ 
             {article.category && (
               <p className="font-accent text-xs font-semibold uppercase tracking-[0.24em] text-desert-400">{article.category.name}</p>
             )}
-            <h1 className="mt-3 font-display text-3xl font-semibold text-white md:text-4xl">{article.title}</h1>
+            <h1 className="mt-3 font-display-heading text-3xl text-white md:text-4xl">{article.title}</h1>
 
             <div className="mt-4 flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.14em] text-charcoal-300">
               <span>
@@ -194,7 +194,7 @@ export default async function JournalDetailPage({ params }: { params: Promise<{ 
 
           {related.length > 0 && (
             <div className="mt-14">
-              <h2 className="font-display text-xl font-semibold text-white">Artikel Terkait</h2>
+              <h2 className="font-display-heading text-xl text-white">Artikel Terkait</h2>
               <div className="mt-6 space-y-4">
                 {related.map((r) => (
                   <Link

@@ -147,7 +147,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </RevealOnScroll>
 
             <RevealOnScroll delay={0.1} className="mt-10">
-              <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.06em] text-white">Ringkasan Proyek</h2>
+              <h2 className="font-display-heading text-2xl uppercase tracking-[0.06em] text-white">Ringkasan Proyek</h2>
               <p className="mt-4 leading-8 text-charcoal-200">{project.description}</p>
             </RevealOnScroll>
           </div>
@@ -174,7 +174,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
         {related.length > 0 && (
           <Container className="mt-20">
-            <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.06em] text-white">Proyek Terkait</h2>
+            <h2 className="font-display-heading text-2xl uppercase tracking-[0.06em] text-white">Proyek Terkait</h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-3">
               {related.map((r) => (
                 <Link

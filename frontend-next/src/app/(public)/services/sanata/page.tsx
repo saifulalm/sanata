@@ -116,7 +116,7 @@ export default async function SanataServicesPage() {
                   <DesertTileLg>
                     <s.icon size={24} />
                   </DesertTileLg>
-                  <h2 className="mt-5 font-display text-xl font-semibold tracking-[0.03em] text-white">
+                  <h2 className="mt-5 font-display-heading text-xl tracking-[0.03em] text-white">
                     {s.title}
                   </h2>
                   <p className="mt-3 flex-1 text-sm leading-7 text-charcoal-300">{s.body}</p>

@@ -16,9 +16,15 @@ import {
 export async function SiteHeader({
   logoUrl,
   logoIconUrl,
+  rumamesraLogoUrl,
+  rumamesraLogoIconUrl,
 }: {
   logoUrl?: string;
   logoIconUrl?: string;
+  /** Logo lockup RUMAMESRA dari CMS — dipakai saat halaman berada di wilayah RUMAMESRA. */
+  rumamesraLogoUrl?: string;
+  /** Logo mark RUMAMESRA dari CMS. */
+  rumamesraLogoIconUrl?: string;
 }) {
   const content = await getSiteContent();
 
@@ -65,6 +71,8 @@ export async function SiteHeader({
     <EnhancedHeader
       logoUrl={logoUrl}
       logoIconUrl={logoIconUrl}
+      rumamesraLogoUrl={rumamesraLogoUrl}
+      rumamesraLogoIconUrl={rumamesraLogoIconUrl}
       contactLinks={contactLinks}
     />
   );

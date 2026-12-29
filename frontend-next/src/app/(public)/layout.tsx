@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { EnhancedFooter } from "@/components/layout/EnhancedFooter";
+import { BrandScope } from "@/components/layout/BrandScope";
 import { PublicChatWidget } from "@/components/layout/PublicChatWidget";
 import { getWhatsAppContacts, getWhatsAppWidgetData } from "@/components/layout/WhatsAppFloat";
 import { MediaProtection } from "@/components/ui/MediaProtection";
@@ -36,6 +37,15 @@ export default async function PublicLayout({ children }: { children: React.React
   const logoIconUrl =
     setting(content, "brand.logo_icon_url", "/brand/sanata-logo-icon.png").trim() ||
     "/brand/sanata-logo-icon.png";
+  // Logo RUMAMESRA — dipakai header/footer saat pengunjung berada di wilayah
+  // RUMAMESRA (ditentukan client-side lewat `BrandLogo`). Semua tetap dari
+  // CMS supaya admin bisa mengganti berkas tanpa deploy.
+  const rumamesraLogoUrl =
+    setting(content, "rumamesra.logo_url", "/brand/rumamesra-logo-lockup.png").trim() ||
+    "/brand/rumamesra-logo-lockup.png";
+  const rumamesraLogoIconUrl =
+    setting(content, "rumamesra.logo_icon_url", "/brand/rumamesra-logo-mark.png").trim() ||
+    "/brand/rumamesra-logo-mark.png";
   const chatEnabled = ["true", "1", "yes", "on"].includes(
     setting(content, "blueprint_chat_enabled", "false").trim().toLowerCase()
   );
@@ -64,9 +74,23 @@ export default async function PublicLayout({ children }: { children: React.React
           __html: `try{var t=localStorage.getItem("public_theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}`,
         }}
       />
-      <SiteHeader logoUrl={logoUrl} logoIconUrl={logoIconUrl} />
-            <main className="public-theme flex-1">{children}</main>
-            <EnhancedFooter />
+      {/*
+       * Scope brand melingkupi header, konten, dan footer sekaligus.
+       *
+       * Header dan footer dirender sekali di layout dan dipakai bersama semua
+       * halaman — tanpa scope di level ini, aksennya tetap Desert walau
+       * halaman sedang menampilkan RUMAMESRA.
+       */}
+      <BrandScope>
+        <SiteHeader
+          logoUrl={logoUrl}
+          logoIconUrl={logoIconUrl}
+          rumamesraLogoUrl={rumamesraLogoUrl}
+          rumamesraLogoIconUrl={rumamesraLogoIconUrl}
+        />
+        <main className="public-theme flex-1">{children}</main>
+        <EnhancedFooter />
+      </BrandScope>
             {/* Proteksi media: blokir simpan/copy foto + tampilkan peringatan. */}
             <MediaProtection />
       <PublicChatWidget

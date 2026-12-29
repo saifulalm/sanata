@@ -20,7 +20,7 @@ export default function AdminError({ error, reset }: { error: Error & { digest?:
           <AlertTriangle size={22} />
         </div>
 
-              <h1 className="mt-5 font-display text-lg font-semibold text-white">Gagal memuat halaman</h1>
+              <h1 className="mt-5 font-display-heading text-lg text-white">Gagal memuat halaman</h1>
               <p className="mt-2 text-sm leading-relaxed text-charcoal-400">
           Data tidak bisa diambil. Pastikan server API berjalan, lalu coba lagi.
         </p>

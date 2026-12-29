@@ -94,7 +94,26 @@ node startDatabase.js seed
 
 ### 5. Jalankan aplikasi
 
-Dua terminal terpisah:
+**Otomatis (Linux/macOS/WSL) — satu perintah:**
+
+```bash
+npm run dev:up          # PostgreSQL + Redis + migrasi + backend + frontend
+npm run dev:up:seed     # sama seperti di atas, plus isi data demo awal
+```
+
+Skrip `scripts/dev-up.sh` menyalakan PostgreSQL & Redis bila mati, menjalankan
+`prisma migrate deploy`, lalu menyalakan backend (`:5000`) dan frontend
+(`:5001`) di latar belakang. Log: `/tmp/sanata-backend.log` dan
+`/tmp/sanata-web.log`.
+
+Skrip ini idempoten: menjalankan ulang akan mematikan instance dev lama dulu
+lalu start ulang yang baru. Cek cepat setelah start:
+
+```bash
+npm run smoke   # login admin + probe 6 endpoint API + 6 halaman frontend
+```
+
+**Manual — dua terminal terpisah:**
 
 ```bash
 # Terminal 1 — API Express
@@ -163,6 +182,8 @@ Hasil pada commit ini:
 | `npm run build:web` | sukses |
 | `npm run verify:env` | seluruh variabel wajib & opsional ada, tidak ada rahasia nyata |
 | `npm run verify:boot` | backend `/health` → 200; frontend `/`, `/admin/login`, `/client/login` → 200 |
+| `npm test --workspace backend` | 904 test / 69 file lulus |
+| `npx vitest run` (dari `frontend-next`) | 307 test / 52 file lulus |
 
 > **Catatan lint.** Next.js 16 sudah menghapus `next lint`, jadi ESLint
 > dijalankan langsung lewat `eslint` (config: `frontend-next/eslint.config.mjs`).

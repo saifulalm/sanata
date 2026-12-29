@@ -197,12 +197,12 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
             </RevealOnScroll>
 
             <RevealOnScroll delay={0.1} className="mt-10">
-              <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.06em] text-white">Deskripsi Layanan</h2>
+              <h2 className="font-display-heading text-2xl uppercase tracking-[0.06em] text-white">Deskripsi Layanan</h2>
               <p className="mt-4 leading-8 text-charcoal-200">{service.description}</p>
             </RevealOnScroll>
 
             <RevealOnScroll delay={0.15} className="mt-10">
-              <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.06em] text-white">Keunggulan</h2>
+              <h2 className="font-display-heading text-2xl uppercase tracking-[0.06em] text-white">Keunggulan</h2>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {advantages.map((a) => (
                   <li key={a.title} className="flex items-start gap-2.5 rounded-[1.2rem] border border-white/10 bg-white/[0.03] p-4 text-sm">
@@ -217,7 +217,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
             </RevealOnScroll>
 
             <RevealOnScroll delay={0.2} className="mt-10">
-              <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.06em] text-white">Estimasi Timeline</h2>
+              <h2 className="font-display-heading text-2xl uppercase tracking-[0.06em] text-white">Estimasi Timeline</h2>
               <div className="mt-4 space-y-3">
                 {timelineSteps.map((t, i) => (
                   <div
@@ -242,7 +242,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
             </RevealOnScroll>
 
             <RevealOnScroll delay={0.25} className="mt-10">
-              <h2 className="font-display text-2xl font-semibold uppercase tracking-[0.06em] text-white">Pertanyaan Umum</h2>
+              <h2 className="font-display-heading text-2xl uppercase tracking-[0.06em] text-white">Pertanyaan Umum</h2>
               <div className="mt-4 space-y-4">
                 {faqs.map((f) => (
                   <div key={f.q} className="rounded-[1.2rem] border border-white/10 bg-white/[0.03] p-5">

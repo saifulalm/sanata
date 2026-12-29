@@ -16,7 +16,7 @@ import {
   Mail,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Logo } from "@/components/ui/Logo";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import type { ContactIconName, ContactLink } from "@/lib/contactLinks";
 
 /**
@@ -117,10 +117,16 @@ const SEARCHABLE_PAGES: { label: string; href: string }[] = [
 export function EnhancedHeader({
   logoUrl,
   logoIconUrl,
+  rumamesraLogoUrl,
+  rumamesraLogoIconUrl,
   contactLinks = [],
 }: {
   logoUrl?: string;
   logoIconUrl?: string;
+  /** Logo lockup RUMAMESRA dari CMS — dipakai saat halaman berada di wilayah RUMAMESRA. */
+  rumamesraLogoUrl?: string;
+  /** Logo mark RUMAMESRA dari CMS. */
+  rumamesraLogoIconUrl?: string;
   /** Tautan kontak (telepon, WhatsApp, email) yang sudah dinormalkan. */
   contactLinks?: ContactLink[];
 }) {
@@ -243,8 +249,14 @@ export function EnhancedHeader({
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between lg:h-20">
-            {/* Logo */}
-            <Logo className="hidden lg:flex" src={logoUrl} />
+            {/* Logo — berganti berkas sesuai brand halaman (SANATA / RUMAMESRA) */}
+            <BrandLogo
+              className="hidden lg:flex"
+              logoUrl={logoUrl}
+              logoIconUrl={logoIconUrl}
+              rumamesraLogoUrl={rumamesraLogoUrl}
+              rumamesraLogoIconUrl={rumamesraLogoIconUrl}
+            />
 
             {/* Desktop Navigation */}
             <nav className="hidden items-center gap-1 lg:flex">
@@ -499,7 +511,13 @@ export function EnhancedHeader({
               className="fixed bottom-0 right-0 top-0 z-50 w-80 overflow-y-auto border-l border-white/10 bg-[var(--public-surface-1)] p-6 lg:hidden"
             >
               <div className="mb-6 flex items-center justify-between">
-                <Logo variant="icon" src={logoIconUrl} />
+                <BrandLogo
+                  variant="icon"
+                  logoUrl={logoUrl}
+                  logoIconUrl={logoIconUrl}
+                  rumamesraLogoUrl={rumamesraLogoUrl}
+                  rumamesraLogoIconUrl={rumamesraLogoIconUrl}
+                />
                 <button
                   onClick={() => setMobileOpen(false)}
                   className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-white"

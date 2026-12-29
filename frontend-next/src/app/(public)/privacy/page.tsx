@@ -34,7 +34,7 @@ export default async function PrivacyPage() {
         <Container className="max-w-3xl space-y-6">
           {sections.map((s) => (
             <GlassPanel key={s.title} className="p-7">
-              <h2 className="font-display text-xl font-semibold text-white">{s.title}</h2>
+              <h2 className="font-display-heading text-xl text-white">{s.title}</h2>
               <p className="mt-3 leading-8 text-charcoal-200">{s.body}</p>
             </GlassPanel>
           ))}

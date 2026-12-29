@@ -103,7 +103,7 @@ export function QuotationForm({
       <fieldset disabled={readOnly} className="space-y-6 disabled:opacity-60">
         {/* Tujuan surat */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-5">
-          <h2 className="mb-4 font-display text-base font-semibold text-white">Tujuan Surat</h2>
+          <h2 className="mb-4 font-display-heading text-base text-white">Tujuan Surat</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Nama Klien</label>
@@ -152,7 +152,7 @@ export function QuotationForm({
 
         {/* Isi surat */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-5">
-          <h2 className="mb-4 font-display text-base font-semibold text-white">Isi Surat</h2>
+          <h2 className="mb-4 font-display-heading text-base text-white">Isi Surat</h2>
           <div className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Paragraf Pembuka</label>
@@ -174,7 +174,7 @@ export function QuotationForm({
         {/* Termin pembayaran */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-base font-semibold text-white">Termin Pembayaran</h2>
+            <h2 className="font-display-heading text-base text-white">Termin Pembayaran</h2>
             <button
               type="button"
               onClick={addTerm}
@@ -240,7 +240,7 @@ export function QuotationForm({
 
         {/* Penanda tangan */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl p-5">
-          <h2 className="mb-4 font-display text-base font-semibold text-white">Penanda Tangan</h2>
+          <h2 className="mb-4 font-display-heading text-base text-white">Penanda Tangan</h2>
           {signatories && signatories.length > 0 && (
             <div className="mb-4">
               <label className="mb-1.5 block text-xs font-medium text-charcoal-400">Pilih dari Daftar</label>

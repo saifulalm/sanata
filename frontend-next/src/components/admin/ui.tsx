@@ -90,7 +90,7 @@ export function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-charcoal-50">{title}</h1>
+        <h1 className="font-display-heading text-2xl tracking-tight text-charcoal-50">{title}</h1>
         {description && <p className="mt-1 text-sm text-charcoal-400">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

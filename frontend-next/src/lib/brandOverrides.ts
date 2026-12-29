@@ -26,13 +26,39 @@
  *   semua halaman, bukan cuma headline.
  */
 
-/** Nilai bawaan — sama persis dengan token CSS bawaan, jadi nol perubahan visual. */
+/**
+ * Nilai bawaan — sama persis dengan token CSS bawaan, jadi nol perubahan visual.
+ *
+ * Bobot mengikuti pairing guideline kedua brand (SANATA hal. "PAIRING OPTIONS",
+ * RUMAMESRA hal. 16 "Styles"): Headline = Avenir Black (900),
+ * Sub-headline = Avenir Heavy (800), Body = Avenir Roman (400).
+ *
+ * Nilai lama (800/600/400) tidak sesuai guideline — `600` bahkan bukan salah
+ * satu dari lima bobot Avenir yang dipakai (Light 300, Book 400, Medium 500,
+ * Heavy 800, Black 900).
+ */
 export const BRAND_FALLBACKS = {
   primaryColor: "#C9AD82",
   secondaryColor: "#20282C",
   fontDisplay: "Avenir",
-  fontWeightHeadline: "800",
-  fontWeightSubheadline: "600",
+  fontWeightHeadline: "900",
+  fontWeightSubheadline: "800",
+  fontWeightBody: "400",
+} as const;
+
+/**
+ * Nilai bawaan RUMAMESRA.
+ *
+ * Warna dari Brand Guideline RUMAMESRA hal. 18 "Color Palette":
+ *   Sage     #4E524C  (RGB 78 82 76, CMYK 66% 53% 62% 36%)
+ *   Charcoal #22282C  (RGB 34 40 44, CMYK 78% 66% 60% 66%)
+ */
+export const RUMAMESRA_FALLBACKS = {
+  primaryColor: "#4E524C",
+  secondaryColor: "#22282C",
+  fontDisplay: "Avenir",
+  fontWeightHeadline: "900",
+  fontWeightSubheadline: "800",
   fontWeightBody: "400",
 } as const;
 
@@ -62,6 +88,32 @@ const REFERENCE_ACCENT_SCALE: Record<number, string> = {
 };
 
 /**
+ * Acuan skala SAGE (RUMAMESRA).
+ *
+ * PENTING — skala Sage TIDAK bisa memakai acuan Desert. Sage #4E524C jauh
+ * lebih gelap (OKLab L=0.433) daripada Desert #C9AD82 (L=0.769), sehingga
+ * offset sebesar yang dipakai Desert akan mendorong langkah terang ke biru
+ * (#7591AD) dan langkah gelap ke hitam (#000000) — hasilnya bukan "skala
+ * warna" sama sekali.
+ *
+ * Jadi skala Sage punya acuan luminansi sendiri dengan hue tetap di Sage.
+ * Mekanisme runtime-nya tetap sama: offset dari `REFERENCE_SAGE_SCALE[400]`.
+ */
+const REFERENCE_SAGE_SCALE: Record<number, string> = {
+  50: "#EFF1EE",
+  100: "#D9DBD8",
+  200: "#BCBFBA",
+  300: "#848782",
+  400: "#4E524C",
+  500: "#343732",
+  600: "#252823",
+  700: "#171A15",
+  800: "#0E110D",
+  900: "#060905",
+  950: "#020302",
+};
+
+/**
  * Warna teks aksen di mode terang.
  *
  * Mode terang memakai tinta gelap di atas latar terang, jadi override class
@@ -81,6 +133,26 @@ const LIGHT_TEXT_ACCENT = {
   hover400: "#2A1E0D",
   hover300: "#3B2C16",
   hover200: "#4A381F",
+} as const;
+
+/**
+ * Warna teks aksen SAGE di mode terang.
+ *
+ * Tinta gelap dengan hue tetap Sage — polanya sama dengan
+ * `LIGHT_TEXT_ACCENT`, hanya berbeda rujukan luminansi.
+ */
+const LIGHT_TEXT_SAGE = {
+  text100: "#333632",
+  text200: "#272A25",
+  text300: "#20231E",
+  text400: "#181A16",
+  alpha20: "#464944",
+  alpha40: "#31342F",
+  alpha60: "#242723",
+  alpha80: "#181A16",
+  hover400: "#0C0E0A",
+  hover300: "#141713",
+  hover200: "#181A16",
 } as const;
 
 /* ── Ruang warna OKLab ──────────────────────────────────────────────────
@@ -241,6 +313,19 @@ export interface BrandOverrides {
   lightTextAccent: Record<keyof typeof LIGHT_TEXT_ACCENT, string>;
 }
 
+export interface RumamesraOverrides {
+  primaryColor: string;
+  secondaryColor: string;
+  fontDisplay: string;
+  fontWeightHeadline: string;
+  fontWeightSubheadline: string;
+  fontWeightBody: string;
+  /** Skala warna aksen turunan dari `primaryColor`. */
+  accentScale: Record<number, string>;
+  /** Warna teks aksen di mode terang, turunan dari `primaryColor`. */
+  lightTextAccent: Record<keyof typeof LIGHT_TEXT_SAGE, string>;
+}
+
 /**
  * Bangun override brand dari setting CMS.
  *
@@ -310,6 +395,68 @@ export function buildBrandOverrides(
 }
 
 /**
+ * Bangun override brand RUMAMESRA dari setting CMS.
+ *
+ * Memakai prefix `rumamesra.*` dan acuan skala SAGE — bukan skala Desert,
+ * karena luminansi kedua warna itu terlalu jauh berbeda untuk memakai
+ * offset yang sama (lihat `REFERENCE_SAGE_SCALE`).
+ */
+export function buildRumamesraOverrides(
+  settings: Record<string, string>,
+): RumamesraOverrides {
+  const primaryColor = sanitizeHex(
+    settings["rumamesra.primary_color"],
+    RUMAMESRA_FALLBACKS.primaryColor,
+  );
+  const secondaryColor = sanitizeHex(
+    settings["rumamesra.secondary_color"],
+    RUMAMESRA_FALLBACKS.secondaryColor,
+  );
+
+  const accentScale = {} as Record<number, string>;
+  for (const step of ACCENT_SCALE) {
+    accentScale[step] = applyOffset(
+      primaryColor,
+      offsetFrom(REFERENCE_SAGE_SCALE[400], REFERENCE_SAGE_SCALE[step]),
+    );
+  }
+
+  const lightTextAccent = {} as Record<keyof typeof LIGHT_TEXT_SAGE, string>;
+  for (const [key, value] of Object.entries(LIGHT_TEXT_SAGE) as [
+    keyof typeof LIGHT_TEXT_SAGE,
+    string,
+  ][]) {
+    lightTextAccent[key] = applyOffset(
+      primaryColor,
+      offsetFrom(REFERENCE_SAGE_SCALE[400], value),
+    );
+  }
+
+  return {
+    primaryColor,
+    secondaryColor,
+    fontDisplay: sanitizeFontFamily(
+      settings["rumamesra.font_display"],
+      RUMAMESRA_FALLBACKS.fontDisplay,
+    ),
+    fontWeightHeadline: sanitizeWeight(
+      settings["rumamesra.font_weight_headline"],
+      RUMAMESRA_FALLBACKS.fontWeightHeadline,
+    ),
+    fontWeightSubheadline: sanitizeWeight(
+      settings["rumamesra.font_weight_subheadline"],
+      RUMAMESRA_FALLBACKS.fontWeightSubheadline,
+    ),
+    fontWeightBody: sanitizeWeight(
+      settings["rumamesra.font_weight_body"],
+      RUMAMESRA_FALLBACKS.fontWeightBody,
+    ),
+    accentScale,
+    lightTextAccent,
+  };
+}
+
+/**
  * Susun blok `<style>` untuk override brand.
  *
  * Override ditulis pada `html` (bukan `.public-layout`) supaya berlaku untuk
@@ -318,12 +465,32 @@ export function buildBrandOverrides(
  * Blok mode terang (`.text-desert-*`) ditulis ulang di sini karena nilai
  * hardcoded di `globals.css` tak bisa mengikuti `brand.primary_color`.
  */
-export function buildBrandStyle(overrides: BrandOverrides): string {
+export function buildBrandStyle(
+  overrides: BrandOverrides,
+  rumamesra: RumamesraOverrides,
+): string {
   const scale = overrides.accentScale;
   const light = overrides.lightTextAccent;
+  const sageScale = rumamesra.accentScale;
+  const sageLight = rumamesra.lightTextAccent;
 
   const scaleVars = ACCENT_SCALE.map(
     (step) => `  --color-desert-${step}: ${scale[step]};`,
+  ).join("\n");
+
+  const sageVars = ACCENT_SCALE.map(
+    (step) => `    --color-sage-${step}: ${sageScale[step]};`,
+  ).join("\n");
+
+  /*
+   * Halaman RUMAMESRA masih memakai class `desert-*` (dari komponen yang
+   * dipakai bersama dengan SANATA). Jadi di dalam scope RUMAMESRA, token
+   * `desert-*` juga diarahkan ke skala Sage — tanpa ini, halaman RUMAMESRA
+   * akan tampil memakai aksen Desert walau berada di dalam scope brand
+   * RUMAMESRA.
+   */
+  const desertAsSageVars = ACCENT_SCALE.map(
+    (step) => `    --color-desert-${step}: ${sageScale[step]};`,
   ).join("\n");
 
   return `
@@ -381,6 +548,115 @@ ${scaleVars}
 [data-theme="light"] .public-layout .hover\\:text-desert-200:hover,
 [data-theme="light"] .public-layout .group-hover\\:text-desert-200:hover {
   color: ${light.hover200};
+}
+
+/*
+ * ── Scope RUMAMESRA ─────────────────────────────────────────────────
+ *
+ * Palet Sage hanya berlaku di dalam elemen berclass \`.brand-rumamesra\`.
+ * Halaman SANATA dan panel admin tetap memakai Desert.
+ *
+ * Override ditulis di \`html\` (bukan di dalam scope) karena blok
+ * \`[data-theme="light"] .public-layout\` punya spesifisitas lebih tinggi dan
+ * akan menimpa token yang ditulis di dalam scope.
+ */
+.brand-rumamesra {
+${sageVars}
+${desertAsSageVars}
+  --color-brand-accent: ${rumamesra.primaryColor};
+  --font-display: "${rumamesra.fontDisplay}", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
+  --font-body: "${rumamesra.fontDisplay}", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
+  --brand-weight-headline: ${rumamesra.fontWeightHeadline};
+  --brand-weight-subheadline: ${rumamesra.fontWeightSubheadline};
+  --brand-weight-body: ${rumamesra.fontWeightBody};
+}
+
+/*
+ * Warna teks aksen Sage di mode terang — tinta gelap dengan hue tetap Sage.
+ *
+ * Class .text-sage-* dipakai oleh komponen khusus RUMAMESRA.
+ */
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-100 {
+  color: ${sageLight.text100};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-200 {
+  color: ${sageLight.text200};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-300 {
+  color: ${sageLight.text300};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-400 {
+  color: ${sageLight.text400};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-400\\/20 {
+  color: ${sageLight.alpha20};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-400\\/40 {
+  color: ${sageLight.alpha40};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-400\\/60 {
+  color: ${sageLight.alpha60};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-sage-400\\/80 {
+  color: ${sageLight.alpha80};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-sage-400:hover,
+[data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-sage-400:hover {
+  color: ${sageLight.hover400};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-sage-300:hover,
+[data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-sage-300:hover {
+  color: ${sageLight.hover300};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-sage-200:hover,
+[data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-sage-200:hover {
+  color: ${sageLight.hover200};
+}
+
+/*
+ * Class .text-desert-* dipakai komponen BERSAMA (PageHero, SectionHeading,
+ * kartu Surface) yang dirender di dalam scope RUMAMESRA. Di mode terang,
+ * tinta teks aksen ikut harus Sage — token .desert-*-nya sudah diarahkan ke
+ * skala Sage, jadi teksnya harus konsisten dengan token itu.
+ *
+ * Selektor di bawah lebih spesifik daripada blok .text-desert-* mode terang
+ * (karena menambah .brand-rumamesra), jadi aturan ini yang menang.
+ */
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-100 {
+  color: ${sageLight.text100};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-200 {
+  color: ${sageLight.text200};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-300 {
+  color: ${sageLight.text300};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-400 {
+  color: ${sageLight.text400};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-400\\/20 {
+  color: ${sageLight.alpha20};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-400\\/40 {
+  color: ${sageLight.alpha40};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-400\\/60 {
+  color: ${sageLight.alpha60};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .text-desert-400\\/80 {
+  color: ${sageLight.alpha80};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-desert-400:hover,
+[data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-desert-400:hover {
+  color: ${sageLight.hover400};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-desert-300:hover,
+[data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-desert-300:hover {
+  color: ${sageLight.hover300};
+}
+[data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-desert-200:hover,
+[data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-desert-200:hover {
+  color: ${sageLight.hover200};
 }
 `.trim();
 }

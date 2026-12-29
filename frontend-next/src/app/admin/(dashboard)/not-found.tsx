@@ -10,7 +10,7 @@ export default function AdminNotFound() {
           <FileQuestion size={22} />
         </div>
 
-        <h1 className="mt-5 font-display text-lg font-semibold text-white">Halaman tidak ditemukan</h1>
+        <h1 className="mt-5 font-display-heading text-lg text-white">Halaman tidak ditemukan</h1>
         <p className="mt-2 text-sm leading-relaxed text-charcoal-400">
           Data yang Anda cari sudah dihapus atau alamatnya keliru.
         </p>

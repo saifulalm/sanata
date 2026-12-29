@@ -110,7 +110,7 @@ export default async function ServicesPage({
                     <p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.22em] text-desert-400">
                       {b.tag}
                     </p>
-                    <h2 className="mt-2 font-display text-2xl font-semibold tracking-[0.04em] text-white">
+                    <h2 className="mt-2 font-display-heading text-2xl tracking-[0.04em] text-white">
                       {b.title}
                     </h2>
                     <p className="mt-3 flex-1 text-sm leading-7 text-charcoal-300">{b.body}</p>

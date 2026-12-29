@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { avenir } from "@/lib/fonts";
 import { getSeoConfig } from "@/lib/seo";
 import { getSiteContent } from "@/lib/siteContent";
-import { buildBrandOverrides, buildBrandStyle } from "@/lib/brandOverrides";
+import {
+  buildBrandOverrides,
+  buildBrandStyle,
+  buildRumamesraOverrides,
+} from "@/lib/brandOverrides";
 import "./globals.css";
 
 /**
@@ -68,7 +72,10 @@ export default async function RootLayout({
     .then((content) => content.settings)
     .catch(() => ({}) as Record<string, string>);
 
-  const brandStyle = buildBrandStyle(buildBrandOverrides(settings));
+  const brandStyle = buildBrandStyle(
+    buildBrandOverrides(settings),
+    buildRumamesraOverrides(settings),
+  );
 
   return (
     <html

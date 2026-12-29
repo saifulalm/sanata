@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   BRAND_FALLBACKS,
+  RUMAMESRA_FALLBACKS,
   buildBrandOverrides,
   buildBrandStyle,
+  buildRumamesraOverrides,
 } from "@/lib/brandOverrides";
 
 /**
@@ -128,7 +130,10 @@ describe("buildBrandOverrides", () => {
 
 describe("buildBrandStyle", () => {
   it("menuliskan seluruh token skala aksen", () => {
-    const style = buildBrandStyle(buildBrandOverrides({}));
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
 
     for (const [step, expected] of Object.entries(CSS_SCALE)) {
       expect(style).toContain(`--color-desert-${step}: ${expected};`);
@@ -136,7 +141,10 @@ describe("buildBrandStyle", () => {
   });
 
   it("menuliskan override warna teks mode terang", () => {
-    const style = buildBrandStyle(buildBrandOverrides({}));
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
 
     expect(style).toContain(".text-desert-300");
     expect(style).toContain(CSS_LIGHT_TEXT.text300);
@@ -144,10 +152,119 @@ describe("buildBrandStyle", () => {
   });
 
   it("menuliskan override di luar .public-layout supaya tak ditimpa blok mode terang", () => {
-    const style = buildBrandStyle(buildBrandOverrides({}));
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
 
     // Override token harus di blok `:root`, bukan di dalam `.public-layout`.
     expect(style).toMatch(/:root\s*\{[\s\S]*--color-desert-400/);
     expect(style).not.toMatch(/\.public-layout\s*\{[^}]*--color-desert-400/);
+  });
+});
+
+/**
+ * Token warna asli di `app/globals.css` untuk skala Sage (brand RUMAMESRA).
+ *
+ * Nilai ini adalah kontrak: kalau override RUMAMESRA mengubah salah satunya,
+ * halaman RUMAMESRA berubah padahal admin belum menyentuh apa pun.
+ */
+const CSS_SAGE_SCALE: Record<number, string> = {
+  50: "#EFF1EE",
+  100: "#D9DBD8",
+  200: "#BCBFBA",
+  300: "#848782",
+  400: "#4E524C",
+  500: "#343732",
+  600: "#252823",
+  700: "#171A15",
+  800: "#0E110D",
+  900: "#060905",
+  950: "#020302",
+};
+
+describe("buildRumamesraOverrides", () => {
+  it("menghasilkan skala Sage yang identik dengan token CSS saat warna bawaan dipakai", () => {
+    const result = buildRumamesraOverrides({});
+
+    for (const [step, expected] of Object.entries(CSS_SAGE_SCALE)) {
+      expect(result.accentScale[Number(step)]).toBe(expected);
+    }
+  });
+
+  it("tidak memakai skala Desert sebagai acuan", () => {
+    // Aksen Desert #C9AD82 jauh lebih terang; offset sebesar itu akan
+    // menghasilkan langkah terang biru dan langkah gelap hitam — bukan skala.
+    const result = buildRumamesraOverrides({});
+    expect(result.accentScale[50]).toBe(CSS_SAGE_SCALE[50]);
+    expect(result.accentScale[950]).toBe(CSS_SAGE_SCALE[950]);
+    expect(result.accentScale[50]).not.toBe(CSS_SCALE[50]);
+  });
+
+  it("menurunkan seluruh skala Sage ketika warna dasar diganti", () => {
+    const result = buildRumamesraOverrides({
+      "rumamesra.primary_color": "#123456",
+    });
+
+    expect(result.accentScale[400]).toBe("#123456");
+
+    const otherSteps = Object.keys(CSS_SAGE_SCALE)
+      .map(Number)
+      .filter((step) => step !== 400);
+    for (const step of otherSteps) {
+      expect(result.accentScale[step]).not.toBe(CSS_SAGE_SCALE[step]);
+    }
+  });
+
+  it("menolak warna tak valid dan kembali ke nilai bawaan", () => {
+    const result = buildRumamesraOverrides({
+      "rumamesra.primary_color": "sage; } body { display:none",
+    });
+
+    expect(result.primaryColor).toBe(RUMAMESRA_FALLBACKS.primaryColor);
+  });
+
+  it("tidak ikut terpengaruh oleh perubahan brand SANATA", () => {
+    const result = buildRumamesraOverrides({
+      "brand.primary_color": "#ABCDEF",
+    });
+
+    expect(result.primaryColor).toBe(RUMAMESRA_FALLBACKS.primaryColor);
+  });
+});
+
+describe("buildBrandStyle — scope RUMAMESRA", () => {
+  it("menuliskan token Sage di dalam scope .brand-rumamesra", () => {
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
+
+    expect(style).toContain(".brand-rumamesra {");
+    for (const [step, expected] of Object.entries(CSS_SAGE_SCALE)) {
+      expect(style).toContain(`--color-sage-${step}: ${expected};`);
+    }
+  });
+
+  it("mengarahkan token desert di scope RUMAMESRA ke skala Sage", () => {
+    // Komponen bersama masih memakai class `desert-*`; tanpa pengarahan ini
+    // halaman RUMAMESRA akan tampil memakai aksen Desert.
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
+
+    const scope = style.slice(style.indexOf(".brand-rumamesra {"));
+    expect(scope).toContain(`--color-desert-400: ${CSS_SAGE_SCALE[400]};`);
+  });
+
+  it("menuliskan tinta teks mode terang Sage untuk class desert dan sage", () => {
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
+
+    expect(style).toContain(".brand-rumamesra .text-sage-300");
+    expect(style).toContain(".brand-rumamesra .text-desert-300");
   });
 });

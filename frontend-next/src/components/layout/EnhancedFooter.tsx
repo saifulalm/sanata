@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { Logo, TAGLINE } from "@/components/ui/Logo";
+import { BrandLogo } from "@/components/ui/BrandLogo";
+import { TAGLINE } from "@/components/ui/Logo";
 import { getSiteContent, setting } from "@/lib/siteContent";
 import { normalizePhone, whatsappLink } from "@/lib/contactLinks";
 
@@ -62,17 +63,26 @@ export async function EnhancedFooter() {
   const logoUrl =
     setting(content, "brand.logo_url", "/brand/sanata-logo-main.png").trim() ||
     "/brand/sanata-logo-main.png";
+  const logoIconUrl =
+    setting(content, "brand.logo_icon_url", "/brand/sanata-logo-icon.png").trim() ||
+    "/brand/sanata-logo-icon.png";
+  const rumamesraLogoUrl =
+    setting(content, "rumamesra.logo_url", "/brand/rumamesra-logo-lockup.png").trim() ||
+    "/brand/rumamesra-logo-lockup.png";
+  const rumamesraLogoIconUrl =
+    setting(content, "rumamesra.logo_icon_url", "/brand/rumamesra-logo-mark.png").trim() ||
+    "/brand/rumamesra-logo-mark.png";
 
   return (
     /* SANATA Brand: Desert Charcoal footer */
     <footer id="contact-footer" className="relative overflow-hidden border-t border-white/10 bg-[var(--public-surface-2)] text-white">
       {/* SANATA Brand: Desert radial gradients */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(201,173,130,0.1),_transparent_28%),radial-gradient(circle_at_78%_22%,_rgba(201,173,130,0.08),_transparent_24%),linear-gradient(180deg,var(--public-surface-2),var(--public-surface-3))]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,color-mix(in_srgb,var(--color-brand-accent)_10%,_transparent)_28%),radial-gradient(circle_at_78%_22%,color-mix(in_srgb,var(--color-brand-accent)_8%,_transparent)_24%),linear-gradient(180deg,var(--public-surface-2),var(--public-surface-3))]" />
       <div
         className="absolute inset-0 opacity-15"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(201,173,130,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(201,173,130,0.15) 1px, transparent 1px)",
+            "linear-gradient(color-mix(in srgb, var(--color-brand-accent) 15%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-brand-accent) 15%, transparent) 1px, transparent 1px)",
           backgroundSize: "72px 72px",
         }}
       />
@@ -82,8 +92,13 @@ export async function EnhancedFooter() {
         <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           {/* Company info */}
           <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 shadow-[0_30px_90px_rgba(0,0,0,0.3)] backdrop-blur-xl sm:p-8">
-            {/* Logo */}
-            <Logo src={logoUrl} />
+            {/* Logo — berganti berkas sesuai brand halaman (SANATA / RUMAMESRA) */}
+            <BrandLogo
+              logoUrl={logoUrl}
+              logoIconUrl={logoIconUrl}
+              rumamesraLogoUrl={rumamesraLogoUrl}
+              rumamesraLogoIconUrl={rumamesraLogoIconUrl}
+            />
 
             {/* Contact info */}
             <div className="mt-8 grid gap-4 sm:grid-cols-2">

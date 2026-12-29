@@ -32,6 +32,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...tapi file contoh tetap ikut repo supaya scripts/setup-env.js bisa
+# menyalinnya ke .env.local untuk developer baru.
+!.env.example
 
 # vercel
 .vercel

@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/*
+ * ── Varian `dark:` mengikuti toggle APLIKASI ────────────────────────
+ *
+ * Tanpa directive ini, Tailwind v4 membungkus semua utility `dark:` di
+ * `@media (prefers-color-scheme: dark)` — artinya utility itu mengikuti
+ * preferensi SISTEM OPERASI, bukan tombol tema milik aplikasi.
+ *
+ * Portal klien (`app/client/(app)/layout.tsx`) men-toggle atribut
+ * `data-theme="dark"` DAN kelas `.dark` pada elemen `<html>`. Jadi varian
+ * harus dikunci ke kelas `.dark` supaya tombol tema benar-benar bekerja.
+ *
+ * Sumber: `app/client/(app)/layout.tsx:53,71` dan
+ * `components/layout/EnhancedHeader.tsx` (situs publik memakai `data-theme`).
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /*
    * ── Brand Color Foundation ──────────────────────────────────────
@@ -33,6 +49,27 @@
   --color-desert-900: #402F21;
   --color-desert-950: #221810;
 
+  /*
+   * Sage – aksen brand RUMAMESRA (Brand Guideline hal. 18 "Color Palette").
+   *
+   * Base #4E524C (RGB 78 82 76, CMYK 66% 53% 62% 36%).
+   *
+   * Nilai di sini adalah nilai BAWAAN. `lib/brandOverrides.ts` menimpa
+   * seluruh skala ini dari setting `rumamesra.primary_color` saat runtime,
+   * jadi admin bisa mengganti warna aksen RUMAMESRA tanpa deploy.
+   */
+  --color-sage-50:  #EFF1EE;
+  --color-sage-100: #D9DBD8;
+  --color-sage-200: #BCBFBA;
+  --color-sage-300: #848782;
+  --color-sage-400: #4E524C;  /* base */
+  --color-sage-500: #343732;
+  --color-sage-600: #252823;
+  --color-sage-700: #171A15;
+  --color-sage-800: #0E110D;
+  --color-sage-900: #060905;
+  --color-sage-950: #020302;
+
   /* Semantic aliases */
   --color-brand-dark:  #20282C;
   --color-brand-light: #F2E6D6;
@@ -54,7 +91,8 @@
   --color-ink-faint:      #6C848A;
 
   /*
-   * Brand typography — Brand Guideline: font Avenir.
+   * ── Brand typography — Brand Guideline: font Avenir.
+   *
    * "Avenir" didahulukan (dipakai bila tersedia di perangkat); fallback ke
    * Nunito Sans (var --font-avenir dari next/font), substitusi gratis
    * terdekat, lalu system-ui. Bobot: Black 900 headline / Heavy 800 sub / Roman 400 body.
@@ -62,6 +100,34 @@
   --font-display: "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
   --font-body:    "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
   --font-accent:  "Avenir", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
+
+  /*
+   * ── Shadow brand ─────────────────────────────────────────────────
+   *
+   * PENTING — token ini TIDAK bisa hidup di `tailwind.config.ts`.
+   *
+   * Proyek ini memakai Tailwind v4, dan `globals.css` TIDAK memuat
+   * directive `@config`. Tailwind v4 membaca konfigurasi dari blok
+   * `@theme` di CSS, bukan dari file JS — sehingga SELURUH isi
+   * `tailwind.config.ts` (fontSize, spacing, borderRadius, boxShadow,
+   * transitionTimingFunction, opacity, backdropBlur) TIDAK PERNAH
+   * di-generate. Class seperti `shadow-brand-md` yang dipakai
+   * `components/ui/Surface.tsx` sederhana TIDAK ADA di CSS hasil build,
+   * sehingga kartu glass/charcoal surface selama ini tampil tanpa bayangan
+   * sama sekali.
+   *
+   * Hanya 3 dari shadow itu yang benar-benar dipakai di seluruh `src/`,
+   * jadi hanya 3 yang dideklarasikan di sini:
+   *   - `shadow-brand-sm`  → components/ui/Surface.tsx (CharcoalSurface)
+   *   - `shadow-brand-md`  → components/ui/Surface.tsx (GlassPanel)
+   *   - `shadow-desert-md` → app/under-construction/page.tsx
+   *
+   * Token sisa (`text-display-*`, `rounded-pill`, `ease-brand`, dll.) tidak
+   * dipakai satu pun, jadi tidak perlu dideklarasikan ulang.
+   */
+  --shadow-brand-sm: 0 1px 3px rgb(32 40 44 / 0.30), 0 1px 2px rgb(32 40 44 / 0.20);
+  --shadow-brand-md: 0 4px 16px rgb(32 40 44 / 0.25), 0 2px 6px rgb(32 40 44 / 0.15);
+  --shadow-desert-md: 0 4px 20px rgb(201 173 130 / 0.20);
 }
 
 /* ── Base Reset ──────────────────────────────────────────────────── */
@@ -111,6 +177,38 @@ body {
   outline: 2px solid #C9AD82;
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* ── Utilitas brand aksen ─────────────────────────────────────────
+ *
+ * `eyebrow-desert` dan `accent-line-desert` dipakai di beberapa komponen
+ * (SectionHeading, HomeWireHero, PageHero), tapi keduanya TIDAK pernah
+ * punya definisi CSS — class mati, jadi elemen itu tampil tanpa gaya
+ * sama sekali (tanpa letter-spacing, tanpa titik aksen, tanpa garis bawah).
+ *
+ * Keduanya sekarang memakai `--color-brand-accent`, jadi otomatis mengikuti
+ * brand aktif: Desert untuk SANATA, Sage untuk RUMAMESRA.
+ */
+.eyebrow-desert {
+  font-family: var(--font-accent);
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-brand-accent);
+}
+
+.accent-line-desert {
+  height: 1px;
+  width: 100%;
+  max-width: 5rem;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--color-brand-accent) 70%, transparent),
+    transparent
+  );
 }
 
 /* ── Brand Container ─────────────────────────────────────────────── */
@@ -454,11 +552,11 @@ body {
  * ──────────────────────────────────────────────────────────────────── */
 .font-display-heading {
   font-family: var(--font-display);
-  font-weight: var(--brand-weight-headline, 800);
+  font-weight: var(--brand-weight-headline, 900);
 }
 .font-display-subheading {
   font-family: var(--font-display);
-  font-weight: var(--brand-weight-subheadline, 600);
+  font-weight: var(--brand-weight-subheadline, 800);
 }
 .font-body {
   font-family: var(--font-body);

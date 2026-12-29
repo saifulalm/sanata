@@ -129,7 +129,7 @@ export default async function UnderConstructionPage() {
         </div>
 
         {/* Main headline */}
-        <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight text-white md:text-5xl lg:text-6xl">
+        <h1 className="max-w-3xl font-display-heading text-4xl leading-tight tracking-tight text-white md:text-5xl lg:text-6xl">
           Situs Kami{" "}
           <span className="relative inline-block">
             <span className="text-desert-400">Sedang</span>

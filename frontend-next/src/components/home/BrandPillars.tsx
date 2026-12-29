@@ -14,7 +14,13 @@ interface BrandPillar {
   icon: typeof Building2;
   href: string;
   items: string[];
-  accentClass: string;
+  /**
+   * Token aksen brand ini.
+   *
+   * SANATA memakai skala `desert-*`, RUMAMESRA memakai skala `sage-*` — dua
+   * palet terpisah sesuai brand guideline masing-masing.
+   */
+  accent: "desert" | "sage";
 }
 
 /**
@@ -31,7 +37,7 @@ const DEFAULT_PILLARS: BrandPillar[] = [
     icon: Building2,
     href: "/services/sanata",
     items: ["Structural Engineering", "Civil Engineering", "Sport Facilities"],
-    accentClass: "from-desert-400/25 via-desert-500/10 to-transparent",
+    accent: "desert",
   },
   {
     key: "rumamesra",
@@ -40,7 +46,7 @@ const DEFAULT_PILLARS: BrandPillar[] = [
     icon: Sofa,
     href: "/services/rumamesra",
     items: ["Interior Fit Out", "Finishing"],
-    accentClass: "from-desert-300/20 via-desert-400/10 to-transparent",
+    accent: "sage",
   },
 ];
 
@@ -48,13 +54,18 @@ function PillarCard({ pillar }: { pillar: BrandPillar }) {
   const [open, setOpen] = useState(false);
   const Icon = pillar.icon;
 
+  // Prefix token: `desert-*` untuk SANATA, `sage-*` untuk RUMAMESRA.
+  const a = pillar.accent;
+
   return (
     <GlassPanel className="group relative overflow-hidden p-8 lg:p-10">
-      {/* Accent gradient — SANATA Desert tone */}
+      {/* Accent gradient — warna aksen sesuai brand */}
       <div
         className={cn(
           "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-60 transition-opacity duration-500 group-hover:opacity-100",
-          pillar.accentClass,
+          a === "sage"
+            ? "from-sage-300/20 via-sage-400/10 to-transparent"
+            : "from-desert-400/25 via-desert-500/10 to-transparent",
         )}
       />
 
@@ -62,7 +73,14 @@ function PillarCard({ pillar }: { pillar: BrandPillar }) {
         {/* Brand head */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-desert-400/25 bg-desert-400/10 text-desert-300">
+            <div
+              className={cn(
+                "flex h-14 w-14 items-center justify-center rounded-2xl border bg-white/[0.04]",
+                a === "sage"
+                  ? "border-sage-400/25 bg-sage-400/10 text-sage-300"
+                  : "border-desert-400/25 bg-desert-400/10 text-desert-300",
+              )}
+            >
               <Icon size={26} />
             </div>
             <div>
@@ -79,7 +97,12 @@ function PillarCard({ pillar }: { pillar: BrandPillar }) {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label={`${open ? "Tutup" : "Buka"} daftar layanan ${pillar.brand}`}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-charcoal-200 transition hover:border-desert-400/40 hover:text-desert-300"
+            className={cn(
+              "flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-charcoal-200 transition",
+              a === "sage"
+                ? "hover:border-sage-400/40 hover:text-sage-300"
+                : "hover:border-desert-400/40 hover:text-desert-300",
+            )}
           >
             <ChevronDown
               size={18}
@@ -98,7 +121,12 @@ function PillarCard({ pillar }: { pillar: BrandPillar }) {
           <ul className="overflow-hidden space-y-3">
             {pillar.items.map((item) => (
               <li key={item} className="flex items-center gap-3 text-sm text-charcoal-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-desert-400" />
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    a === "sage" ? "bg-sage-400" : "bg-desert-400",
+                  )}
+                />
                 {item}
               </li>
             ))}
@@ -108,7 +136,12 @@ function PillarCard({ pillar }: { pillar: BrandPillar }) {
         {/* CTA — wireframe: "Clickable" */}
         <Link
           href={pillar.href}
-          className="mt-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-desert-300 transition hover:text-desert-200"
+          className={cn(
+            "mt-8 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] transition",
+            a === "sage"
+              ? "text-sage-300 hover:text-sage-200"
+              : "text-desert-300 hover:text-desert-200",
+          )}
         >
           Lihat Layanan {pillar.brand}
           <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
