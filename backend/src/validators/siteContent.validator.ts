@@ -127,17 +127,91 @@ function isValidHost(hostname: string): boolean {
  * Setting berbasis URL diperiksa satu per satu, bukan seluruh form, supaya
  * pesan galat menyebut key yang bermasalah.
  */
+/**
+ * Setting "Tampilan & Latar" yang nilainya jadi CSS custom property.
+ *
+ * Nilainya sampai ke stylesheet situs publik, jadi WAJIB dibatasi di sini:
+ * warna harus hex murni, angka harus dalam rentang, dan nilai pilihan harus
+ * salah satu dari daftar yang diizinkan. Tanpa ini admin (atau siapa pun
+ * yang menulis langsung ke API) bisa menyuntik CSS arbitrer lewat nilai
+ * `</style><script>...`.
+ */
+const APPEARANCE_HEX_KEYS = new Set([
+  "appearance.surface_base",
+  "appearance.surface_elevated",
+  "appearance.surface_deep",
+]);
+
+const APPEARANCE_NUMBER_KEYS = new Map<string, { min: number; max: number }>([
+  ["appearance.pattern_opacity", { min: 0, max: 0.3 }],
+  ["appearance.radius", { min: 0, max: 64 }],
+]);
+
+const APPEARANCE_ENUM_KEYS = new Map<string, readonly string[]>([
+  ["appearance.default_theme", ["dark", "light"]],
+  ["appearance.pattern", ["grid", "dots", "none"]],
+]);
+
+/**
+ * Validasi nilai setting tampilan.
+ *
+ * Mengembalikan pesan galat, atau `null` kalau nilainya sah.
+ */
+function validateAppearanceSetting(
+  key: string,
+  value: string,
+): string | null {
+  if (APPEARANCE_HEX_KEYS.has(key)) {
+    return /^#[0-9a-fA-F]{6}$/.test(value.trim())
+      ? null
+      : "Warna harus hex 6 digit, contoh #1A1F22";
+  }
+
+  const range = APPEARANCE_NUMBER_KEYS.get(key);
+  if (range) {
+    const parsed = Number(value.trim());
+    if (!Number.isFinite(parsed)) return "Nilai harus angka";
+    if (parsed < range.min || parsed > range.max) {
+      return `Nilai harus antara ${range.min} dan ${range.max}`;
+    }
+    return null;
+  }
+
+  const allowed = APPEARANCE_ENUM_KEYS.get(key);
+  if (allowed) {
+    return allowed.includes(value.trim())
+      ? null
+      : `Nilai harus salah satu dari: ${allowed.join(", ")}`;
+  }
+
+  return null;
+}
+
 export const settingsUpdateSchema = settingsUpdateSchemaBase.superRefine(
   (payload, ctx) => {
     for (const [index, setting] of payload.settings.entries()) {
-      if (!URL_SETTING_KEYS.has(setting.key)) continue;
-      try {
-        normalizeSiteUrlSetting(setting.value);
-      } catch (error) {
+      if (URL_SETTING_KEYS.has(setting.key)) {
+        try {
+          normalizeSiteUrlSetting(setting.value);
+        } catch (error) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["settings", index, "value"],
+            message: error instanceof Error ? error.message : "URL tidak valid",
+          });
+        }
+        continue;
+      }
+
+      const appearanceError = validateAppearanceSetting(
+        setting.key,
+        setting.value,
+      );
+      if (appearanceError) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["settings", index, "value"],
-          message: error instanceof Error ? error.message : "URL tidak valid",
+          message: appearanceError,
         });
       }
     }

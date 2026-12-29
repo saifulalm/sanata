@@ -247,11 +247,19 @@ body {
 
 /* ── Public Theme ────────────────────────────────────────────────── */
 .public-theme {
-  /* Warna latar memakai token agar bisa dibalik di mode terang. */
-  background:
+  /*
+   * Warna latar memakai token agar bisa dibalik di mode terang.
+   *
+   * Lapisan pertama (`--public-pattern-image`) adalah pola latar yang
+   * dipilih admin di "Tampilan & Latar". Nilainya bawaan `none`, jadi
+   * tanpa pengaturan apa pun tampilan sama persis dengan sebelumnya.
+   */
+  background-image:
+    var(--public-pattern-image, none),
     radial-gradient(ellipse at top, rgba(201, 173, 130, 0.08), transparent 50%),
     radial-gradient(ellipse at 80% 15%, rgba(201, 173, 130, 0.05), transparent 40%),
     linear-gradient(180deg, var(--public-surface-0) 0%, var(--public-surface-1) 50%, var(--public-surface-0) 100%);
+  background-size: var(--public-pattern-size, auto), auto, auto, auto;
   color: var(--public-ink);
 }
 

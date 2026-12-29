@@ -433,6 +433,20 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "media.watermark_opacity", value: "0.2", group: "Proteksi Media", label: "Kepekatan Watermark (0.02–0.9)", type: "text", order: 4 },
   { key: "media.hotlink_protection", value: "true", group: "Proteksi Media", label: "Tolak Gambar yang Disematkan dari Situs Lain (true/false)", type: "text", order: 5 },
   { key: "media.max_width", value: "2560", group: "Proteksi Media", label: "Lebar Maksimum Gambar (px, 320–6000)", type: "text", order: 6 },
+  // --- Tampilan & Latar (Appearance) -----------------------------------
+  // Group ini consumed frontend lewat `lib/appearanceOverrides.ts`:
+  // nilainya jadi CSS custom property di `.public-layout`, bukan teks.
+  //
+  // Hanya setting yang BENAR-BENAR punya konsumen yang boleh masuk di sini —
+  // setting yang tak dibaca frontend hanya menambah beban form admin tanpa
+  // efek apa pun.
+  { key: "appearance.default_theme", value: "dark", group: "Tampilan & Latar", label: "Tema Bawaan Pengunjung (dark/light)", type: "text", order: 1 },
+  { key: "appearance.surface_base", value: "#12181B", group: "Tampilan & Latar", label: "Warna Latar Utama (hex)", type: "text", order: 2 },
+  { key: "appearance.surface_elevated", value: "#1A1F22", group: "Tampilan & Latar", label: "Warna Latar Elevasi / Kartu (hex)", type: "text", order: 3 },
+  { key: "appearance.surface_deep", value: "#0C1012", group: "Tampilan & Latar", label: "Warna Latar Dalam / Footer (hex)", type: "text", order: 4 },
+  { key: "appearance.pattern", value: "grid", group: "Tampilan & Latar", label: "Pola Latar (grid/dots/none)", type: "text", order: 5 },
+  { key: "appearance.pattern_opacity", value: "0.06", group: "Tampilan & Latar", label: "Kepekatan Pola Latar (0–0.3)", type: "text", order: 6 },
+  { key: "appearance.radius", value: "24", group: "Tampilan & Latar", label: "Radius Sudut (px)", type: "text", order: 7 },
   // --- SEO global: dipakai root layout, sitemap, robots, dan JSON-LD ---
   { key: "seo.site_url", value: "https://sanatagroup.id", group: "SEO", label: "URL Kanonik Situs (tanpa slash akhir)", type: "text", order: 1 },
   { key: "seo.default_title", value: "SANATA GROUP — Your Building Partner. Konstruksi Terstruktur & Interior.", group: "SEO", label: "Judul Beranda / Default", type: "text", order: 2 },

@@ -493,11 +493,18 @@ export function buildBrandStyle(
     (step) => `    --color-desert-${step}: ${sageScale[step]};`,
   ).join("\n");
 
+  /*
+   * Komponen RGB dari warna aksen — dipakai pola latar ("Tampilan & Latar")
+   * supaya garis/titiknya bisa diberi alpha tanpa menulis ulang warnanya.
+   */
+  const [accentR, accentG, accentB] = hexToRgb(overrides.primaryColor);
+
   return `
 :root {
 ${scaleVars}
   --color-charcoal-600: ${overrides.secondaryColor};
   --color-brand-accent: ${overrides.primaryColor};
+  --public-pattern-ink-rgb: ${accentR} ${accentG} ${accentB};
   --font-display: "${overrides.fontDisplay}", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
   --font-body: "${overrides.fontDisplay}", var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
   --brand-weight-headline: ${overrides.fontWeightHeadline};

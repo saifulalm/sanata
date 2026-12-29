@@ -51,6 +51,13 @@ export default async function PublicLayout({ children }: { children: React.React
   );
   const chatAccent = setting(content, "blueprint_chat_accent_color", "#C9AD82").trim() || "#C9AD82";
 
+  // Tema bawaan untuk pengunjung yang belum pernah memilih mode terang/gelap.
+  // Nilai ini sudah disanitasi di backend (hanya "dark" atau "light").
+  const defaultTheme =
+    setting(content, "appearance.default_theme", "dark").trim() === "light"
+      ? "light"
+      : "dark";
+
   // Hanya SATU widget mengambang di pojok kanan bawah.
   //
   // `PublicChatWidget` yang memutuskan mana yang tampil: asisten AI bila
@@ -71,7 +78,7 @@ export default async function PublicLayout({ children }: { children: React.React
        */}
       <script
         dangerouslySetInnerHTML={{
-          __html: `try{var t=localStorage.getItem("public_theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}`,
+          __html: `try{var t=localStorage.getItem("public_theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}else{document.documentElement.setAttribute("data-theme","${defaultTheme}");}}catch(e){}`,
         }}
       />
       {/*
@@ -88,7 +95,8 @@ export default async function PublicLayout({ children }: { children: React.React
           rumamesraLogoUrl={rumamesraLogoUrl}
           rumamesraLogoIconUrl={rumamesraLogoIconUrl}
         />
-        <main className="public-theme flex-1">{children}</main>
+        {/* `public-pattern` memberi pola latar (grid/dots) di belakang konten. */}
+        <main className="public-theme public-pattern flex-1">{children}</main>
         <EnhancedFooter />
       </BrandScope>
             {/* Proteksi media: blokir simpan/copy foto + tampilkan peringatan. */}

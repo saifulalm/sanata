@@ -3,6 +3,10 @@ import { avenir } from "@/lib/fonts";
 import { getSeoConfig } from "@/lib/seo";
 import { getSiteContent } from "@/lib/siteContent";
 import {
+  buildAppearanceOverrides,
+  buildAppearanceStyle,
+} from "@/lib/appearanceOverrides";
+import {
   buildBrandOverrides,
   buildBrandStyle,
   buildRumamesraOverrides,
@@ -77,6 +81,12 @@ export default async function RootLayout({
     buildRumamesraOverrides(settings),
   );
 
+  // Override "Tampilan & Latar": warna permukaan, pola latar, dan radius.
+  // Dipisah dari brand style karena cakupannya berbeda — brand override
+  // berlaku global (situs publik + panel admin), sedangkan tampilan hanya
+  // berlaku di `.public-layout`.
+  const appearanceStyle = buildAppearanceStyle(buildAppearanceOverrides(settings));
+
   return (
     <html
       lang="id"
@@ -89,6 +99,8 @@ export default async function RootLayout({
           warna accent lama di frame pertama.
         */}
         <style dangerouslySetInnerHTML={{ __html: brandStyle }} />
+        {/* Override tampilan & latar — hanya untuk `.public-layout`. */}
+        <style dangerouslySetInnerHTML={{ __html: appearanceStyle }} />
       </head>
       <body className="flex min-h-screen flex-col">{children}</body>
     </html>

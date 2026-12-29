@@ -28,6 +28,25 @@ const inputClass =
   "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition";
 
 /**
+ * Opsi pilihan untuk setting bertipe "select".
+ *
+ * Dipakai agar admin memilih dari daftar yang sah, bukan mengetik bebas.
+ * Backend juga memvalidasi nilainya, jadi pilihan di sini dan allowable
+ * value di backend tak bisa berbeda.
+ */
+const SELECT_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
+  "appearance.default_theme": [
+    { value: "dark", label: "Gelap" },
+    { value: "light", label: "Terang" },
+  ],
+  "appearance.pattern": [
+    { value: "grid", label: "Grid Garis Halus" },
+    { value: "dots", label: "Titik Halus" },
+    { value: "none", label: "Tanpa Pola" },
+  ],
+};
+
+/**
  * Pemilih berkas gambar untuk setting bertipe "image" (logo, favicon).
  * Mengunggah lewat Server Action yang sama dengan Pustaka Media, lalu
  * menyimpan URL hasilnya pada input tersembunyi `setting:<key>` sehingga
@@ -117,6 +136,7 @@ function SettingField({ setting }: { setting: AdminSiteSetting }) {
   const [value, setValue] = useState(setting.value);
   const [aiError, setAiError] = useState("");
   const [aiPending, startAi] = useTransition();
+  const selectOptions = SELECT_OPTIONS[setting.key];
 
   const generateWithAi = () => {
     const isLong = setting.type === "textarea";
@@ -172,7 +192,20 @@ function SettingField({ setting }: { setting: AdminSiteSetting }) {
           {aiPending ? "Membuat..." : "Rancang dengan AI"}
         </button>
       </div>
-      {setting.type === "textarea" ? (
+      {selectOptions ? (
+        <select
+          name={`setting:${setting.key}`}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className={inputClass}
+        >
+          {selectOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : setting.type === "textarea" ? (
         <textarea
           name={`setting:${setting.key}`}
           value={value}
