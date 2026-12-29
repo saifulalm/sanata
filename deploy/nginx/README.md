@@ -28,8 +28,25 @@
 #     httpOnly untuk permintaan browser. Kalau diteruskan ke Express, cookie
 #     sesi tak pernah terpasang di browser → panel admin selalu terlempar ke
 #     halaman login.
+# PENTING: Host diteruskan sebagai `$http_host` (BUKAN `$host`).
+# `$host` menghapus port, sedangkan `Origin` dari browser selalu memakai
+# host:port. Next.js memvalidasi Server Action dengan membandingkan
+# `X-Forwarded-Host` vs `Origin`; kalau keduanya tak cocok, action dibatalkan:
+#
+#   `x-forwarded-host` header with value `213.163.197.187` does not match
+#   `origin` header with value `213.163.197.187:8880` from a forwarded
+#   Server Actions request. Aborting the action.
+#
+# Gejalanya: form login tak pernah dieksekusi (tanpa error di UI), respons
+#     200/500 tanpa Set-Cookie, dan panel admin selalu kembali ke halaman login.
+# `$http_host` mempertahankan port sehingga keduanya cocok.
 #   - Pemanggilan API DARI SISI SERVER (Server Component, Route Handler, Proxy)
 #     memakai `API_INTERNAL_URL` (default http://127.0.0.1:5000/api), bukan
 #     NEXT_PUBLIC_API_URL. Kalau yang dipakai origin preview, Route Handler
 #     `/api/auth/refresh` akan memanggil dirinya sendiri → rekursi tak
 #     berujung dan respons tak pernah sampai ke browser.
+#   - Origin preview juga WAJIB ada di `allowedDevOrigins` (next.config.ts).
+#     Kalau tidak, Next.js memblokir resource dev dari origin itu:
+#     `GET /__nextjs_font/*` → 403 (font tak termuat) dan
+#     `GET /_next/webpack-hmr` → "upstream sent no valid HTTP/1.0 header"
+#     (live reload mati).

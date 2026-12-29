@@ -35,8 +35,25 @@ const nextConfig: NextConfig = {
    * sehingga React tidak pernah hydrate — server component tetap tampil, tapi
    * seluruh interaksi client (server action, tombol, select) diam saja.
    * Gejalanya sulit dibaca karena tidak ada error di console.
+   *
+   * Preview dev diakses lewat IP server dev + port (bukan "localhost"), jadi
+   * origin publik itu WAJIB ada di daftar. Kalau tidak:
+   *   - `GET /__nextjs_font/*` dibalas **403 Forbidden** → font tidak termuat
+   *     dan tampilan halaman terlihat rusak.
+   *   - `GET /_next/webpack-hmr` gagal ("upstream sent no valid HTTP/1.0
+   *     header") → live reload mati dan konsol browser penuh error.
+   *
+   * Pola di bawah menerima origin manapun yang berakhiran `.sanata.local`
+   * (dipakai untuk preview multi-project) plus IP preview dev.
    */
-  allowedDevOrigins: ["127.0.0.1", "localhost"],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    "localhost",
+    // Preview dev di server agent: http://213.163.197.187:8880
+    "213.163.197.187",
+    // Host lokal untuk preview multi-project (nginx di agent).
+    ".sanata.local",
+  ],
   /**
    * Proxy API calls to backend during development.
    * This prevents CORS issues and makes local development easier.
