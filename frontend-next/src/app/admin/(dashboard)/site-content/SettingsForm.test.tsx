@@ -108,4 +108,19 @@ describe("SettingsForm — bilah simpan lengket", () => {
     expect(submit).not.toBeNull();
     expect(submit?.textContent).toMatch(/simpan pengaturan/i);
   });
+
+  test("bilah simpan TIDAK memakai margin negatif, agar rata dengan kartu Panel", () => {
+    render(<SettingsForm settings={settings} />);
+
+    const bar = document.querySelector(".sticky") as HTMLElement;
+    const classes = bar.className;
+
+    // `-mx-5` membuat bilah melebar 20px ke kiri dan kanan dibanding kartu
+    // Panel di atasnya. Tepinya jadi tidak rata dengan isi panel, dan tombol
+    // Simpan di bilah bergeser 24px dari tombol Simpan di header panel.
+    expect(classes).not.toMatch(/(^|\s)-\w*mx-/);
+    // Padding dalam harus sama dengan `px-5` header Panel supaya tepi
+    // kanan kedua tombol Simpan jatuh di piksel yang sama.
+    expect(classes).toMatch(/(^|\s)px-5(\s|$)/);
+  });
 });

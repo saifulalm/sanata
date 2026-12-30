@@ -39,7 +39,15 @@ function SaveButton() {
  */
 function StickySaveBar({ message, error }: { message?: string; error?: string }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 mt-6 rounded-xl border border-line-soft bg-surface-sunken/95 px-4 py-2.5 shadow-[0_-8px_24px_rgba(2,6,23,0.45)] backdrop-blur-xl">
+    /*
+     * Lebar bilah PERSIS sama dengan kartu Panel di atasnya: tanpa
+     * `-mx-5` (margin negatif) bilah ini melebar 20px ke kiri dan kanan
+     * dibanding kartu, sehingga tepinya tidak rata dengan isi panel dan
+     * tombol Simpan di sini bergeser 24px dari tombol Simpan di header
+     * panel. Padding dalam `px-5` sengaja disamakan dengan `px-5` header
+     * Panel supaya tepi kanan kedua tombol sama persis.
+     */
+    <div className="sticky bottom-0 z-10 mt-6 rounded-xl border border-line-soft bg-surface-sunken/95 px-5 py-2.5 shadow-[0_-8px_24px_rgba(2,6,23,0.45)] backdrop-blur-xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-ink-muted">
           {error ? (
