@@ -76,6 +76,26 @@ export default async function RootLayout({
     .then((content) => content.settings)
     .catch(() => ({}) as Record<string, string>);
 
+  /*
+   * Tema awal untuk atribut `data-theme` pada `<html>`.
+   *
+   * Skrip tema di `app/(public)/layout.tsx` menulis atribut ini SEBELUM
+   * React hidrasi (supaya pengunjung tidak melihat kedipan tema gelap lalu
+   * terang). Tanpa nilai yang sama dirender server, React menemukan atribut
+   * `data-theme` yang tidak ada di HTML server dan melaporkan:
+   *
+   *   "A tree hydrated but some attributes of the server rendered HTML
+   *    didn't match the client properties."
+   *
+   * Dengan merender tema yang sama di server, atributnya sudah cocok sejak
+   * awal; `suppressHydrationWarning` pada `<html>` menutup kasus ketika
+   * pengunjung punya pilihan tersimpan di `localStorage` yang berbeda.
+   *
+   * Nilai sudah disanitasi di backend (hanya "dark" atau "light").
+   */
+  const defaultTheme =
+    settings["appearance.default_theme"]?.trim() === "light" ? "light" : "dark";
+
   const brandStyle = buildBrandStyle(
     buildBrandOverrides(settings),
     buildRumamesraOverrides(settings),
@@ -91,6 +111,17 @@ export default async function RootLayout({
     <html
       lang="id"
       className={avenir.variable}
+      data-theme={defaultTheme}
+      /*
+       * Atribut `data-theme` bisa berbeda dari HTML server bila pengunjung
+       * punya pilihan tema tersimpan di `localStorage` — skrip di
+       * `app/(public)/layout.tsx` menulisnya sebelum React hidrasi.
+       *
+       * React hanya mengecek SATU level ke dalam pada elemen ini (teks dan
+       * atributnya sendiri), jadi halaman di bawahnya tetap divalidasi
+       * penuh — bukan jalan pintas untuk menyembunyikan masalah lain.
+       */
+      suppressHydrationWarning
     >
       <head>
         {/*
