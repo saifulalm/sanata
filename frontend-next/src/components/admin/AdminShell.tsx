@@ -162,7 +162,15 @@ export function AdminShell({
             </div>
           </div>
         </header>
-            <main className="flex-1 p-6 lg:p-8">{children}</main>
+            {/*
+             * `pb-24` (bukan `p-6 lg:p-8` polos) memberi ruang kosong di
+             * bawah konten. Tanpa itu, elemen terakhir halaman — misalnya
+             * kartu "Legal" di `/admin/site-content` — berakhir tepat di
+             * tepi bawah viewport, dan baris taskbar Windows menutupinya
+             * saat halaman digulir sampai habis. Ruang bawah ini memastikan
+             * konten terakhir selalu bisa dilihat penuh.
+             */}
+            <main className="flex-1 px-6 pb-24 pt-6 lg:px-8 lg:pb-28">{children}</main>
       </div>
 
       {mobileOpen && (

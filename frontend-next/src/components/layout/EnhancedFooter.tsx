@@ -87,7 +87,7 @@ export async function EnhancedFooter() {
         }}
       />
 
-      <Container className="relative py-16 sm:py-20">
+      <Container className="relative py-16 pb-24 sm:py-20 sm:pb-28">
         {/* Main grid */}
         <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           {/* Company info */}

@@ -24,6 +24,38 @@ function SaveButton() {
   );
 }
 
+/**
+ * Bilah simpan yang menempel di bagian bawah layar.
+ *
+ * Form pengaturan situs memuat ratusan field (semua setelan CMS dalam satu
+ * `<form>`), jadi halaman ini bisa tumbuh sampai belasan ribu piksel.
+ * Tombol simpan yang hanya ada di header panel berarti admin harus menggulir
+ * kembali ke ATAS halaman — dari bagian "Halaman Legal" di paling bawah —
+ * untuk menyimpan perubahan. Bilah lengket ini membuat tombol selalu
+ * terjangkau tanpa mengubah posisi dokumen.
+ *
+ * `sticky bottom-0` bekerja karena tak ada leluhur yang punya `overflow`
+ * tersembunyi; yang menggulir adalah dokumen itu sendiri.
+ */
+function StickySaveBar({ message, error }: { message?: string; error?: string }) {
+  return (
+    <div className="sticky bottom-0 z-10 -mx-5 mt-6 rounded-xl border border-line-soft bg-surface-sunken/95 px-4 py-2.5 shadow-[0_-8px_24px_rgba(2,6,23,0.45)] backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-ink-muted">
+          {error ? (
+            <span className="text-red-400">{error}</span>
+          ) : message ? (
+            <span className="text-emerald-400">{message}</span>
+          ) : (
+            "Perubahan langsung terlihat di situs publik setelah disimpan."
+          )}
+        </p>
+        <SaveButton />
+      </div>
+    </div>
+  );
+}
+
 const inputClass =
   "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-charcoal-500 focus:border-desert-400/40 focus:outline-none focus:ring-2 focus:ring-desert-400/10 transition";
 
@@ -238,11 +270,24 @@ export function SettingsForm({
   title = "Teks & Info Umum",
   description = "Headline hero, tagline, dan detail kontak",
   showGroupLabels = true,
+  children,
 }: {
   settings: AdminSiteSetting[];
   title?: string;
   description?: string;
   showGroupLabels?: boolean;
+  /**
+   * Konten tambahan yang dirender DI DALAM `<form>`, setelah panel
+   * pengaturan.
+   *
+   * Ini bukan sekadar dekorasi: elemen-elemen ini harus berada di dalam
+   * form yang sama supaya batas bawah form sama dengan batas bawah
+   * halaman. Batas itulah yang menentukan kapan bilah simpan lengket
+   * berhenti menempel — kalau form berakhir lebih tinggi daripada
+   * halaman, bilah simpan terlepas begitu admin menggulir melewati
+   * ujung form, dan tombol Simpan ikut hilang dari layar.
+   */
+  children?: React.ReactNode;
 }) {
   const [state, formAction] = useActionState(updateSettingsAction, initialState);
 
@@ -310,6 +355,38 @@ export function SettingsForm({
           ))}
         </div>
       </Panel>
+
+      {children}
+
+      {/*
+       * Bilah simpan diletakkan DI LUAR `<Panel>` tapi tetap di dalam
+       * `<form>`, dan sebagai elemen TERAKHIR form.
+       *
+       * Dua alasan:
+       *
+       * 1. `Panel` memakai `backdrop-blur-xl`. Elemen dengan
+       *    `backdrop-filter` membuat containing block, dan
+       *    `position: sticky` di dalam containing block yang ikut ter-scroll
+       *    tidak akan menempel ke viewport — ia menempel ke kotak panel itu
+       *    sendiri. Diuji langsung di browser: bilah simpan tetap di
+       *    posisi `-2917px` saat halaman digulir ke bawah, artinya tidak
+       *    menempel sama sekali.
+       *
+       * 2. Urutannya harus paling akhir. `sticky bottom-0` menahan elemen
+       *    di tepi bawah viewport selama elemen itu masih "di depan" ujung
+       *    leluhurnya. Kalau bilah ini diletakkan sebelum kartu Legal, maka
+       *    posisinya natural ada ribuan piksel di atas akhir halaman,
+       *    dan begitu digulir ke bawah ia terlepas dari layar — justru di
+       *    bagian paling bawah tempat tombol Simpan paling dibutuhkan.
+       *
+       * Sebagai elemen terakhir, bilah ini menempel di tepi bawah viewport
+       * selama halaman masih panjang, dan "dilepas" tepat di akhir
+       * halaman, tempat di mana isinya sudah terlihat penuh.
+       */}
+      <StickySaveBar
+        message={state.status === "success" ? state.message : undefined}
+        error={state.status === "error" ? state.message : undefined}
+      />
     </form>
   );
 }
