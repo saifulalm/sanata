@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import Link from "next/link";
 import { SettingsForm } from "./SettingsForm";
 
 // Modul `server-only` melempar error saat diimpor di lingkungan non-server,
@@ -80,7 +81,7 @@ describe("SettingsForm — bilah simpan lengket", () => {
   test("konten tambahan dirender di dalam form, sebelum bilah simpan", () => {
     render(
       <SettingsForm settings={settings}>
-        <a href="/admin/site-content/privacy_sections">Kebijakan Privasi</a>
+        <Link href="/admin/site-content/privacy_sections">Kebijakan Privasi</Link>
       </SettingsForm>
     );
 

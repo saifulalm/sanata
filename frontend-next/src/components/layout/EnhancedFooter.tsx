@@ -217,6 +217,3 @@ export async function EnhancedFooter() {
     </footer>
   );
 }
-
-// Also export EnhancedFooter as Footer for compatibility
-export { EnhancedFooter as Footer };
