@@ -64,3 +64,32 @@ describe("AdminShell command palette", () => {
     expect(screen.getByRole("button", { name: /Peminjaman Alat/i })).toBeInTheDocument();
   });
 });
+
+/**
+ * Cegah scroll horizontal di layar sempit.
+ *
+ * `min-width: auto` (nilai bawaan flex item dan item grid) membuat elemen
+ * tak boleh menyusut lebih kecil dari lebar minimum isinya. Untuk
+ * `<textarea>`/`input` berlebar, lebar minimum itu datang dari atribut
+ * `cols` bawaan (~400px) — bukan dari teks yang ditampilkan. Akibatnya
+ * satu field memaksa seluruh kolom admin melebar dan memunculkan scroll
+ * horizontal di layar 390px.
+ *
+ * `min-w-0` di sepanjang rantai leluhur (kolom flex -> main -> item grid)
+ * adalah perbaikan yang benar.
+ */
+describe("AdminShell lebar minimum", () => {
+  test("kolom konten dan main punya min-w-0", () => {
+    const { container } = render(
+      <AdminShell session={session}>
+        <p>Isi halaman</p>
+      </AdminShell>
+    );
+
+    const column = container.querySelector("div.min-w-0.flex-1.flex-col");
+    expect(column).not.toBeNull();
+
+    const main = container.querySelector("main");
+    expect(main?.className).toMatch(/(^|\s)min-w-0(\s|$)/);
+  });
+});

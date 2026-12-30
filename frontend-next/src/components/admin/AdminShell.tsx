@@ -140,7 +140,19 @@ export function AdminShell({
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col">
+      {/*
+       * `min-w-0` WAJIB di kolom ini. Tanpa itu, `min-width: auto` pada
+       * flex item membuatnya tak bisa menyusut lebih kecil dari lebar
+       * minimum isinya, sehingga tabel/grid lebar di dalam `<main>`
+       * (\`min-content\` sebuah `<textarea>` bawaan bisa 400px) malah
+       * memaksa seluruh kolom melebar dan memunculkan scroll horizontal
+       * di halaman admin versi mobile.
+       *
+       * `min-w-0` hanya mengizinkan menyusut; pada lebar normal kolom
+       * tetap `flex-1` dan mengisi ruang sisa, jadi tata letak desktop
+       * tidak berubah sama sekali.
+       */}
+      <div className="flex min-w-0 flex-1 flex-col">
             <header className="flex items-center justify-between border-b border-white/10 bg-[#081421]/70 px-6 py-4 backdrop-blur-2xl">
               <button onClick={() => setMobileOpen(true)} className="rounded-2xl border border-white/10 bg-white/[0.04] p-2 text-white md:hidden" aria-label="Buka menu">
             <Menu size={22} />
@@ -170,7 +182,7 @@ export function AdminShell({
              * saat halaman digulir sampai habis. Ruang bawah ini memastikan
              * konten terakhir selalu bisa dilihat penuh.
              */}
-            <main className="flex-1 px-6 pb-24 pt-6 lg:px-8 lg:pb-28">{children}</main>
+            <main className="min-w-0 flex-1 px-6 pb-24 pt-6 lg:px-8 lg:pb-28">{children}</main>
       </div>
 
       {mobileOpen && (

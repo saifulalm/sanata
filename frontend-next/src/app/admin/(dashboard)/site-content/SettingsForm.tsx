@@ -216,7 +216,17 @@ function SettingField({ setting }: { setting: AdminSiteSetting }) {
   };
 
   return (
-    <div>
+    /*
+     * `min-w-0` WAJIB di sini. Item grid punya `min-width: auto` secara
+     * bawaan, jadi isinya tak boleh menyusut lebih kecil dari lebar
+     * minimumnya. Untuk `<textarea>`/`input` berlebar, `min-content` itu
+     * berasal dari atribut `cols` bawaan (~400px) — bukan dari teks yang
+     * ditampilkan. Akibatnya satu field memaksa kolom grid melebar,
+     * dan di layar sempit seluruh halaman ikut melebar (scroll horizontal).
+     *
+     * `min-w-0` mengizinkan field menyusut mengikuti lebar kolom.
+     */
+    <div className="min-w-0">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <label className="block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
           {setting.label}
@@ -343,7 +353,9 @@ export function SettingsForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 {items.map((setting) =>
                   setting.type === "image" ? (
-                    <div key={setting.key}>
+                    /* `min-w-0` — sama seperti `SettingField`, item grid
+                       tak boleh punya lebar minimum bawaan. */
+                    <div key={setting.key} className="min-w-0">
                       <label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.16em] text-charcoal-400">
                         {setting.label}
                       </label>

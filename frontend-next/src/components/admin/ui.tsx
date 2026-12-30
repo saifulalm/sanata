@@ -119,7 +119,19 @@ export function Panel({
   const hasHeader = Boolean(title || actions || description);
 
   return (
-    <section className={`${PANEL_SURFACE} ${className}`}>
+    /*
+     * `min-w-0` WAJIB di elemen terluar panel. Tanpa itu, panel yang
+     * dipakai sebagai item grid punya `min-width: auto` dan tak boleh
+     * menyusut lebih kecil dari lebar minimum isinya — sehingga satu
+     * baris lebar di dalamnya (mis. daftar dengan nilai rupiah yang
+     * panjang) memaksa seluruh panel melebar, dan di layar sempit
+     * memunculkan scroll horizontal di halaman.
+     *
+     * `min-w-0` hanya mengizinkan menyusut; pada lebar normal panel
+     * tetap mengikuti lebar kolomnya, jadi tata letak desktop tidak
+     * berubah sama sekali.
+     */
+    <section className={`${PANEL_SURFACE} min-w-0 ${className}`}>
       {hasHeader && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
           <div className="min-w-0">

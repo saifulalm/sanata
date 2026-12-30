@@ -123,4 +123,23 @@ describe("SettingsForm — bilah simpan lengket", () => {
     // kanan kedua tombol Simpan jatuh di piksel yang sama.
     expect(classes).toMatch(/(^|\s)px-5(\s|$)/);
   });
+
+  test("wrapper field punya min-w-0, agar tak memaksa halaman melebar di mobile", () => {
+    const { container } = render(<SettingsForm settings={settings} />);
+
+    // Item grid punya `min-width: auto` secara bawaan, jadi isinya tak
+    // boleh menyusut lebih kecil dari lebar minimumnya. Untuk `<textarea>`
+    // berlebar, `min-content` itu berasal dari atribut `cols` bawaan
+    // (~400px), bukan dari teks yang ditampilkan — tanpa `min-w-0`, satu
+    // field saja sudah memaksa seluruh halaman admin melebar dan
+    // memunculkan scroll horizontal di layar 390px.
+    const grid = container.querySelector('div[class*="grid"]');
+    expect(grid).not.toBeNull();
+
+    const items = Array.from(grid!.children);
+    expect(items.length).toBeGreaterThan(0);
+    for (const item of items) {
+      expect(item.className).toMatch(/(^|\s)min-w-0(\s|$)/);
+    }
+  });
 });

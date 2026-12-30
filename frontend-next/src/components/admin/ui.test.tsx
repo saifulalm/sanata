@@ -104,4 +104,26 @@ describe("primitive ui admin", () => {
     expect(inputClass).toContain("text-ink-strong");
     expect(selectClass).toContain("bg-surface-sunken");
   });
+
+  /**
+   * `min-w-0` pada elemen terluar Panel mencegah scroll horizontal di
+   * layar sempit.
+   *
+   * Panel yang dipakai sebagai item grid punya `min-width: auto` secara
+   * bawaan, jadi tak boleh menyusut lebih kecil dari lebar minimum
+   * isinya. Satu baris lebar di dalamnya (mis. daftar dengan nilai
+   * rupiah panjang) lalu memaksa seluruh panel melebar, dan halaman
+   * ikut melebar sampai muncul scroll horizontal.
+   */
+  test("Panel punya min-w-0 agar tak memaksa halaman melebar di mobile", () => {
+    const { container } = render(
+      <Panel title="Judul">
+        <p>Isi</p>
+      </Panel>
+    );
+
+    const section = container.querySelector("section");
+    expect(section).not.toBeNull();
+    expect(section!.className).toMatch(/(^|\s)min-w-0(\s|$)/);
+  });
 });
