@@ -7,6 +7,7 @@ import {
   buildMediaHeaders,
   getMediaProtectionSettings,
   shouldBlockHotlink,
+  stampDownloadWatermark,
 } from "@/lib/mediaProtection";
 
 /**
@@ -25,6 +26,50 @@ import {
  */
 export function createMediaServeRouter(): Router {
   const router = Router();
+
+  /**
+   * Unduh berkas media dengan watermark brand.
+   *
+   * Berbeda dari `GET /:filename` di bawah: rute ini adalah jalur UNDUH —
+   * berkas dibaca dari disk, watermark dicap ke piksel, lalu dikirim sebagai
+   * lampiran. Rute display (`/:filename`) tetap menyajikan berkas apa adanya
+   * supaya website & Pustaka Media menampilkan gambar BERSIH.
+   *
+   * Jadi berkas yang tampil bersih, berkas yang diunduh bertanda tangan.
+   */
+  router.get("/:filename/download", async (req: Request, res: Response) => {
+    const requested = req.params.filename;
+
+    if (!requested || requested !== path.basename(requested) || requested.includes("\0")) {
+      res.status(400).json({ success: false, message: "Nama berkas tidak sah" });
+      return;
+    }
+
+    const absolute = path.join(localUploadDir, requested);
+
+    let buffer: Buffer;
+    try {
+      buffer = await fs.promises.readFile(absolute);
+    } catch {
+      res.status(404).json({ success: false, message: "Berkas tidak ditemukan" });
+      return;
+    }
+
+    const mimeType = mimeFromExtension(requested);
+    const stamped = await stampDownloadWatermark(buffer, mimeType);
+
+    const namaBerkas = namaUnduhan(requested, mimeType);
+    res.setHeader("Content-Type", mimeType);
+    res.setHeader("Content-Length", String(stamped.buffer.length));
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${namaBerkas}"; filename*=UTF-8''${encodeURIComponent(namaBerkas)}`
+    );
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Robots-Tag", "noindex, noimageindex, noarchive");
+
+    res.end(stamped.buffer);
+  });
 
   router.get("/:filename", async (req: Request, res: Response) => {
     const requested = req.params.filename;
@@ -101,5 +146,35 @@ function mimeFromExtension(filename: string): string {
       return "image/avif";
     default:
       return "image/jpeg";
+  }
+}
+
+/**
+ * Nama berkas unduhan: nama acak di storage dinormalkan supaya unduhan
+ * tetap punya nama yang bisa dibaca manusia.
+ */
+function namaUnduhan(filename: string, mimeType: string): string {
+  const base = path.basename(filename).replace(/\.[^.]+$/, "");
+  const bersih = base
+    .normalize("NFKD")
+    .replace(/[^\w\s.-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .slice(0, 80);
+  return `${bersih || "media"}.${ekstensiUntuk(mimeType)}`;
+}
+
+function ekstensiUntuk(mimeType: string): string {
+  switch (mimeType) {
+    case "image/png":
+      return "png";
+    case "image/webp":
+      return "webp";
+    case "image/gif":
+      return "gif";
+    case "image/avif":
+      return "avif";
+    default:
+      return "jpg";
   }
 }

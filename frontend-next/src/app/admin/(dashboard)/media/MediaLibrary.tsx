@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useActionState, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, Copy, FileText, Search, Trash2, Upload } from "lucide-react";
+import { Check, Copy, Download, FileText, Search, Trash2, Upload } from "lucide-react";
 import { ConfirmDialog, useConfirm } from "@/components/admin/ConfirmDialog";
 import {
   Badge,
@@ -60,6 +60,15 @@ function MediaCard({
         )}
 
         <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1.5 bg-gradient-to-t from-[#020617]/90 to-transparent p-2 opacity-0 transition group-hover:opacity-100">
+          {isImage && (
+            <a
+              href={`/admin/media/${item.id}/download`}
+              title="Unduh (dengan watermark)"
+              className="rounded-lg border border-white/12 bg-charcoal-800/90 p-1.5 text-charcoal-200 hover:text-white"
+            >
+              <Download size={14} />
+            </a>
+          )}
           <button
             type="button"
             onClick={copyUrl}

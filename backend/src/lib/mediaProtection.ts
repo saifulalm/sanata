@@ -39,7 +39,7 @@ import { logger } from "@/lib/logger";
 export interface MediaProtectionSettings {
   /** Saklar induk; bila mati, berkas disimpan apa adanya. */
   enabled: boolean;
-  /** Cap watermark ke piksel. */
+  /** Cap watermark ke piksel (dipakai saat unduhan). */
   watermark: boolean;
   /** Teks pada watermark. */
   watermarkText: string;
@@ -250,49 +250,57 @@ function escapeXml(value: string): string {
  * Pola watermark diagonal: logo (bila ada) di atas teks brand, diulang ke
  * seluruh bidang.
  *
- * Teks memakai warna putih dengan garis tepi gelap. Watermark hilang di foto
- * terang tidak melindungi apa pun — jadi teks digambar dua lapis (gelap di
- * bawah, putih di atas) supaya selalu terbaca.
+ * Teks digambar DUA LAPIS dalam satu elemen: isi gelap dengan garis tepi
+ * putih. Alasannya satu warna tak cukup — cap putih di atas foto terang
+ * lenyap, cap gelap di atas foto gelap lenyap. Kombinasi "isi gelap + tepi
+ * putih" terbaca di kedua jenis latar, sehingga cap selalu terlihat saat
+ * berkas diunduh.
+ *
+ * Tinggi tile dihitung dari ISI tile (logo + teks), bukan dari tebakan:
+ * bila tile terlalu pendek, teks jatuh keluar dari pola dan yang tersisa
+ * cuma logo — persis cacat yang membuat cap lama nyaris tak terlihat.
  */
-function buildWatermarkSvg(
+export function buildWatermarkSvg(
   width: number,
   height: number,
   settings: MediaProtectionSettings,
   logo: WatermarkLogo | null
 ): Buffer {
   const tile = Math.min(420, Math.max(180, Math.round(width / 8)));
-  const tileH = Math.round(tile * 0.62);
   const fontSize = Math.round(tile * 0.115);
   const logoW = Math.round(tile * 0.44);
   const logoH = logo ? Math.max(1, Math.round(logoW / logo.aspect)) : 0;
   const opacity = settings.watermarkOpacity;
   const text = escapeXml(settings.watermarkText);
 
+  const pad = Math.round(tile * 0.06);
+  let cursorY = pad;
+
+  if (logo && logoH) {
+    cursorY += logoH + Math.round(tile * 0.04);
+  }
+
+  const baseline = cursorY + fontSize;
+  // PENTING: tinggi tile mengikuti isi, supaya teks UTUH di dalam pola.
+  const tileH = Math.round(baseline + pad);
+
   const parts: string[] = [];
-  let cursorY = Math.round(tileH * 0.14);
 
   if (logo && logoH) {
     parts.push(
-      `<image x="${Math.round((tile - logoW) / 2)}" y="${cursorY}" width="${logoW}" height="${logoH}" ` +
+      `<image x="${Math.round((tile - logoW) / 2)}" y="${pad}" width="${logoW}" height="${logoH}" ` +
         `opacity="${opacity}" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,${logo.png.toString("base64")}"/>`
     );
-    cursorY += logoH + Math.round(tile * 0.05);
   }
 
   const textAnchor = tile / 2;
-  const baseline = cursorY + fontSize;
-  // Lapis gelap di bawah, putih di atas — terbaca di latar terang & gelap.
+  // Isi gelap + tepi putih: terbaca di latar terang maupun gelap.
   parts.push(
     `<text x="${textAnchor}" y="${baseline}" font-family="DejaVu Sans, Liberation Sans, sans-serif" ` +
       `font-size="${fontSize}" font-weight="bold" text-anchor="middle" letter-spacing="2" ` +
-      `fill="#000000" fill-opacity="${Math.min(0.85, opacity * 1.5)}" stroke="#000000" ` +
-      `stroke-opacity="${Math.min(0.85, opacity * 1.2)}" stroke-width="${Math.max(2, fontSize * 0.09)}" ` +
+      `fill="#101010" fill-opacity="${opacity}" stroke="#ffffff" ` +
+      `stroke-opacity="${Math.min(0.92, opacity * 2)}" stroke-width="${Math.max(2, fontSize * 0.12)}" ` +
       `stroke-linejoin="round">${text}</text>`
-  );
-  parts.push(
-    `<text x="${textAnchor}" y="${baseline}" font-family="DejaVu Sans, Liberation Sans, sans-serif" ` +
-      `font-size="${fontSize}" font-weight="bold" text-anchor="middle" letter-spacing="2" ` +
-      `fill="#ffffff" fill-opacity="${opacity}">${text}</text>`
   );
 
   return Buffer.from(
@@ -325,10 +333,25 @@ function encodeOutput(pipeline: Sharp, mimeType: string): Sharp {
 }
 
 /**
- * Terapkan proteksi pada buffer gambar sebelum disimpan.
+ * Normalisasi gambar saat DISIMPAN — TANPA watermark.
  *
- * Kegagalan apa pun dikembalikan sebagai berkas asli — unggahan admin tidak
- * boleh hilang hanya karena watermark gagal. Kegagalannya dicatat di log.
+ * Yang dilakukan di sini:
+ * - gambar diperkecil ke lebar maksimum (`media.max_width`),
+ * - metadata EXIF/GPS dibuang,
+ * - orientasi EXIF dikoreksi (`rotate()`),
+ * - berkas ditulis ulang sebagai JPEG/PNG/WebP yang bersih.
+ *
+ * Kenapa TIDAK ada watermark di sini:
+ *
+ * Berkas yang disimpan ini adalah satu-satunya salinan, dan berkas itu
+ * sekaligus dipakai untuk (a) ditampilkan di website publik dan (b) diunduh
+ * dari Pustaka Media. Bila watermark dicap saat penyimpanan, keduanya ikut
+ * tercicap — website jadi penuh cap yang menurunkan kualitas visual, dan
+ * berkas "bersih" yang desirable tak pernah ada.
+ *
+ * Karena itu watermark dipindah ke jalur UNDUH: file di disk tetap bersih
+ * untuk tampilan, dan cap brand dicap ke piksel tepat saat berkas dikirim
+ * ke pemakai. Lihat `stampDownloadWatermark`.
  */
 export async function applyMediaProtection(
   buffer: Buffer,
@@ -337,7 +360,7 @@ export async function applyMediaProtection(
   const settings = await getMediaProtectionSettings();
   if (!settings.enabled) return { buffer, mimeType, watermarked: false };
 
-  // GIF animasi tidak bisa dicap tanpa membuang frame; lebih baik dilewatkan
+  // GIF animasi tak bisa dicap tanpa membuang frame; lebih baik dilewatkan
   // utuh daripada merusak animasinya.
   if (mimeType === "image/gif") return { buffer, mimeType, watermarked: false };
 
@@ -346,8 +369,8 @@ export async function applyMediaProtection(
     const orientation = meta.orientation ?? 1;
     let width = meta.width ?? 0;
     let height = meta.height ?? 0;
-    // `rotate()` menukar sumbu untuk orientasi 5–8; SVG watermark harus
-    // memakai dimensi setelah rotasi agar tidak terpotong.
+    // `rotate()` menukar sumbu untuk orientasi 5–8; dimensi watermark harus
+    // memakai ukuran setelah rotasi agar tidak terpotong.
     if ([5, 6, 7, 8].includes(orientation)) [width, height] = [height, width];
     if (!width || !height) return { buffer, mimeType, watermarked: false };
 
@@ -355,24 +378,63 @@ export async function applyMediaProtection(
     const targetW = Math.max(1, Math.round(width * scale));
     const targetH = Math.max(1, Math.round(height * scale));
 
-    let pipeline = sharp(buffer).rotate().resize({
-      width: targetW,
-      height: targetH,
-      fit: "fill",
-      withoutEnlargement: false,
-    });
+    const output = await encodeOutput(
+      sharp(buffer).rotate().resize({
+        width: targetW,
+        height: targetH,
+        fit: "fill",
+        withoutEnlargement: false,
+      }),
+      mimeType
+    ).toBuffer();
 
-    let watermarked = false;
-    if (settings.watermark) {
-      const logo = await loadWatermarkLogo();
-      const svg = buildWatermarkSvg(targetW, targetH, settings, logo);
-      pipeline = pipeline.composite([{ input: svg, blend: "over" }]);
-      watermarked = true;
-    }
-    const output = await encodeOutput(pipeline, mimeType).toBuffer();
-    return { buffer: output, mimeType, watermarked, width: targetW, height: targetH };
+    return { buffer: output, mimeType, watermarked: false, width: targetW, height: targetH };
   } catch (err) {
     logger.warn("Proteksi media gagal; berkas asli disimpan", { err, mimeType });
+    return { buffer, mimeType, watermarked: false };
+  }
+}
+
+/**
+ * Cap watermark ke piksel — dipakai HANYA pada jalur unduhan.
+ *
+ * Dipanggil backend saat berkas dikirim ke pemakai (Pustaka Media atau
+ * tombol unduh di website). Berkas yang dikirim adalah salinan terpisah:
+ * berkas di penyimpanan tetap utuh dan bersih, sehingga satu kali unduhan
+ * tak mengubah apa yang tampil di website.
+ *
+ * Kegagalan pemrosesan TIDAK menggagalkan unduhan — berkas asli dikirim
+ * apa adanya, karena lebih baik berkas tanpa cap daripada unduhan gagal.
+ */
+export async function stampDownloadWatermark(
+  buffer: Buffer,
+  mimeType: string
+): Promise<ProtectedImage> {
+  const settings = await getMediaProtectionSettings();
+  if (!settings.enabled || !settings.watermark) {
+    return { buffer, mimeType, watermarked: false };
+  }
+
+  // GIF animasi tak bisa dicap tanpa membuang frame.
+  if (mimeType === "image/gif") return { buffer, mimeType, watermarked: false };
+
+  try {
+    const meta = await sharp(buffer).metadata();
+    const orientation = meta.orientation ?? 1;
+    let width = meta.width ?? 0;
+    let height = meta.height ?? 0;
+    if ([5, 6, 7, 8].includes(orientation)) [width, height] = [height, width];
+    if (!width || !height) return { buffer, mimeType, watermarked: false };
+
+    const logo = await loadWatermarkLogo();
+    const svg = buildWatermarkSvg(width, height, settings, logo);
+    const output = await sharp(buffer)
+      .composite([{ input: svg, blend: "over" }])
+      .toBuffer();
+
+    return { buffer: output, mimeType, watermarked: true, width, height };
+  } catch (err) {
+    logger.warn("Pencap watermark saat unduh gagal; berkas asli dikirim", { err, mimeType });
     return { buffer, mimeType, watermarked: false };
   }
 }

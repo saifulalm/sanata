@@ -25,7 +25,9 @@ import { ShieldAlert } from "lucide-react";
  *
  * Lapisan yang MENJAGA benar-benar ada di server (lihat
  * `backend/src/lib/mediaProtection.ts`):
- * - watermark dicap ke piksel saat unggah,
+ * - berkas yang DISIMPAN & ditampilkan di website/Pustaka Media tetap
+ *   BERSIH (tanpa watermark) — supaya tampilannya rapi dan enak dilihat,
+ * - watermark brand justru dicap ke piksel tepat saat berkas DIUNDUH,
  * - gambar diperkecil ke lebar maksimum,
  * - metadata EXIF/GPS dibuang,
  * - permintaan lintas situs ditolak (anti-hotlink),

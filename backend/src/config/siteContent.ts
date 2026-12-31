@@ -421,14 +421,20 @@ export const SITE_SETTING_DEFAULTS: {
   { key: "rumamesra.tagline", value: "Your Building Partner", group: "Brand RUMAMESRA", label: "Tagline RUMAMESRA (Avenir Black)", type: "text", order: 10 },
   { key: "rumamesra.parent_brand", value: "by Santara Bina Cipta Group", group: "Brand RUMAMESRA", label: "Teks Parent Brand RUMAMESRA", type: "text", order: 11 },
   // --- Proteksi media (gambar & galeri) ---
-  // Saklar ini mengatur lapisan server-side: watermark dicap ke piksel saat
-  // unggah, gambar diperkecil, metadata dibuang, dan permintaan lintas situs
-  // ditolak. Admin bisa mengubahnya tanpa deploy.
+  // Saklar ini mengatur lapisan server-side: gambar yang DISIMPAN diperkecil
+  // dan metadata-nya dibuang, permintaan lintas situs ditolak, dan
+  // watermark brand dicap ke piksel tepat saat berkas DIUNDUH.
+  // Admin bisa mengubahnya tanpa deploy.
+  //
+  // CATATAN PENTING: watermark tak pernah dicap saat unggah. Berkas yang
+  // disimpan menjadi master BERSIH yang dipakai website & Pustaka Media,
+  // sehingga tampilan selalu rapi; cap brand hanya muncul pada salinan
+  // yang diunduh.
   //
   // CATATAN: proteksi client-side (klik-kanan/drag) TIDAK mencegah pengambilan
   // berkas — hanya lapisan di bawah ini yang bicara dengan server.
   { key: "media.protect_images", value: "true", group: "Proteksi Media", label: "Aktifkan Proteksi Gambar (true/false)", type: "text", order: 1 },
-  { key: "media.watermark_enabled", value: "true", group: "Proteksi Media", label: "Beri Watermark pada Gambar (true/false)", type: "text", order: 2 },
+  { key: "media.watermark_enabled", value: "true", group: "Proteksi Media", label: "Beri Watermark pada Berkas yang Diunduh (true/false)", type: "text", order: 2 },
   { key: "media.watermark_text", value: "SANATA", group: "Proteksi Media", label: "Teks Watermark", type: "text", order: 3 },
   { key: "media.watermark_opacity", value: "0.2", group: "Proteksi Media", label: "Kepekatan Watermark (0.02–0.9)", type: "text", order: 4 },
   { key: "media.hotlink_protection", value: "true", group: "Proteksi Media", label: "Tolak Gambar yang Disematkan dari Situs Lain (true/false)", type: "text", order: 5 },
