@@ -61,7 +61,7 @@
   --color-sage-50:  #EFF1EE;
   --color-sage-100: #D9DBD8;
   --color-sage-200: #BCBFBA;
-  --color-sage-300: #848782;
+  --color-sage-300: #8F948E;
   --color-sage-400: #4E524C;  /* base */
   --color-sage-500: #343732;
   --color-sage-600: #252823;
@@ -196,6 +196,21 @@ body {
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+  color: var(--color-brand-accent);
+}
+
+/*
+ * Eyebrow yang HANYA menyetel warna.
+ *
+ * Berbeda dengan `.eyebrow-desert` di atas, kelas ini tidak mengatur
+ * tipografi — pemanggil yang menentukan ukuran dan letter-spacing.
+ *
+ * Gunanya satu: memberi hook CSS yang bisa di-override di mode terang,
+ * karena `PageHero` menulis warna aksen lewat arbitrary value
+ * (`text-[color:var(--color-brand-accent)]`) yang tak bisa disentuh
+ * cascade mode terang.
+ */
+.eyebrow-brand {
   color: var(--color-brand-accent);
 }
 

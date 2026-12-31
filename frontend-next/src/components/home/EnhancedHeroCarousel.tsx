@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { SceneArtwork } from "@/components/home/SceneArtwork";
 import type { HeroCarouselScene } from "./HeroSceneCarousel";
 
 interface EnhancedHeroCarouselProps {
@@ -117,7 +119,19 @@ export function EnhancedHeroCarousel({
   const [particles, setParticles] = useState<
     Array<{ x: number; y: number; size: number; duration: number; delay: number }>
   >([]);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Gerak otomatis (partikel, pergantian slide, crossfade foto) adalah
+  // gerakan yang tidak diminta pengunjung, jadi dimatikan saat sistem
+  // meminta gerakan seminimal mungkin — sama seperti `HeroSceneCarousel`.
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduceMotion(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   // Generate particles on mount
   useEffect(() => {
@@ -137,12 +151,12 @@ export function EnhancedHeroCarousel({
 
   // Auto-advance
   useEffect(() => {
-    if (!isPlaying || isHovered) return;
+    if (!isPlaying || isHovered || reduceMotion) return;
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % scenes.length);
     }, intervalMs);
     return () => clearInterval(timer);
-  }, [isPlaying, isHovered, scenes.length, intervalMs]);
+  }, [isPlaying, isHovered, reduceMotion, scenes.length, intervalMs]);
 
   const prev = useCallback(() => {
     setCurrent((prev) => (prev - 1 + scenes.length) % scenes.length);
@@ -152,7 +166,10 @@ export function EnhancedHeroCarousel({
     setCurrent((prev) => (prev + 1) % scenes.length);
   }, [scenes.length]);
 
-  const scene = scenes[current] ?? scenes[0];
+  // Menghapus slide dari admin bisa membuat indeks aktif melewati batas.
+  const safeCurrent = current < scenes.length ? current : 0;
+  const scene = scenes[safeCurrent] ?? scenes[0];
+  const hasPhoto = Boolean(scene?.imageUrl);
 
   return (
     <div
@@ -162,6 +179,61 @@ export function EnhancedHeroCarousel({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
+      {/*
+       * Latar foto — berasal dari koleksi `home_hero_scenes` di admin CMS.
+       *
+       * Bila admin belum mengunggah foto untuk scene itu, layer ini jatuh ke
+       * ilustrasi SVG lokal (`SceneArtwork`) sesuai varian scene, sehingga
+       * carousel tidak pernah tampil kosong.
+       *
+       * `AnimatePresence` memakai mode default (sinkron) supaya slide lama
+       * dan baru saling tumpang tindih saat pergantian — tidak ada jeda
+       * kosong di tengah animasi.
+       */}
+      {/*
+        * `initial={{ opacity: 1 }}` (bukan 0) supaya slide yang baru masuk
+        * langsung terlihat. Kalau opacity mulai dari 0, foto baru hanya
+        * muncul setelah requestAnimationFrame berjalan — pada tab yang
+        * tidak aktif (mis. browser di latar) frame itu tidak pernah datang,
+        * sehingga panel hero tampil kosong. Slide lama tetap memudar keluar
+        * di atas foto baru.
+        */}
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={safeCurrent}
+          initial={{ opacity: 1 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="absolute inset-0"
+        >
+          {scene?.imageUrl ? (
+            <Image
+              src={scene.imageUrl}
+              alt={scene.title}
+              fill
+              priority={safeCurrent === 0}
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="object-cover"
+            />
+          ) : (
+            <SceneArtwork
+              variant={scene?.variant ?? "tower"}
+              className="absolute inset-0 h-full w-full opacity-80"
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/*
+       * Scrim di atas foto — menjaga rasio kontras teks di atas foto yang
+       *ombrangnya tidak bisa dikendalikan. Tanpa ini, teks putih di atas
+       * foto terang bisa turun di bawah ambang WCAG AA.
+       */}
+      {hasPhoto && (
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,7,18,0.30),rgba(3,7,18,0.88))]" />
+      )}
+
       {/* Particles */}
       <div className="absolute inset-0 overflow-hidden">
         {particles.map((p, i) => (
@@ -174,14 +246,22 @@ export function EnhancedHeroCarousel({
 
       {/* Background gradient */}
       <div
-        className={`absolute inset-0 bg-gradient-to-br ${scene.accentClass}`}
+        className={`absolute inset-0 bg-gradient-to-br ${scene.accentClass} ${
+          hasPhoto ? "opacity-40" : ""
+        }`}
       />
 
       {/* Content */}
-      <AnimatePresence mode="wait">
+      {/*
+        * `initial={false}` agar isi panel (judul, subjudul, tautan) langsung
+        * tampil tanpa bergantung pada requestAnimationFrame — pada tab yang
+        * tidak aktif frame itu bisa tidak pernah datang dan teks jadi tak
+        * terbaca. Slide lama tetap memudar keluar sebelum yang baru masuk.
+        */}
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={current}
-          initial={{ opacity: 0, y: 20 }}
+          key={safeCurrent}
+          initial={{ opacity: 1, y: 0 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.5 }}
@@ -198,14 +278,20 @@ export function EnhancedHeroCarousel({
             </span>
           </div>
 
-          {/* Building visualization */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="relative h-64 w-full">
-              <BuildingBars />
-              {/* Reflection - SANATA Brand: Desert accent */}
-              <div className="absolute -bottom-4 left-0 right-0 h-16 rounded-b-full bg-gradient-to-t from-desert-400/10 to-transparent blur-xl" />
+          {/*
+           * Visualisasi buildings — hanya saat belum ada foto. Kalau foto CMS
+           * sudah terpasang, foto itu yang jadi visuals; grafik batang di atas
+           * foto hanya menutupi subjeknya.
+           */}
+          {!hasPhoto && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="relative h-64 w-full">
+                <BuildingBars />
+                {/* Reflection - SANATA Brand: Desert accent */}
+                <div className="absolute -bottom-4 left-0 right-0 h-16 rounded-b-full bg-gradient-to-t from-desert-400/10 to-transparent blur-xl" />
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Text content */}
           <div className="relative z-10">
@@ -242,7 +328,7 @@ export function EnhancedHeroCarousel({
               key={index}
               onClick={() => setCurrent(index)}
               className={`h-2 rounded-full transition-all ${
-                index === current
+                index === safeCurrent
                   ? "w-6 bg-desert-400"
                   : "w-2 bg-white/30 hover:bg-white/50"
               }`}
@@ -272,7 +358,7 @@ export function EnhancedHeroCarousel({
         className="absolute bottom-0 left-0 h-0.5 bg-desert-400"
         initial={{ width: "0%" }}
         animate={{ width: "100%" }}
-        key={`progress-${current}`}
+        key={`progress-${safeCurrent}`}
         transition={{
           duration: intervalMs / 1000,
           ease: "linear",

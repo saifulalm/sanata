@@ -35,8 +35,17 @@ export function PageHero({
       <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[color:var(--color-brand-accent)]/50 to-transparent" />
       <Container className="relative">
         <div className="max-w-4xl rounded-[2rem] border border-white/10 bg-white/[0.03] px-6 py-8 shadow-[0_30px_90px_rgba(0,0,0,0.28)] backdrop-blur-xl sm:px-8">
-          {/* Eyebrow — aksen brand aktif (Desert untuk SANATA, Sage untuk RUMAMESRA) */}
-          <p className="font-accent text-xs font-semibold uppercase tracking-[0.28em] text-[color:var(--color-brand-accent)]">
+          {/*
+           * Eyebrow — warna aksen brand aktif (Desert untuk SANATA, Sage untuk
+           * RUMAMESRA).
+           *
+           * Warnanya lewat kelas `.eyebrow-brand`, bukan arbitrary value
+           * `text-[color:var(--color-brand-accent)]`, karena kelas itu bisa
+           * di-override di mode terang — lihat `brandOverrides.ts`. Dengan
+           * arbitrary value, warna aksen tetap terang di atas latar terang
+           * dan kontrasnya jatuh di bawah ambang WCAG AA.
+           */}
+          <p className="eyebrow-brand font-accent text-xs font-semibold uppercase tracking-[0.28em]">
             {eyebrow}
           </p>
           <h1 className="font-display-heading mt-3 max-w-3xl text-4xl leading-tight tracking-[0.04em] md:text-5xl">

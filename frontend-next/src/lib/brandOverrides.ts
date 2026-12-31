@@ -103,7 +103,7 @@ const REFERENCE_SAGE_SCALE: Record<number, string> = {
   50: "#EFF1EE",
   100: "#D9DBD8",
   200: "#BCBFBA",
-  300: "#848782",
+  300: "#8F948E",
   400: "#4E524C",
   500: "#343732",
   600: "#252823",
@@ -136,6 +136,20 @@ const LIGHT_TEXT_ACCENT = {
 } as const;
 
 /**
+ * Warna eyebrow di mode terang.
+ *
+ * `.eyebrow-desert` (label overline di atas judul seksi) memakai
+ * `--color-brand-accent` LANGSUNG, bukan kelas `.text-desert-*`. Akibatnya
+ * override mode terang di bawah tak menjangkau elemen itu, dan warnanya
+ * tetap Desert terang di atas latar terang — rasio kontras cuma ~2.0:1,
+ * jauh di bawah ambang WCAG AA 4.5:1 untuk teks 12px.
+ *
+ * Nilai diambil dari `text300` — tinta aksen yang sudah dipakai untuk teks
+ * aksen lain di mode terang, jadi konsisten dengan sisa halaman.
+ */
+const LIGHT_EYEBROW = "#5F4A28";
+
+/**
  * Warna teks aksen SAGE di mode terang.
  *
  * Tinta gelap dengan hue tetap Sage — polanya sama dengan
@@ -154,6 +168,14 @@ const LIGHT_TEXT_SAGE = {
   hover300: "#141713",
   hover200: "#181A16",
 } as const;
+
+/**
+ * Warna eyebrow Sage di mode terang.
+ *
+ * Sama seperti versi Desert: tinta gelap dengan hue tetap Sage, diambil
+ * dari `text300` supaya konsisten dengan teks aksen lain di scope RUMAMESRA.
+ */
+const LIGHT_EYEBROW_SAGE = "#20231E";
 
 /* ── Ruang warna OKLab ──────────────────────────────────────────────────
  *
@@ -311,6 +333,14 @@ export interface BrandOverrides {
   accentScale: Record<number, string>;
   /** Warna teks aksen di mode terang, turunan dari `primaryColor`. */
   lightTextAccent: Record<keyof typeof LIGHT_TEXT_ACCENT, string>;
+  /**
+   * Warna eyebrow di mode terang, turunan dari `primaryColor`.
+   *
+   * Pisah dari `lightTextAccent` karena `.eyebrow-desert` bukan kelas
+   * `.text-desert-*` — ia memakai `--color-brand-accent` langsung, jadi
+   * override mode terang tak pernah menjangkau. Lihat `buildBrandStyle`.
+   */
+  lightEyebrow: string;
 }
 
 export interface RumamesraOverrides {
@@ -324,6 +354,8 @@ export interface RumamesraOverrides {
   accentScale: Record<number, string>;
   /** Warna teks aksen di mode terang, turunan dari `primaryColor`. */
   lightTextAccent: Record<keyof typeof LIGHT_TEXT_SAGE, string>;
+  /** Warna eyebrow di mode terang, turunan dari `primaryColor`. */
+  lightEyebrow: string;
 }
 
 /**
@@ -370,6 +402,13 @@ export function buildBrandOverrides(
     );
   }
 
+  // Eyebrow mode terang: tinta yang sama dengan `text300`, tapi diturunkan
+  // sendiri karena `.eyebrow-desert` bukan kelas `.text-desert-*`.
+  const lightEyebrow = applyOffset(
+    primaryColor,
+    offsetFrom(REFERENCE_ACCENT_SCALE[400], LIGHT_EYEBROW),
+  );
+
   return {
     primaryColor,
     secondaryColor,
@@ -391,6 +430,7 @@ export function buildBrandOverrides(
     ),
     accentScale,
     lightTextAccent,
+    lightEyebrow,
   };
 }
 
@@ -432,6 +472,11 @@ export function buildRumamesraOverrides(
     );
   }
 
+  const lightEyebrow = applyOffset(
+    primaryColor,
+    offsetFrom(REFERENCE_SAGE_SCALE[400], LIGHT_EYEBROW_SAGE),
+  );
+
   return {
     primaryColor,
     secondaryColor,
@@ -453,6 +498,7 @@ export function buildRumamesraOverrides(
     ),
     accentScale,
     lightTextAccent,
+    lightEyebrow,
   };
 }
 
@@ -555,6 +601,55 @@ ${scaleVars}
 [data-theme="light"] .public-layout .hover\\:text-desert-200:hover,
 [data-theme="light"] .public-layout .group-hover\\:text-desert-200:hover {
   color: ${light.hover200};
+}
+
+/*
+ * Warna EYEBROW di mode terang.
+ *
+ * \`.eyebrow-desert\` (label overline di atas judul seksi) memakai
+ * \`--color-brand-accent\` LANGSUNG, bukan kelas \`.text-desert-*\`. Karena itu
+ * override di atas tak menjangkau elemen itu, dan warnanya tetap Desert
+ * terang di atas latar terang — rasio kontras cuma ~2.0:1, di bawah ambang
+ * WCAG AA 4.5:1 untuk teks 12px.
+ *
+ * Nilai diambil dari tinta \`text300\` yang sama, jadi otomatis mengikuti
+ * \`brand.primary_color\` — persis seperti override teks aksen lain di atas.
+ */
+[data-theme="light"] .public-layout .eyebrow-desert,
+[data-theme="light"] .public-layout .eyebrow-brand {
+  color: ${overrides.lightEyebrow};
+}
+
+/*
+ * Warna teks aksen SAGE di mode terang — di luar scope RUMAMESRA.
+ *
+ * Kelas \`.text-sage-*\` dipakai komponen BERSAMA (\`BrandPillars\`) yang
+ * dirender di beranda SANATA juga, bukan cuma di halaman RUMAMESRA. Tanpa
+ * blok ini, teks aksen Sage di beranda tetap terang di atas latar terang
+ * (rasio ~3.1:1 — di bawah ambang WCAG AA 4.5:1 untuk teks 12px).
+ *
+ * Nilai diambil dari tinta Sage yang sama; blok di scope RUMAMESRA (lebih
+ * spesifik) tetap yang menang di dalam scope.
+ */
+[data-theme="light"] .public-layout .text-sage-100 {
+  color: ${rumamesra.lightTextAccent.text100};
+}
+[data-theme="light"] .public-layout .text-sage-200 {
+  color: ${rumamesra.lightTextAccent.text200};
+}
+[data-theme="light"] .public-layout .text-sage-300 {
+  color: ${rumamesra.lightTextAccent.text300};
+}
+[data-theme="light"] .public-layout .text-sage-400 {
+  color: ${rumamesra.lightTextAccent.text400};
+}
+[data-theme="light"] .public-layout .hover\\:text-sage-300:hover,
+[data-theme="light"] .public-layout .group-hover\\:text-sage-300:hover {
+  color: ${rumamesra.lightTextAccent.hover300};
+}
+[data-theme="light"] .public-layout .hover\\:text-sage-200:hover,
+[data-theme="light"] .public-layout .group-hover\\:text-sage-200:hover {
+  color: ${rumamesra.lightTextAccent.hover200};
 }
 
 /*
@@ -664,6 +759,17 @@ ${desertAsSageVars}
 [data-theme="light"] .public-layout .brand-rumamesra .hover\\:text-desert-200:hover,
 [data-theme="light"] .public-layout .brand-rumamesra .group-hover\\:text-desert-200:hover {
   color: ${sageLight.hover200};
+}
+
+/*
+ * Eyebrow di scope RUMAMESRA — tinta Sage, bukan Desert.
+ *
+ * Selektor ini lebih spesifik daripada blok \`.eyebrow-desert\` mode terang
+ * di atas (karena menambah \`.brand-rumamesra\`), jadi aturan ini yang menang.
+ */
+[data-theme="light"] .public-layout .brand-rumamesra .eyebrow-desert,
+[data-theme="light"] .public-layout .brand-rumamesra .eyebrow-brand {
+  color: ${rumamesra.lightEyebrow};
 }
 `.trim();
 }

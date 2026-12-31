@@ -173,7 +173,7 @@ const CSS_SAGE_SCALE: Record<number, string> = {
   50: "#EFF1EE",
   100: "#D9DBD8",
   200: "#BCBFBA",
-  300: "#848782",
+  300: "#8F948E",
   400: "#4E524C",
   500: "#343732",
   600: "#252823",
@@ -266,5 +266,83 @@ describe("buildBrandStyle — scope RUMAMESRA", () => {
 
     expect(style).toContain(".brand-rumamesra .text-sage-300");
     expect(style).toContain(".brand-rumamesra .text-desert-300");
+  });
+});
+
+/**
+ * Eyebrow (label overline di atas judul seksi).
+ *
+ * `.eyebrow-desert` memakai `--color-brand-accent` LANGSUNG, bukan kelas
+ * `.text-desert-*`. Sebelum ada override mode terang, warnanya tetap
+ * Desert terang di atas latar terang — rasio kontras ~2.0:1, di bawah
+ * ambang WCAG AA 4.5:1 untuk teks 12px.
+ */
+describe("eyebrow di mode terang", () => {
+  it("menulis override mode terang untuk .eyebrow-desert", () => {
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
+
+    expect(style).toContain('[data-theme="light"] .public-layout .eyebrow-desert');
+  });
+
+  it("memakai tinta teks mode terang, bukan warna aksen terang", () => {
+    const overrides = buildBrandOverrides({});
+
+    // Warna aksen Desert yang terang (#C9AD82) — terlalu terang untuk
+    // latar terang.
+    expect(overrides.lightEyebrow).not.toBe("#C9AD82");
+    // Sama dengan tinta `text300` yang dipakai teks aksen lain.
+    expect(overrides.lightEyebrow).toBe(overrides.lightTextAccent.text300);
+  });
+
+  it("mengikuti brand.primary_color ketika warnanya diganti", () => {
+    const bawaan = buildBrandOverrides({});
+    const ganti = buildBrandOverrides({ "brand.primary_color": "#ABCDEF" });
+
+    expect(ganti.lightEyebrow).not.toBe(bawaan.lightEyebrow);
+  });
+
+  it("memakai tinta Sage di dalam scope RUMAMESRA", () => {
+    const overrides = buildRumamesraOverrides({});
+
+    expect(overrides.lightEyebrow).toBe(overrides.lightTextAccent.text300);
+    expect(overrides.lightEyebrow).not.toBe("#4E524C");
+  });
+
+  it("menulis override scope RUMAMESRA yang lebih spesifik", () => {
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
+
+    expect(style).toContain(
+      '[data-theme="light"] .public-layout .brand-rumamesra .eyebrow-desert',
+    );
+  });
+});
+
+/**
+ * Teks aksen Sage di luar scope RUMAMESRA.
+ *
+ * `BrandPillars` dirender di beranda SANATA juga, dan memakai kelas
+ * `.text-sage-*`. Tanpa override mode terang di luar scope, teks itu
+ * tetap terang di atas latar terang (rasio ~3.1:1).
+ */
+describe("teks aksen Sage di luar scope RUMAMESRA", () => {
+  it("menulis override mode terang untuk .text-sage-300", () => {
+    const style = buildBrandStyle(
+      buildBrandOverrides({}),
+      buildRumamesraOverrides({}),
+    );
+
+    expect(style).toContain('[data-theme="light"] .public-layout .text-sage-300');
+  });
+
+  it("memakai tinta teks mode terang Sage", () => {
+    const overrides = buildRumamesraOverrides({});
+
+    expect(overrides.lightTextAccent.text300).toBe("#20231E");
   });
 });
